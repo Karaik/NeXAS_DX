@@ -1,0 +1,218 @@
+{
+  "schema": "nexas.bhe-observer-draft-paused/v1",
+  "capturedAt": "2026-11-12T15:37:43.941771+00:00",
+  "goalStatus": "paused",
+  "gameStarted": false,
+  "conditionObserverAttached": false,
+  "gameplayRootCauseConfirmed": false,
+  "build": {
+    "buildRoot": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5",
+    "sourceExe": "D:\\Code\\NeXAS_DX\\src\\main\\resources\\ida-reverse\\BaldrSky.exe",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "assetRoot": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\sou_assets_20261112_235328_530",
+    "exe": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\BaldrSky_20261112_235359_587.exe",
+    "pac": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\Update3.pac",
+    "exeSha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+    "pacSha256": "3d1651054985a1244eedaecf71e96def1df970ad7a5ec3d07c99208fc01c0cd2",
+    "includeSou": true,
+    "reworkedCharacters": [
+      "tsukuyomi",
+      "yuri",
+      "freja",
+      "nagi",
+      "misaki",
+      "naoto",
+      "katou",
+      "wilhelm",
+      "motoki"
+    ],
+    "preservedCharacters": [
+      "sou"
+    ],
+    "runtimeValidated": false,
+    "characters": [
+      "tsukuyomi",
+      "yuri",
+      "freja",
+      "nagi",
+      "misaki",
+      "naoto",
+      "katou",
+      "wilhelm",
+      "motoki",
+      "sou"
+    ]
+  },
+  "buildReceipt": {
+    "source": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-build-latest.json",
+    "bytes": 1170,
+    "sha256": "88f79d0ec330f0fa2a8bc542cf7688f977296932a8ae90936b45eef508234241"
+  },
+  "buildJUnit": {
+    "source": "D:\\Code\\NeXAS_DX\\target\\surefire-reports\\TEST-com.giga.nexas.bhe2bsdx.byJinki.TestBheByJinkiRunner.xml",
+    "attributes": {
+      "{http://www.w3.org/2001/XMLSchema-instance}noNamespaceSchemaLocation": "https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd",
+      "version": "3.0",
+      "name": "com.giga.nexas.bhe2bsdx.byJinki.TestBheByJinkiRunner",
+      "time": "290.479",
+      "tests": "1",
+      "errors": "0",
+      "skipped": "0",
+      "failures": "0"
+    },
+    "testcases": [
+      {
+        "name": "testRunNineCharacterRework",
+        "classname": "com.giga.nexas.bhe2bsdx.byJinki.TestBheByJinkiRunner",
+        "time": "290.425"
+      }
+    ]
+  },
+  "preparedCase": {
+    "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20",
+    "manifestBytes": 32378,
+    "manifestSha256": "dc5970e52e507f5762485ab584644a3bf22a056bab0dcd8035d2343b987936e5",
+    "stateBytes": 3652,
+    "stateSha256": "74367d5fb9528791b6e353a25f7c90e1b625df65589bda946492d336b0ff4b90",
+    "state": {
+      "status": "prepared",
+      "case": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20",
+      "created_at": "2026-11-12T15:26:35.718401+00:00",
+      "owned_directory": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20",
+      "source_files_deleted": false,
+      "fresh_save": false,
+      "seed_mode": "provided",
+      "driver_state_mode": "private",
+      "seed_source": "D:\\Code\\NeXAS_DX\\target\\bhe-private-save-seeds\\nagi-condition-20261113-20\\GIGA\\BALDRSKY_DIVEX\\Save",
+      "app_manifest_source": null,
+      "driver_state_copy_check": {
+        "source": "C:\\ProgramData\\NVIDIA Corporation\\Drs",
+        "before": {
+          "nvAppTimestamps": {
+            "size": 240298,
+            "sha256": "78653b7464be9f3a93f37777c04c40e49427610110676c7958bb1afe1947d581"
+          },
+          "nvdrsdb0.bin": {
+            "size": 2625600,
+            "sha256": "f90d9e6eb7afb28d15d620b210a6d8f2ba658fa53e83933ce46f3546f497315c"
+          },
+          "nvdrsdb1.bin": {
+            "size": 2625600,
+            "sha256": "905d96dee1fc03192f68eb5ae1838656894582fd0bec7a73c70677e52b0679c0"
+          },
+          "nvdrssel.bin": {
+            "size": 1,
+            "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+          },
+          "nvdrswr.lk": {
+            "size": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "update.bin": {
+            "size": 368,
+            "sha256": "f72efc6b27a89d6cc220817fabcadc7512504c429fd7800967f94454be9b8c39"
+          }
+        },
+        "after": {
+          "nvAppTimestamps": {
+            "size": 240298,
+            "sha256": "78653b7464be9f3a93f37777c04c40e49427610110676c7958bb1afe1947d581"
+          },
+          "nvdrsdb0.bin": {
+            "size": 2625600,
+            "sha256": "f90d9e6eb7afb28d15d620b210a6d8f2ba658fa53e83933ce46f3546f497315c"
+          },
+          "nvdrsdb1.bin": {
+            "size": 2625600,
+            "sha256": "905d96dee1fc03192f68eb5ae1838656894582fd0bec7a73c70677e52b0679c0"
+          },
+          "nvdrssel.bin": {
+            "size": 1,
+            "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+          },
+          "nvdrswr.lk": {
+            "size": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "update.bin": {
+            "size": 368,
+            "sha256": "f72efc6b27a89d6cc220817fabcadc7512504c429fd7800967f94454be9b8c39"
+          }
+        },
+        "copy": {
+          "nvAppTimestamps": {
+            "size": 240298,
+            "sha256": "78653b7464be9f3a93f37777c04c40e49427610110676c7958bb1afe1947d581"
+          },
+          "nvdrsdb0.bin": {
+            "size": 2625600,
+            "sha256": "f90d9e6eb7afb28d15d620b210a6d8f2ba658fa53e83933ce46f3546f497315c"
+          },
+          "nvdrsdb1.bin": {
+            "size": 2625600,
+            "sha256": "905d96dee1fc03192f68eb5ae1838656894582fd0bec7a73c70677e52b0679c0"
+          },
+          "nvdrssel.bin": {
+            "size": 1,
+            "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+          },
+          "nvdrswr.lk": {
+            "size": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "update.bin": {
+            "size": 368,
+            "sha256": "f72efc6b27a89d6cc220817fabcadc7512504c429fd7800967f94454be9b8c39"
+          }
+        },
+        "source_check": {
+          "unchanged": true,
+          "added": [],
+          "removed": [],
+          "changed": []
+        },
+        "copy_check": {
+          "unchanged": true,
+          "added": [],
+          "removed": [],
+          "changed": []
+        }
+      },
+      "manifest_sha256": "dc5970e52e507f5762485ab584644a3bf22a056bab0dcd8035d2343b987936e5"
+    },
+    "inputCopyBytes": 5805717326,
+    "launched": false
+  },
+  "privateSeed": {
+    "source": "D:\\Code\\NeXAS_DX\\target\\bhe-private-save-seeds\\nagi-condition-20261113-20\\audit.json",
+    "sha256": "1905cfc1e1587a5f322eba4ffc9605a73cc8ede12c5e9cb16f45fc7ba679115d",
+    "fileCount": 78,
+    "originalSaveUnchanged": true
+  },
+  "draftCode": [
+    {
+      "path": "tools\\bhe_condition_observer.py",
+      "bytes": 17930,
+      "sha256": "ea8dad95924ddea15e72605eea460cef9317313401137a4e6eaaba614d52914e"
+    },
+    {
+      "path": "tools\\test_bhe_condition_observer.py",
+      "bytes": 14100,
+      "sha256": "fefa1213aa1f960a2bc56964150e54d4b876da11ac79303946ee695f8f586b26"
+    }
+  ],
+  "verification": {
+    "previousNewObserverTestsGreen": 17,
+    "legacyObserverTestsGreen": 35,
+    "newEpochRegressionExecutedSeparately": "FAILED as expected: 6 stale calls observed, expected0",
+    "latestFull18TestSuiteRun": false,
+    "remainingBlocker": "old replay observations can satisfy next replay without explicit arm/reset/epoch binding",
+    "readyForRuntimeAttachment": false
+  },
+  "noProcessQuery": {
+    "BaldrSky.exe": [],
+    "java.exe": []
+  },
+  "runtimeValidated": false,
+  "terminalAcceptance": false
+}

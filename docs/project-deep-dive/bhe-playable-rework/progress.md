@@ -448,3 +448,10 @@ Plan: docs/superpowers/plans/2026-10-26-bhe-playable-rework.md
 - 用户主动将目标设paused；本轮尚未写入或附加新条件探针，未改技能、EXE或包，未构建／重播。只读代理已中断，最新实测成果仍为15b18094b，未push，原七WIP保全。
 - 后续两种进程查询均无57672／51164或BaldrSky.exe，最终state exited/exit0/failure=null，owned退出与guard完成、cleanup_pending=false。28份5805717300B输入副本由受管程序自动回收，Save/Replay/归档/采样/log保留；原Save/base/源EXE/PAC检查未变，外写0/guard空。79未分类异常和nvAppTimestamps漂移不抹去，旧case17受阻删除不重试。
 - 终态小文本case19-terminal-paused.json与checkpoint-20261112-paused.md已固定。下一次须用户恢复后新建受管case并核旧输入hash/代次；先做被动命中条件/cache调用点证据，当前FAILED_BASELINE不改为通过，完整目标未完成。
+
+### 2026-11-13 新包／观察器草稿固定与用户暂停
+
+- 用户恢复后发现target旧构建与运行目录已不在，按已授权仓库内入口重建一份，JUnit/命令成功。新run20261112_235107_815_6d1b9ec5，EXE仍1ac677、PAC改3d165105…1c0cd2；Nagi小MEK/WAZ与旧失败载荷完全同hash。未把旧8efe实测转为新包通过。
+- 仅准备case nine-nagi-condition-20261113-20，state prepared、没有launch.lock或游戏进程，28输入副本5805717326B保留供恢复；私有seed78文件/26批准标题映射、原Save不变，不改解锁。未重复启动构建/游戏，未附加Frida新探针。
+- tools新增被动条件observer和测试，先RED后此前17新测试GREEN、旧35观察器测试GREEN。独立审计修正owner、零观测、TEMP清理范围、arg1 slot42四项；新第18回归单独RED（旧run6条调用、应0），明确未修复回放epoch隔离，完整18项未再运行，不可实机使用。仅加DRAFT说明与编码整理固定，没有继续实现。
+- 用户再设paused后确认无BaldrSky.exe/java.exe，暂停目标，不再测试/改技能。checkpoint-20261113-paused.md与observer-draft-paused.json保存新包/准备case/源码hash/失败测试及恢复先修arm/epoch的入口。此为草稿固定而非观察器或Nagi22验收通过；原七WIP保留，不push，不提交二进制，所有写入仅仓库。
