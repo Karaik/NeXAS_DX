@@ -1,23 +1,26 @@
-# 2026-11-13 active接续：观察器修复完成，实机启动待解锁
+# 2026-11-13 active接续：Nagi22根因已确认，源码7..7待构建实机
 
-目标保持active，没有用户暂停。当前无BaldrSky.exe；两次launch均被外写守卫主动终止，不是技能自然崩溃。本轮属于具体进展：65项观察器验证、独立审查、两次真实启动证据及PNF隔离修复；完整目标未完成。
+完整目标保持active，不暂停、不标complete。当前游戏已正常退出，未开始新包构建。前次case20/21系统缓存守卫问题已在case22验证：五PNF80次路由均成功、0外写/无guard；旧历史与85条未分类异常均准确保留。
 
-## 源码和验证
+## 本次成果
 
-- develop提交e935e889e修复旧回放统计污染，单次arm、固定1x时钟锚±1、terminal seal、Python终点/actor核对；30新+35旧共65项离线通过，独立审查无blocker。tools/bhe_condition_observer.py不再DRAFT，但尚未实机附加；工具complete不代表技能通过。
-- cb1f3c5ad增加前三PNF精确私有副本；case21实测49次重定向均成功，原三项before/after hash相同。随后仅将实际新增oem31.PNF/mtconfig.PNF追加为共五个完整路径，最终75项runtime_session离线测试通过。Windows/INF没有开放写权限，不使用通配。新两项尚未实机验证。
-- 细节及小文本证据见observer-epoch-isolation-20261113.md、pnf-isolation-20261113.md及src/test/resources/bhe-runtime-evidence-20261113三份JSON。旧暂停记录与失败基线作为历史保留。
+Nagi22近/远成功条件样本均clock8无当前Hit，查询保留cache0，比较成功。远距epoch77850..78650敌HP恒6000却实际进入W30；同轮769 RPM行/32缺counter/35拒读保留，不拼入另一次近距RPM。近距epoch55070..55670有native300+90伤害。详情/来源hash/所有限制在nagi22-condition-root-cause-20261113.md与src/test/resources/bhe-runtime-evidence-20261113/nagi22-condition-root-cause.json（147970B）。
+
+源码NagiAdditionalVariants只改确认8..9→7..7；测试约束唯一Hit、两Change、确认整个区间等于Hit末帧。单项RED后完整NagiSixVariantsTest9项GREEN，含生成重读/字节回环；Astra原生调度与代码审查无blocker。新包实机还未验证，尤其近距、完整空挥走W18及首次接触恰在Hit7；不可登记Nagi22通过。观察器第一次近距/远距失败保留，已修Python等待player非0再arm并补详细错误；新旧观察器65项通过。
+
+## 现有产物/进程
+
+case22=target/bhe-playable-runtime/nine-nagi-condition-20261113-22；正常UI退出，state exited/exit0/failure null、owned_process_exit_confirmed和guard_cleanup_complete true、cleanup_pending false。28份5805717326B游戏输入副本受管回收，不能重启此case。Save/Replay/采样/日志仍在。原Save/base/封存EXE/PAC/五PNF/运行前后Drs核对未变（仅按监测范围），全会话85条未分类异常原样保留。
+
+旧源包仍target/bhe-playable-builds/run_20261112_235107_815_6d1b9ec5，sou/Update3.pac=3d165…，EXE1ac677…。该包Nagi仍8..9，必须新构建；不得把源码变更当已入旧PAC。旧包后续若受管清理，不保留多份大副本。
 
 ## 下一个实际动作
 
-case20与case21均failed/guard_violation、exit3758096385、自有进程与guard退出确认、cleanup_pending=false；各自28份5805717326B未改输入副本已由受管清理回收。不能直接重启或改写旧manifest/state；Save和日志保留。不要重复构建。
+1. 已提交本次成果后，用tools/Invoke-BheChecks.ps1 -Test TestBheByJinkiRunner#testRunNineCharacterRework只构建一次新包，不直接mvn，不写仓库外。构建/受管清理需等case22上述终态，现已满足。读取新build.json的真实EXE/PAC/asset路径及hash，不复用旧SHA。
+2. 新prepare单个case23；base=src/main/resources/bsdx_game，exe/pac取新build。--save-dir仍原C:/Users/30250/Documents/GIGA/BALDRSKY_DIVEX/Save只读，--save-seed-dir取case22/docs/GIGA/BALDRSKY_DIVEX/Save。该seed的Replay001是正常UI新存Nagi107/0/68/action0/onlyDashA22，002/004为其完整前缀生成的近/远输入，可直接正常UILOAD。保留原003及091..098，不覆盖。
+3. launch --observe-gameplay --observe-combat，用新观察器+RPM从新鲜回放起点采同轮。正常LOAD确认即自动PLAY，须先启动采集；仅正常菜单/F2即可重播。实测主训练完整菜单（右击打开）底F2 x150/y869、F4 x349/y869，battlefield下鼠标点功能行不会执行同样操作；始终刷新截图。关闭游戏的原生确认框可能有两个ScreenshotRegion，AX8不可用时用新截图的modal region坐标，不复用旧句柄。
+4. 先新包近距/远距条件remaining/cache及图转移；再正常输入创造首次接触在Hit7的样本，不能改actor位置或计数制造通过。随后取消、同场再用、跨武装连段及其余Nagi五件继续。
 
-只prepare一个nine-nagi-condition-20261113-22：base=src/main/resources/bsdx_game，EXE=target/bhe-playable-builds/run_20261112_235107_815_6d1b9ec5/sou/BaldrSky_20261112_235359_587.exe，PAC=同sou/Update3.pac，私有seed=target/bhe-private-save-seeds/nagi-condition-20261113-20/GIGA/BALDRSKY_DIVEX/Save，原Save=C:/Users/30250/Documents/GIGA/BALDRSKY_DIVEX/Save只读。prepare后launch --observe-gameplay --observe-combat。若还有guard，先从实际终态提取精确请求，禁止放宽外写；不把受管终止算作游戏崩溃。
+## 不变约束
 
-窗口正常后使用cua正常UI重建Nagi107/Kou0/map68/敌停止action0/仅普通DashA22模板，再正常UI保存完整Replay模板。旧case19录像已消失，不能从JSON重造头。新观察器先核近远66EA50/66B0F0/66B480、Hit及cache现场，先证实根因再改资源图，不能强改游戏actor/cache/热量/返回值制造通过。
-
-## 完整目标与边界
-
-Nagi22仍FAILED_BASELINE：近盾打300+内部上斩90，远距HP6000却进W30而非W18。Nagi.mek/waz和EXE与旧失败基线一致，新整PAC与旧包不同，不能移记旧整包验收。Naoto/Katou只保留原文档的有界证据，其余七角/Sou153/原164候选/Sou34/空中/SD/中断/多目标/关卡重载/日文说明与中文手册等仍按原完整十项验收，不缩减、不标complete。
-
-基础技能测试CPU关闭；Naoto CPU3只用于真实受击中断，不能借持续CPU的整场末端判技能泄漏或普通收尾通过。所有写删仅仓库内，src/tools源码、docs记录、target产物；UTF-8无BOM+CRLF；不提交游戏/PAC/Save/Replay/截图/转储或重复二进制；只develop中文提交、不push，原七个无关WIP保持。
+所有写/删仅D:/Code/NeXAS_DX；源码src/tools、docs记录、target产物；UTF-8无BOM+CRLF。只develop中文commit、不push、不另建分支/工作树，原七个tracked无关WIP保留，不git add .。不提交任何游戏/PAC/Save/Replay/截图/转储/原始大采样二进制。基础测试静止敌CPU关，真实来袭专项另测。九角色每角至少六追加、保留Sou153/原164候选/Sou34、空中/SD/中断/多目标/关卡重载/日文说明/乱码/中文手册等原完整十项不缩减，runtimeValidated/terminalAcceptance仍false。

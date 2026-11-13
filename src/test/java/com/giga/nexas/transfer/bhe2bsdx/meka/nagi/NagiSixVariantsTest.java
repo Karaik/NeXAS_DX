@@ -99,7 +99,12 @@ class NagiSixVariantsTest {
         assertEquals(List.of(2, 7, 17), land.getBsdxInfoCollectionList1().get(0).getTypeList()); next(land);
         jump(event(bash, 2, 71, CEventChange.class, 91, 91), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
         sameWithWindow(event(source(f, 8), 3, 41, CEventHit.class, 4, 7), event(bash, 3, 41, CEventHit.class, 4, 7), 4, 7);
-        var confirm = event(bash, 3, 71, CEventChange.class, 8, 9); hitCondition(confirm); jump(confirm, mek, waz, launch);
+        var bashHit = event(bash, 3, 41, CEventHit.class, 4, 7);
+        assertEquals(1, events(bash, 3, 41, CEventHit.class).size());
+        assertEquals(2, events(bash, 3, 71, CEventChange.class).size());
+        var confirm = event(bash, 3, 71, CEventChange.class, 7, 7); hitCondition(confirm); jump(confirm, mek, waz, launch);
+        assertEquals(bashHit.getEndFrame(), confirm.getStartFrame(), "query after last-frame collision while current Hit still exists");
+        assertEquals(bashHit.getEndFrame(), confirm.getEndFrame(), "never re-query an expired Hit and reuse its stale cache");
         gate(bash, 3, 10, 1); jump(event(bash, 3, 71, CEventChange.class, 24, 24), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
         physical(bash, 2, 0); armor(bash, 0, 0, 0); noCharge(bash);
 

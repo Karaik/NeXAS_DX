@@ -229,7 +229,8 @@ rpc.exports={arm:function(tick,counter){
      JSON.stringify(now)!==JSON.stringify(again)||now.active!==1||now.counter>5||
      now.counter<counter||now.tick<tick||now.tick-tick>5||now.player==='0x0'||
      Math.abs((now.tick-now.counter)-(tick-counter))>1)
-    throw Error('Fresh replay start changed before arm');
+    throw Error('Fresh replay start changed before arm: '+JSON.stringify({requestedTick:tick,
+      requestedCounter:counter,observed:now,rechecked:again}));
   epoch={id:1,startTick:now.tick,startCounter:now.counter,player:now.player};
   lastMarker=now;
   history.length=0;depths.clear();sequence=0;historyDropped=0;historyFlushed=false;
@@ -348,7 +349,7 @@ def capture(case_arg, output, *, end_counter=800, wait_seconds=600, play_seconds
                         break
                     tick, counter, player, active = markers(reader)
                     if not result["started"]:
-                        if active != 1 or counter > 5:
+                        if active != 1 or counter > 5 or player == 0:
                             time.sleep(.01)
                             continue
                         result["epoch"] = script.exports_sync.arm(tick, counter)

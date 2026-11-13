@@ -338,7 +338,7 @@ assert.equal(stats.epochValid,false);assert.equal(stats.pairedCallsByHook.curren
 assert.equal(stats.pendingCalls,0);
 ''')
 
-    def test_frida_unload_and_detach_stay_inside_case_temp_environment(self):
+    def test_frida_waits_for_nonnull_player_and_keeps_cleanup_in_case_environment(self):
         inside=[False]; stored=[]; callback=[None]
         @contextmanager
         def environment(case):
@@ -374,7 +374,7 @@ assert.equal(stats.pendingCalls,0);
              patch.object(observer,'render_script',return_value='offline'), \
              patch.object(observer,'NativeProcess',return_value=Process()), \
              patch.object(observer,'case_temp_environment',side_effect=environment), \
-             patch.object(observer,'markers',side_effect=[(1,0,0x10000,1),(2,800,0x10000,0)]), \
+             patch.object(observer,'markers',side_effect=[(1,0,0,1),(1,0,0x10000,1),(2,800,0x10000,0)]), \
              patch.object(observer,'read_case_state',return_value={'process':identity}), \
              patch.object(observer,'require_running_state'), patch.object(observer,'verify_identity'), \
              patch.object(observer,'write_exclusive',side_effect=lambda p,v,**kw:stored.append(v)), \
@@ -383,6 +383,8 @@ assert.equal(stats.pendingCalls,0);
         self.assertNotIn('unloadError',stored[0])
         self.assertNotIn('detachError',stored[0])
         self.assertFalse(inside[0])
+        self.assertEqual(stored[0]['status'],'no_target_observations',
+                         'Replay active/counter0 can precede actor construction; do not arm on a null player')
 
     def test_inactive_replay_and_outside_focus_do_not_emit_calls(self):
         self.run_node(r'''

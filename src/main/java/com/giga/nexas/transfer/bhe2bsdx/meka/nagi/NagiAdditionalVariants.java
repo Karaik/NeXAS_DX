@@ -113,7 +113,9 @@ final class NagiAdditionalVariants {
             set(s, 2, 19, List.of(six(3, 0, 0, 0, 0, 0, 0, 0, 0)));
             window(land, 8, 90); set(s, 2, 71, List.of(land, jump(91, group, endIndex))); clip(s, 2, 91);
             poses(s, 3, new int[]{0, 1, 2, 3, 4, 5, 6}, 0, 2, 3, 4, 5, 6, 7, 14, 15, 17, 18, 21, 22, 24);
-            set(s, 3, 71, List.of(route(8, 9, hit(), List.of(1), List.of(group, launchIndex)), jump(24, group, endIndex)));
+            // Native MEKAHIT requires the current Hit: after clock7 collision,
+            // before clock8 retires slot41. An expired Hit leaves the shared cache unchanged.
+            set(s, 3, 71, List.of(route(7, 7, hit(), List.of(1), List.of(group, launchIndex)), jump(24, group, endIndex)));
             gate(s, 3, 10, 23); clip(s, 3, 24);
         }, launchWeapon, endingWeapon);
 

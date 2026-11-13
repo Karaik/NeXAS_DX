@@ -467,3 +467,7 @@ case20无窗口/无录像/条件探针未附加，三PNF外写请求被守卫拒
 ### case21确认前三PNF隔离生效，新增两项真实请求
 
 49次三PNF私有路由均成功，原三项前后hash相同；随后oem31.PNF/mtconfig.PNF外写被拒并受管终止，未出窗口/未测技能。依据实际路径仅扩为五文件精确白名单，75项离线通过；新两项尚未实机验证。case21进程/guard已退出，28份5805717326B副本回收；当前无游戏，目标active，下一步单case22验证并重建Nagi停止靶录像。参见pnf-isolation-20261113.md、checkpoint-20261113-active.md及pnf-private-retry-case21.json；不以这两次guard终止替代技能实机结论。
+
+## 2026-11-13 Nagi22旧包误派生根因确认，源码修复待新包实机
+
+case22正常进入游戏，五PNF80次路由成功。正常UI新存Nagi107/Kou0/map68/停止/仅DashA22模板001，近距002与空挥004只改输入块。近/远函数现场均clock8 no_current、cache0/0保持，后继compare return2；远距同轮HP恒6000且实际W30，独立审查支持根因。仅将确认8..9→7..7，回归先RED后完整NagiSixVariantsTest9项GREEN/含二进制回环，新包未验。观察器等待非空player修复65项通过，两次失败采集明确保留。root正常关闭游戏，case22退出0、guard结束、28份5.8GB输入自动回收；85条未分类异常保留，不称零异常。证据147970B见nagi22-condition-root-cause.json及同名文档。下一步单次修复包构建和新包近/远/Hit7验证；完整目标active，Nagi22未登记通过。
