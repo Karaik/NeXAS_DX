@@ -455,3 +455,7 @@ Plan: docs/superpowers/plans/2026-10-26-bhe-playable-rework.md
 - 仅准备case nine-nagi-condition-20261113-20，state prepared、没有launch.lock或游戏进程，28输入副本5805717326B保留供恢复；私有seed78文件/26批准标题映射、原Save不变，不改解锁。未重复启动构建/游戏，未附加Frida新探针。
 - tools新增被动条件observer和测试，先RED后此前17新测试GREEN、旧35观察器测试GREEN。独立审计修正owner、零观测、TEMP清理范围、arg1 slot42四项；新第18回归单独RED（旧run6条调用、应0），明确未修复回放epoch隔离，完整18项未再运行，不可实机使用。仅加DRAFT说明与编码整理固定，没有继续实现。
 - 用户再设paused后确认无BaldrSky.exe/java.exe，暂停目标，不再测试/改技能。checkpoint-20261113-paused.md与observer-draft-paused.json保存新包/准备case/源码hash/失败测试及恢复先修arm/epoch的入口。此为草稿固定而非观察器或Nagi22验收通过；原七WIP保留，不push，不提交二进制，所有写入仅仓库。
+
+## 2026-11-13 恢复：条件观察器隔离已修复，技能仍待诊断
+
+回源确认基础测试CPU停止；Naoto CPU3为受击中断专项，持续追击结果不扩作普通收尾通过。修复312a2177d保留的旧回放污染：单次arm、固定1x时钟锚±1、terminal seal及Python终点精确核对，30新+35旧共65项离线通过，独立只读审查无blocker；没有实机附加、没有修改技能或重建，Nagi22仍FAILED_BASELINE。详见observer-epoch-isolation-20261113.md及src/test/resources/bhe-runtime-evidence-20261113/observer-epoch-offline.json。case20保持prepared并接续复用；完整目标active，runtimeValidated=false，7个原有WIP保留，不push。

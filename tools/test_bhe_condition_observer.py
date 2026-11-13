@@ -33,7 +33,7 @@ const evaluator=0x100c0000, term=0x10100000, types=0x10110000;
 const operands=0x10120000, vector=0x10130000, workHit=0x10140000, hitSource=0x10150000;
 runtime.rpc={exports:{}};
 global(0x46CDFC,evaluator);
-put(base+0x46F700+0x159D,1); put(base+0x46F700+0x15A0,275);
+put(base+0x46F700+0x159D,1); put(base+0x46F700+0x15A0,0);
 put(unit+0x2C,107); put(player+0x18DC,22);
 put(player+0x15B8,114); put(player+0x15BC,33);
 put(player+0x15C0,3); put(player+0x15C4,3); put(player+0x1480,8);
@@ -58,6 +58,7 @@ function callLeave(rva,invocation,result=2) {
 }
 function invoke(rva,arg=0,result=2) {const c=callEnter(rva,arg);callLeave(rva,c,result);}
 function observations(hook) {return events.filter(x=>x.type==='condition_call'&&x.hook===hook);}
+function loadArmed() {vm.runInNewContext(SOURCE,runtime);return runtime.rpc.exports.arm(100,0);}
 '''
 
 
@@ -90,6 +91,7 @@ class ConditionObserverTests(unittest.TestCase):
         result=subprocess.run([node,"-"],input=source+body,text=True,capture_output=True,
                               cwd=Path(__file__).resolve().parents[1],timeout=15)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        return result
 
     def test_profile_pins_all_three_real_function_entries(self):
         profile=self.profile()
@@ -121,7 +123,7 @@ class ConditionObserverTests(unittest.TestCase):
 
     def test_no_current_hit_observes_stale_zero_without_mutating_it(self):
         self.run_node(r'''
-put(stack+4,0);const original=Array.from(memory.entries()); vm.runInNewContext(SOURCE,runtime);
+put(stack+4,0);const original=Array.from(memory.entries()); loadArmed();
 invoke(0x26B0F0); invoke(0x26B480);
 const a=observations('current_hit').find(x=>x.stage==='enter');
 const b=observations('current_hit').find(x=>x.stage==='leave');
@@ -132,7 +134,7 @@ assert.equal('hitConfirmed' in b,false);assert.deepEqual(Array.from(memory.entri
 
     def test_valid_hit_reads_dereferenced_slot_and_decimal_source_offset(self):
         self.run_node(r'''
-put(player+0xC7C,0); vm.runInNewContext(SOURCE,runtime);invoke(0x26B0F0);
+put(player+0xC7C,0); loadArmed();invoke(0x26B0F0);
 const a=observations('current_hit').find(x=>x.stage==='enter').snapshot.hit;
 assert.equal(a.status,'current');assert.equal(a.actor,ptr(workHit).toString());
 assert.equal(a.remaining,1);assert.equal(a.originalCount,1);assert.notEqual(a.originalCount,999);
@@ -140,7 +142,7 @@ assert.equal(a.remaining,1);assert.equal(a.originalCount,1);assert.notEqual(a.or
 
     def test_invalid_current_index_is_a_gap_not_fabricated_null_hit(self):
         self.run_node(r'''
-put(player+0xC7C,3);vm.runInNewContext(SOURCE,runtime);
+put(player+0xC7C,3);loadArmed();
 assert.doesNotThrow(()=>invoke(0x26B0F0));
 assert.ok(events.some(x=>x.type==='condition_observer_error'));
 assert.equal(observations('current_hit').length,0);
@@ -148,7 +150,7 @@ assert.equal(observations('current_hit').length,0);
 
     def test_saved_this_and_independent_invocations_survive_clobbered_ecx(self):
         self.run_node(r'''
-vm.runInNewContext(SOURCE,runtime);
+loadArmed();
 const a=callEnter(0x26B0F0),b=callEnter(0x26B480);
 callLeave(0x26B480,b,0);callLeave(0x26B0F0,a,2);
 const left=events.filter(x=>x.type==='condition_call'&&x.stage==='leave');
@@ -160,7 +162,7 @@ assert.equal(left[0].result,0);assert.equal(left[1].result,2);
     def test_foreign_owner_cache_writer_is_retained_in_bounded_history(self):
         self.run_node(r'''
 put(player+0x15C0,1);put(evaluator+0x50,foreignActor);
-vm.runInNewContext(SOURCE,runtime);
+loadArmed();
 const a=callEnter(0x26EA50);put(evaluator+0x5C,777);callLeave(0x26EA50,a);
 put(evaluator+0x50,player);put(player+0x15C0,3);invoke(0x26B0F0);
 const history=events.find(x=>x.type==='condition_history').records;
@@ -169,7 +171,7 @@ assert.ok(history.some(x=>x.hook==='evaluate'&&x.stage==='leave'&&x.snapshot.own
 
     def test_foreign_owner_during_player_window_stays_in_history_only(self):
         self.run_node(r'''
-vm.runInNewContext(SOURCE,runtime);put(evaluator+0x50,foreignActor);
+loadArmed();put(evaluator+0x50,foreignActor);
 const a=callEnter(0x26EA50);put(evaluator+0x5C,777);callLeave(0x26EA50,a);
 put(evaluator+0x50,player);invoke(0x26B0F0);
 assert.equal(events.filter(x=>x.type==='condition_call'&&x.snapshot.owner===ptr(foreignActor).toString()).length,0);
@@ -181,7 +183,7 @@ assert.ok(events.filter(x=>x.type==='condition_history').some(x=>x.records.some(
 const v=0x10160000,h=0x10170000,s=0x10180000;
 put(player+0xC9C,v);put(player+0xCA0,v+4);put(player+0xCA4,v+4);
 put(player+0xCC0,0);put(player+0xCCC,9);put(v,h);put(h+4,s);put(h+0xB4,2);put(s+0x18,2);
-vm.runInNewContext(SOURCE,runtime);invoke(0x26B0F0,1);
+loadArmed();invoke(0x26B0F0,1);
 const hit=observations('current_hit').find(x=>x.stage==='enter').snapshot.hit;
 assert.equal(hit.status,'current');assert.equal(hit.slotNumber,42);assert.equal(hit.remaining,2);
 ''')
@@ -207,6 +209,133 @@ const stats=runtime.rpc.exports.stats();
 assert.equal(stats.pairedCallsByHook.evaluate,0);
 assert.equal(stats.pairedCallsByHook.current_hit,0);
 assert.equal(stats.pairedCallsByHook.compare,0);
+assert.equal(stats.epoch.id,1);assert.equal(stats.epoch.startTick,200);
+assert.equal(events.filter(x=>x.type==='condition_history').length,0);
+''')
+
+    def test_replay_rollback_invalidates_calls_including_pending_leaves(self):
+        self.run_node(r'''
+loadArmed();put(base+0x46F700+0x15A0,30);global(0x479A5C,130);
+const pending=callEnter(0x26B0F0);
+put(base+0x46F700+0x15A0,0);global(0x479A5C,131);
+callLeave(0x26B0F0,pending);invoke(0x26B480);
+const stats=runtime.rpc.exports.stats();
+assert.equal(observations('current_hit').filter(x=>x.stage==='leave').length,0);
+assert.equal(stats.pairedCallsByHook.current_hit,0);
+assert.equal(stats.epochValid,false);assert.ok(stats.observationErrors>0);
+''')
+
+    def test_new_replay_caught_up_counter_cannot_borrow_old_pairs(self):
+        self.run_node(r'''
+loadArmed();put(base+0x46F700+0x15A0,30);global(0x479A5C,130);
+invoke(0x26EA50);invoke(0x26B0F0);invoke(0x26B480);
+// A later playback can overtake the previous counter between observations.
+put(base+0x46F700+0x15A0,31);global(0x479A5C,300);
+assert.equal(runtime.rpc.exports.stats().epochValid,false);
+''')
+
+    def test_fixed_epoch_anchor_rejects_cumulative_phase_drift(self):
+        self.run_node(r'''
+loadArmed();put(base+0x46F700+0x15A0,1);global(0x479A5C,102);invoke(0x26B480);
+assert.equal(runtime.rpc.exports.stats().epochValid,true);
+put(base+0x46F700+0x15A0,2);global(0x479A5C,104);invoke(0x26B480);
+assert.equal(runtime.rpc.exports.stats().epochValid,false);
+assert.equal(observations('compare').length,2);
+''')
+
+    def test_stopped_next_replay_cannot_seal_using_previous_pairs(self):
+        self.run_node(r'''
+loadArmed();invoke(0x26EA50);invoke(0x26B0F0);invoke(0x26B480);
+put(base+0x46F700+0x15A0,800);global(0x479A5C,1800);put(base+0x46F700+0x159D,0);
+assert.throws(()=>runtime.rpc.exports.seal(1800,800),/seal/);
+assert.equal(runtime.rpc.exports.stats().epochValid,false);
+''')
+
+    def test_native_counter_tick_phases_and_final_stop_are_accepted(self):
+        self.run_node(r'''
+loadArmed();put(base+0x46F700+0x15A0,30);global(0x479A5C,129);
+invoke(0x26B0F0);global(0x479A5C,130);invoke(0x26B480);
+put(base+0x46F700+0x15A0,800);global(0x479A5C,899);
+put(base+0x46F700+0x159D,0);
+runtime.rpc.exports.seal(899,800);
+assert.equal(runtime.rpc.exports.stats().epochValid,true);
+''')
+
+    def test_terminal_seal_tolerates_bounded_live_stop_delay_then_freezes(self):
+        self.run_node(r'''
+loadArmed();invoke(0x26B0F0);
+put(base+0x46F700+0x15A0,800);global(0x479A5C,904);
+put(base+0x46F700+0x159D,0);runtime.rpc.exports.seal(899,800);
+global(0x479A5C,1000);put(base+0x46F700+0x159D,1);invoke(0x26B480);
+const stats=runtime.rpc.exports.stats();
+assert.equal(stats.epochValid,true);assert.equal(stats.epochSealed,true);
+assert.equal(stats.sealedMarker.tick,899);assert.equal(stats.sealedMarker.counter,800);
+assert.equal(observations('compare').length,0);
+''')
+
+    def test_seal_rejects_stale_terminal_or_excessive_live_delay(self):
+        self.run_node(r'''
+loadArmed();put(base+0x46F700+0x15A0,800);global(0x479A5C,905);
+put(base+0x46F700+0x159D,0);
+assert.throws(()=>runtime.rpc.exports.seal(899,800),/seal/);
+assert.equal(runtime.rpc.exports.stats().epochValid,false);
+''')
+
+    def test_observer_cannot_be_rearmed_over_a_pending_epoch(self):
+        self.run_node(r'''
+loadArmed();const pending=callEnter(0x26B0F0);
+assert.throws(()=>runtime.rpc.exports.arm(100,0),/already/);
+callLeave(0x26B0F0,pending);
+const stats=runtime.rpc.exports.stats();
+assert.equal(stats.pairedCallsByHook.current_hit,1);assert.equal(stats.pendingCalls,0);
+assert.equal(observations('current_hit')[0].epochId,1);
+''')
+
+    def test_player_replacement_invalidates_the_epoch(self):
+        self.run_node(r'''
+loadArmed();const pending=callEnter(0x26EA50);global(0x46CF88,foreignActor);
+callLeave(0x26EA50,pending);
+assert.equal(runtime.rpc.exports.stats().epochValid,false);
+assert.equal(observations('evaluate').filter(x=>x.stage==='leave').length,0);
+''')
+
+    def test_arm_rejects_stale_or_inactive_start(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+put(base+0x46F700+0x15A0,275);
+assert.throws(()=>runtime.rpc.exports.arm(100,0),/start/);
+put(base+0x46F700+0x15A0,0);put(base+0x46F700+0x159D,0);
+assert.throws(()=>runtime.rpc.exports.arm(100,0),/start/);
+assert.equal(runtime.rpc.exports.stats().epoch,null);
+''')
+
+    def test_complete_capture_requires_matching_epoch_and_delivered_calls(self):
+        run=self.run_node(r'''
+const epoch=loadArmed();invoke(0x26EA50);invoke(0x26B0F0);invoke(0x26B480);
+put(base+0x46F700+0x15A0,800);global(0x479A5C,899);put(base+0x46F700+0x159D,0);
+runtime.rpc.exports.seal(899,800);
+process.stdout.write(JSON.stringify({complete:true,status:'complete',epoch:epoch,
+  lastObservation:{tick:899,counter:800,player:ptr(player).toString(),replayActive:0},
+  observerStats:runtime.rpc.exports.stats(),events:events.map(payload=>({type:'send',payload}))}));
+''')
+        valid=json.loads(run.stdout)
+        self.assertTrue(observer.finalize_capture(valid)['complete'])
+        stale=json.loads(run.stdout);stale['epoch']['startTick']+=1
+        self.assertEqual(observer.finalize_capture(stale)['status'],'replay_epoch_mismatch')
+        unsealed=json.loads(run.stdout);unsealed['observerStats']['epochSealed']=False
+        self.assertEqual(observer.finalize_capture(unsealed)['status'],'replay_epoch_mismatch')
+        other_end=json.loads(run.stdout);other_end['lastObservation']['tick']+=900
+        self.assertEqual(observer.finalize_capture(other_end)['status'],'replay_epoch_mismatch')
+        lost=json.loads(run.stdout);lost['events'].pop()
+        self.assertEqual(observer.finalize_capture(lost)['status'],'observer_messages_missing')
+
+    def test_inactive_replay_cannot_complete_an_inflight_call(self):
+        self.run_node(r'''
+loadArmed();const pending=callEnter(0x26B0F0);
+put(base+0x46F700+0x159D,0);callLeave(0x26B0F0,pending);
+const stats=runtime.rpc.exports.stats();
+assert.equal(stats.epochValid,false);assert.equal(stats.pairedCallsByHook.current_hit,0);
+assert.equal(stats.pendingCalls,0);
 ''')
 
     def test_frida_unload_and_detach_stay_inside_case_temp_environment(self):
@@ -217,7 +346,10 @@ assert.equal(stats.pairedCallsByHook.compare,0);
             try: yield case
             finally: inside[0]=False
         class Script:
-            exports_sync=SimpleNamespace(stats=lambda:{'emittedEvents':1,'droppedEvents':0,
+            exports_sync=SimpleNamespace(arm=lambda tick,counter:{'id':1,'startTick':tick,
+                'startCounter':counter,'player':'0x10000'},
+                seal=lambda tick,counter:None,
+                stats=lambda:{'emittedEvents':1,'droppedEvents':0,
                 'observationErrors':0,'pendingCalls':0,'historyFlushed':False,'pairedCallsByHook':{}})
             def on(self,event,handler): callback[0]=handler
             def load(self): callback[0]({'type':'send','payload':{'type':'condition_observer_ready'}},None)
@@ -254,14 +386,14 @@ assert.equal(stats.pairedCallsByHook.compare,0);
 
     def test_inactive_replay_and_outside_focus_do_not_emit_calls(self):
         self.run_node(r'''
-put(base+0x46F700+0x159D,0);vm.runInNewContext(SOURCE,runtime);invoke(0x26B0F0);
-put(base+0x46F700+0x159D,1);put(player+0x1480,13);invoke(0x26B0F0);
+loadArmed();put(player+0x1480,13);invoke(0x26B0F0);
+put(base+0x46F700+0x159D,0);invoke(0x26B0F0);
 assert.equal(events.filter(x=>x.type==='condition_call').length,0);
 ''')
 
     def test_event_budget_is_bounded_and_drops_are_reported(self):
         self.run_node(r'''
-vm.runInNewContext(SOURCE,runtime);for(let n=0;n<20;n++)invoke(0x26B480);
+loadArmed();for(let n=0;n<20;n++)invoke(0x26B480);
 assert.ok(events.length<=4);assert.ok(runtime.rpc.exports.stats().droppedEvents>0);
 ''',max_events=4)
 

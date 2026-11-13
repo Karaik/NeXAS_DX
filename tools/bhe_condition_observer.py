@@ -1,9 +1,8 @@
 """Bounded passive Nagi22 condition calls, attached to one existing managed case.
 
-DRAFT: replay-epoch isolation regression is red; do not attach before fixing it.
-
 No game functions are called and no registers, results, caches or actor fields are
-changed. Entry/leave snapshots are observations, not gameplay acceptance.
+changed. Supports normal 1x replay only. Entry/leave snapshots are observations,
+not gameplay acceptance.
 """
 import sys
 sys.dont_write_bytecode = True
@@ -67,6 +66,7 @@ if(Process.arch!=='ia32'||Process.pointerSize!==4)throw Error('Condition observe
 const base=Process.mainModule.base, listeners=[], history=[], depths=new Map();
 const pairs={evaluate:0,current_hit:0,compare:0};
 let sequence=0, emitted=0, dropped=0, historyDropped=0, historyFlushed=false, errors=0;
+let epoch=null, epochFailure=null, lastMarker=null, epochSealed=false, sealedMarker=null;
 function readable(p,size){
   if(p.isNull())throw Error('Null observation pointer');
   const range=Process.findRangeByAddress(p);
@@ -164,6 +164,24 @@ function gap(hook,stage,error){
   errors++;
   emit({type:'condition_observer_error',hook:hook,stage:stage,error:String(error)});
 }
+function replayMarker(){
+  return {tick:u32(base.add(0x479a5c)),counter:u32(base.add(0x46f700+0x15a0)),
+    player:pointer(base.add(0x46cf88)).toString(),active:base.add(0x46f700+0x159d).readU8()};
+}
+function inEpoch(allowStopped){
+  if(epoch===null||epochFailure!==null||epochSealed)return false;
+  const now=replayMarker();
+  // 4C2600 advances the replay before 6FDD00 advances the global tick. Allow
+  // either native phase (including the final STOP), but reject another run
+  // whose counter already caught up. 2x/4x replay is outside this capture scope.
+  if(now.player!==epoch.player||now.tick<lastMarker.tick||now.counter<lastMarker.counter||
+     Math.abs((now.tick-now.counter)-(epoch.startTick-epoch.startCounter))>1||
+     (now.active!==1&&!(allowStopped&&now.active===0))){
+    epochFailure='Replay identity, activity or monotonic markers changed';
+    gap('epoch','validate',epochFailure);return false;
+  }
+  lastMarker=now;return true;
+}
 for(const hook of options.profile.hooks){
   const actual=Array.from(new Uint8Array(base.add(hook.rva).readByteArray(16)),
     x=>x.toString(16).padStart(2,'0')).join('');
@@ -175,12 +193,12 @@ try{
       onEnter:function(){
         this.conditionCall=null;
         try{
-          if(base.add(0x46f700+0x159d).readU8()!==1)return;
+          if(!inEpoch(false))return;
           const ctx=this.context.ecx;
           if(!ctx.equals(pointer(base.add(0x46cdfc))))return;
           const focused=focus(pointer(ctx.add(0x50))),thread=this.threadId,depth=(depths.get(thread)||0)+1;
           const argument=s32(this.context.esp.add(4));
-          const value={type:'condition_call',hook:hook.name,stage:'enter',callId:++sequence,
+          const value={type:'condition_call',epochId:epoch.id,hook:hook.name,stage:'enter',callId:++sequence,
             threadId:thread,depth:depth,argument:argument,
             snapshot:snapshot(ctx,hook.name,'enter',focused||hook.name!=='evaluate',argument)};
           this.conditionCall={ctx:ctx,value:value,focused:focused};depths.set(thread,depth);
@@ -191,6 +209,7 @@ try{
         const pending=this.conditionCall;
         if(pending===null)return;
         try{
+          if(pending.value.epochId!==epoch.id||!inEpoch(false))return;
           const value=Object.assign({},pending.value,{stage:'leave',result:retval.toInt32(),
             snapshot:snapshot(pending.ctx,hook.name,'leave',pending.focused||hook.name!=='evaluate',pending.value.argument)});
           value.contextIdentityStable=value.snapshot.owner===pending.value.snapshot.owner&&
@@ -203,8 +222,40 @@ try{
     }));
   }
 }catch(error){for(const listener of listeners.reverse()){try{listener.detach();}catch(_){}}throw error;}
-rpc.exports={stats:function(){return {emittedEvents:emitted,droppedEvents:dropped,
+rpc.exports={arm:function(tick,counter){
+  if(epoch!==null)throw Error('Condition observer already armed; use a new capture for another replay');
+  const now=replayMarker(),again=replayMarker();
+  if(!Number.isInteger(tick)||!Number.isInteger(counter)||tick<0||counter<0||counter>5||
+     JSON.stringify(now)!==JSON.stringify(again)||now.active!==1||now.counter>5||
+     now.counter<counter||now.tick<tick||now.tick-tick>5||now.player==='0x0'||
+     Math.abs((now.tick-now.counter)-(tick-counter))>1)
+    throw Error('Fresh replay start changed before arm');
+  epoch={id:1,startTick:now.tick,startCounter:now.counter,player:now.player};
+  lastMarker=now;
+  history.length=0;depths.clear();sequence=0;historyDropped=0;historyFlushed=false;
+  for(const name of Object.keys(pairs))pairs[name]=0;
+  emit({type:'condition_observer_armed',epoch:Object.assign({},epoch)});
+  return Object.assign({},epoch);
+},seal:function(tick,counter){
+  if(epoch===null||epochFailure!==null||epochSealed)throw Error('Cannot seal an unarmed, invalid or sealed epoch');
+  const live=replayMarker();
+  if(!Number.isInteger(tick)||!Number.isInteger(counter)||tick<lastMarker.tick||
+     counter<lastMarker.counter||live.active!==0||live.player!==epoch.player||
+     live.counter!==counter||live.tick<tick||live.tick-tick>5||
+     Math.abs((tick-counter)-(epoch.startTick-epoch.startCounter))>1){
+    epochFailure='Terminal seal marker mismatch or excessive live delay';
+    gap('epoch','seal',epochFailure);throw Error(epochFailure);
+  }
+  sealedMarker={tick:tick,counter:counter,player:epoch.player,replayActive:0};
+  epochSealed=true;
+  emit({type:'condition_observer_sealed',epochId:epoch.id,marker:Object.assign({},sealedMarker)});
+  return Object.assign({},sealedMarker);
+},stats:function(){
+  try{if(!epochSealed)inEpoch(true);}catch(error){epochFailure=String(error);gap('epoch','stats',error);}
+  return {emittedEvents:emitted,droppedEvents:dropped,
   truncatedHistoryRecords:historyDropped,observationErrors:errors,historyFlushed:historyFlushed,
+  epoch:epoch===null?null:Object.assign({},epoch),epochValid:epoch!==null&&epochFailure===null,
+  epochFailure:epochFailure,lastMarker:lastMarker,epochSealed:epochSealed,sealedMarker:sealedMarker,
   pairedCallsByHook:Object.assign({},pairs),
   pendingCalls:Array.from(depths.values()).reduce((a,b)=>a+b,0)};}};
 emit({type:'condition_observer_ready',profile:options.profile,historySize:options.historySize,
@@ -224,6 +275,10 @@ def finalize_capture(result, *, overflow=False):
         elif not stats.get("historyFlushed") or any(
                 stats.get("pairedCallsByHook", {}).get(name, 0) < 1 for name, _, _ in HOOKS):
             result.update(complete=False, status="no_target_observations")
+        elif (stats.get("epochValid") is not True or not result.get("epoch")
+              or stats.get("epoch") != result["epoch"] or stats.get("epochSealed") is not True
+              or stats.get("sealedMarker") != result.get("lastObservation")):
+            result.update(complete=False, status="replay_epoch_mismatch")
         else:
             messages = [message.get("payload", {}) for message in result["events"]
                         if message.get("type") == "send"]
@@ -296,6 +351,9 @@ def capture(case_arg, output, *, end_counter=800, wait_seconds=600, play_seconds
                         if active != 1 or counter > 5:
                             time.sleep(.01)
                             continue
+                        result["epoch"] = script.exports_sync.arm(tick, counter)
+                        if result["epoch"].get("player") != hex(player):
+                            raise ValueError("Fresh replay player changed before arm")
                         result["started"] = True
                         deadline = time.monotonic() + play_seconds
                     if last_counter is not None and counter < last_counter:
@@ -307,6 +365,8 @@ def capture(case_arg, output, *, end_counter=800, wait_seconds=600, play_seconds
                     if active == 0:
                         result.update(status="complete" if counter >= end_counter else "ended_early",
                                       complete=counter >= end_counter)
+                        if result["complete"]:
+                            script.exports_sync.seal(tick, counter)
                         break
                     time.sleep(.01)
                 else:
