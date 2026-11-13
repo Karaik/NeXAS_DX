@@ -82,3 +82,23 @@ NagiAdditionalVariants沿现有context读取commonPlan及最终公共322供体�
 正式RED三类33项6失败/0错误。第一次GREEN尝试25项0失败/3错误，幂等抓住旧helper只清五项的遗漏，修为完整六skill尾。补P1有限出口guard反例1项1失败；独立复核又发现原caller缺slot48时read helper会创建空槽，联合反例13项2失败/0错误。已改严格只读查找与P1完整NEXT guard；同时覆盖缺/错common、SPM/WAZ相对引用和已装helper缺失/重复/漂移、公共host全树不变、最终资源引用、幂等及二进制回环。最终19类166项零失败/错误/跳过，Astra最终只读复核无静态blocker。9KB文本nagi21-private-child-source.json记录全部步骤与源码hash。
 
 游戏当前已退出，case25不能重启；此为源码GREEN，尚未生成含helper的新包，不将旧case25当修后通过。接下来同combat根单次构建，再用case25私有seed新建case26，正常UI重播006自然与007最早取消。目标跟踪器已由用户恢复active，完整目标不缩减、不标complete。
+
+
+## 第六批：私有子体修复包构建与同输入实测
+
+4bc1cd3f9完整构建成功（1项0失败0错误），新run_20261113_150527_272_d82b745a，EXE1ac677、PAC0b311ebc9ee7503773b28590412892149d82ed6d50068944caa9f182a2e993be。29项最终资源hash对比只有Nagi.waz/WazaGroup.grp变化，公共Tama05、Sou及其它受比对图不变。旧combat包已正常受管回收；旧跨目录pending按新规则撤销，用户case24保留。最终Nagi24装备/36技能、helper114/35、首发114/35及第二视觉5/311已回读。
+
+case26仍运行以继续其它测试，正常UI重播与case25逐份SHA相同的Replay006/007。自然epoch51656两次START21，各150、热峰800，尾101counter双方物理/热/甲/控制及对象正常。早取消epoch73897实际在P0clock16切19后私有子体继续命中：首轮native53伤150、57伤180，后击前control30，2Hit330真连；第二轮300/317两件装备重新START，但只有323伤150，19被推远后落空，末HP5520、总480，不登记第二轮完整连段通过。热峰1400，尾101counter完整，TAMA/SCRIPT归0。natural600/601行缺5、45拒读；early597/601行缺5/49/59/320、35拒读，原生事件补关键取消/伤害而不拼帧。父实体消失、受击和其它距离高度仍待。
+
+小文本nagi21-private-child-runtime.json为约133KB，记录同输入身份、实际伤害与失败边界；原始采样/录像/保存不提交。case26后续退出及源审计尚未完成，不能写整场零异常或整包runtimeValidated。Motoki短光束验收正在同case进行。
+
+用户更新第11/12条：除54新增外，原BHE主动技也可适度提效降热；Sou则必须接近原始效果。只读审查已发现旧Customizer将Freja原Spear/Yuri原刺及侧踢固定热提高于native，准备局部降热；Sou CoolGain触发/冰片信号、34运动、呪装刀/雪月花/Flare多目标降级需重新保真调查，不把安全单目标或旧菜单不崩算原效果通过。源码1012文本/975Java严格UTF8及典型错码扫描未发现七无关WIP外新候选；不等于资源/界面乱码已全审。
+
+
+## 第七批：短光束自然收尾、复用与case26退出
+
+Motoki112正常UI保存Replay010（shortA0/normalB22，Kou0/map68/CPU停止），011仅普通B30/B360，720f。epoch170685两次真实START22/USE，父W37clock55分别native86/416释放；父结束时TAMA3/4仍在，随后首轮还有三笔/次轮一笔伤害，未见父结束立即清掉全部光束。clock18/24/30/36/42均有4/311数量增加，支持至少五个子体/轮；无逐对象spawn清单，不扩作完整逐弹证明。TAMA归零RPM114/460，SCRIPT129/460，热峰1000，热0在215/533。721行无缺counter、33次拒读，末620..720完整正常。
+
+首轮15+14+14+14+13=70，次轮15+14=29，敌末5901；第二起手距离约878.84，首100，不能把差值归因于END55或说与旧END77伤害等价。TAMAENDCHECK2(18)原生66EB40检查自身耐久、碰撞掩码与Hit剩余，18是0x12掩码，不是18帧计时或父动作检查。主动取消/受击/旧77同输入仍待；这轮威力偏低，后续实用性调优不能只以不崩收尾结案。小文本motoki22-short-recovery-runtime.json约34KB。
+
+case26正常UI退出，exit0/failure null、进程及guard退出确认、cleanup_pending=false，28份5805717598B输入已受管回收，不可重开。原Save/base/源/五PNF运行前后核对未变；57条exception保留，不称零异常。Nagi修后证据已同步最终退出审计。下一步按用户第11/12条继续既有主动技优化、低威力光束和Sou原效果差异调查；全部矩阵仍开放。
