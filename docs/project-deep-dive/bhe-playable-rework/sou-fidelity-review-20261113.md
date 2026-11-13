@@ -31,6 +31,16 @@ HumanCannonCounter中的Counter是计数器协议，当前0..4→16..20编码及
 
 这个结论限于当前cooling源槽[0,7,8,15,41,51,70,71]及普通新建路径；无slot11/12特殊分支，不能推广到任意换phase或窗外MEKAHIT。TAMAENDCHECK2不适合作纯命中确认：66EB40 case6始终OR自身HP<=0、slot41或slot42耗尽，参数低五位仅筛碰撞；mask0不能关掉HP和slot42分支，虽不读共享cache也不等价。它是终结谓词，不附数值==1比较。当前尚未实施候选，友军victim/root与回调早退差异仍开放；不能因此称保真已完成。
 
+## 2026-11-14补充：CoolGain逐victim语义与原生候选（未实施）
+
+只读复核确认count1不等于只处理一个victim：DX64C3D0在victim回调后继续遍历整个机体链，62C480在整轮碰撞后才经64AB80消耗remaining。因此同一实体可能有多个实际victim，BHE每个victim回调都可独立扣热；单次root脉冲会错对象并丢次数。mask6允许同阵营非自身，不能改mask4来掩盖差异。
+
+BHE6FE150唯一直接早退为attacker继承weaponIndex<0且root非空；正常零伤仍抵达772..776的victim即时扣热。DX622B20有同型早退，remaining耗尽不能证明抵达等价扣热位置。Status只有自然冷却倍率，没有即时heatRaw；HitEffect/Status附属Effect的type3仍无root，不能借二层helper扣实际victim。
+
+子代理已只读核原版713cf605…实际指令，提出原生候选：DX622B20的0x6238E6、damage<=0判断之前，对本构建动态定位的私有`DX_SOU_COOL_GAIN_COOLING` P0 slot41事件调用原生621780(victim,-100)。该点ESI=victim，EDI为attacker引用包装，EBX为CEventHit，[ESP+0x1F0]为workHit，workHit+4为事件；621780使用ECX=victim及一个栈参/ret4。位置在受击通知和609F00记账后，与BHE扣热段相近，可自然保留早退、零伤和每victim调用语义。
+
+这只是未实施的可行性建议，尚未决定增加EXE逻辑适配。不能硬编码旧私有技能号，不能以root当前技能替代发射事件身份；若将来实施还须撤掉现有无条件slot40，防止双扣。原mask、发射与预算、公共源应保留。根代理仍需独立复核接口及实机，不将两phase的root近似方案计为完整保真恢复。
+
 ## 非Sou原主动技与源码编码清点
 
 同轮只读建议Freja原Spear fixed24→12、Yuri原Assassin28→16/SideStep12→6，先保动作特色。Naoto原Straight0..15→0..10且前进17..22的20/8→28/12保留23..37停速/Hit17..30/END57；Wilhelm原MainSalvo0..30→0..24为后续候选，缩准备43→30会冲撞新增供体guard，需分开设计与实测。根agent决定实施和验收，不由代理随意扩改。
