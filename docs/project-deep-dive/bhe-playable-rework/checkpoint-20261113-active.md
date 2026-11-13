@@ -1,26 +1,41 @@
-# 2026-11-13 active接续：Nagi22根因已确认，源码7..7待构建实机
+# 2026-11-13 接续：强化包首测完成，Nagi21提前取消截断待修
 
-完整目标保持active，不暂停、不标complete。当前游戏已正常退出，未开始新包构建。前次case20/21系统缓存守卫问题已在case22验证：五PNF80次路由均成功、0外写/无guard；旧历史与85条未分类异常均准确保留。
+用户要求继续、可偏强、更高机动、更低热；完整目标继续执行，尚未完成。get_goal仍有旧paused状态，后续用户已直接恢复，不能据此停止授权工作，不能擅自标complete。
 
-## 本次成果
+## 当前已提交源码
 
-Nagi22近/远成功条件样本均clock8无当前Hit，查询保留cache0，比较成功。远距epoch77850..78650敌HP恒6000却实际进入W30；同轮769 RPM行/32缺counter/35拒读保留，不拼入另一次近距RPM。近距epoch55070..55670有native300+90伤害。详情/来源hash/所有限制在nagi22-condition-root-cause-20261113.md与src/test/resources/bhe-runtime-evidence-20261113/nagi22-condition-root-cause.json（147970B）。
+189f50653 / 33ddc4c9b / cfe02913d分别为低热与九四速、增伤位移/三处内热归零、提前取消/缩恢复。19类162项最后全绿，独立审查无静态blocker。5c4f16c82随后修构建目录退役边界，33项全绿；没有push。
 
-源码NagiAdditionalVariants只改确认8..9→7..7；测试约束唯一Hit、两Change、确认整个区间等于Hit末帧。单项RED后完整NagiSixVariantsTest9项GREEN，含生成重读/字节回环；Astra原生调度与代码审查无blocker。新包实机还未验证，尤其近距、完整空挥走W18及首次接触恰在Hit7；不可登记Nagi22通过。观察器第一次近距/远距失败保留，已修Python等待player非0再arm并补详细错误；新旧观察器65项通过。
+## 新包与窗口
 
-## 现有产物/进程
+run=target/bhe-combat-builds/run_20261113_133419_794_7b754c0f；最终sou_assets_20261113_133627_905；EXE sou/BaldrSky_20261113_133657_423.exe SHA1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae；PAC bcab192cb1f8b3fc5d2cfae223b211a77fe7dbcaf809255feb3e655e624a0ac6。整链封包/解包与receipt完成，但命令exit1是后置清理被旧case24阻断；不得改记构建命令成功。5c4修复在下次正常构建启动可恢复真实旧pending，无需手改或删journal。该包强化参数已全9组最终回读。
 
-case22=target/bhe-playable-runtime/nine-nagi-condition-20261113-22；正常UI退出，state exited/exit0/failure null、owned_process_exit_confirmed和guard_cleanup_complete true、cleanup_pending false。28份5805717326B游戏输入副本受管回收，不能重启此case。Save/Replay/采样/日志仍在。原Save/base/封存EXE/PAC/五PNF/运行前后Drs核对未变（仅按监测范围），全会话85条未分类异常原样保留。
+case25=target/bhe-playable-runtime/nine-combat-strength-20261113-25，已正常UI关闭，exit0/failure null、owned_process_exit_confirmed/guard_cleanup_complete true、cleanup_pending false，28份5805717162B输入已回收，不能重开case25。无自有游戏/guard仍需下次开前廉价复查。原Save/base/源EXE/PAC/五PNF核对未变；67条exception保留，不称零异常。
 
-旧源包仍target/bhe-playable-builds/run_20261112_235107_815_6d1b9ec5，sou/Update3.pac=3d165…，EXE1ac677…。该包Nagi仍8..9，必须新构建；不得把源码变更当已入旧PAC。旧包后续若受管清理，不保留多份大副本。
+## 首轮native结果
 
-## 下一个实际动作
+见combat-tuning-20261113.md第四批及小证据src/test/resources/bhe-runtime-evidence-20261113/combat-tuning-first-runtime.json（约129KB，尚未提交）。near22 epoch10335正Hit7 remaining0/cache0/1、W30、630、热10；far22 epoch18375 remaining1/cache1/1、比较0、W18、无伤无W30。只这两个静止靶样本正确，最后Hit帧首次接触等未覆盖。
 
-1. 已提交本次成果后，用tools/Invoke-BheChecks.ps1 -Test TestBheByJinkiRunner#testRunNineCharacterRework只构建一次新包，不直接mvn，不写仓库外。构建/受管清理需等case22上述终态，现已满足。读取新build.json的真实EXE/PAC/asset路径及hash，不复用旧SHA。
-2. 新prepare单个case23；base=src/main/resources/bsdx_game，exe/pac取新build。--save-dir仍原C:/Users/30250/Documents/GIGA/BALDRSKY_DIVEX/Save只读，--save-seed-dir取case22/docs/GIGA/BALDRSKY_DIVEX/Save。该seed的Replay001是正常UI新存Nagi107/0/68/action0/onlyDashA22，002/004为其完整前缀生成的近/远输入，可直接正常UILOAD。保留原003及091..098，不覆盖。
-3. launch --observe-gameplay --observe-combat，用新观察器+RPM从新鲜回放起点采同轮。正常LOAD确认即自动PLAY，须先启动采集；仅正常菜单/F2即可重播。实测主训练完整菜单（右击打开）底F2 x150/y869、F4 x349/y869，battlefield下鼠标点功能行不会执行同样操作；始终刷新截图。关闭游戏的原生确认框可能有两个ScreenshotRegion，AX8不可用时用新截图的modal region坐标，不复用旧句柄。
-4. 先新包近距/远距条件remaining/cache及图转移；再正常输入创造首次接触在Hit7的样本，不能改actor位置或计数制造通过。随后取消、同场再用、跨武装连段及其余Nagi五件继续。
+Nagi21自然006（B30/B300）每次150。早取消007（加C47/C317）实际在P0clock16换招19，已发子体立即消失，21无伤、19为180；必须修，不能延门掩盖或把下一招启动当通过。
 
-## 不变约束
+Wilhelm009第一轮准备20后P1clock0/8两发创建，90+198=288、热14、正常回四足，尾101counter稳定。第二A330无START；距离616且仅short A，需正常接近或调装备再测；不算复用通过。Motokibeam尚未测。
 
-所有写/删仅D:/Code/NeXAS_DX；源码src/tools、docs记录、target产物；UTF-8无BOM+CRLF。只develop中文commit、不push、不另建分支/工作树，原七个tracked无关WIP保留，不git add .。不提交任何游戏/PAC/Save/Replay/截图/转储/原始大采样二进制。基础测试静止敌CPU关，真实来袭专项另测。九角色每角至少六追加、保留Sou153/原164候选/Sou34、空中/SD/中断/多目标/关卡重载/日文说明/乱码/中文手册等原完整十项不缩减，runtimeValidated/terminalAcceptance仍false。
+## 马上继续的源码修复
+
+NagiAdditionalVariants目前appendAll(Mek,Waz)，完整staged复制/发布；removeNewBatch假设最后五skill，extraSkills==added。必须一起升级为context+私有helper七skill/六weapon，完整安装识别/重建/幂等、原前缀/公共子体保护。
+
+实际caller首Effect指向commonPlan中BHE tama05[322]，双名◆凪：転移剣：横/0271，4phase/4suffix[(0,0),(1,0),(2,0),(3,0)]，当前group5/474但不得硬编码最终组/号。应从context.baseline已最终重绑图深复制到nagi.waz尾部，helper独立双名；仅新21首个Unit3改到实际Nagi组/helperindex，第二视觉5/311保持。
+
+原child三predicate完全相同：root0/types[2,8,9]/params[]/aux3[0,0]/aux4[]/NOT0；P0 0..5 END[0,2]、P1 1..1 END、P2 0..24 NEXT。只替为direct parent NULL：root0/types[2,1,0]/params[]/aux3[2,0]/aux4[]/NOT0，保留窗口、目标、顺序、flag。有限后备6/1/25/8；Hit P2 6..9 damage100不变。无FF loop，无spm=-1、waz=-1、绝对ACTION_WAZA、Voice；Sprite显式SPM组与Effect/HitEffect/SE皆用最终DTO值，不回raw重复重绑。原始源图不得改。
+
+原生66B230 case9对父group/skill/entry/block变化与NULL均真；648A00 spawn固定caller parent，无Effect开关已证可用，故置NULL或仅改caller参数不解决。具体子体退场边没有函数现场，不扩大已验证范围。
+
+回归先RED：新helper被创建、三边只改NULL、有限出口/所有其他payload保全、已重绑Sprite/嵌套引用不漂移、原公共/本体前缀不变、Material数仍+6、skill+7、同批幂等、坏common计划与漂移拒绝零发布、真实二进制读回。现有NagiSixVariantsTest/NagiVariantTest/NineCharacterMobilityTest需真实common上下文；MisakiSixVariantsTest.fixture有现成commonPlan/baseline fixture模式可参考。不要让缺context静默跳过修复。
+
+修复后19类角色回归及相关common/引用检查串行；正常关闭状态已满足后只构建一次combat根新包，自动恢复旧跨根pending并保留case24。prepare新case26，seed=case25/docs/GIGA/BALDRSKY_DIVEX/Save，先Nagi006/007，再Motokibeam/其它矩阵。case25原始Nagi公共child回读nagi21-public-child-readback.json可作只读身份对照；新包要核公共原图字节未改。
+
+## 保留用户手验包与范围
+
+用户手验target/bhe-playable-runtime/user-validation-20261113-24/game及KEEP_FOR_USER.txt仍完整，旧默认构建run_20261113_101044_989_087ad924被它pin；不launch一回收工具、不覆盖不删除。它不含11/13强化。所有写/删仅仓库，源码src/tools，doc在docs，产物target；UTF-8无BOM+CRLF，develop中文commit、不push，不git add .，原七tracked WIP保留，不提交游戏/PAC/Save/Replay/截图/转储/大采样二进制。
+
+完整目标九角色≥6追加、Sou153/原164候选/Sou34、空中/SD/受击/多目标/关卡重载/日文及乱码/中文手册等不缩减。普通测试CPU停止，来袭只用于反击专项，禁改actor/热/gate或返回值制造通过。

@@ -57,3 +57,20 @@ Nagi三刺纯恢复18→10；转移刺普通门32→16，保留14发射、自然
 RED23项6失败/0错误。第一次编辑计划因POD语句不匹配在写入前整体拒绝，随后运行仍162项6失败；第二次应用后只剩光束旧第五恢复姿势/SD断言两项失败；同步明确四姿势、SD末54及全事件末55后，19类162项零失败/错误/跳过。Astra只读复核无静态blocker。必须实测Nagi转移刺提前取消时父阶段变化对子体命中的影响，以及Motoki光束父END55对子体TAMAENDCHECK2和总Hit/回收的影响；不能因发射窗保留就宣称伤害不变。其余缩恢复后的即时接招、再用和物理尾均待新包。
 
 为保留用户case24及其封存底包，仓库内检查入口新增可选-BuildRoot，仍调用既有bhe.playableBuildRoot机制，路径仅接受本仓库target严格子目录且拒绝reparse祖先。PowerShell语法与三种非法边界已核，未启动Maven；有效路径将由本次完整构建验证。新强化包使用target/bhe-combat-builds，旧用户包与旧源构建不删除。没有更改DTO或pipeline架构。
+
+## 第四批：强化包首次实机与已确认的提前取消缺陷
+
+新run为target/bhe-combat-builds/run_20261113_133419_794_7b754c0f，游戏源码身份cfe02913d；EXE为sou/BaldrSky_20261113_133657_423.exe（1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae），PAC为bcab192cb1f8b3fc5d2cfae223b211a77fe7dbcaf809255feb3e655e624a0ac6。原EXE713cf不变。final-resource-readback.json由现有BsdxBinService解析最终9组MEK/WAZ，确认54项热耗和九四速与源码相符；原始约2.8MB仅留target，小证据仅摘参数与事实。
+
+完整构建命令退出1，报错在COMPLETE/receipt/latest发布之后的旧包退役：全局latest将默认构建根的旧run加入combat根退役，被用户保留case24正确阻断。没有重建或把该命令改记成功。5c4f16c82已修同目录退役范围、兼容旧跨目录pending的明确保留，以及严格partial布尔/未知owner拒绝；33项文本fixture全绿，详见runtime-harness.md。真实旧pending尚未重试，下次正常构建启动将按新边界恢复，case24及其源包不动。
+
+新case25正常进入菜单/地狱/训练，机体、敌人和视野正常。仅普通UI及保留合法模板前两块的按钮回放；CPU停止，未修改actor、热量、门、返回值或装备状态。五轮独立RPM完成，原生与RPM时钟偏移保留，不把counter直接当原生帧。
+
+- Nagi22近距epoch10335：clock7存在current Hit，remaining0/cache0/1，比较返回2；实际W30追击，450+180=630，热峰1000raw。远距epoch18375：remaining1/cache1/1、比较返回0，走W18收盾，无伤/无误进W30。近592/601行、29拒读，远794/801行、49拒读；两轮尾101counter完整恢复。仅这两个地面样本通过分流，最后Hit帧首次接触、空中/取消/中断/复用仍待。
+- Nagi21正常UI新增Replay005模板为A22/B21/C19，006仅B30/B300，同场两次各150。007加C47/C317，两个19都在21P0clock16实际START；首轮RPM47 TAMA1，48已TAMA0/敌HP6000，之后仅19造成180。最早取消会消掉已经发出的突刺，登记失败，不把能接招当通过。
+- 静态与独立原生审查定位公共BHE tama05[322]双名◆凪：転移剣：横/0271，当前5/474，其P0/P1/P2三处PARENT_ALL在父换招时退场。未捕获具体子体退场函数调用点，因此不把某一条边写成已实测调用。修复方案是在nagi.waz追加深复制私有child，三predicate只改direct-parent NULL，保留有限后备6/1/25/8、Hit6..9与100本体值；caller仅首个改指私有helper，视觉5/311、公共图和已有武装不改。须纳入appendAll同一staged事务、幂等和计数，装备仍6、私有skill新增7；实现尚未开始。
+- Wilhelm009（正常UI模板008）首轮P0clock20后P1clock0/8均有1/189弹体创建，native90+198=288、热1400raw，自然W22收腿退出，尾101行正常。两次伤害早于第二弹创建，不能说左右各打一次。A330原生已消费但无第二START，距离约616且17仅short A；距离选槽为疑点，复用不通过，后续需正常重新接近或调装备再测。
+
+case25已正常UI关闭，exited/exit0/failure null，自有进程及guard退出确认，cleanup_pending=false，28份5805717162B可重建游戏输入已按原hash回收。原Save/base/源文件/五PNF运行前后核对未变，系统Driver审计按各scope保留；全会话67条exception保留，不称零异常。证据combat-tuning-first-runtime.json约129KB，原始采样/模板/录像只留target，不提交二进制。
+
+下一步先完成Nagi21私有子体回归与源码，再单次新包重建复测006/007；Motoki短光束父END55对Hit/寿命、其余缩恢复/全54武装/原164候选/Sou153/关卡/说明书等完整目标仍开放。用户case24是旧手验包，未覆盖或清理。runtimeValidated和terminalAcceptance均false。
