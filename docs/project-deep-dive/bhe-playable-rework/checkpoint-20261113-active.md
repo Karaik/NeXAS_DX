@@ -1,8 +1,36 @@
-# 2026-11-13 active：转移突刺修后首轮真连已验证，继续其余验收
+# 2026-11-13 active：移动光束两轮真连已验证，继续全目标
 
-完整目标active；用户最新第11条允许适当优化既有非Sou BHE招式，偏强、高机动、低热、避免全做当身。第12条要求Sou所有已放入技能不闪退且效果接近原BHE，旧单目标安全降级不能自动算保真完成。只develop中文提交，不push，不建分支/工作树，写删只在本仓库，源码src/tools，文档docs，产物target；UTF-8无BOM+CRLF。保留原七个tracked WIP，不git add .，不提交游戏/PAC/Save/Replay/截图/大原始采样。
+## 当前即时状态：case27已正常退出，目标保持active
 
-## 当前源码/构建
+源码HEAD344165db0；19类169项回归全绿。当前包run_20261113_172636_149_f9303472，asset=sou/sou_assets_20261113_172829_721，EXE=sou/BaldrSky_20261113_172856_648.exe（SHA1ac677…），PAC=a551dc80925fc59ef5366429f1b38cd4ffcb785d25d2cb1ede1c44c6a3634310。完整构建exit0/1test/0fail/error；29项比较仅Yuri.mek/Freja.mek/Motoki.mek/Motoki.waz/WazaGroup.grp变化，公共8WAZ与Sou不变。最终helper119/38、23装备/39技能、三原热耗16/6/12已真实回读；JShell日文筛选空表不计验证。
+
+case27 nine-mobile-beam-20261113-27已经正常UI退出；exec12407完成exit0/failure null、PID292500与guard终止确认。原CUA窗口2360074/mobileGame27失效，不重开。28份5805718180B运行输入已受管回收，game为空。原Save/资源/源EXE-PAC/五PNF核对不变；85条未分类系统异常保留。guard外部写0，但外部nvAppTimestamps变化、归因未定/可能外部写者，不称两盘完全未变。用户case24旧手验目录及其默认根源包仍保留，禁止覆盖/一次性启动回收。
+
+## 本批已闭合的有限验收
+
+- 011自然B30/B360：每轮八伤667/热峰10，父clock67结束仍有后续命中；首轮85恢复后又命中，不是整套八连。
+- 012准备普通A取消、013准备D取消、014照射中D取消均成功；013清400甲/cache且预算4→3。普通门0f也许可普通D搜索，不能写D0禁止。
+- 015移动照射：clock12..59共48行，state2/Z0，Y2015→2438，移动423。仍八伤667，中途85恢复/87再中。
+- 016首发D43/clock12取消现场TAMA1/SCRIPT1，下一原生44才伤90；RPM44父退出但119/38仍1、HP6000，45HP5910，47回收，无后续发射。
+- 017正常UI CPU模板，018 B12与019无输入对照：首18帧双方都伤5且无反应。光束甲400→347/cache400，clock12清0、继续八伤693；只证池消耗，不能归因首击减伤/免打断。两组CPU持续行动，尾不要求静止基线。
+- 020正常UI新模板：普通B22、普通C19确认钻（不是18）；021 B30→C55五真连452=beam264+drill188，controlBefore0/13/14/9/19，无中途恢复，热峰15。
+- 022先同路线，right180..226普通移动414到2716/1808，第二B300→C325距121.926再次五真连452。两轮总904；used/chain各0/0→1/1，RESET198/468，尾620..720完整正常。不能泛化任意距离或无间隔连发。
+
+小文本证据src/test/resources/bhe-runtime-evidence-20261113/motoki-mobile-beam-runtime.json；详细文档motoki-mobile-beam-runtime-20261113.md，使用说明已同步当前a551包与实际连段。原始RPM/events/私有Save/Replay只在target，不提交二进制。全部54、Sou153、空中/其它目标/关卡重载仍待，runtimeValidated=false。
+
+## 马上继续
+
+1. 提交本批文本证据/说明与当前checkpoint，中文message、不push；不混入七个用户tracked WIP。游戏已关闭，后续实机须新case，不能重用case27。
+2. 按第11条继续原Naoto Straight实用化：Hit17..30→8..21、威力30→60、前进8..13 type3[0,28,0,0,12,0]、刹停14..28保留[1,0,0,0,0,0]、END48；Sprite/Effect外层/音效14→7及47→38/voice12→6/CPU跨窗4..21同步。内层相对0..13不动。入口move100/G50/fall/jump100、短甲4至8、普通门0/专用SD1..47；成本0..15→0..10。保持原Skill对象/索引，先prepare验证原始或完整目标shape，再在新增成功后发布，幂等供体guard必须调整。尚未写Naoto新实现或测试。
+3. SouCoolGain初始化风险已由Astra6 ultra闭合：普通type1新建pending2使第一次6115A0跳Change，先P0安装/610300初始化Hit，下一更新才评估0f，非旧cache。TAMAENDCHECK2无纯Hit mask，不能代替。详sou-fidelity-review-20261113.md新小节。命中确认候选仍未实施，victim/root友军和回调早退差异仍在；Sou34及三多目标降级仍未恢复，不恢复999。
+
+完整目标active，用户最新授权前台已执行完本批。只develop中文提交、不push、不建分支/工作树；全部写删限仓库，源码src/tools、文档docs、产物target，UTF8无BOM+CRLF。普通测试CPU停止，来袭仅专项。禁止改actor/位置/热/gate/返回值制造通过。
+
+## 更早批次记录
+
+以下保留历史过程；包含已被本批新包和退出状态取代的描述，不能当当前启动指令。
+
+## 前批源码/构建记录（历史，当前状态以上文为准）
 
 HEAD4bc1cd3f9修Nagi21私有子体；之前189f50653/33ddc4c9b/cfe02913d为低热四速/增伤位移/缩恢复，5c4f16c82修构建根退役范围，1e85e267d记录首包实测。最新角色回归19类166项全绿；构建管理33项全绿。独立Astra审查发现并已复核修正helper清尾遗漏、缺caller槽时读函数写原输入、P1无条件NEXT漏guard。新source evidence为nagi21-private-child-source.json（9KB）。
 

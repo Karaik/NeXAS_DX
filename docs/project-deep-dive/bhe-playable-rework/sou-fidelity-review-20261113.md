@@ -25,6 +25,12 @@ HumanCannonCounter中的Counter是计数器协议，当前0..4→16..20编码及
 
 实测须被动记录cooling actor/root、current Hit/remaining、实际victim/受击返回、P0→P1或END、621780(root,−100)实际调用和回收；正常零伤、无敌未确认、低余热、取消/中断、友军重叠分开。每实体最多一次扣热才是免重复证据，不修改游戏返回值/门/热或强制actor制造通过。
 
+### 首次Hit初始化顺序复核（同日Astra6 ultra，只读）
+
+对普通type1新建路径，首0f条件读旧共享cache误跳的疑虑已静态排除。648A00:1029..1048经62C230新建CTama，再5E5E80(...,1)写actor+0x159C=2及group/skill/entry。CTama虚表7F163C的D8=6115A0、DC=6110C0、E0=611820；第一次6115A0因pending非零，由611731跳61175E，跳过61174A的slot71和611779的时钟推进，先611400→611390→610F40→60F510→60E9C0→60E130安装P0，slot currentIndex=-1、clock0。随后610FB0→6110C0→610300，在610586/61058C消费+0xC4C的slot41并建立current Hit；611177是slot48 Effect，未再次消费Change。下一更新才首次评估P0的0f条件，仍先于推进，66B0F0因此读到有效current Hit。64AB80:212..214在真实碰撞后remaining1→0；63A7D0首个成功Change停止扫描，命中条件必须先于END。
+
+这个结论限于当前cooling源槽[0,7,8,15,41,51,70,71]及普通新建路径；无slot11/12特殊分支，不能推广到任意换phase或窗外MEKAHIT。TAMAENDCHECK2不适合作纯命中确认：66EB40 case6始终OR自身HP<=0、slot41或slot42耗尽，参数低五位仅筛碰撞；mask0不能关掉HP和slot42分支，虽不读共享cache也不等价。它是终结谓词，不附数值==1比较。当前尚未实施候选，友军victim/root与回调早退差异仍开放；不能因此称保真已完成。
+
 ## 非Sou原主动技与源码编码清点
 
 同轮只读建议Freja原Spear fixed24→12、Yuri原Assassin28→16/SideStep12→6，先保动作特色。Naoto原Straight0..15→0..10且前进17..22的20/8→28/12保留23..37停速/Hit17..30/END57；Wilhelm原MainSalvo0..30→0..24为后续候选，缩准备43→30会冲撞新增供体guard，需分开设计与实测。根agent决定实施和验收，不由代理随意扩改。

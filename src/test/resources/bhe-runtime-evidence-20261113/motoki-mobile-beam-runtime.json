@@ -1,0 +1,990 @@
+{
+  "schema": "nexas.motoki-mobile-beam-runtime/v1",
+  "sourceCommit": "344165db0",
+  "build": {
+    "root": "target/bhe-combat-builds/run_20261113_172636_149_f9303472",
+    "assetRoot": "sou/sou_assets_20261113_172829_721",
+    "exe": "sou/BaldrSky_20261113_172856_648.exe",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "exeSha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+    "pacSha256": "a551dc80925fc59ef5366429f1b38cd4ffcb785d25d2cb1ede1c44c6a3634310",
+    "runtimeValidated": false
+  },
+  "case": "target\\bhe-playable-runtime\\nine-mobile-beam-20261113-27",
+  "method": {
+    "ui": "Normal game equipment, practice and replay menus controlled through CUA. All templates saved through game UI; only ordinary input block changed. CPU off except startup-armor and cpu-control.",
+    "observation": "Identity checked read-only RPM plus passive native event hooks; no actor, input gate, heat, position or function result writes.",
+    "timing": "Native event frame uses lastReplayFrame. RPM counter differs from native processing and tick-counter varies by one; no uniform epoch subtraction.",
+    "eventColumns": ["line", "type", "frame", "tick", "role", "weapon", "active", "skill", "clock", "damage", "hpAfter", "controlBeforeReaction", "control", "pendingReaction", "normalGate", "usedBefore", "chainBefore", "tama", "script"],
+    "eventPath": "events.jsonl",
+    "eventSha256": "9bb7ed76e9c60248dd47b30ce3b2615f50740c9bfa4665e973923f11aa6cc93f",
+    "limits": ["RPM samples are guarded but non-atomic; rejected reads and absent counters retained.", "watchedTama is empty: group count rises provide creation lower bounds, not a complete unique projectile inventory.", "START hooks run before final WAZ selection; use subsequent RPM and phase windows to attribute damage.", "Finite tests at one map/ground target do not certify all equipment or whole package."]
+  },
+  "trials": {
+    "natural": {
+      "replaySlot": 11,
+      "templateSlot": 10,
+      "replaySha256": "1e3f3dcf0c979852adb1c1a309603b33b8850afb063b421ce90f9d08c71dac20",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 720,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 360,
+            "end": 364,
+            "held": ["B"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-natural-rpm.json",
+        "size": 1723991,
+        "sha256": "6801556e8eaab0e4fe5f1291fe9257e6e5001adf6cfde2f7c4d5c73f751bfdd0",
+        "complete": true,
+        "acceptedRows": 716,
+        "missingCounters": [1, 50, 89, 431, 457],
+        "rejectedReads": 28,
+        "tickMinusCounterCounts": {
+          "48685": 703,
+          "48684": 13
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [549, "gameplay_start", 30, 48715, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [550, "combat_use", 30, 48715, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [553, "combat_damage", 44, 48729, "enemy", null, -1, 0, 44, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [556, "combat_damage", 51, 48736, "enemy", null, -1, 4294967295, 51, 88, 5822, 13, 13, 0, 0, null, null, null, null],
+        [558, "combat_damage", 57, 48742, "enemy", null, -1, 4294967295, 57, 86, 5736, 14, 14, 0, 0, null, null, null, null],
+        [560, "combat_damage", 64, 48749, "enemy", null, -1, 4294967295, 64, 84, 5652, 13, 13, 0, 0, null, null, null, null],
+        [562, "combat_recovery_entry", 85, 48770, "enemy", null, -1, 4294967295, 84, null, null, null, 0, 0, 0, null, null, null, null],
+        [564, "combat_damage", 85, 48770, "enemy", null, -1, 0, 0, 82, 5570, 0, 0, 0, 1, null, null, null, null],
+        [567, "combat_damage", 91, 48776, "enemy", null, -1, 4294967295, 6, 81, 5489, 14, 14, 0, 0, null, null, null, null],
+        [569, "combat_damage", 97, 48782, "enemy", null, -1, 4294967295, 12, 79, 5410, 14, 14, 0, 0, null, null, null, null],
+        [571, "gameplay_release_or_cancel", 98, 48783, null, null, 22, 37, 67, null, null, null, 0, 0, 1, null, null, 2, 3],
+        [572, "combat_damage", 104, 48789, "enemy", null, -1, 4294967295, 19, 77, 5333, 13, 13, 0, 0, null, null, null, null],
+        [574, "combat_recovery_entry", 125, 48810, "enemy", null, -1, 4294967295, 39, null, null, null, 0, 0, 0, null, null, null, null],
+        [576, "combat_reset", 204, 48889, "player", null, -1, 0, 106, null, null, null, 0, 0, 1, 1, 1, null, null],
+        [578, "gameplay_start", 360, 49045, null, 22, 22, 0, 261, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [579, "combat_use", 360, 49045, "player", null, 22, 0, 261, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [582, "combat_damage", 376, 49061, "enemy", null, -1, 0, 60, 90, 5243, 0, 0, 0, 1, null, null, null, null],
+        [585, "combat_damage", 382, 49067, "enemy", null, -1, 4294967295, 66, 88, 5155, 14, 14, 0, 0, null, null, null, null],
+        [587, "combat_damage", 402, 49087, "enemy", null, -1, 4294967295, 86, 86, 5069, 0, 0, 0, 0, null, null, null, null],
+        [589, "combat_damage", 409, 49094, "enemy", null, -1, 4294967295, 93, 84, 4985, 13, 13, 0, 0, null, null, null, null],
+        [591, "combat_damage", 415, 49100, "enemy", null, -1, 4294967295, 99, 82, 4903, 14, 14, 0, 0, null, null, null, null],
+        [593, "combat_damage", 422, 49107, "enemy", null, -1, 4294967295, 106, 81, 4822, 13, 13, 0, 0, null, null, null, null],
+        [595, "gameplay_release_or_cancel", 428, 49113, null, null, 22, 37, 67, null, null, null, 0, 0, 1, null, null, 2, 3],
+        [596, "combat_damage", 428, 49113, "enemy", null, -1, 4294967295, 112, 79, 4743, 14, 14, 0, 0, null, null, null, null],
+        [598, "combat_damage", 434, 49119, "enemy", null, -1, 4294967295, 118, 77, 4666, 14, 14, 0, 0, null, null, null, null],
+        [600, "combat_recovery_entry", 455, 49140, "enemy", null, -1, 4294967295, 138, null, null, null, 0, 0, 0, null, null, null, null],
+        [602, "combat_reset", 534, 49219, "player", null, -1, 0, 106, null, null, null, 0, 0, 1, 1, 1, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 600,
+        "lastCounter": 720,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 4666,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "startup-ordinary": {
+      "replaySlot": 12,
+      "templateSlot": 10,
+      "replaySha256": "cb8bc83a975479cfde8b84250d8fbb38f052c7863ba12616b610e40406ee232c",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 34,
+            "end": 38,
+            "held": ["A"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-startup-ordinary-rpm.json",
+        "size": 1155487,
+        "sha256": "855ed25a5b101c483ad062c5bbdfcface39c68b5406f5a9dacba5acf1514a275",
+        "complete": true,
+        "acceptedRows": 480,
+        "missingCounters": [75],
+        "rejectedReads": 19,
+        "tickMinusCounterCounts": {
+          "90094": 479,
+          "90093": 1
+        }
+      },
+      "heatPeakRaw": 1700,
+      "nativeEvents": [
+        [626, "gameplay_start", 30, 90124, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [627, "combat_use", 30, 90124, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [630, "gameplay_release_or_cancel", 34, 90128, null, null, 22, 37, 3, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [631, "gameplay_start", 34, 90128, null, 0, 0, 37, 3, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [632, "combat_use", 34, 90128, "player", null, 0, 37, 3, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [635, "combat_damage", 72, 90166, "enemy", null, -1, 0, 72, 60, 5940, 0, 0, 0, 1, null, null, null, null],
+        [638, "combat_damage", 96, 90190, "enemy", null, -1, 4294967295, 81, 57, 5883, 21, 21, 0, 0, null, null, null, null],
+        [640, "gameplay_release_or_cancel", 147, 90241, null, null, 0, 13, 92, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [641, "combat_recovery_entry", 157, 90251, "enemy", null, -1, 4294967295, 131, null, null, null, 0, 0, 0, null, null, null, null],
+        [643, "combat_reset", 177, 90271, "player", null, -1, 0, 30, null, null, null, 0, 0, 1, 2, 2, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5883,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "startup-dash": {
+      "replaySlot": 13,
+      "templateSlot": 10,
+      "replaySha256": "67014af1df2d6a9552c23db038d268ed6da1021696d97b86d17eb1d8eec1e95a",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 34,
+            "end": 38,
+            "held": ["D"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-startup-dash-rpm.json",
+        "size": 1154409,
+        "sha256": "235d828e1eeab808a102c65830ed253e2e726de30b9d4f120b39f675837d17cb",
+        "complete": true,
+        "acceptedRows": 481,
+        "missingCounters": [],
+        "rejectedReads": 25,
+        "tickMinusCounterCounts": {
+          "126603": 479,
+          "126602": 2
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [677, "gameplay_start", 30, 126633, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [678, "combat_use", 30, 126633, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [681, "gameplay_release_or_cancel", 34, 126637, null, null, 22, 37, 3, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [684, "combat_reset", 84, 126687, "player", null, -1, 0, 50, null, null, null, 0, 0, 1, 1, 1, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 6000,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "firing-dash": {
+      "replaySlot": 14,
+      "templateSlot": 10,
+      "replaySha256": "58748b07e5449fb1a870cc5824962c3fe3f4093e088a2f5ed9c66c4a1156605d",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 54,
+            "end": 58,
+            "held": ["D"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-firing-dash-rpm.json",
+        "size": 1152916,
+        "sha256": "89b2ac5c3653971d434066dcfb22d2b62cf4c722caa134d4e4f0fd17b77e9e58",
+        "complete": true,
+        "acceptedRows": 480,
+        "missingCounters": [2],
+        "rejectedReads": 27,
+        "tickMinusCounterCounts": {
+          "237198": 476,
+          "237197": 4
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [718, "gameplay_start", 30, 237228, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [719, "combat_use", 30, 237228, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [722, "combat_damage", 44, 237242, "enemy", null, -1, 0, 44, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [725, "combat_damage", 51, 237249, "enemy", null, -1, 4294967295, 51, 88, 5822, 13, 13, 0, 0, null, null, null, null],
+        [728, "gameplay_release_or_cancel", 54, 237252, null, null, 22, 37, 23, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [731, "combat_recovery_entry", 72, 237270, "enemy", null, -1, 4294967295, 71, null, null, null, 0, 0, 0, null, null, null, null],
+        [733, "combat_reset", 104, 237302, "player", null, -1, 0, 50, null, null, null, 0, 0, 1, 1, 1, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5822,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "moving-fire": {
+      "replaySlot": 15,
+      "templateSlot": 10,
+      "replaySha256": "1794c4c4aa1419d782e6748755af8e53cb236d122ed9663c6fffbc179a771f6e",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 20,
+            "end": 100,
+            "held": ["down"]
+          },
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-moving-fire-rpm.json",
+        "size": 1155316,
+        "sha256": "97b430c4832400e5d3ce6a9089fce3eae002f1c1c3c9a5218c7e648a029c932b",
+        "complete": true,
+        "acceptedRows": 479,
+        "missingCounters": [2, 102],
+        "rejectedReads": 32,
+        "tickMinusCounterCounts": {
+          "277439": 16,
+          "277440": 463
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [770, "gameplay_start", 30, 277470, null, 22, 22, 3, 4, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [771, "combat_use", 30, 277470, "player", null, 22, 3, 4, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [774, "combat_damage", 48, 277488, "enemy", null, -1, 0, 48, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [777, "combat_damage", 56, 277496, "enemy", null, -1, 4294967295, 56, 88, 5822, 12, 12, 0, 0, null, null, null, null],
+        [779, "combat_damage", 64, 277504, "enemy", null, -1, 4294967295, 64, 86, 5736, 12, 12, 0, 0, null, null, null, null],
+        [781, "combat_recovery_entry", 85, 277525, "enemy", null, -1, 4294967295, 84, null, null, null, 0, 0, 0, null, null, null, null],
+        [783, "combat_damage", 87, 277527, "enemy", null, -1, 0, 2, 84, 5652, 0, 0, 0, 1, null, null, null, null],
+        [786, "combat_damage", 97, 277537, "enemy", null, -1, 4294967295, 12, 82, 5570, 10, 10, 0, 0, null, null, null, null],
+        [788, "gameplay_release_or_cancel", 98, 277538, null, null, 22, 37, 67, null, null, null, 0, 0, 1, null, null, 4, 5],
+        [790, "combat_damage", 106, 277546, "enemy", null, -1, 4294967295, 21, 81, 5489, 11, 11, 0, 0, null, null, null, null],
+        [793, "combat_damage", 114, 277554, "enemy", null, -1, 4294967295, 29, 79, 5410, 12, 12, 0, 0, null, null, null, null],
+        [795, "combat_damage", 123, 277563, "enemy", null, -1, 4294967295, 38, 77, 5333, 11, 11, 0, 0, null, null, null, null],
+        [797, "combat_recovery_entry", 144, 277584, "enemy", null, -1, 4294967295, 58, null, null, null, 0, 0, 0, null, null, null, null],
+        [799, "combat_reset", 223, 277663, "player", null, -1, 0, 112, null, null, null, 0, 0, 1, 1, 1, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5333,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "first-shot-dash": {
+      "replaySlot": 16,
+      "templateSlot": 10,
+      "replaySha256": "b6b19d9d6766342bc5b850ec0091da21613fe86e2f1681cd3105ede2fdc1eab5",
+      "templateSha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 43,
+            "end": 47,
+            "held": ["D"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-first-shot-dash-rpm.json",
+        "size": 1153148,
+        "sha256": "90c5702c6d147f287506b4bb8e1733a9a3e453c800547527ffcdf22393d646e2",
+        "complete": true,
+        "acceptedRows": 480,
+        "missingCounters": [2],
+        "rejectedReads": 31,
+        "tickMinusCounterCounts": {
+          "282191": 6,
+          "282192": 474
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [823, "gameplay_start", 30, 282222, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [824, "combat_use", 30, 282222, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [828, "gameplay_release_or_cancel", 43, 282235, null, null, 22, 37, 12, null, null, null, 0, 0, 1, null, null, 1, 1],
+        [830, "combat_damage", 44, 282236, "enemy", null, -1, 0, 44, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [834, "combat_recovery_entry", 65, 282257, "enemy", null, -1, 4294967295, 64, null, null, null, 0, 0, 0, null, null, null, null],
+        [836, "combat_reset", 144, 282336, "player", null, -1, 0, 101, null, null, null, 0, 0, 1, 1, 1, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5910,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "startup-armor": {
+      "replaySlot": 18,
+      "templateSlot": 17,
+      "replaySha256": "61918f18785666f2d4314be806e3c0f4a3b5f71e5fa802baf661398e8d2d4dfb",
+      "templateSha256": "d78dd3d8df81e5cf31c237006b0f024de37b323903a3df5eb01dbd7eb6ccff13",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 300,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 12,
+            "end": 16,
+            "held": ["B"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-startup-armor-rpm.json",
+        "size": 728115,
+        "sha256": "a52f36478513623d88c9b19ec36e2452ce0d671d2c4008c5da423835f4cbe61f",
+        "complete": true,
+        "acceptedRows": 300,
+        "missingCounters": [1],
+        "rejectedReads": 14,
+        "tickMinusCounterCounts": {
+          "302424": 289,
+          "302423": 11
+        }
+      },
+      "heatPeakRaw": 1000,
+      "nativeEvents": [
+        [1396, "combat_use", 5, 302429, "enemy", null, 43, 0, 4, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [1398, "gameplay_start", 12, 302436, null, 22, 22, 0, 11, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [1399, "combat_use", 12, 302436, "player", null, 22, 0, 11, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [1413, "combat_damage", 18, 302442, "player", null, 22, 37, 6, 5, 1995, 0, 0, 0, 1, null, null, null, null],
+        [1415, "combat_use", 29, 302453, "enemy", null, 52, 146, 13, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [1416, "combat_damage", 36, 302460, "enemy", null, 52, 173, 6, 93, 5907, 0, 0, 0, 0, null, null, null, null],
+        [1418, "combat_reset", 36, 302460, "enemy", null, 52, 173, 6, null, null, null, 20, 2, 0, 2, 2, null, null],
+        [1420, "combat_damage", 43, 302467, "enemy", null, -1, 4294967295, 13, 92, 5815, 13, 13, 0, 0, null, null, null, null],
+        [1422, "combat_damage", 49, 302473, "enemy", null, -1, 4294967295, 19, 90, 5725, 14, 14, 0, 0, null, null, null, null],
+        [1424, "combat_damage", 56, 302480, "enemy", null, -1, 4294967295, 26, 89, 5636, 13, 13, 0, 0, null, null, null, null],
+        [1426, "combat_damage", 62, 302486, "enemy", null, -1, 4294967295, 32, 86, 5550, 14, 14, 0, 0, null, null, null, null],
+        [1428, "combat_damage", 84, 302508, "enemy", null, -1, 4294967295, 54, 87, 5463, 50, 50, 0, 0, null, null, null, null],
+        [1430, "combat_damage", 90, 302514, "enemy", null, -1, 4294967295, 60, 79, 5384, 44, 44, 0, 0, null, null, null, null],
+        [1432, "gameplay_release_or_cancel", 91, 302515, null, null, 22, 37, 67, null, null, null, 0, 0, 1, null, null, 2, 3],
+        [1433, "combat_damage", 96, 302520, "enemy", null, -1, 4294967295, 66, 77, 5307, 44, 44, 0, 0, null, null, null, null],
+        [1436, "combat_recovery_entry", 167, 302591, "enemy", null, -1, 9, 19, null, null, null, 0, 0, 0, null, null, null, null],
+        [1439, "combat_use", 192, 302616, "enemy", null, 10, 4294967295, 23, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [1440, "combat_reset", 196, 302620, "player", null, -1, 0, 105, null, null, null, 0, 0, 1, 1, 1, null, null],
+        [1441, "combat_damage", 209, 302633, "player", null, -1, 0, 118, 6, 1989, 0, 0, 0, 1, null, null, null, null],
+        [1443, "combat_use", 234, 302658, "enemy", null, 55, 44, 41, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [1444, "combat_damage", 271, 302695, "player", null, -1, 0, 179, 5, 1984, 0, 0, 0, 1, null, null, null, null],
+        [1446, "combat_use", 295, 302719, "enemy", null, 1, 182, 11, null, null, null, 0, 0, 0, 2, 2, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 180,
+        "lastCounter": 300,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [1984, 1989, 1995],
+          "heatRaw": [0, 1000, 200, 600],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0, 2]
+        },
+        "targetFinal": {
+          "hp": 5307,
+          "state": 2,
+          "control": 0,
+          "z": 111,
+          "vzRaw": -24,
+          "gravityRaw": 51200,
+          "fallModifier": 4,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "cpu-control": {
+      "replaySlot": 19,
+      "templateSlot": 17,
+      "replaySha256": "c0ce035998b094d11912d5c50cf36a7a437f251091cbef0acfac149c2b278151",
+      "templateSha256": "d78dd3d8df81e5cf31c237006b0f024de37b323903a3df5eb01dbd7eb6ccff13",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 300,
+        "tail_frames": 120,
+        "ranges": []
+      },
+      "rawSample": {
+        "path": "mobile-beam-cpu-control-rpm.json",
+        "size": 733015,
+        "sha256": "bbc6a612581df88d851855d1627bfcc148e686ff094925679b03a6e2ab8b2348",
+        "complete": true,
+        "acceptedRows": 301,
+        "missingCounters": [],
+        "rejectedReads": 16,
+        "tickMinusCounterCounts": {
+          "309275": 8,
+          "309276": 293
+        }
+      },
+      "heatPeakRaw": 0,
+      "nativeEvents": [
+        [1660, "combat_use", 5, 309281, "enemy", null, 43, 0, 4, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [1671, "combat_damage", 18, 309294, "player", null, -1, 0, 18, 5, 1995, 0, 0, 0, 1, null, null, null, null],
+        [1673, "combat_use", 29, 309305, "enemy", null, 10, 146, 13, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [1674, "combat_damage", 46, 309322, "player", null, -1, 0, 35, 4, 1991, 0, 0, 0, 1, null, null, null, null],
+        [1676, "combat_use", 57, 309333, "enemy", null, 52, 44, 27, null, null, null, 0, 0, 0, 2, 2, null, null],
+        [1677, "combat_damage", 71, 309347, "player", null, -1, 0, 59, 38, 1953, 0, 0, 0, 1, null, null, null, null],
+        [1680, "combat_use", 87, 309363, "enemy", null, 47, 173, 0, null, null, null, 0, 0, 0, 3, 3, null, null],
+        [1681, "combat_damage", 101, 309377, "player", null, -1, 4294967295, 67, 103, 1850, 22, 22, 0, 0, null, null, null, null],
+        [1684, "combat_use", 125, 309401, "enemy", null, 55, 158, 17, null, null, null, 0, 0, 0, 4, 4, null, null],
+        [1685, "combat_damage", 149, 309425, "player", null, -1, 4294967295, 94, 52, 1798, 173, 173, 0, 0, null, null, null, null],
+        [1687, "combat_use", 164, 309440, "enemy", null, 28, 182, 2, null, null, null, 0, 0, 0, 5, 5, null, null],
+        [1689, "combat_use", 245, 309521, "enemy", null, 30, 4294967295, 31, null, null, null, 0, 0, 0, 6, 6, null, null],
+        [1691, "combat_damage", 277, 309553, "player", null, -1, 4294967295, 212, 44, 1754, 33, 33, 0, 0, null, null, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 180,
+        "lastCounter": 300,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [10, 8],
+          "control": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 60, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99],
+          "hp": [1754, 1798],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0, 1, 103, 11, 111, 119, 126, 133, 140, 146, 153, 159, 165, 170, 176, 181, 186, 190, 194, 195, 197, 199, 200, 203, 207, 209, 210, 212, 214, 215, 217, 218, 22, 220, 222, 223, 225, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 238, 239, 240, 241, 32, 42, 51, 60, 70, 78, 87, 95],
+          "vzRaw": [-10048, -10304, -1045, -10560, -10816, -11072, -1231, -1420, -151, -1612, -1806, -2003, -2202, -2404, -2608, -2815, -3024, -3236, -325, -3451, -3668, -3888, -4110, -4335, -4562, -4792, -501, -5024, -5259, -5497, -5737, -5980, -6225, -6473, -6723, -680, -6976, -7232, -7488, -7744, -8000, -8256, -8512, -861, -8768, -9024, -9280, -9536, -9792, 0, 1145, 1296, 1444, 1589, 1732, 1872, 188, 20, 2010, 2145, 2278, 2408, 2536, 2661, 2783, 2903, 3020, 3135, 3247, 3357, 3464, 354, 517, 678, 836, 992],
+          "gravityRaw": [51200],
+          "fallModifier": [100, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0, 2]
+        },
+        "targetFinal": {
+          "hp": 6000,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 0,
+          "fallModifier": 100,
+          "jumpModifier": 10
+        }
+      }
+    },
+    "drill-combo": {
+      "replaySlot": 21,
+      "templateSlot": 20,
+      "replaySha256": "2fb9f1cbf4846bd68106becd79202b7fa38ccdc16141a8cfad00ea8d2c0d559f",
+      "templateSha256": "23950c69f849f9e8158ede452807bc20b0ebc071c251d585e96c88031a08928a",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 480,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 55,
+            "end": 59,
+            "held": ["C"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-drill-combo-rpm.json",
+        "size": 1160253,
+        "sha256": "03c31837cddc1553a760b87730e56bb59ab8b27456ef5248ce736bf9b3bb37a3",
+        "complete": true,
+        "acceptedRows": 481,
+        "missingCounters": [],
+        "rejectedReads": 18,
+        "tickMinusCounterCounts": {
+          "338589": 475,
+          "338588": 6
+        }
+      },
+      "heatPeakRaw": 1500,
+      "nativeEvents": [
+        [2569, "gameplay_start", 30, 338619, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [2570, "combat_use", 30, 338619, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [2573, "combat_damage", 44, 338633, "enemy", null, -1, 0, 44, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [2576, "combat_damage", 51, 338640, "enemy", null, -1, 4294967295, 51, 88, 5822, 13, 13, 0, 0, null, null, null, null],
+        [2579, "gameplay_release_or_cancel", 55, 338644, null, null, 22, 37, 24, null, null, null, 0, 0, 1, null, null, 1, 1],
+        [2580, "gameplay_start", 55, 338644, null, 19, 19, 37, 24, null, null, null, 0, 0, 0, null, null, 1, 1],
+        [2581, "combat_use", 55, 338644, "player", null, 19, 37, 24, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [2583, "combat_damage", 57, 338646, "enemy", null, -1, 4294967295, 57, 86, 5736, 14, 14, 0, 0, null, null, null, null],
+        [2586, "combat_damage", 68, 338657, "enemy", null, -1, 4294967295, 68, 62, 5674, 9, 9, 0, 0, null, null, null, null],
+        [2588, "combat_damage", 69, 338658, "enemy", null, -1, 4294967295, 69, 126, 5548, 19, 19, 0, 0, null, null, null, null],
+        [2591, "gameplay_release_or_cancel", 88, 338677, null, null, 19, 34, 12, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [2593, "combat_recovery_entry", 197, 338786, "enemy", null, -1, 9, 19, null, null, null, 0, 0, 0, null, null, null, null],
+        [2595, "combat_reset", 198, 338787, "player", null, -1, 0, 110, null, null, null, 0, 0, 1, 2, 2, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 360,
+        "lastCounter": 480,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5548,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    },
+    "drill-reuse": {
+      "replaySlot": 22,
+      "templateSlot": 20,
+      "replaySha256": "d34fd68d50a3de7d40e0b8b3560afa891c1d0381d5274ed7fa28e0488a120fd4",
+      "templateSha256": "23950c69f849f9e8158ede452807bc20b0ebc071c251d585e96c88031a08928a",
+      "headerAndFirstTwoEncodedBlocksUnchanged": true,
+      "inputSchedule": {
+        "frames": 720,
+        "tail_frames": 120,
+        "ranges": [
+          {
+            "start": 30,
+            "end": 34,
+            "held": ["B"]
+          },
+          {
+            "start": 55,
+            "end": 59,
+            "held": ["C"]
+          },
+          {
+            "start": 180,
+            "end": 226,
+            "held": ["right"]
+          },
+          {
+            "start": 300,
+            "end": 304,
+            "held": ["B"]
+          },
+          {
+            "start": 325,
+            "end": 329,
+            "held": ["C"]
+          }
+        ]
+      },
+      "rawSample": {
+        "path": "mobile-beam-drill-reuse-rpm.json",
+        "size": 1740301,
+        "sha256": "fdc116130d7a1fd87fa634ab0d9bad1b0f13968d1fd77a3d1e44aacaed6cb393",
+        "complete": true,
+        "acceptedRows": 720,
+        "missingCounters": [2],
+        "rejectedReads": 43,
+        "tickMinusCounterCounts": {
+          "349880": 710,
+          "349879": 10
+        }
+      },
+      "heatPeakRaw": 1500,
+      "nativeEvents": [
+        [2619, "gameplay_start", 30, 349910, null, 22, 22, 0, 29, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [2620, "combat_use", 30, 349910, "player", null, 22, 0, 29, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [2623, "combat_damage", 44, 349924, "enemy", null, -1, 0, 44, 90, 5910, 0, 0, 0, 1, null, null, null, null],
+        [2626, "combat_damage", 51, 349931, "enemy", null, -1, 4294967295, 51, 88, 5822, 13, 13, 0, 0, null, null, null, null],
+        [2629, "gameplay_release_or_cancel", 55, 349935, null, null, 22, 37, 24, null, null, null, 0, 0, 1, null, null, 1, 1],
+        [2630, "gameplay_start", 55, 349935, null, 19, 19, 37, 24, null, null, null, 0, 0, 0, null, null, 1, 1],
+        [2631, "combat_use", 55, 349935, "player", null, 19, 37, 24, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [2633, "combat_damage", 57, 349937, "enemy", null, -1, 4294967295, 57, 86, 5736, 14, 14, 0, 0, null, null, null, null],
+        [2636, "combat_damage", 68, 349948, "enemy", null, -1, 4294967295, 68, 62, 5674, 9, 9, 0, 0, null, null, null, null],
+        [2638, "combat_damage", 69, 349949, "enemy", null, -1, 4294967295, 69, 126, 5548, 19, 19, 0, 0, null, null, null, null],
+        [2641, "gameplay_release_or_cancel", 88, 349968, null, null, 19, 34, 12, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [2646, "combat_recovery_entry", 197, 350077, "enemy", null, -1, 9, 19, null, null, null, 0, 0, 0, null, null, null, null],
+        [2648, "combat_reset", 198, 350078, "player", null, -1, 3, 13, null, null, null, 0, 0, 1, 2, 2, null, null],
+        [2652, "gameplay_start", 300, 350180, null, 22, 22, 0, 62, null, null, null, 0, 0, 0, null, null, 0, 0],
+        [2653, "combat_use", 300, 350180, "player", null, 22, 0, 62, null, null, null, 0, 0, 0, 0, 0, null, null],
+        [2656, "combat_damage", 315, 350195, "enemy", null, -1, 0, 28, 90, 5458, 0, 0, 0, 1, null, null, null, null],
+        [2659, "combat_damage", 321, 350201, "enemy", null, -1, 4294967295, 34, 88, 5370, 14, 14, 0, 0, null, null, null, null],
+        [2662, "gameplay_release_or_cancel", 325, 350205, null, null, 22, 37, 24, null, null, null, 0, 0, 1, null, null, 1, 1],
+        [2663, "gameplay_start", 325, 350205, null, 19, 19, 37, 24, null, null, null, 0, 0, 0, null, null, 1, 1],
+        [2664, "combat_use", 325, 350205, "player", null, 19, 37, 24, null, null, null, 0, 0, 0, 1, 1, null, null],
+        [2666, "combat_damage", 328, 350208, "enemy", null, -1, 4294967295, 41, 86, 5284, 13, 13, 0, 0, null, null, null, null],
+        [2669, "combat_damage", 338, 350218, "enemy", null, -1, 4294967295, 51, 62, 5222, 10, 10, 0, 0, null, null, null, null],
+        [2671, "combat_damage", 339, 350219, "enemy", null, -1, 4294967295, 52, 126, 5096, 19, 19, 0, 0, null, null, null, null],
+        [2674, "gameplay_release_or_cancel", 358, 350238, null, null, 19, 34, 12, null, null, null, 0, 0, 1, null, null, 0, 0],
+        [2676, "combat_recovery_entry", 467, 350347, "enemy", null, -1, 9, 19, null, null, null, 0, 0, 0, null, null, null, null],
+        [2678, "combat_reset", 468, 350348, "player", null, -1, 0, 110, null, null, null, 0, 0, 1, 2, 2, null, null]
+      ],
+      "tail": {
+        "count": 121,
+        "firstCounter": 600,
+        "lastCounter": 720,
+        "playerRanges": {
+          "activeWeapon": [-1],
+          "state": [0],
+          "control": [0],
+          "hp": [2000],
+          "heatRaw": [0],
+          "armorWazaRaw": [0],
+          "armorContributionCacheRaw": [0],
+          "z": [0],
+          "vzRaw": [0],
+          "gravityRaw": [51200],
+          "fallModifier": [100],
+          "jumpModifier": [100],
+          "sdBudgetRaw": [4],
+          "tama": [0],
+          "script": [0]
+        },
+        "targetFinal": {
+          "hp": 5096,
+          "state": 0,
+          "control": 0,
+          "z": 0,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "fallModifier": 100,
+          "jumpModifier": 100
+        }
+      }
+    }
+  },
+  "movingFire": {
+    "acceptedFiringRows": 48,
+    "clockRange": [12, 59],
+    "startXY": [2302, 2015],
+    "endXY": [2302, 2438],
+    "distanceAlongY": 423,
+    "stateValues": [2],
+    "notAllEightHitsTrueCombo": "Target recovered at native85 before native87 hit."
+  },
+  "rpmCheckpointColumns": ["counter", "tick", "activeWeapon", "skill", "block", "clock", "hp", "state", "control", "normalGate", "sdGate", "sdBudgetRaw", "armorWazaRaw", "armorContributionCacheRaw", "x", "y", "z", "heatRaw", "tama", "script", "targetHp", "targetControl", "targetX", "targetY"],
+  "rpmCheckpoints": {
+    "first-shot-dash": [
+      [42, 282234, 22, 37, 0, 11, 2000, 0, 0, 1, 1, 4, 400, 400, 2302, 1808, 0, 1000, 0, 0, 6000, 0, 2402, 1808],
+      [43, 282235, 22, 37, 0, 12, 2000, 0, 0, 1, 1, 4, 0, 0, 2302, 1808, 0, 1000, 1, 1, 6000, 0, 2402, 1808],
+      [44, 282236, -1, 0, 0, 0, 2000, 0, 0, 1, 0, 3, 0, 0, 2302, 1808, 0, 1000, 1, 1, 6000, 0, 2402, 1808],
+      [45, 282236, -1, 0, 0, 1, 2000, 0, 0, 1, 0, 3, 0, 0, 2302, 1808, 0, 1000, 1, 1, 5910, 20, 2402, 1808],
+      [46, 282237, -1, 0, 0, 2, 2000, 0, 0, 1, 0, 3, 0, 0, 2302, 1808, 0, 1000, 1, 1, 5910, 19, 2405, 1808],
+      [47, 282239, -1, 0, 0, 3, 2000, 0, 0, 1, 0, 3, 0, 0, 2302, 1808, 0, 1000, 0, 0, 5910, 18, 2408, 1808],
+      [148, 282340, -1, 0, 0, 104, 2000, 0, 0, 1, 0, 4, 0, 0, 2302, 1808, 0, 0, 0, 0, 5910, 0, 2413, 1808]
+    ],
+    "startup-armor": [
+      [12, 302436, -1, 0, 0, 11, 2000, 0, 0, 1, 0, 4, 0, 0, 2302, 1808, 0, 0, 0, 0, 6000, 0, 2402, 1808],
+      [13, 302437, 22, 37, 0, 0, 2000, 0, 0, 1, 0, 4, 400, 400, 2302, 1808, 0, 0, 0, 0, 6000, 0, 2402, 1808],
+      [18, 302442, 22, 37, 0, 5, 2000, 0, 0, 1, 1, 4, 400, 400, 2302, 1808, 0, 1000, 0, 0, 6000, 0, 2402, 1808],
+      [19, 302443, 22, 37, 0, 6, 1995, 0, 0, 1, 1, 4, 347, 400, 2302, 1808, 0, 1000, 0, 0, 6000, 0, 2378, 1808],
+      [30, 302453, 22, 37, 0, 6, 1995, 0, 0, 1, 1, 4, 347, 400, 2302, 1808, 0, 1000, 0, 0, 6000, 0, 2378, 1808],
+      [31, 302455, 22, 37, 0, 7, 1995, 0, 0, 1, 1, 4, 347, 400, 2300, 1808, 0, 1000, 0, 0, 6000, 0, 2378, 1808],
+      [35, 302459, 22, 37, 0, 11, 1995, 0, 0, 1, 1, 4, 347, 400, 2297, 1808, 0, 1000, 0, 0, 6000, 0, 2378, 1808],
+      [36, 302460, 22, 37, 0, 12, 1995, 0, 0, 1, 1, 4, 0, 0, 2297, 1808, 0, 1000, 1, 1, 6000, 0, 2378, 1808],
+      [92, 302516, -1, 0, 0, 0, 1995, 0, 0, 1, 0, 4, 0, 0, 2297, 1808, 0, 1000, 2, 3, 5384, 49, 2425, 1807],
+      [99, 302523, -1, 0, 0, 7, 1995, 0, 0, 1, 0, 4, 0, 0, 2297, 1808, 0, 1000, 0, 0, 5307, 48, 2423, 1820],
+      [200, 302624, -1, 0, 0, 108, 1995, 0, 0, 1, 0, 4, 0, 0, 2297, 1808, 0, 0, 0, 0, 5307, 0, 2388, 1900]
+    ],
+    "cpu-control": [
+      [18, 309294, -1, 0, 0, 17, 2000, 0, 0, 1, 0, 4, 0, 0, 2302, 1808, 0, 0, 0, 0, 6000, 0, 2402, 1808],
+      [19, 309295, -1, 0, 0, 18, 1995, 0, 0, 1, 0, 4, 0, 0, 2302, 1808, 0, 0, 0, 0, 6000, 0, 2378, 1808],
+      [71, 309347, -1, 0, 0, 58, 1991, 0, 0, 1, 0, 4, 0, 0, 2301, 1808, 0, 0, 0, 0, 6000, 0, 2373, 1808],
+      [72, 309348, -1, 0, 0, 59, 1953, 0, 30, 1, 0, 4, 0, 0, 2301, 1808, 0, 0, 0, 0, 6000, 0, 2373, 1808]
+    ],
+    "drill-reuse": [
+      [179, 350059, -1, 0, 0, 90, 2000, 0, 0, 1, 0, 4, 0, 0, 2302, 1808, 0, 1500, 0, 0, 5548, 0, 2837, 1793],
+      [227, 350107, -1, 4, 0, 0, 2000, 2, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 0, 0, 0, 5548, 0, 2837, 1793],
+      [299, 350179, -1, 0, 0, 61, 2000, 0, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 0, 0, 0, 5548, 0, 2837, 1793],
+      [300, 350180, -1, 0, 0, 62, 2000, 0, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 0, 0, 0, 5548, 0, 2837, 1793],
+      [301, 350181, 22, 37, 0, 0, 2000, 0, 0, 1, 0, 4, 400, 400, 2716, 1808, 0, 0, 0, 0, 5548, 0, 2837, 1793],
+      [325, 350205, 22, 37, 0, 24, 2000, 0, 0, 1, 1, 4, 0, 0, 2716, 1808, 0, 1000, 1, 1, 5370, 17, 2855, 1790],
+      [326, 350206, 19, 34, 0, 0, 2000, 0, 0, 0, 0, 4, 0, 0, 2716, 1808, 0, 1000, 1, 1, 5370, 16, 2856, 1790],
+      [331, 350211, 19, 34, 0, 5, 2000, 0, 0, 2, 0, 4, 0, 0, 2716, 1808, 0, 1500, 0, 0, 5284, 18, 2863, 1787],
+      [341, 350221, 19, 34, 3, 0, 2000, 0, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 1500, 0, 0, 5096, 40, 2858, 1788],
+      [473, 350353, -1, 0, 0, 114, 2000, 0, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 0, 0, 0, 5096, 0, 3267, 1727],
+      [720, 350600, -1, 0, 0, 361, 2000, 0, 0, 1, 0, 4, 0, 0, 2716, 1808, 0, 0, 0, 0, 5096, 0, 3267, 1727]
+    ]
+  },
+  "findings": {
+    "natural": "Two uses: 8 damage events each, 667 each, heat peak1000; first loop recovered at85 before hit85. Not all-eight true-combo certification.",
+    "startupCancels": "Original A ordinary cancel native34/clock3; no beam emitted. D cancel native34/clock3 clears400 armor/cache, budget4 to3. Normal gate at0 already permits ordinary D search; dedicated SD gate begins1.",
+    "firingDash": "D54/clock23 after90+88 damage; no existing projectile at release, so not used as survival proof.",
+    "firstShotDash": "D43/clock12 release with TAMA1/SCRIPT1; native44 damage90. RPM44 father inactive/budget3 with119/38 count1 and enemyHP6000; RPM45 HP5910; group retires47. No further emission observed.",
+    "armor": "Native18 first incoming damage5 in both B12 and no-input control. New armor consumed400 to347 while cache400; clock12 clears both. W37 continues eight hits693; baseline also no first-hit reaction, so no isolated mitigation or anti-interruption benefit proven. CPU continued later; do not treat full tail as stationary baseline.",
+    "combo": "B30 -> C55: actual22 then19; hits44/51/57/68/69=90/88/86/62/126, total452. Controls before hits0/13/14/9/19, no recovery between. Beam264 plus drill188; heat peak1500.",
+    "reuse": "Same round ordinary right180..226 moves2302 to2716 (414), second initial distance121.926; actual22@300 ->19@325. Hits315/321/328/338/339 repeat452, no within-loop recovery. Total904; used/chain0/0 then1/1 in each loop, reset198/468. Tail620..720 complete baseline.",
+    "unverified": ["Airborne cases, other target sizes/distances and level transition", "All54 additional equipment and all153 Sou entries", "Aim adjustment after firing starts (turning event endsclock11)", "Dedicated SD0 prohibition is not a valid claim", "Sou near-original effects remain open; none changed in this build"]
+  },
+  "exitAudit": {
+    "status": "exited",
+    "exit_code": 0,
+    "failure": null,
+    "exception_count": 85,
+    "external_write_count": 0,
+    "guard_violations": [],
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "guard_session_retained": false,
+    "cleanup_pending": false,
+    "original_save_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "original_base_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "source_files_check": {
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261113_172636_149_f9303472\\sou\\BaldrSky_20261113_172856_648.exe": true,
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261113_172636_149_f9303472\\sou\\Update3.pac": true
+    },
+    "original_setupapi_cache_runtime_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "attribution": "not_determined_external_writers_possible"
+    },
+    "original_driver_state_runtime_check": {
+      "unchanged": false,
+      "added": [],
+      "removed": [],
+      "changed": ["nvAppTimestamps"],
+      "attribution": "not_determined_external_writers_possible"
+    },
+    "input_copy_cleanup": {
+      "removed": ["AutoUpdate.exe", "BaldrSky.exe", "BaldrSky.ico", "Bgm.pac", "Bmp.pac", "Config.pac", "Dat.pac", "Face.pac", "Filechk.exe", "Launcher.dat", "Launcher.exe", "Script.pac", "Se.pac", "Setup.exe", "Setupinf.dat", "Stand.pac", "StartUpTool.exe", "System.pac", "Thumbnail.pac", "Uninstall.exe", "Update.exe", "Update.pac", "Update2.pac", "UpdateInf.dat", "Visual.pac", "Voice.pac", "autorun.inf", "Update3.pac"],
+      "removed_bytes": 5805718180,
+      "retained_changed_or_unique": [],
+      "errors": []
+    },
+    "finished_at": "2026-11-13T10:28:15.080624+00:00",
+    "stateSha256": "77afd7ec0b04cb33605febcb65f26616af62eba1f93762d7c783a4d73e578625",
+    "gameDirectoryEmpty": true,
+    "limits": "85 unclassified observed system exceptions despite exit0; not a zero-exception claim. nvAppTimestamps changed outside private copy, attribution undetermined/external writers possible. Guard observed external writes0 does not prove entire disk unchanged."
+  }
+}
