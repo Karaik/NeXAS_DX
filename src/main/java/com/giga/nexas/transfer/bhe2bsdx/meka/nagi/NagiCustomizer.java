@@ -76,8 +76,8 @@ public final class NagiCustomizer implements FollowupMekaCustomizer {
         requireValues(cancel, List.of(0, 3, 0, 3));
         requireChange(counter, List.of(2, 6, 6), List.of(0, 0), List.of(0, 0));
         requireChange(timeout, List.of(0), List.of(), List.of(0, 2));
-        // 只校验原生反击；不执行返回的写操作，不改其判定、攻击值或退出路径。
-        attack(event(copy, 2, 41, CEventHit.class, 19, 35, 19, 35), 19, 35, 150, 19, 35, 150);
+        // 强化私有反击本体的威力，保留原判定窗、命中取消和退出路径。
+        attack(event(copy, 2, 41, CEventHit.class, 19, 35, 19, 35), 19, 35, 150, 19, 35, 240).run();
         CEventChange counterEnd = event(copy, 2, 71, CEventChange.class, 79, 79, 79, 79);
         requireChange(counterEnd, List.of(0), List.of(), List.of(0, 0));
 

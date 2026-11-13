@@ -134,7 +134,7 @@ class KatouSixVariantsTest {
         Waz.Skill s = skill(waz, "DX_TONFA_ENTRY_ELBOW");
         assertEquals(List.of(0, 50, 0, 0, 50, 0), values(event(s, 0, 21, CEventValRandom.class, 0, 0)), "new approach cannot carry native G0 into an airborne cancel");
         physical(s, 1, 0);
-        assertEquals(List.of(0, 64, 0, 0, 16, 0), values(event(s, 0, 18, CEventValRandom.class, 34, 38)));
+        assertEquals(List.of(0, 96, 0, 0, 24, 0), values(event(s, 0, 18, CEventValRandom.class, 34, 38)));
         var changes = events(s, 0, 71, CEventChange.class);
         var view = changes.stream().filter(c -> List.of(2, 3, 8, 3).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())).toList();
         assertEquals(1, view.size()); assertEquals(List.of(180), view.get(0).getBsdxInfoCollectionList1().get(0).getParamList());
@@ -149,7 +149,7 @@ class KatouSixVariantsTest {
     }
     private static void assertRecoil(Mek mek, Waz waz) {
         Waz.Skill s = skill(waz, "DX_TONFA_RECOIL_ELBOW");
-        assertEquals(List.of(0, -16, 0, 0, -16, 0), values(event(s, 0, 18, CEventValRandom.class, 24, 31)));
+        assertEquals(List.of(0, -24, 0, 0, -24, 0), values(event(s, 0, 18, CEventValRandom.class, 24, 31)));
         assertEquals(0, event(s, 0, 18, CEventValRandom.class, 32, 32).getInt5());
         assertEquals(1, event(s, 0, 41, CEventHit.class, 7, 20).getSelfStunFrame());
         event(s, 0, 18, CEventValRandom.class, 7, 15); jump(event(s, 0, 71, CEventChange.class, 38, 38), mek, waz, skill(waz, "0009"));

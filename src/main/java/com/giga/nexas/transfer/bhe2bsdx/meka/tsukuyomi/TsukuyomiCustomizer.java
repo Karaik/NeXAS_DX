@@ -53,7 +53,8 @@ public final class TsukuyomiCustomizer {
                     event(copy, 1, 48, CEventEffect.class, 8, 11, 8, 11);
                     CEventChange exit = event(copy, 1, 71, CEventChange.class, 38, 38, 38, 38);
                     requireJump(exit, group, expected);
-                    speed.setInt2(32);
+                    speed.setInt2(48);
+                    term.getBsdxInfoCollectionList().get(0).setParamList(new ArrayList<>(List.of(60)));
                     exit.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(group, target)));
                 }, sheathWeapon);
         TsukuyomiAdditionalVariants.appendAll(mek, waz);

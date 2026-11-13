@@ -43,23 +43,23 @@ class NagiSixVariantsTest {
 
     private static void assertBehavior(Fixture f, Mek mek, Waz waz) {
         Waz.Skill quick = skill(waz, "DX_QUICK_DEFLECT");
-        power(event(quick, 1, 41, CEventHit.class, 19, 35), 150);
+        power(event(quick, 1, 41, CEventHit.class, 19, 35), 240);
         armor(quick, 1, 0, 0);
         assertEquals(List.of(2, 6, 6), event(quick, 0, 71, CEventChange.class, 5, 19).getBsdxInfoCollectionList1().get(0).getTypeList());
         armor(quick, 0, 20, 0); end(event(quick, 0, 71, CEventChange.class, 39, 39));
-        sameWithWindow(event(source(f, 12), 1, 41, CEventHit.class, 19, 35),
-                event(quick, 1, 41, CEventHit.class, 19, 35), 19, 35);
+        sameWithWindowAndPower(event(source(f, 12), 1, 41, CEventHit.class, 19, 35),
+                event(quick, 1, 41, CEventHit.class, 19, 35), 19, 35, 240);
 
         Waz.Skill launch = skill(waz, "DX_NAGI_CLOSE_LAUNCH");
-        power(event(launch, 1, 41, CEventHit.class, 7, 21), 60);
+        power(event(launch, 1, 41, CEventHit.class, 7, 21), 120);
         CEventChange close = event(launch, 0, 71, CEventChange.class, 0, 23);
         assertEquals(List.of(2, 3, 6, 2), close.getBsdxInfoCollectionList1().get(0).getTypeList());
         assertEquals(List.of(135), close.getBsdxInfoCollectionList1().get(0).getParamList()); next(close);
         assertEquals(0, event(launch, 0, 18, CEventValRandom.class, 23, 23).getInt5());
         end(event(launch, 0, 71, CEventChange.class, 24, 24));
         assertEquals(2, events(launch, 0, 71, CEventChange.class).size(), "no old unconditional far-range NEXT at23");
-        sameWithWindow(event(source(f, 0), 1, 41, CEventHit.class, 7, 21),
-                event(launch, 1, 41, CEventHit.class, 7, 21), 7, 21);
+        sameWithWindowAndPower(event(source(f, 0), 1, 41, CEventHit.class, 7, 21),
+                event(launch, 1, 41, CEventHit.class, 7, 21), 7, 21, 120);
         assertEquals(1, event(launch, 1, 41, CEventHit.class, 7, 21).getSelfStunFrame(), "int23 is the native hit-cancel flag");
         physical(launch, 0, 0); physical(launch, 1, 0); armor(launch, 0, 0, 0);
         gate(launch, 1, 22, 1); sd(launch, 1, 23, 31); end(event(launch, 1, 71, CEventChange.class, 32, 32));
@@ -86,7 +86,7 @@ class NagiSixVariantsTest {
         next(event(transfer, 0, 71, CEventChange.class, 39, 39)); end(event(transfer, 1, 71, CEventChange.class, 16, 16));
 
         Waz.Skill bash = skill(waz, "DX_NAGI_BASH_CONFIRM");
-        power(event(bash, 3, 41, CEventHit.class, 4, 7), 200);
+        power(event(bash, 3, 41, CEventHit.class, 4, 7), 300);
         var ground = events(bash, 0, 71, CEventChange.class);
         assertEquals(2, ground.size());
         var grounded = ground.stream().filter(c -> List.of(2, 7, 16).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())).findFirst();
@@ -98,7 +98,7 @@ class NagiSixVariantsTest {
         var land = event(bash, 2, 71, CEventChange.class, 8, 90);
         assertEquals(List.of(2, 7, 17), land.getBsdxInfoCollectionList1().get(0).getTypeList()); next(land);
         jump(event(bash, 2, 71, CEventChange.class, 91, 91), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
-        sameWithWindow(event(source(f, 8), 3, 41, CEventHit.class, 4, 7), event(bash, 3, 41, CEventHit.class, 4, 7), 4, 7);
+        sameWithWindowAndPower(event(source(f, 8), 3, 41, CEventHit.class, 4, 7), event(bash, 3, 41, CEventHit.class, 4, 7), 4, 7, 300);
         var bashHit = event(bash, 3, 41, CEventHit.class, 4, 7);
         assertEquals(1, events(bash, 3, 41, CEventHit.class).size());
         assertEquals(2, events(bash, 3, 71, CEventChange.class).size());
@@ -376,6 +376,14 @@ class NagiSixVariantsTest {
     private static <T extends SkillInfoObject> T event(Waz.Skill s, int p, int slot, Class<T> type, int start, int end) { var a = events(s, p, slot, type).stream().filter(e -> Integer.valueOf(start).equals(e.getStartFrame()) && Integer.valueOf(end).equals(e.getEndFrame())).toList(); assertEquals(1, a.size(), s.getSkillNameEnglish() + " P" + p + " slot" + slot + " " + start + ".." + end); return a.get(0); }
     private static SkillInfoObject effectData(CEventEffect e, int slot) { var a = e.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitSlotNum()) && u.getBuffer() != 0).toList(); assertEquals(1, a.size()); return a.get(0).getData(); }
     private static boolean refers(CEventEffect e, int group, int sequence) { var a = e.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(3).equals(u.getUnitSlotNum()) && u.getBuffer() != 0).toList(); return a.size() == 1 && a.get(0).getData() instanceof CEventWazaSelect v && Integer.valueOf(group).equals(v.getWazFileNo()) && Integer.valueOf(sequence).equals(v.getWazSequenceNo()); }
+    private static void sameWithWindowAndPower(SkillInfoObject source, SkillInfoObject actual, int start, int end, int power) {
+        ObjectNode expected = (ObjectNode) tree(source); expected.put("startFrame", start); expected.put("endFrame", end);
+        int changed = 0;
+        for (JsonNode u : expected.path("ceventHitUnitList")) if (u.path("unitSlotNum").asInt(-1) == 6) {
+            ((ObjectNode) u.path("data").path("bsdxInfoCollectionList").get(0)).putArray("paramList").add(power); changed++;
+        }
+        assertEquals(1, changed); assertEquals(expected, tree(actual), "all other native Hit fields stay intact");
+    }
     private static void sameWithWindow(SkillInfoObject source, SkillInfoObject actual, int start, int end) { ObjectNode expected = (ObjectNode) tree(source); expected.put("startFrame", start); expected.put("endFrame", end); assertEquals(expected, tree(actual), "only outer time changes; the native nested payload remains intact"); }
     private static void next(CEventChange c) { destination(c, List.of(0, 0), List.of()); }
     private static void end(CEventChange c) { assertTrue(List.of(List.of(0, 0), List.of(0, 2)).contains(c.getBsdxInfoCollectionList2().get(0).getTypeList())); assertEquals(List.of(0), c.getBsdxInfoCollectionList1().get(0).getTypeList()); }

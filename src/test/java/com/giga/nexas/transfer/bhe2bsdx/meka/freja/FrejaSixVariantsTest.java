@@ -86,10 +86,10 @@ class FrejaSixVariantsTest {
         assertEquals(1, gate.getInt4());
 
         Waz.Skill anchor = variant(waz, 1);
-        assertEquals(List.of(0, 24, 0, 0, 8, 0), six(event(anchor, 3, 18, CEventValRandom.class, 1, 8)));
-        assertEquals(List.of(0, 24, 0, 0, 8, 0), six(event(anchor, 5, 18, CEventValRandom.class, 12, 15)));
-        assertPower(event(anchor, 3, 41, CEventHit.class, 3, 10), 180);
-        assertPower(event(anchor, 5, 41, CEventHit.class, 16, 24), 180);
+        assertEquals(List.of(0, 32, 0, 0, 8, 0), six(event(anchor, 3, 18, CEventValRandom.class, 1, 8)));
+        assertEquals(List.of(0, 32, 0, 0, 8, 0), six(event(anchor, 5, 18, CEventValRandom.class, 12, 15)));
+        assertPower(event(anchor, 3, 41, CEventHit.class, 3, 10), 250);
+        assertPower(event(anchor, 5, 41, CEventHit.class, 16, 24), 250);
         assertGate(anchor, 3, 11, gate);
         assertGate(anchor, 5, 25, gate);
         assertNormalEnd(anchor, 3, 21);
@@ -106,7 +106,7 @@ class FrejaSixVariantsTest {
         assertEquals(0, event(low, 2, 19, CEventValRandom.class, 0, 0).getInt5());
         assertEquals(8, event(low, 1, 18, CEventValRandom.class, 29, 32).getInt5());
         assertEquals(0, event(low, 1, 18, CEventValRandom.class, 33, 51).getInt5());
-        assertPower(event(low, 1, 41, CEventHit.class, 29, 44), 170);
+        assertPower(event(low, 1, 41, CEventHit.class, 29, 44), 240);
         assertGate(low, 1, 45, gate);
         Waz.Skill uppercut = skill(waz, "斬り上げ", "SCYTHE04");
         for (int phase : List.of(1, 2))
@@ -118,9 +118,9 @@ class FrejaSixVariantsTest {
         assertEquals(List.of(0, 0, 0, 0, 0, 0), six(event(retreat, 1, 19, CEventValRandom.class, 19, 26)));
         assertGravity(retreat, 1, 3);
         assertGravity(retreat, 1, 46);
-        assertEquals(List.of(0, 16, 0, 0, 4, 0), six(event(retreat, 1, 18, CEventValRandom.class, 19, 36)));
+        assertEquals(List.of(0, 28, 0, 0, 4, 0), six(event(retreat, 1, 18, CEventValRandom.class, 19, 36)));
         assertEquals(0, event(retreat, 1, 18, CEventValRandom.class, 37, 55).getInt5());
-        assertPower(event(retreat, 1, 41, CEventHit.class, 23, 32), 180);
+        assertPower(event(retreat, 1, 41, CEventHit.class, 23, 32), 300);
         assertEquals(1, events(retreat, 1, 41).size(), "no residual 23..46 hit window");
         assertGate(retreat, 1, 33, gate);
         Waz.Skill backkick = skill(waz, "バックキック", "0004");
@@ -132,8 +132,8 @@ class FrejaSixVariantsTest {
         CEventHit doubleHit = event(swing, 1, 41, CEventHit.class, 42, 51);
         assertEquals(2, doubleHit.getHitCount());
         assertEquals(6, doubleHit.getHitInterval());
-        assertPower(doubleHit, 90);
-        assertEquals(12, event(swing, 1, 18, CEventValRandom.class, 37, 41).getInt5());
+        assertPower(doubleHit, 180);
+        assertEquals(20, event(swing, 1, 18, CEventValRandom.class, 37, 41).getInt5());
         assertGate(swing, 1, 52, gate);
         assertNormalEnd(swing, 1, 113);
 

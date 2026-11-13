@@ -199,6 +199,10 @@ class MisakiSixVariantsTest {
 
     private static void assertSword(Waz waz) {
         Waz.Skill s = skill(waz, "DX_CRYSTAL_SWORD_RETURN");
+        var drive = event(s, 2, 18, CEventValRandom.class, 0, 72);
+        assertEquals(3, drive.getTypeId());
+        assertEquals(List.of(0, 36, 0, 0, 12, 0),
+                List.of(drive.getInt1(), drive.getInt2(), drive.getInt3(), drive.getInt4(), drive.getInt5(), drive.getInt6()));
         var changes = events(s, 2, 71, CEventChange.class);
         assertTrue(changes.stream().anyMatch(c -> List.of(2, 7, 16).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())), "landing route remains present");
         for (var c : changes) localPhase(c, 2, 3);

@@ -49,6 +49,7 @@ final class NagiAdditionalVariants {
             sourceBranch(close, List.of(2, 3, 6, 2), List.of(135), List.of(0, 0), List.of(1, 0), List.of(0, 0), List.of());
             var timeout = at(s, 0, 71, CEventChange.class, 23, 23); requireNormalEnd(timeout);
             hitPower(at(s, 1, 41, CEventHit.class, 7, 21), 7, 21, 60, 1);
+            attack(at(s, 1, 41, CEventHit.class, 7, 21), 7, 21, 60, 7, 21, 120).run();
             requireSix(at(s, 0, 18, CEventValRandom.class, 8, 8), 0, 16, 0, 0, 16, 0);
             attackEntries(s); window(close, 0, 23);
             set(s, 0, 71, List.of(close, end(24))); speedZero(s, 0, 23);
@@ -102,6 +103,7 @@ final class NagiAdditionalVariants {
             var land = at(s, 2, 71, CEventChange.class, 8, 105);
             sourceBranch(land, List.of(2, 7, 17), List.of(), List.of(0, 0), List.of(), List.of(0, 0), List.of());
             hitPower(at(s, 3, 41, CEventHit.class, 4, 7), 4, 7, 200, 1);
+            attack(at(s, 3, 41, CEventHit.class, 4, 7), 4, 7, 200, 4, 7, 300).run();
             requireSix(at(s, 1, 18, CEventValRandom.class, 5, 20), 0, 0, 0, 0, 24, 0);
             attackEntries(s);
             set(s, 0, 71, List.of(ground.get(0), input(0, 2)));

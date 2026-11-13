@@ -35,7 +35,9 @@ final class MotokiAdditionalVariants {
                 "二発で打ち切るワンツー。押し続けても繰り返さず、二発目から追撃かダッシュでの離脱を選べる。", s -> {
             requireNormalEnd(at(s, 0, 71, CEventChange.class, 19, 19));
             hitPower(at(s, 1, 41, CEventHit.class, 18, 22), 18, 22, 40, 0);
+            attack(at(s, 1, 41, CEventHit.class, 18, 22), 18, 22, 40, 18, 22, 90).run();
             hitPower(at(s, 1, 41, CEventHit.class, 42, 46), 42, 46, 40, 1);
+            attack(at(s, 1, 41, CEventHit.class, 42, 46), 42, 46, 40, 42, 46, 120).run();
             var oldEnd = at(s, 1, 71, CEventChange.class, 92, 92);
             condition(oldEnd, List.of(0), List.of()); destination(oldEnd, List.of(0, 2), List.of());
             attackEntries(s); counter(s, 0); counter(s, 1); clear(s, 1, 46);
@@ -45,7 +47,9 @@ final class MotokiAdditionalVariants {
         append(mek, waz, drill, "ドリル", "0003", 1, 5,
                 "短く突き出したドリルが当たると、締めの一突きへ移る。空振りでは追い続けず、素早く構え直す。", s -> {
             hitPower(at(s, 1, 41, CEventHit.class, 0, 138), 0, 138, 20, 0);
+            attack(at(s, 1, 41, CEventHit.class, 0, 138), 0, 138, 20, 0, 138, 45).run();
             hitPower(at(s, 3, 41, CEventHit.class, 0, 2), 0, 2, 20, 1);
+            attack(at(s, 3, 41, CEventHit.class, 0, 2), 0, 2, 20, 0, 2, 90).run();
             var e = effects(s, 1); if (e.size() != 3) throw invalid("钻头吸附及视觉发射组数量漂移");
             emitter(e.get(0), 0, 138, 138, 1, 0, -1, -1, 1, 0);
             for (int i : List.of(1, 2)) emitter(e.get(i), 0, 138, 138, 0, 0, 300, -1, 1, 0);
@@ -71,8 +75,9 @@ final class MotokiAdditionalVariants {
         });
 
         append(mek, waz, exhaust, "エグゾーストキャノン", "0005", 2, 7,
-                "吸い込みや溜めを挟まず、低出力の排熱弾をすぐに放つ。近距離の追撃と短い連係の締めに使う。", s -> {
+                "吸い込みや溜めを挟まず、排熱弾をすぐに放つ。近距離の追撃と短い連係の締めに使う。", s -> {
             hitPower(at(s, 3, 41, CEventHit.class, 1, 1), 1, 1, 20, 1);
+            attack(at(s, 3, 41, CEventHit.class, 1, 1), 1, 1, 20, 1, 1, 60).run();
             var e = effects(s, 3); if (e.size() != 4) throw invalid("低档排热两组爆点/视觉数量漂移");
             for (int i = 0; i < 4; i++) emitter(e.get(i), 1, 1, 0, i % 2 == 0 ? 1 : 0, i % 2 == 0 ? 16 : 0, -1, -1, 1, 0);
             attackEntries(s);

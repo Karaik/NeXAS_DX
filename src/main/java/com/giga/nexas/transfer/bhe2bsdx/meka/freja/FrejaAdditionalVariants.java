@@ -37,11 +37,11 @@ final class FrejaAdditionalVariants {
         append(mek, waz, "スピア", "0002", "0003", 5, "スピア・留め突き", "DX_SPEAR_ANCHOR", 7,
                 "突き抜ける勢いを抑え、槍の届く間合いに留まるスピア。攻撃後は斬り上げやバックキックへ移り、距離を選び直せる。", copy -> {
                     replace(at(copy, 3, 18, CEventValRandom.class, 1, 8),
-                            List.of(0, 36, 0, 0, 20, 0), List.of(0, 24, 0, 0, 8, 0));
+                            List.of(0, 36, 0, 0, 20, 0), List.of(0, 32, 0, 0, 8, 0));
                     replace(at(copy, 5, 18, CEventValRandom.class, 12, 15),
-                            List.of(0, 36, 0, 0, 20, 0), List.of(0, 24, 0, 0, 8, 0));
-                    directHit(at(copy, 3, 41, CEventHit.class, 3, 10), 180, 180, 3, 10);
-                    directHit(at(copy, 5, 41, CEventHit.class, 16, 24), 180, 180, 16, 24);
+                            List.of(0, 36, 0, 0, 20, 0), List.of(0, 32, 0, 0, 8, 0));
+                    directHit(at(copy, 3, 41, CEventHit.class, 3, 10), 180, 250, 3, 10);
+                    directHit(at(copy, 5, 41, CEventHit.class, 16, 24), 180, 250, 16, 24);
                     requireNormalEnd(at(copy, 3, 71, CEventChange.class, 21, 21));
                     requireNormalEnd(at(copy, 5, 71, CEventChange.class, 64, 64));
                     cancel(copy, 3, 11, gate);
@@ -56,7 +56,7 @@ final class FrejaAdditionalVariants {
                             List.of(0, 0, 0, 0, 16, 0), List.of(0, 0, 0, 0, 8, 0));
                     replace(at(copy, 1, 18, CEventValRandom.class, 33, 51),
                             List.of(0, 4, 0, 0, 1, 0), List.of(0, 4, 0, 0, 0, 0));
-                    directHit(at(copy, 1, 41, CEventHit.class, 29, 44), 170, 170, 29, 44);
+                    directHit(at(copy, 1, 41, CEventHit.class, 29, 44), 170, 240, 29, 44);
                     add(copy, 1, 21, constant(gravityTemplate, 2, 0, 50));
                     CEventVal jumpEntry = at(copy, 1, 27, CEventVal.class, 0, 0);
                     CEventVal jumpRecovery = at(copy, 1, 27, CEventVal.class, 48, 48);
@@ -90,16 +90,16 @@ final class FrejaAdditionalVariants {
                 });
 
         append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・退避", "DX_BACKKICK_RETREAT", 5,
-                "低く蹴り返して間合いを外すバックキック。威力と攻撃時間を抑える代わりに、投擲や次の位置取りへ切り替えやすい。", copy -> {
+                "低く蹴り返して間合いを外すバックキック。強い蹴りを当てて間合いを外し、投擲や次の位置取りへ切り替える。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 19, 26),
                             List.of(0, 3, 0, 0, 4, 0), List.of(0, 0, 0, 0, 0, 0));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 3, 3), 0);
                     gravity(at(copy, 1, 21, CEventValRandom.class, 46, 46), 100);
                     replace(at(copy, 1, 18, CEventValRandom.class, 19, 36),
-                            List.of(0, 24, 0, 0, 6, 0), List.of(0, 16, 0, 0, 4, 0));
+                            List.of(0, 24, 0, 0, 6, 0), List.of(0, 28, 0, 0, 4, 0));
                     replace(at(copy, 1, 18, CEventValRandom.class, 37, 55),
                             List.of(1, 0, 0, 0, 2, 0), List.of(1, 0, 0, 0, 0, 0));
-                    directHit(at(copy, 1, 41, CEventHit.class, 23, 46), 300, 180, 23, 32);
+                    directHit(at(copy, 1, 41, CEventHit.class, 23, 46), 300, 300, 23, 32);
                     openOrdinaryAfterSd(copy, 132, 32);
                     cancel(copy, 1, 33, gate);
                     at(copy, 1, 71, CEventChange.class, 33, 132);
@@ -107,14 +107,14 @@ final class FrejaAdditionalVariants {
                 });
 
         append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 8,
-                "大きな薙ぎ払いを二拍に分けて放つ。一撃ごとの威力は低いが、届く位置を続けて攻め、撃ち終わりから次の武装へ移れる。", copy -> {
+                "大きな薙ぎ払いを二拍に分けて放つ。重い二撃で届く位置を続けて攻め、撃ち終わりから次の武装へ移れる。", copy -> {
                     CEventHit hit = at(copy, 1, 41, CEventHit.class, 42, 51);
                     if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
                         throw invalid("スイングの単発Hitが変更されています");
-                    directHit(hit, 250, 90, 42, 51);
+                    directHit(hit, 250, 180, 42, 51);
                     hit.setHitCount(2); hit.setHitInterval(6);
                     replace(at(copy, 1, 18, CEventValRandom.class, 37, 41),
-                            List.of(0, 8, 0, 0, 24, 0), List.of(0, 8, 0, 0, 12, 0));
+                            List.of(0, 8, 0, 0, 24, 0), List.of(0, 8, 0, 0, 20, 0));
                     cancel(copy, 1, 52, gate);
                     requireNormalEnd(at(copy, 1, 71, CEventChange.class, 113, 113));
                 });

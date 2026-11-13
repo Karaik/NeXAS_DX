@@ -64,11 +64,13 @@ final class NaotoAdditionalVariants {
         appendOne(mek, waz, hook, "ステップインフック", "0002", "フック・リターン", "DX_HOOK_RETURN", 8,
                 "踏み込んでフックを放ち、出し切ると後方へ下がる。命中後はストレートパンチへ切り替えるか、間合いを取り直すかを選べる。", value -> {
                     hit(at(value, 0, 41, CEventHit.class, 34, 36), 34, 36, 100, 1);
+                    var drive = at(value, 0, 18, CEventValRandom.class, 5, 23);
+                    six(drive, 3, List.of(0, 24, 0, 0, 8, 0)); setSix(drive, List.of(0, 36, 0, 0, 12, 0));
                     requireNormalEnd(at(value, 0, 71, CEventChange.class, 70, 70));
                     val(at(value, 0, 27, CEventVal.class, 0, 0), 0, 0, 0, 20);
                     CEventVal recovery = at(value, 0, 27, CEventVal.class, 63, 70); val(recovery, 1, 0, 0, 100); setVal(recovery, 100);
                     requireEmpty(value, 0, 21); requireEmpty(value, 0, 28); requireEmpty(value, 0, 47);
-                    restore(value, 0, 34); addSpeed(value, 0, 40, 47, -12); addSpeed(value, 0, 48, 48, 0); gate(value, 0, 48);
+                    restore(value, 0, 34); addSpeed(value, 0, 40, 47, -20); addSpeed(value, 0, 48, 48, 0); gate(value, 0, 48);
                 });
 
         Waz.Skill helper = copy(rise, Waz.Skill.class);
@@ -105,8 +107,10 @@ final class NaotoAdditionalVariants {
                 }, storageWeapon);
 
         appendOne(mek, waz, machinegun, "マシンガン", "0005", "マシンガン・三点射", "DX_MACHINEGUN_THREE_BURST", 4,
-                "マシンガンを三発だけ連射する。射撃開始時に追加で発熱し、三発目の発射後は別の攻撃へ切り替えられる。", value -> {
+                "マシンガンを三発だけ連射する。追加発熱を抑え、三発目の発射後は別の攻撃へ切り替えられる。", value -> {
                     requireNormalEnd(at(value, 0, 71, CEventChange.class, 35, 35)); requireNormalEnd(at(value, 2, 71, CEventChange.class, 33, 33));
+                    var heat = at(value, 1, 40, CEventVal.class, 0, 0);
+                    val(heat, 0, 0, 0, 200); setVal(heat, 0);
                     var routes = changes(value, 1); if (routes.size() != 2 || routes.stream().anyMatch(c -> !frames(c, 3, 3))) throw invalid("MGの循環窓が変更された");
                     CEventChange loop = routes.get(0), exit = routes.get(1);
                     if (!Integer.valueOf(3).equals(loop.getFlag()) || loop.getBsdxInfoCollectionList1().size() != 3) throw invalid("MGの複合循環が変更された");

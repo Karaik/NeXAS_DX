@@ -52,7 +52,10 @@ class TsukuyomiSixVariantsTest {
                 f.mek(), f.waz(), weapon(f.mek(), "袈裟", "PUNCH"), source, "袈裟・一閃", "DX_KESA_ISSEN", 4,
                 "踏み込んで一刀を放ち、納刀して仕切り直す。抜刀中の連撃とは使い分け、短い接近戦から次の間合いを作る。",
                 copy -> {
-                    event(copy, 1, 18, CEventValRandom.class, 8, 11).setInt2(32);
+                    event(copy, 1, 18, CEventValRandom.class, 8, 11).setInt2(48);
+                    var hit = event(copy, 1, 41, CEventHit.class, 10, 11);
+                    var damage = hit.getCeventHitUnitList().stream().filter(u -> Integer.valueOf(6).equals(u.getUnitSlotNum())).findFirst().orElseThrow();
+                    ((CEventTerm) damage.getData()).getBsdxInfoCollectionList().get(0).setParamList(new ArrayList<>(List.of(60)));
                     event(copy, 1, 71, CEventChange.class, 38, 38).getBsdxInfoCollectionList2().get(0)
                             .setParamList(new ArrayList<>(List.of(TARGET_GROUP, f.waz().getSkillList().indexOf(sheath))));
                 }, sheathWeapon);
@@ -71,24 +74,24 @@ class TsukuyomiSixVariantsTest {
         assertEquals(1, gate.getInt4());
 
         Waz.Skill issen = variant(waz, 1);
-        assertEquals(List.of(0, 32, 0, 0, 0, 0), six(event(issen, 1, 18, CEventValRandom.class, 8, 11)));
-        assertPower(event(issen, 1, 41, CEventHit.class, 10, 11), 30);
+        assertEquals(List.of(0, 48, 0, 0, 0, 0), six(event(issen, 1, 18, CEventValRandom.class, 8, 11)));
+        assertPower(event(issen, 1, 41, CEventHit.class, 10, 11), 60);
         assertSheathJump(waz, mek, issen, 38);
 
         Waz.Skill hold = variant(waz, 2);
-        assertEquals(List.of(0, 12, 0, 0, 4, 0), six(event(hold, 1, 18, CEventValRandom.class, 9, 31)));
+        assertEquals(List.of(0, 20, 0, 0, 4, 0), six(event(hold, 1, 18, CEventValRandom.class, 9, 31)));
         assertEquals(List.of(0, 6, 0, 0, 8, 0), six(event(hold, 1, 18, CEventValRandom.class, 40, 48)));
         assertEquals(List.of(0, 0, 0, 0, 0, 0), six(event(hold, 1, 19, CEventValRandom.class, 9, 31)));
         assertEquals(0, event(hold, 1, 19, CEventValRandom.class, 42, 42).getInt5());
         assertGravity(hold, 1, 0);
-        assertPower(event(hold, 1, 41, CEventHit.class, 43, 50), 30);
+        assertPower(event(hold, 1, 41, CEventHit.class, 43, 50), 75);
         assertGate(hold, 1, 51, gate);
         assertSheathJump(waz, mek, hold, 76);
 
         Waz.Skill brake = variant(waz, 3);
-        assertEquals(List.of(0, 16, 0, 0, 4, 0), six(event(brake, 2, 18, CEventValRandom.class, 8, 10)));
+        assertEquals(List.of(0, 28, 0, 0, 4, 0), six(event(brake, 2, 18, CEventValRandom.class, 8, 10)));
         assertEquals(0, event(brake, 2, 18, CEventValRandom.class, 11, 24).getInt5());
-        assertPower(event(brake, 2, 41, CEventHit.class, 7, 10), 60);
+        assertPower(event(brake, 2, 41, CEventHit.class, 7, 10), 120);
         assertGravity(brake, 2, 11);
         assertGravity(brake, 2, 20);
         assertEquals(payload(events(skill(waz, "一威", "0005"), 1, 71)), payload(events(brake, 1, 71)),
@@ -97,11 +100,11 @@ class TsukuyomiSixVariantsTest {
                 "existing conditional cancellation cannot become a global always-cancel gate");
 
         Waz.Skill reverse = variant(waz, 4);
-        assertPower(event(reverse, 1, 41, CEventHit.class, 24, 27), 60);
+        assertPower(event(reverse, 1, 41, CEventHit.class, 24, 27), 100);
         assertGate(reverse, 1, 28, gate);
         assertGravity(reverse, 1, 0);
         assertEquals(List.of(0, 12, 0, 0, 4, 0), six(event(reverse, 2, 19, CEventValRandom.class, 14, 16)));
-        assertPower(event(reverse, 2, 41, CEventHit.class, 10, 11), 50);
+        assertPower(event(reverse, 2, 41, CEventHit.class, 10, 11), 90);
         assertEquals(payload(events(skill(waz, "逆風", "0003"), 3, 71)), payload(events(reverse, 3, 71)));
 
         Waz.Skill retreat = variant(waz, 5);
@@ -110,7 +113,7 @@ class TsukuyomiSixVariantsTest {
         assertEquals(1, shots.size(), "one real projectile, not the decorative effect count");
         assertEquals(17, shots.get(0).getStartFrame());
         assertEquals(payload(events(gun, 3, 48)), payload(events(retreat, 3, 48)), "preserve exact bullet and launch position");
-        assertEquals(List.of(0, -6, 0, 0, 0, 0), six(event(retreat, 3, 18, CEventValRandom.class, 18, 25)));
+        assertEquals(List.of(0, -12, 0, 0, 0, 0), six(event(retreat, 3, 18, CEventValRandom.class, 18, 25)));
         assertGravity(retreat, 3, 18);
         assertGate(retreat, 3, 17, event(gun, 3, 47, CEventVal.class, 17, 17));
         assertNormalEnd(retreat, 3, 50);
@@ -119,7 +122,7 @@ class TsukuyomiSixVariantsTest {
         CEventHit hit = event(doubleCut, 1, 41, CEventHit.class, 54, 65);
         assertEquals(2, hit.getHitCount());
         assertEquals(7, hit.getHitInterval());
-        assertPower(hit, 65);
+        assertPower(hit, 120);
         assertEquals(8, event(doubleCut, 1, 18, CEventValRandom.class, 54, 59).getInt5());
         assertEquals(8, event(doubleCut, 1, 18, CEventValRandom.class, 60, 63).getInt5());
         assertGate(doubleCut, 1, 66, gate);

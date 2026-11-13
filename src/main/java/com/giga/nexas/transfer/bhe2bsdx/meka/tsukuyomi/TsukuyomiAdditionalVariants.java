@@ -43,7 +43,7 @@ final class TsukuyomiAdditionalVariants {
         append(mek, waz, "打突", "0001", "NAGE", 1, "打突・留め", "DX_DATOTSU_HOLD", 5,
                 "低く踏み込んで打突を放ち、相手の近くで足を止める。命中後は別の技へつなぐか、納刀して次の攻めを選べる。", copy -> {
                     replace(at(copy, 1, 18, CEventValRandom.class, 9, 31),
-                            List.of(0, 24, 0, 0, 6, 0), List.of(0, 12, 0, 0, 4, 0));
+                            List.of(0, 24, 0, 0, 6, 0), List.of(0, 20, 0, 0, 4, 0));
                     replace(at(copy, 1, 18, CEventValRandom.class, 40, 48),
                             List.of(0, 6, 0, 0, 24, 0), List.of(0, 6, 0, 0, 8, 0));
                     replace(at(copy, 1, 19, CEventValRandom.class, 9, 31),
@@ -51,7 +51,7 @@ final class TsukuyomiAdditionalVariants {
                     replace(at(copy, 1, 19, CEventValRandom.class, 42, 42),
                             List.of(1, 0, 0, 0, -3, 0), List.of(1, 0, 0, 0, 0, 0));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 0, 0), 10);
-                    directHit(at(copy, 1, 41, CEventHit.class, 43, 50), 30, 30, 43, 50);
+                    directHit(at(copy, 1, 41, CEventHit.class, 43, 50), 30, 75, 43, 50);
                     cancel(copy, 1, 51, gate);
                     CEventChange exit = at(copy, 1, 71, CEventChange.class, 76, 76);
                     requireJump(exit, group, drawnIndex);
@@ -61,12 +61,12 @@ final class TsukuyomiAdditionalVariants {
         append(mek, waz, "一威", "0005", "SWORD_KAITEN", 2, "一威・止刃", "DX_ICHII_BRAKE", 6,
                 "一威の踏み込みを抑え、斬った後に相手を追い越しにくくする。近い間合いを保ち、袈裟や打突へ攻めをつなぐ。", copy -> {
                     replace(at(copy, 2, 18, CEventValRandom.class, 8, 10),
-                            List.of(0, 64, 0, 0, 8, 0), List.of(0, 16, 0, 0, 4, 0));
+                            List.of(0, 64, 0, 0, 8, 0), List.of(0, 28, 0, 0, 4, 0));
                     replace(at(copy, 2, 18, CEventValRandom.class, 11, 24),
                             List.of(1, 0, 0, 0, 2, 0), List.of(1, 0, 0, 0, 0, 0));
                     gravity(at(copy, 2, 21, CEventValRandom.class, 20, 20), 0);
                     add(copy, 2, 21, constant(gravityTemplate, 2, 11, 50));
-                    directHit(at(copy, 2, 41, CEventHit.class, 7, 10), 60, 60, 7, 10);
+                    directHit(at(copy, 2, 41, CEventHit.class, 7, 10), 60, 120, 7, 10);
                     CEventVal originalGate = at(copy, 2, 47, CEventVal.class, 11, 87);
                     if (!List.of(0, 3, 0, 3).equals(List.of(originalGate.getInt1(), originalGate.getInt2(),
                             originalGate.getInt3(), originalGate.getInt4()))) throw invalid("一威の条件キャンセルが変更されています");
@@ -75,12 +75,12 @@ final class TsukuyomiAdditionalVariants {
 
         append(mek, waz, "逆風", "0003", "SWORD_TATE", 3, "逆風・返し", "DX_GYAKUFU_RETURN", 6,
                 "斬り上げた後の攻めを選びやすくした逆風。空中では跳ね上がりを抑えて返し、低い位置の相手を狙う。", copy -> {
-                    directHit(at(copy, 1, 41, CEventHit.class, 24, 27), 60, 60, 24, 27);
+                    directHit(at(copy, 1, 41, CEventHit.class, 24, 27), 60, 100, 24, 27);
                     cancel(copy, 1, 28, gate);
                     gravity(at(copy, 1, 21, CEventValRandom.class, 0, 0), 10);
                     replace(at(copy, 2, 19, CEventValRandom.class, 14, 16),
                             List.of(0, 32, 0, 0, 8, 0), List.of(0, 12, 0, 0, 4, 0));
-                    directHit(at(copy, 2, 41, CEventHit.class, 10, 11), 50, 50, 10, 11);
+                    directHit(at(copy, 2, 41, CEventHit.class, 10, 11), 50, 90, 10, 11);
                     requireJump(at(copy, 3, 71, CEventChange.class, 35, 35), group, drawnIndex);
                 });
 
@@ -95,16 +95,16 @@ final class TsukuyomiAdditionalVariants {
                     if (!List.of(0, 16, 0, 0, 2, 0).equals(six(originalLift))) throw invalid("銃撃の回復供体が変更されています");
                     CEventValRandom retreat = constant(originalLift, 3, 18, 0);
                     retreat.setEndFrame(25);
-                    retreat.setInt2(-6);
+                    retreat.setInt2(-12);
                     add(copy, 3, 18, retreat);
                 });
 
         append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 8,
-                "重い切り返しを二拍に分け、刃の届く位置を続けて攻める。一撃ごとの威力は抑えめで、撃ち終わりは射撃や別の斬撃へ移れる。", copy -> {
+                "重い切り返しを二拍に分け、刃の届く位置を続けて攻める。重い二撃を続けて叩き込み、撃ち終わりは射撃や別の斬撃へ移れる。", copy -> {
                     CEventHit hit = at(copy, 1, 41, CEventHit.class, 54, 65);
                     if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
                         throw invalid("切返の単発Hitが変更されています");
-                    directHit(hit, 150, 65, 54, 65);
+                    directHit(hit, 150, 120, 54, 65);
                     hit.setHitCount(2); hit.setHitInterval(7);
                     replace(at(copy, 1, 18, CEventValRandom.class, 54, 59),
                             List.of(0, 4, 0, 0, 16, 0), List.of(0, 4, 0, 0, 8, 0));

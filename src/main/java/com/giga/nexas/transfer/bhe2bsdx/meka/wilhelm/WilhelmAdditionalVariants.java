@@ -49,7 +49,7 @@ final class WilhelmAdditionalVariants {
             hitPower(at(s, 0, 41, CEventHit.class, 21, 38), 21, 38, 120, 1);
             var oldExit = at(s, 0, 71, CEventChange.class, 43, 43); condition(oldExit, List.of(0), List.of()); destination(oldExit, List.of(0, 1), List.of(1));
             attackEntries(s);
-            set(s, 0, 71, List.of(route(23, 39, hit(), List.of(0, 1), List.of(1)), end(43))); clip(s, 0, 43);
+            set(s, 0, 71, List.of(route(23, 38, hit(), List.of(0, 1), List.of(1)), end(43))); clip(s, 0, 43);
             var sourcePoses = sprites(shoulder, 0); List<SkillInfoObject> bridgePoses = new ArrayList<>();
             int[] chosen = {3, 4, 8, 9}; int[] times = {0, 7, 8, 11, 12, 19, 20, 24};
             for (int i = 0; i < chosen.length; i++) { var v = copy(sourcePoses.get(chosen[i]), CEventSprite.class); window(v, times[i * 2], times[i * 2 + 1]); bridgePoses.add(v); }

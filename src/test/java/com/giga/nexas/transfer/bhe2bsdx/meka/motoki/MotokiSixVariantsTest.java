@@ -48,11 +48,11 @@ class MotokiSixVariantsTest {
                 "the existing private four-block bomb execution is not a seventh new equipment row");
 
         Waz.Skill punches = skill(waz, "DX_MOTOKI_ONE_TWO_EXIT");
-        power(event(punches, 1, 41, CEventHit.class, 18, 22), 40); power(event(punches, 1, 41, CEventHit.class, 42, 46), 40);
+        power(event(punches, 1, 41, CEventHit.class, 18, 22), 90); power(event(punches, 1, 41, CEventHit.class, 42, 46), 120);
         next(event(punches, 0, 71, CEventChange.class, 19, 19));
         for (int[] window : List.of(new int[]{18, 22}, new int[]{42, 46}))
-            sameWithWindow(event(source(f, 0), 1, 41, CEventHit.class, window[0], window[1]),
-                    event(punches, 1, 41, CEventHit.class, window[0], window[1]), window[0], window[1]);
+            sameWithWindowAndPower(event(source(f, 0), 1, 41, CEventHit.class, window[0], window[1]),
+                    event(punches, 1, 41, CEventHit.class, window[0], window[1]), window[0], window[1], window[0] == 18 ? 90 : 120);
         assertEquals(0, event(punches, 1, 41, CEventHit.class, 18, 22).getSelfStunFrame());
         assertEquals(1, event(punches, 1, 41, CEventHit.class, 42, 46).getSelfStunFrame(),
                 "second hit retains int23 cancel without reinterpreting int22");
@@ -61,10 +61,10 @@ class MotokiSixVariantsTest {
         armor(punches, 0, 0, 0); zeroCounters(punches); noCharge(punches); physical(punches, 0, 0);
 
         Waz.Skill drill = skill(waz, "DX_MOTOKI_DRILL_CONFIRM");
-        power(event(drill, 1, 41, CEventHit.class, 0, 8), 20); power(event(drill, 3, 41, CEventHit.class, 0, 2), 20);
+        power(event(drill, 1, 41, CEventHit.class, 0, 8), 45); power(event(drill, 3, 41, CEventHit.class, 0, 2), 90);
         input(event(drill, 0, 71, CEventChange.class, 12, 12), 1);
-        sameWithWindow(event(source(f, 1), 1, 41, CEventHit.class, 0, 138),
-                event(drill, 1, 41, CEventHit.class, 0, 8), 0, 8);
+        sameWithWindowAndPower(event(source(f, 1), 1, 41, CEventHit.class, 0, 138),
+                event(drill, 1, 41, CEventHit.class, 0, 8), 0, 8, 45);
         assertEquals(1, event(drill, 1, 41, CEventHit.class, 0, 8).getHitCount());
         var sourceContactEffects = events(source(f, 1), 1, 48, CEventEffect.class);
         assertEquals(3, sourceContactEffects.size());
@@ -72,8 +72,8 @@ class MotokiSixVariantsTest {
                 "zero-damage suction child must not confirm the actual20-power body hit");
         var drillConfirm = event(drill, 1, 71, CEventChange.class, 0, 8); hitCondition(drillConfirm); input(drillConfirm, 3);
         input(event(drill, 1, 71, CEventChange.class, 9, 9), 4);
-        sameWithWindow(event(source(f, 1), 3, 41, CEventHit.class, 0, 2),
-                event(drill, 3, 41, CEventHit.class, 0, 2), 0, 2);
+        sameWithWindowAndPower(event(source(f, 1), 3, 41, CEventHit.class, 0, 2),
+                event(drill, 3, 41, CEventHit.class, 0, 2), 0, 2, 90);
         input(event(drill, 3, 71, CEventChange.class, 4, 4), 4);
         input(event(drill, 2, 71, CEventChange.class, 1, 1), 4);
         assertTrue(events(drill, 4, 41, CEventHit.class).isEmpty()); assertTrue(events(drill, 4, 48, CEventEffect.class).isEmpty());
@@ -86,10 +86,10 @@ class MotokiSixVariantsTest {
         for (int i = 0; i < 2; i++) resizedEmitter(visualSource.get(i), visualCopy.get(i), 0, 8, 8);
 
         Waz.Skill exhaust = skill(waz, "DX_MOTOKI_QUICK_EXHAUST");
-        power(event(exhaust, 3, 41, CEventHit.class, 1, 1), 20);
+        power(event(exhaust, 3, 41, CEventHit.class, 1, 1), 60);
         input(event(exhaust, 0, 71, CEventChange.class, 10, 10), 3);
-        sameWithWindow(event(source(f, 2), 3, 41, CEventHit.class, 1, 1),
-                event(exhaust, 3, 41, CEventHit.class, 1, 1), 1, 1);
+        sameWithWindowAndPower(event(source(f, 2), 3, 41, CEventHit.class, 1, 1),
+                event(exhaust, 3, 41, CEventHit.class, 1, 1), 1, 1, 60);
         assertEquals(tree(events(source(f, 2), 3, 48, CEventEffect.class)), tree(events(exhaust, 3, 48, CEventEffect.class)),
                 "the native low20 body hit and both7:371 blast/visual pairs stay intact");
         input(event(exhaust, 3, 71, CEventChange.class, 10, 10), 7);
@@ -401,6 +401,14 @@ class MotokiSixVariantsTest {
     private static boolean sameReference(CEventEffect actual, CEventEffect donor) {
         var reference = assertInstanceOf(CEventWazaSelect.class, effectData(donor, 3));
         return refers(actual, reference.getWazFileNo(), reference.getWazSequenceNo());
+    }
+    private static void sameWithWindowAndPower(SkillInfoObject source, SkillInfoObject actual, int start, int end, int power) {
+        ObjectNode expected = (ObjectNode) tree(source); expected.put("startFrame", start); expected.put("endFrame", end);
+        int changed = 0;
+        for (JsonNode u : expected.path("ceventHitUnitList")) if (u.path("unitSlotNum").asInt(-1) == 6) {
+            ((ObjectNode) u.path("data").path("bsdxInfoCollectionList").get(0)).putArray("paramList").add(power); changed++;
+        }
+        assertEquals(1, changed); assertEquals(expected, tree(actual), "all other native Hit fields stay intact");
     }
     private static void sameWithWindow(SkillInfoObject source, SkillInfoObject actual, int start, int end) { ObjectNode expected = (ObjectNode) tree(source); expected.put("startFrame", start); expected.put("endFrame", end); assertEquals(expected, tree(actual), "only outer time changes; the native nested payload remains intact"); }
     private static void next(CEventChange c) { destination(c, List.of(0, 0), List.of()); }

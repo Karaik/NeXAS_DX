@@ -82,7 +82,7 @@ class YuriSixVariantsTest {
     private static void assertSemantics(Waz waz, Mek mek) {
         Waz.Skill originalDagger = skill(waz, "ダガー", "0007");
         Waz.Skill dagger = variant(waz, 1);
-        assertEquals(List.of(0, 16, 0, 0, 4, 0), six(event(dagger, 1, 18, CEventValRandom.class, 11, 12)));
+        assertEquals(List.of(0, 28, 0, 0, 4, 0), six(event(dagger, 1, 18, CEventValRandom.class, 11, 12)));
         assertGravity(dagger, 1, 0);
         assertGate(dagger, 1, 14, event(originalDagger, 1, 47, CEventVal.class, 20, 20));
         assertEquals(2, event(dagger, 1, 47, CEventVal.class, 14, 14).getInt4(),
@@ -94,7 +94,7 @@ class YuriSixVariantsTest {
         Waz.Skill originalAssassin = skill(waz, "アサシンダガー", "STRAIGHT04");
         Waz.Skill quick = variant(waz, 2);
         CEventHit fastHit = event(quick, 3, 41, CEventHit.class, 29, 33);
-        assertPower(fastHit, 100);
+        assertPower(fastHit, 180);
         CEventChange fastHitExit = event(quick, 3, 71, CEventChange.class, 29, 33);
         assertEquals(body(event(originalAssassin, 3, 71, CEventChange.class, 44, 50)), body(fastHitExit),
                 "hit-driven self-stop remains conditional, it is not replaced by an ordinary cancel");
@@ -115,8 +115,8 @@ class YuriSixVariantsTest {
         assertEquals(0, event(ground, 1, 19, CEventValRandom.class, 0, 0).getInt5());
         assertGravity(ground, 1, 0);
         assertGravity(ground, 2, 0);
-        assertEquals(List.of(0, 24, 0, 0, 4, 0), six(event(ground, 1, 18, CEventValRandom.class, 14, 28)));
-        assertPower(event(ground, 1, 41, CEventHit.class, 18, 42), 80);
+        assertEquals(List.of(0, 40, 0, 0, 4, 0), six(event(ground, 1, 18, CEventValRandom.class, 14, 28)));
+        assertPower(event(ground, 1, 41, CEventHit.class, 18, 42), 130);
         Waz.Skill pulseDonor = skill(waz, "パルスライフル", "RIFLE4");
         CEventVal normalGate = event(pulseDonor, 2, 47, CEventVal.class, 3, 3);
         assertEquals(1, normalGate.getInt4());
@@ -125,6 +125,8 @@ class YuriSixVariantsTest {
         assertEquals(payload(events(originalSide, 2, 71)), payload(events(ground, 2, 71)));
 
         Waz.Skill pulse = variant(waz, 4);
+        assertEquals(0, event(pulse, 2, 40, CEventVal.class, 0, 0).getInt4(), "private burst adds no hidden heat");
+        assertEquals(200, event(pulseDonor, 2, 40, CEventVal.class, 0, 0).getInt4(), "original pulse heat is preserved");
         CEventVal budget = event(pulse, 1, 35, CEventVal.class, 0, 0);
         assertEquals(List.of(0, 0, 0, 3), List.of(budget.getInt1(), budget.getInt2(), budget.getInt3(), budget.getInt4()));
         CEventVal consume = event(pulse, 2, 35, CEventVal.class, 0, 0);
@@ -138,6 +140,8 @@ class YuriSixVariantsTest {
 
         Waz.Skill sniperDonor = skill(waz, "スナイパーライフル", "RIFLE04");
         Waz.Skill sniper = variant(waz, 5);
+        assertEquals(0, event(sniper, 3, 40, CEventVal.class, 3, 3).getInt4(), "private sniper adds no hidden heat");
+        assertEquals(800, event(sniperDonor, 3, 40, CEventVal.class, 3, 3).getInt4(), "original sniper heat is preserved");
         assertCompressedClocks(sniperDonor, sniper, 1, 3, 5);
         assertEquals(payload(sniperDonor.getPhasesInfo().get(1)), payload(sniper.getPhasesInfo().get(1)),
                 "aim child, release conditions and 200-frame timeout are preserved");
@@ -159,7 +163,7 @@ class YuriSixVariantsTest {
         assertGravity(mine, 1, 10);
         assertEquals(List.of(0, 0, 0, 0, 0, 0), six(event(mine, 1, 19, CEventValRandom.class, 10, 25)));
         assertEquals(0, event(mine, 1, 19, CEventValRandom.class, 0, 0).getInt5());
-        assertEquals(List.of(0, 16, 0, 0, 0, 0), six(event(mine, 1, 18, CEventValRandom.class, 10, 25)));
+        assertEquals(List.of(0, 28, 0, 0, 0, 0), six(event(mine, 1, 18, CEventValRandom.class, 10, 25)));
         CEventValRandom stop = event(mine, 1, 18, CEventValRandom.class, 26, 26);
         assertEquals(0, stop.getInt2());
         assertEquals(0, stop.getInt5());

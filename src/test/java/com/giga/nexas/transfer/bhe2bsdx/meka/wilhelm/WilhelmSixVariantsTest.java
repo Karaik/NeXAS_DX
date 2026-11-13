@@ -61,7 +61,9 @@ class WilhelmSixVariantsTest {
         sameWithWindow(event(source(f, 0), 0, 41, CEventHit.class, 21, 38),
                 event(kick, 0, 41, CEventHit.class, 21, 38), 21, 38);
         assertEquals(1, event(kick, 0, 41, CEventHit.class, 21, 38).getSelfStunFrame());
-        var confirm = event(kick, 0, 71, CEventChange.class, 23, 39); hitCondition(confirm); input(confirm, 1);
+        var confirm = event(kick, 0, 71, CEventChange.class, 23, 38);
+        var currentHit = event(kick, 0, 41, CEventHit.class, 21, 38);
+        assertTrue(confirm.getStartFrame() >= currentHit.getStartFrame() && confirm.getEndFrame() <= currentHit.getEndFrame(), "never query an expired Hit"); hitCondition(confirm); input(confirm, 1);
         end(event(kick, 0, 71, CEventChange.class, 43, 43));
         assertEquals(2, events(kick, 0, 71, CEventChange.class).size(), "miss cannot enter the missile phase");
         var signEmitter = events(source(f, 2), 0, 48, CEventEffect.class).get(0);

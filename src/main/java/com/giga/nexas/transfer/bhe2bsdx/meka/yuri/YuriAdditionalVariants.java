@@ -74,7 +74,7 @@ final class YuriAdditionalVariants {
         appendOne(mek, waz, dagger, "PUNCH", "ダガー・刻み", "DX_DAGGER_LINK", 3,
                 "踏み込みを抑えて短いダガーを放ち、早めに次の武装へ移る。近くの相手を刻み、地上で攻めを組み立てる。", value -> {
                     replaceSix(at(value, 1, 18, CEventValRandom.class, 11, 12),
-                            List.of(0, 48, 0, 0, 32, 0), List.of(0, 16, 0, 0, 4, 0));
+                            List.of(0, 48, 0, 0, 32, 0), List.of(0, 28, 0, 0, 4, 0));
                     requireSix(at(value, 1, 18, CEventValRandom.class, 13, 13), 3, List.of(0, 0, 0, 0, 0, 0));
                     requireRealLaunch(value, 1, 13);
                     requireEventCount(value, 1, 48, 4);
@@ -86,12 +86,12 @@ final class YuriAdditionalVariants {
                 });
 
         appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 7,
-                "刺し込む直前の動きを速めたアサシンダガー。一撃の重さと引き換えに攻めの間を短くし、近距離で次のダガーへつなぐ。", value -> {
+                "刺し込む直前の動きを速めたアサシンダガー。強い一撃を素早く差し込み、近距離で次のダガーへつなぐ。", value -> {
                     requireTimeline(value, 3, ASSASSIN_ATTACK_CLOCKS);
                     requireSix(at(value, 3, 18, CEventValRandom.class, 36, 43), 3, List.of(0, 0, 0, 0, 8, 0));
                     requireSix(at(value, 3, 18, CEventValRandom.class, 44, 46), 3, List.of(0, 32, 0, 0, 0, 0));
                     CEventHit hit = at(value, 3, 41, CEventHit.class, 44, 50);
-                    attack(hit, 44, 50, 140, 44, 50, 100).run();
+                    attack(hit, 44, 50, 140, 44, 50, 180).run();
                     CEventChange hitExit = at(value, 3, 71, CEventChange.class, 44, 50);
                     requireChange(hitExit, 1, List.of(List.of(2, 6, 0, 0)), List.of(List.of(0)),
                             List.of(List.of(0, 0)), List.of(0, 0), List.of());
@@ -125,8 +125,8 @@ final class YuriAdditionalVariants {
                     addConstant(value, 1, 21, 2, 0, 50);
                     replaceGravity(value, 2, 0, List.of(0, 0, 0, 0, 100, 0));
                     replaceSix(at(value, 1, 18, CEventValRandom.class, 14, 28),
-                            List.of(0, 40, 0, 0, 8, 0), List.of(0, 24, 0, 0, 4, 0));
-                    attack(at(value, 1, 41, CEventHit.class, 18, 42), 18, 42, 80, 18, 42, 80).run();
+                            List.of(0, 40, 0, 0, 8, 0), List.of(0, 40, 0, 0, 4, 0));
+                    attack(at(value, 1, 41, CEventHit.class, 18, 42), 18, 42, 80, 18, 42, 130).run();
                     CEventVal sd = at(value, 1, 47, CEventVal.class, 0, 53);
                     requireVal(sd, 0, 3, 0, 3);
                     requireEventCount(value, 1, 47, 1);
@@ -147,6 +147,8 @@ final class YuriAdditionalVariants {
                     requireRealLaunch(value, 2, 3);
                     requireEventCount(value, 2, 48, 2);
                     requireNormalEnd(at(value, 3, 71, CEventChange.class, 23, 23));
+                    CEventVal heat = at(value, 2, 40, CEventVal.class, 0, 0);
+                    requireVal(heat, 0, 0, 0, 200); heat.setInt4(0);
                     budget.setInt4(3);
                 });
 
@@ -158,6 +160,8 @@ final class YuriAdditionalVariants {
                     at(value, 2, 71, CEventChange.class, 200, 200);
                     requireVal(at(value, 3, 35, CEventVal.class, 0, 0), 0, 0, 1, -1);
                     requireRealLaunch(value, 3, 3);
+                    CEventVal heat = at(value, 3, 40, CEventVal.class, 3, 3);
+                    requireVal(heat, 0, 0, 0, 800); heat.setInt4(0);
                     requireEventCount(value, 3, 48, 3);
                     CEventEffect lateDecoration = at(value, 3, 48, CEventEffect.class, 40, 40);
                     if (!Integer.valueOf(0).equals(effectReference(lateDecoration).getWazFileNo()))
@@ -183,7 +187,7 @@ final class YuriAdditionalVariants {
                     requireRealLaunch(value, 1, 10);
                     requireEventCount(value, 1, 48, 1);
                     replaceSix(at(value, 1, 18, CEventValRandom.class, 10, 25),
-                            List.of(0, 24, 0, 0, 4, 0), List.of(0, 16, 0, 0, 0, 0));
+                            List.of(0, 24, 0, 0, 4, 0), List.of(0, 28, 0, 0, 0, 0));
                     addConstant(value, 1, 18, 3, 26, 0);
                     requireVal(at(value, 1, 47, CEventVal.class, 3, 9), 0, 3, 0, 3);
                     requireVal(at(value, 1, 47, CEventVal.class, 10, 10), 0, 3, 0, 1);

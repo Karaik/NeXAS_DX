@@ -475,3 +475,7 @@ case22正常进入游戏，五PNF80次路由成功。正常UI新存Nagi107/Kou0/
 ## 2026-11-13 用户恢复并要求偏强低热：第一批源码完成
 
 54新增武装MEK热耗降至3..16，九角色实际Walk/ND/SD/BD大幅提高，图鉴mobility与Sou保留。四速prevalidate后在现有append成功尾部绝对发布，幂等；入口异常整vec拒绝。RED为热耗74项27失败/0错误、移动18项18失败/0错误；GREEN15类124项全通过，含真实源/Material/原图保护、二进制回读/回环。独立只读审查无blocker，明确不把MEK标称成本当实际连招总热，亦不宣称所有Customizer晚期失败全事务。详见combat-tuning-20261113.md和小JSON。用户case24手验目录保留原包未改。下一批：射击额外发热、本体威力/位移/恢复、Wilhelm窗外确认修复，再新包实机；原完整目标继续，不以此局部源码成果标完成。
+
+### 2026-11-13 强化第二批：本体增伤、招式位移、三处内热与有效Hit窗
+
+私有TYF/Nagi/Motoki本体强度提高，TYF/MNK多处技能移动提高；Yuri pulse/sniper和NaotoMG私有内热raw200/800/200→0，原预算/松键/瞄准与源前缀保持。Wilhelm query23..39→23..38避免过期Hit查询，空挥43END不改；Nagi7..7与Motoki有界飞行保留。RED74项18失败及位移19项5失败均0错误，GREEN19类162全通过，三组独立只读审查无blocker。小证据combat-tuning-strength-source.json、详情combat-tuning-20261113.md；未构建/未实机，case24不动。继续少量纯恢复优化后一次新包构建/原生验收，不把绿色源码当完成。

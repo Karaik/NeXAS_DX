@@ -119,6 +119,8 @@ final class MisakiAdditionalVariants {
         appendOne(mek, waz, sword, "本気：血水晶のツルギ", "0022", "血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", 12,
                 "血水晶のツルギで空中から間合いを詰め、着地後は姿勢を整える。長く追い続けず、届かなければ収束して次の行動へ移る。", value -> {
                     guardSwordEntry(value);
+                    var drive = at(value, 2, 18, CEventValRandom.class, 0, 100);
+                    six(drive, 3, List.of(0, 24, 0, 0, 8, 0)); setSix(drive, List.of(0, 36, 0, 0, 12, 0));
                     var routes = changes(value, 2); if (routes.size() != 2) throw invalid("ツルギの空中出口が変更された");
                     CEventChange distance = routes.get(0), landing = routes.get(1);
                     change(distance, List.of(2, 3, 7, 2), List.of(300), List.of(0, 19), List.of(0, 0), List.of());

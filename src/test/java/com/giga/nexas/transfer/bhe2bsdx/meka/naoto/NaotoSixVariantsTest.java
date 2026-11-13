@@ -148,7 +148,10 @@ class NaotoSixVariantsTest {
 
     private static void assertHook(Waz waz) {
         Waz.Skill s = skill(waz, "DX_HOOK_RETURN");
-        assertEquals(List.of(0, -12, 0, 0, -12, 0), values(event(s, 0, 18, CEventValRandom.class, 40, 47)), "both endpoints must be negative, not a 0-to-negative ramp");
+        var drive = event(s, 0, 18, CEventValRandom.class, 5, 23);
+        assertEquals(3, drive.getTypeId());
+        assertEquals(List.of(0, 36, 0, 0, 12, 0), values(drive));
+        assertEquals(List.of(0, -20, 0, 0, -20, 0), values(event(s, 0, 18, CEventValRandom.class, 40, 47)), "both endpoints must be negative, not a 0-to-negative ramp");
         assertEquals(0, event(s, 0, 18, CEventValRandom.class, 48, 48).getInt5());
         assertEquals(1, event(s, 0, 41, CEventHit.class, 34, 36).getSelfStunFrame(), "int23 is the normal hit cancel flag");
         assertEquals(List.of(0, 50, 0, 0, 50, 0), values(event(s, 0, 21, CEventValRandom.class, 34, 34)), "restore constant G50 before the first hit can cancel");
@@ -184,6 +187,7 @@ class NaotoSixVariantsTest {
     }
     private static void assertMachinegun(Waz waz) {
         Waz.Skill s = skill(waz, "DX_MACHINEGUN_THREE_BURST");
+        assertEquals(0, event(s, 1, 40, CEventVal.class, 0, 0).getInt4(), "private machinegun adds no hidden heat");
         assertEquals(List.of(0, 100, 0, 100), modifierValues(event(s, 0, 27, CEventVal.class, 0, 13)), "three-burst preparation does not preserve the native multiplier5");
         physical(s, 1, 0); physical(s, 2, 0);
         assertEquals(List.of(0, 100, 0, 100), modifierValues(event(s, 2, 27, CEventVal.class, 21, 33)), "late recovery cannot change safe cancellation physics");

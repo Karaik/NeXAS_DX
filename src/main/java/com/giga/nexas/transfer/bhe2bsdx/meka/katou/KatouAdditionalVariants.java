@@ -54,7 +54,7 @@ final class KatouAdditionalVariants {
 
         appendOne(mek, waz, entry, "トンファー接近", "0009", "トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", 7,
                 "間合いを詰め、踏み込みを止めてから肘を打ち込む。近づきすぎる前に切り替えることもでき、振り下ろしからの追撃に使いたい。", value -> {
-                    CEventValRandom drive = at(value, 0, 18, CEventValRandom.class, 34, 38); six(drive, 3, List.of(0, 128, 0, 0, 24, 0)); setSix(drive, List.of(0, 64, 0, 0, 16, 0));
+                    CEventValRandom drive = at(value, 0, 18, CEventValRandom.class, 34, 38); six(drive, 3, List.of(0, 128, 0, 0, 24, 0)); setSix(drive, List.of(0, 96, 0, 0, 24, 0));
                     var routes = changes(value, 0); if (routes.size() != 3) throw invalid("接近出口数が変更された");
                     CEventChange view = routes.get(0), distance = routes.get(1), timeout = routes.get(2);
                     condition(view, 1, List.of(2, 3, 8, 3), List.of(180), List.of(0, 0), List.of(1, 0)); destination(view, List.of(0, 0), List.of());
@@ -74,7 +74,7 @@ final class KatouAdditionalVariants {
                     six(at(value, 0, 18, CEventValRandom.class, 7, 15), 3, List.of(0, 24, 0, 0, 0, 0));
                     val(at(value, 0, 27, CEventVal.class, 31, 38), 1, 0, 0, 100);
                     CEventChange end = at(value, 0, 71, CEventChange.class, 38, 38); requireJump(end, group, stanceIndex); jump(end, group, storageIndex);
-                    speed(value, 0, 24, 31, -16); speed(value, 0, 32, 32, 0);
+                    speed(value, 0, 24, 31, -24); speed(value, 0, 32, 32, 0);
                 }, storageWeapon);
 
         appendOne(mek, waz, kick, "サッカーボールキック", "PUNCH", "蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", 7,
