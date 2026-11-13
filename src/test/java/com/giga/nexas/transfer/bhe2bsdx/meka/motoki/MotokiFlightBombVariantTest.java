@@ -64,8 +64,8 @@ class MotokiFlightBombVariantTest {
         assertEquals(NAME, added.getWeaponName());
         assertEquals("0020", added.getWeaponSequence());
         assertEquals(0, added.getWeaponCategory());
-        assertEquals(40, added.getHeatMinConsumption());
-        assertEquals(40, added.getHeatMaxConsumption());
+        assertEquals(16, added.getHeatMinConsumption());
+        assertEquals(16, added.getHeatMaxConsumption());
         assertEquals(0, added.getUpgradeExp());
         assertTrue(weapons <= 152);
         assertEquals(skills, added.getWazSequence());

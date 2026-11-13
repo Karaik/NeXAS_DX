@@ -28,12 +28,12 @@ class KatouSixVariantsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CS = "windows-31j";
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("トンファー・二連打", "DX_TONFA_TWO_HIT", "PUNCH2", 18, 7, List.of(4)),
-            new Variant("トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", "0009", 18, 5, List.of(6, 3)),
-            new Variant("トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", "0001", 12, 6, List.of(4)),
-            new Variant("蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", "PUNCH", 18, 0, List.of(6)),
-            new Variant("トンファー・叩き納め", "DX_TONFA_SLAM_STOW", "0011", 28, 8, List.of(4)),
-            new Variant("ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", "MISSILE", 16, 14, List.of()));
+            new Variant("トンファー・二連打", "DX_TONFA_TWO_HIT", "PUNCH2", 7, 7, List.of(4)),
+            new Variant("トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", "0009", 7, 5, List.of(6, 3)),
+            new Variant("トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", "0001", 5, 6, List.of(4)),
+            new Variant("蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", "PUNCH", 7, 0, List.of(6)),
+            new Variant("トンファー・叩き納め", "DX_TONFA_SLAM_STOW", "0011", 11, 8, List.of(4)),
+            new Variant("ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", "MISSILE", 6, 14, List.of()));
     @TempDir Path output;
 
     @Test

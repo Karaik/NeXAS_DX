@@ -32,12 +32,12 @@ class YuriSixVariantsTest {
     private static final String ROLE = "yuri";
     private static final int TARGET_GROUP = 211;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("ダガー・刻み", "DX_DAGGER_LINK", "ダガー", "0007", "PUNCH", 10, 1, false),
-            new Variant("アサシンダガー・速刺", "DX_ASSASSIN_QUICK", "アサシンダガー", "STRAIGHT04", "0004", 24, 4, false),
-            new Variant("サイドステップ・地走", "DX_SIDESTEP_GROUND", "サイドステップキック", "SIDESTEPKICK04", "NAGE", 14, 2, false),
-            new Variant("パルス・三点射", "DX_PULSE_THREE", "パルスライフル", "RIFLE4", "0001", 12, 3, false),
-            new Variant("狙撃・一射離脱", "DX_SNIPER_SINGLE", "スナイパーライフル", "RIFLE04", "0002", 42, 4, false),
-            new Variant("マイン・置き逃げ", "DX_MINE_RETREAT", "マインスイーパ：避", "MINE_S05", "0009", 16, 2, false));
+            new Variant("ダガー・刻み", "DX_DAGGER_LINK", "ダガー", "0007", "PUNCH", 3, 1, false),
+            new Variant("アサシンダガー・速刺", "DX_ASSASSIN_QUICK", "アサシンダガー", "STRAIGHT04", "0004", 7, 4, false),
+            new Variant("サイドステップ・地走", "DX_SIDESTEP_GROUND", "サイドステップキック", "SIDESTEPKICK04", "NAGE", 5, 2, false),
+            new Variant("パルス・三点射", "DX_PULSE_THREE", "パルスライフル", "RIFLE4", "0001", 4, 3, false),
+            new Variant("狙撃・一射離脱", "DX_SNIPER_SINGLE", "スナイパーライフル", "RIFLE04", "0002", 10, 4, false),
+            new Variant("マイン・置き逃げ", "DX_MINE_RETREAT", "マインスイーパ：避", "MINE_S05", "0009", 5, 2, false));
 
     private static void customize(Fixture f) {
         FollowupMekaContext context = new FollowupMekaContext();

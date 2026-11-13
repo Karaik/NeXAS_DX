@@ -28,12 +28,12 @@ class NaotoSixVariantsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CS = "windows-31j", FOLLOWUP = "DX_CLAW_DEPLOY_RISE_FOLLOWUP";
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", "0001", 20, 0, List.of(1)),
-            new Variant("フック・リターン", "DX_HOOK_RETURN", "0002", 22, 2, List.of()),
-            new Variant("クロー・起動突き", "DX_CLAW_DEPLOY_RISE", "0015", 26, 5, List.of(8, 7)),
-            new Variant("ダウンネイル・収納", "DX_DOWN_NAIL_RETRACT", "0014", 24, 10, List.of(7)),
-            new Variant("マシンガン・三点射", "DX_MACHINEGUN_THREE_BURST", "0005", 12, 14, List.of()),
-            new Variant("炸裂弾・交差連射", "DX_EXPLOSIVE_STAGGER", "0013", 32, 15, List.of()));
+            new Variant("ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", "0001", 8, 0, List.of(1)),
+            new Variant("フック・リターン", "DX_HOOK_RETURN", "0002", 8, 2, List.of()),
+            new Variant("クロー・起動突き", "DX_CLAW_DEPLOY_RISE", "0015", 10, 5, List.of(8, 7)),
+            new Variant("ダウンネイル・収納", "DX_DOWN_NAIL_RETRACT", "0014", 9, 10, List.of(7)),
+            new Variant("マシンガン・三点射", "DX_MACHINEGUN_THREE_BURST", "0005", 4, 14, List.of()),
+            new Variant("炸裂弾・交差連射", "DX_EXPLOSIVE_STAGGER", "0013", 12, 15, List.of()));
     @TempDir Path output;
 
     @Test

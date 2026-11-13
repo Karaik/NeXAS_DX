@@ -24,6 +24,7 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         Mek mek = requireMek(context, "Naoto");
         Waz waz = requireWaz(context, "Naoto");
+        var movement = movement(mek, List.of(4, 7, 12, 10), List.of(6, 12, 20, 18));
         Waz.Skill jab = skill(waz, "ジャブ", "STRAIGHT07", 1);
         Waz.Skill straight = skill(waz, "ストレートパンチ", "STRAIGHT04", 1);
         Mek.MekWeaponInfo source = weapon(mek, waz, jab, "ジャブ", "0001");
@@ -39,10 +40,11 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
         requireNormalEnd(event(straight, 1, 71, CEventChange.class, 57, 57, 57, 57));
         int straightIndex = waz.getSkillList().indexOf(straight);
         CharacterWeaponVariants.append(mek, waz, source, jab,
-                "ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", 20,
+                "ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", 8,
                 "ジャブの命中時だけストレートへつなぐ。空振りでは追撃せず、近距離の確認から次の展開を選ぶ。",
                 copy -> addHitConfirm(copy, group, straightIndex), donor);
         NaotoAdditionalVariants.append(mek, waz);
+        movement.run();
     }
 
     private static void addHitConfirm(Waz.Skill copy, int group, int straightIndex) {

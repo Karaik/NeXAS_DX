@@ -21,6 +21,7 @@ public final class FrejaCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         var mek = requireMek(context, "Freja");
         var waz = requireWaz(context, "Freja");
+        var movement = movement(mek, List.of(4, 3, 16, 14), List.of(6, 8, 23, 21));
         var spear = skill(waz, "スピア", "0002", 5);
         var weapon = weapon(mek, waz, spear, "スピア", "0003");
         var heatCombo = skill(waz, "武幻剛乱舞", "0001", 8);
@@ -42,5 +43,6 @@ public final class FrejaCustomizer implements FollowupMekaCustomizer {
         mek.getMekBasicInfo().setMekDescription(
                 "ハルバードの間合いを生かして戦う四足型。踏み込みを強化したスピアを軸に、斬り上げとバックキックを使い分ける。遠距離ではジャベリンで牽制し、相手の動きを見て接近したい。");
         FrejaAdditionalVariants.appendAll(mek, waz);
+        movement.run();
     }
 }

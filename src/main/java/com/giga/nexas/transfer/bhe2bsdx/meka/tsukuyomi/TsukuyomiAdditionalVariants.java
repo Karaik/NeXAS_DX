@@ -40,7 +40,7 @@ final class TsukuyomiAdditionalVariants {
         CEventValRandom gravityTemplate = at(swift, 1, 21, CEventValRandom.class, 0, 0);
         if (!List.of(0, 0, 0, 0, 10, 0).equals(six(gravityTemplate))) throw invalid("重力供体が変更されています");
 
-        append(mek, waz, "打突", "0001", "NAGE", 1, "打突・留め", "DX_DATOTSU_HOLD", 14,
+        append(mek, waz, "打突", "0001", "NAGE", 1, "打突・留め", "DX_DATOTSU_HOLD", 5,
                 "低く踏み込んで打突を放ち、相手の近くで足を止める。命中後は別の技へつなぐか、納刀して次の攻めを選べる。", copy -> {
                     replace(at(copy, 1, 18, CEventValRandom.class, 9, 31),
                             List.of(0, 24, 0, 0, 6, 0), List.of(0, 12, 0, 0, 4, 0));
@@ -58,7 +58,7 @@ final class TsukuyomiAdditionalVariants {
                     exit.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(group, sheathIndex)));
                 }, sheathWeapon);
 
-        append(mek, waz, "一威", "0005", "SWORD_KAITEN", 2, "一威・止刃", "DX_ICHII_BRAKE", 18,
+        append(mek, waz, "一威", "0005", "SWORD_KAITEN", 2, "一威・止刃", "DX_ICHII_BRAKE", 6,
                 "一威の踏み込みを抑え、斬った後に相手を追い越しにくくする。近い間合いを保ち、袈裟や打突へ攻めをつなぐ。", copy -> {
                     replace(at(copy, 2, 18, CEventValRandom.class, 8, 10),
                             List.of(0, 64, 0, 0, 8, 0), List.of(0, 16, 0, 0, 4, 0));
@@ -73,7 +73,7 @@ final class TsukuyomiAdditionalVariants {
                     requireJump(at(copy, 2, 71, CEventChange.class, 87, 87), group, drawnIndex);
                 });
 
-        append(mek, waz, "逆風", "0003", "SWORD_TATE", 3, "逆風・返し", "DX_GYAKUFU_RETURN", 18,
+        append(mek, waz, "逆風", "0003", "SWORD_TATE", 3, "逆風・返し", "DX_GYAKUFU_RETURN", 6,
                 "斬り上げた後の攻めを選びやすくした逆風。空中では跳ね上がりを抑えて返し、低い位置の相手を狙う。", copy -> {
                     directHit(at(copy, 1, 41, CEventHit.class, 24, 27), 60, 60, 24, 27);
                     cancel(copy, 1, 28, gate);
@@ -84,7 +84,7 @@ final class TsukuyomiAdditionalVariants {
                     requireJump(at(copy, 3, 71, CEventChange.class, 35, 35), group, drawnIndex);
                 });
 
-        append(mek, waz, "銃撃", "G_LAUNCHER04", "0008", 3, "銃撃・離脱", "DX_GUNSHOT_RETREAT", 24,
+        append(mek, waz, "銃撃", "G_LAUNCHER04", "0008", 3, "銃撃・離脱", "DX_GUNSHOT_RETREAT", 7,
                 "一発撃った後に短く退き、刀を振る間合いを取り直す。射撃後に別の技へ移ることもできるが、背後の壁には注意。", copy -> {
                     if (realEffects(copy, 3, 17).size() != 1) throw invalid("銃撃の単発Effectが変更されています");
                     cancelDonor(copy, 3, 17, List.of(0, 2, 0, 1));
@@ -99,7 +99,7 @@ final class TsukuyomiAdditionalVariants {
                     add(copy, 3, 18, retreat);
                 });
 
-        append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 26,
+        append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 8,
                 "重い切り返しを二拍に分け、刃の届く位置を続けて攻める。一撃ごとの威力は抑えめで、撃ち終わりは射撃や別の斬撃へ移れる。", copy -> {
                     CEventHit hit = at(copy, 1, 41, CEventHit.class, 54, 65);
                     if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))

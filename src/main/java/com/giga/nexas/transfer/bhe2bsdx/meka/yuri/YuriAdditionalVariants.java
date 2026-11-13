@@ -71,7 +71,7 @@ final class YuriAdditionalVariants {
         CEventChange normalEnd = at(dagger, 1, 71, CEventChange.class, 43, 43);
         requireNormalEnd(normalEnd);
 
-        appendOne(mek, waz, dagger, "PUNCH", "ダガー・刻み", "DX_DAGGER_LINK", 10,
+        appendOne(mek, waz, dagger, "PUNCH", "ダガー・刻み", "DX_DAGGER_LINK", 3,
                 "踏み込みを抑えて短いダガーを放ち、早めに次の武装へ移る。近くの相手を刻み、地上で攻めを組み立てる。", value -> {
                     replaceSix(at(value, 1, 18, CEventValRandom.class, 11, 12),
                             List.of(0, 48, 0, 0, 32, 0), List.of(0, 16, 0, 0, 4, 0));
@@ -85,7 +85,7 @@ final class YuriAdditionalVariants {
                     requireNormalEnd(at(value, 1, 71, CEventChange.class, 43, 43));
                 });
 
-        appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 24,
+        appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 7,
                 "刺し込む直前の動きを速めたアサシンダガー。一撃の重さと引き換えに攻めの間を短くし、近距離で次のダガーへつなぐ。", value -> {
                     requireTimeline(value, 3, ASSASSIN_ATTACK_CLOCKS);
                     requireSix(at(value, 3, 18, CEventValRandom.class, 36, 43), 3, List.of(0, 0, 0, 0, 8, 0));
@@ -109,7 +109,7 @@ final class YuriAdditionalVariants {
                     addConstant(value, 3, 21, 2, 0, 50);
                 });
 
-        appendOne(mek, waz, sidestep, "NAGE", "サイドステップ・地走", "DX_SIDESTEP_GROUND", 14,
+        appendOne(mek, waz, sidestep, "NAGE", "サイドステップ・地走", "DX_SIDESTEP_GROUND", 5,
                 "跳び上がらず、地面を横へ滑って蹴る。相手の近くに残りやすく、ダガーへのつなぎに向く。高く浮いた相手には届きにくい。", value -> {
                     CEventHeight height = at(value, 1, 20, CEventHeight.class, 14, 15);
                     requireTrackingJump(height);
@@ -138,7 +138,7 @@ final class YuriAdditionalVariants {
                     at(value, 2, 71, CEventChange.class, 29, 29);
                 });
 
-        appendOne(mek, waz, pulse, "0001", "パルス・三点射", "DX_PULSE_THREE", 12,
+        appendOne(mek, waz, pulse, "0001", "パルス・三点射", "DX_PULSE_THREE", 4,
                 "最大三発の短い連射で相手を牽制する。撃ち続けずに接近へ切り替えやすく、残量やボタンを離すタイミングによっては早く終わる。", value -> {
                     CEventVal budget = at(value, 1, 35, CEventVal.class, 0, 0);
                     requireVal(budget, 0, 0, 0, 15);
@@ -150,7 +150,7 @@ final class YuriAdditionalVariants {
                     budget.setInt4(3);
                 });
 
-        appendOne(mek, waz, sniper, "0002", "狙撃・一射離脱", "DX_SNIPER_SINGLE", 42,
+        appendOne(mek, waz, sniper, "0002", "狙撃・一射離脱", "DX_SNIPER_SINGLE", 10,
                 "構えの入りを短くし、一射を終えると早めに構えを解く狙撃。照準を合わせる手順は必要で、外した後は移動や設置へ切り替えたい。", value -> {
                     requireTimeline(value, 1, SNIPER_PREP_CLOCKS);
                     requireNormalEnd(at(value, 1, 71, CEventChange.class, 40, 40));
@@ -173,7 +173,7 @@ final class YuriAdditionalVariants {
                     unit(value, 3, 71).setSkillInfoObjectList(new ArrayList<>(List.of(end)));
                 });
 
-        appendOne(mek, waz, mine, "0009", "マイン・置き逃げ", "DX_MINE_RETREAT", 16,
+        appendOne(mek, waz, mine, "0009", "マイン・置き逃げ", "DX_MINE_RETREAT", 5,
                 "地面に一枚のマインを残し、低い姿勢で間合いを外す。追ってくる相手を牽制し、離れた位置から射撃を組み立てる。", value -> {
                     replaceSix(at(value, 1, 19, CEventValRandom.class, 10, 25),
                             List.of(0, 10, 0, 0, -4, 0), List.of(0, 0, 0, 0, 0, 0));

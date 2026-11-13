@@ -32,12 +32,12 @@ class FrejaSixVariantsTest {
     private static final String ROLE = "freja";
     private static final int TARGET_GROUP = 212;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("スピア・留め突き", "DX_SPEAR_ANCHOR", "スピア", "0002", "0003", 22, 5, false),
-            new Variant("斬り上げ・低空", "DX_UPPERCUT_LOW", "斬り上げ", "SCYTHE04", "0005", 20, 2, false),
-            new Variant("バックキック・退避", "DX_BACKKICK_RETREAT", "バックキック", "0004", "BLOW2", 18, 2, false),
-            new Variant("スイング・双薙ぎ", "DX_SWING_DOUBLE", "スイング", "0003", "0004", 28, 1, false),
-            new Variant("ジャベリン・二段投擲", "DX_JAVELIN_TWO", "ジャベリン", "G_BIT03", "RIFLE", 16, 1, false),
-            new Variant("火炎弾・扇射", "DX_FLAME_FAN", "火炎弾", "0005", "SINMISSILE", 22, 1, false));
+            new Variant("スピア・留め突き", "DX_SPEAR_ANCHOR", "スピア", "0002", "0003", 7, 5, false),
+            new Variant("斬り上げ・低空", "DX_UPPERCUT_LOW", "斬り上げ", "SCYTHE04", "0005", 6, 2, false),
+            new Variant("バックキック・退避", "DX_BACKKICK_RETREAT", "バックキック", "0004", "BLOW2", 5, 2, false),
+            new Variant("スイング・双薙ぎ", "DX_SWING_DOUBLE", "スイング", "0003", "0004", 8, 1, false),
+            new Variant("ジャベリン・二段投擲", "DX_JAVELIN_TWO", "ジャベリン", "G_BIT03", "RIFLE", 5, 1, false),
+            new Variant("火炎弾・扇射", "DX_FLAME_FAN", "火炎弾", "0005", "SINMISSILE", 6, 1, false));
 
     private static void customize(Fixture f) {
         FollowupMekaContext context = new FollowupMekaContext();

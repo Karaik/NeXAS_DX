@@ -137,8 +137,8 @@ class NagiVariantTest {
         var weapon = weapon(mek, NAME);
         assertEquals("0018", weapon.getWeaponSequence());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
-        assertEquals(12, weapon.getHeatMinConsumption());
-        assertEquals(12, weapon.getHeatMaxConsumption());
+        assertEquals(5, weapon.getHeatMinConsumption());
+        assertEquals(5, weapon.getHeatMaxConsumption());
         assertEquals(0, weapon.getUpgradeExp());
         event(copy, 1, 0, CEventSprite.class, 4, 19);
         event(copy, 1, 0, CEventSprite.class, 20, 39);

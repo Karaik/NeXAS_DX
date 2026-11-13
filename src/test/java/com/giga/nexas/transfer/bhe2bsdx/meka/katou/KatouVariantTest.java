@@ -133,8 +133,8 @@ class KatouVariantTest {
         assertEquals(NAME, copy.getSkillNameJapanese());
         assertEquals("PUNCH2", weapon.getWeaponSequence());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
-        assertEquals(18, weapon.getHeatMinConsumption());
-        assertEquals(18, weapon.getHeatMaxConsumption());
+        assertEquals(7, weapon.getHeatMinConsumption());
+        assertEquals(7, weapon.getHeatMaxConsumption());
         assertEquals(0, weapon.getUpgradeExp());
         assertEquals(1, changes(copy, 3).size());
         assertEquals(1, changes(copy, 5).size());

@@ -34,7 +34,7 @@ final class FrejaAdditionalVariants {
         CEventValRandom liftTemplate = at(backkick, 1, 19, CEventValRandom.class, 19, 26);
         if (!List.of(0, 3, 0, 0, 4, 0).equals(six(liftTemplate))) throw invalid("ジャンプ力供体が変更されています");
 
-        append(mek, waz, "スピア", "0002", "0003", 5, "スピア・留め突き", "DX_SPEAR_ANCHOR", 22,
+        append(mek, waz, "スピア", "0002", "0003", 5, "スピア・留め突き", "DX_SPEAR_ANCHOR", 7,
                 "突き抜ける勢いを抑え、槍の届く間合いに留まるスピア。攻撃後は斬り上げやバックキックへ移り、距離を選び直せる。", copy -> {
                     replace(at(copy, 3, 18, CEventValRandom.class, 1, 8),
                             List.of(0, 36, 0, 0, 20, 0), List.of(0, 24, 0, 0, 8, 0));
@@ -48,7 +48,7 @@ final class FrejaAdditionalVariants {
                     cancel(copy, 5, 25, gate);
                 });
 
-        append(mek, waz, "斬り上げ", "SCYTHE04", "0005", 2, "斬り上げ・低空", "DX_UPPERCUT_LOW", 20,
+        append(mek, waz, "斬り上げ", "SCYTHE04", "0005", 2, "斬り上げ・低空", "DX_UPPERCUT_LOW", 6,
                 "自機の跳ね上がりを抑えた斬り上げ。槍が届く高さを保ち、投擲や次の打撃へ攻めをつなぐ。高い相手を追い続ける技ではない。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 33, 39),
                             List.of(0, 24, 0, 0, 2, 0), List.of(0, 8, 0, 0, 0, 0));
@@ -89,7 +89,7 @@ final class FrejaAdditionalVariants {
                     at(copy, 2, 71, CEventChange.class, 28, 28);
                 });
 
-        append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・退避", "DX_BACKKICK_RETREAT", 18,
+        append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・退避", "DX_BACKKICK_RETREAT", 5,
                 "低く蹴り返して間合いを外すバックキック。威力と攻撃時間を抑える代わりに、投擲や次の位置取りへ切り替えやすい。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 19, 26),
                             List.of(0, 3, 0, 0, 4, 0), List.of(0, 0, 0, 0, 0, 0));
@@ -106,7 +106,7 @@ final class FrejaAdditionalVariants {
                     requireNormalEnd(at(copy, 2, 71, CEventChange.class, 29, 29));
                 });
 
-        append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 28,
+        append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 8,
                 "大きな薙ぎ払いを二拍に分けて放つ。一撃ごとの威力は低いが、届く位置を続けて攻め、撃ち終わりから次の武装へ移れる。", copy -> {
                     CEventHit hit = at(copy, 1, 41, CEventHit.class, 42, 51);
                     if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
@@ -119,7 +119,7 @@ final class FrejaAdditionalVariants {
                     requireNormalEnd(at(copy, 1, 71, CEventChange.class, 113, 113));
                 });
 
-        append(mek, waz, "ジャベリン", "G_BIT03", "RIFLE", 1, "ジャベリン・二段投擲", "DX_JAVELIN_TWO", 16,
+        append(mek, waz, "ジャベリン", "G_BIT03", "RIFLE", 1, "ジャベリン・二段投擲", "DX_JAVELIN_TWO", 5,
                 "ジャベリンを二度に分けて投げ、相手の動きを牽制する。二投目までやや隙があるため、離れた間合いで使い、投げ終わりから接近したい。", copy -> {
                     List<CEventEffect> shots = realEffects(copy, 1, 13);
                     if (shots.size() != 1 || events(copy, 1, 48).size() != 1 || !events(copy, 1, 35).isEmpty())
@@ -136,7 +136,7 @@ final class FrejaAdditionalVariants {
         Waz.Skill walking = skill(waz, "歩行01", "WALK01", 1);
         requireReviewedSuffix(walking);
         CEventTerm center = position(at(walking, 1, 48, CEventEffect.class, 15, 15), List.of(0, 0));
-        append(mek, waz, "火炎弾", "0005", "SINMISSILE", 1, "火炎弾・扇射", "DX_FLAME_FAN", 22,
+        append(mek, waz, "火炎弾", "0005", "SINMISSILE", 1, "火炎弾・扇射", "DX_FLAME_FAN", 6,
                 "左右へ広げた火炎弾に中央の一発を加え、前方を広く牽制する。離れた相手の移動を制限し、槍を振る間合いを作る。", copy -> {
                     List<CEventEffect> shots = realEffects(copy, 1, 14);
                     if (shots.size() != 2 || events(copy, 1, 48).size() != 4) throw invalid("火炎弾の実弾と装飾の組が変更されています");

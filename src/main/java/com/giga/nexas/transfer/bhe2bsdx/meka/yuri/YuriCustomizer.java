@@ -23,6 +23,7 @@ public final class YuriCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         var mek = requireMek(context, "Yuri");
         var waz = requireWaz(context, "Yuri");
+        var movement = movement(mek, List.of(2, 7, 14, 12), List.of(4, 12, 22, 20));
         var dagger = skill(waz, "アサシンダガー", "STRAIGHT04", 4);
         var sidestep = skill(waz, "サイドステップキック", "SIDESTEPKICK04", 2);
         var daggerWeapon = weapon(mek, waz, dagger, "アサシンダガー", "0004");
@@ -50,6 +51,7 @@ public final class YuriCustomizer implements FollowupMekaCustomizer {
         mek.getMekBasicInfo().setMekDescription(
                 "ダガーとエネルギーガンを使い分ける高速戦闘型。サイドステップキックで位置を変え、アサシンダガーで鋭く刺し込む。近距離の切り返しと射撃による牽制を組み合わせ、同じ場所に留まらず戦いたい。");
         YuriAdditionalVariants.append(mek, waz);
+        movement.run();
     }
 
     private static void requireOriginalHitExit(CEventChange change) {

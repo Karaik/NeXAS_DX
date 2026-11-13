@@ -40,6 +40,7 @@ public final class MisakiCustomizer implements FollowupMekaCustomizer {
         if (context.getReboundMek() == null && context.getReboundWaz() == null) return;
         Mek mek = requireMek(context, "Misaki");
         Waz waz = requireWaz(context, "Misaki");
+        var movement = movement(mek, List.of(3, 4, 11, 8), List.of(5, 8, 17, 15));
         Waz.Skill front = skill(waz, "転移手：前方ビターン", "WARP_P1_11", 3);
         Waz.Skill rear = skill(waz, "転移手：後方ビターン", "WARP_P1_09", 3);
         Mek.MekWeaponInfo source = weapon(mek, waz, front, "転移手：前方ビターン", "0037");
@@ -58,12 +59,13 @@ public final class MisakiCustomizer implements FollowupMekaCustomizer {
         int hand = Math.addExact(base, 332), trail = Math.addExact(base, 331);
         validateEmitters(rear, targetGroup, hand, trail);
         CharacterWeaponVariants.append(mek, waz, source, front,
-                "転移手・挟撃", "DX_PINCER_HANDS", 36,
+                "転移手・挟撃", "DX_PINCER_HANDS", 14,
                 "前方、続いて後方から転移手を叩き込む二段の挟撃。床召還で動きを制限し、手を避けた相手には掴みを重ねたい。",
                 copy -> addRearBeat(copy, rear, targetGroup, hand, trail), donor);
         mek.getMekBasicInfo().setMekDescription(
                 "リンカネーターと融合したみさき。転移手による前後の挟撃や床召還で相手を牽制し、掴みや血水晶の武装を使い分ける。");
         MisakiAdditionalVariants.append(mek, waz, context);
+        movement.run();
     }
 
     private static void addRearBeat(Waz.Skill copy, Waz.Skill rear, int group, int hand, int trail) {

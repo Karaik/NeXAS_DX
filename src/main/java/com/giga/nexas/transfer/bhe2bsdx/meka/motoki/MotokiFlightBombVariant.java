@@ -51,7 +51,7 @@ public final class MotokiFlightBombVariant {
         guardDonors(takeoff, bomb, landing, group, stagedWaz.getSkillList().indexOf(flying));
         Waz.Skill execution = execution(takeoff, bomb, landing);
         CharacterWeaponVariants.append(stagedMek, stagedWaz, bombWeapon, bomb,
-                NAME, ROUTER, 40, DESCRIPTION, route -> {
+                NAME, ROUTER, 16, DESCRIPTION, route -> {
                     route.getPhasesInfo().get(0).setSkillUnitCollection(new ArrayList<>());
                     route.setSkillSuffixList(executableSuffixes(1));
                     setEvents(route, 71, jump(templateChange(bomb), 0, 0,

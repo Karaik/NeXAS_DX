@@ -88,8 +88,8 @@ class MisakiVariantTest {
     }
     private static void assertVariant(Mek mek, Waz waz) {
         Waz.Skill copy = skill(waz, EN); var weapon = variantWeapon(mek);
-        assertEquals("0037", weapon.getWeaponSequence()); assertEquals(36, weapon.getHeatMinConsumption());
-        assertEquals(36, weapon.getHeatMaxConsumption()); assertEquals(0, weapon.getUpgradeExp());
+        assertEquals("0037", weapon.getWeaponSequence()); assertEquals(14, weapon.getHeatMinConsumption());
+        assertEquals(14, weapon.getHeatMaxConsumption()); assertEquals(0, weapon.getUpgradeExp());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
         List<CEventEffect> effects = effects(copy); assertEquals(8, effects.size());
         assertEquals(List.of(0, 0, 0, 0, 12, 12, 12, 12), effects.stream().map(CEventEffect::getStartFrame).toList());

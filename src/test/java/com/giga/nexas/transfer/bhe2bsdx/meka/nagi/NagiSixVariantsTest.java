@@ -31,12 +31,12 @@ class NagiSixVariantsTest {
     private static final String CS = "windows-31j", ROLE = "nagi";
     private static final int ADDED_SKILLS = 6, OLD_SKILLS = 1;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("瞬間ディフレクト", "DX_QUICK_DEFLECT", "0018", 12, 12, List.of(12)),
-            new Variant("斬上げ・接続", "DX_NAGI_CLOSE_LAUNCH", "0028", 14, 0, List.of(0)),
-            new Variant("乱れ突き・三連", "DX_NAGI_THREE_THRUST", "0020", 12, 1, List.of(1, 7)),
-            new Variant("転移突き・追撃", "DX_NAGI_TRANSFER_LINK", "0035", 18, 2, List.of(2)),
-            new Variant("盾打ち・反攻", "DX_NAGI_BASH_CONFIRM", "0004", 28, 8, List.of(8, 0, 7)),
-            new Variant("単発リフレクト・解放", "DX_NAGI_SINGLE_REFLECT", "0036", 16, 13, List.of(13, 7)));
+            new Variant("瞬間ディフレクト", "DX_QUICK_DEFLECT", "0018", 5, 12, List.of(12)),
+            new Variant("斬上げ・接続", "DX_NAGI_CLOSE_LAUNCH", "0028", 6, 0, List.of(0)),
+            new Variant("乱れ突き・三連", "DX_NAGI_THREE_THRUST", "0020", 5, 1, List.of(1, 7)),
+            new Variant("転移突き・追撃", "DX_NAGI_TRANSFER_LINK", "0035", 8, 2, List.of(2)),
+            new Variant("盾打ち・反攻", "DX_NAGI_BASH_CONFIRM", "0004", 10, 8, List.of(8, 0, 7)),
+            new Variant("単発リフレクト・解放", "DX_NAGI_SINGLE_REFLECT", "0036", 6, 13, List.of(13, 7)));
     @TempDir Path output;
 
     private static void customize(Fixture f) { NagiCustomizer.INSTANCE.customizeBeforeWrite(f.context); }

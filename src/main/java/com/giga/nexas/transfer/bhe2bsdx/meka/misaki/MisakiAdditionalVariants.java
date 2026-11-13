@@ -59,7 +59,7 @@ final class MisakiAdditionalVariants {
         Reference swordBullet = common(context, "◆みさき：ツルギ", "0319");
         Reference floorBullet = common(context, "◆みさき：床召還", "0304");
 
-        appendOne(mek, waz, ore, "鉱石発射", "0017", "鉱石・二拍射", "DX_ORE_DOUBLE_TAP", 18,
+        appendOne(mek, waz, ore, "鉱石発射", "0017", "鉱石・二拍射", "DX_ORE_DOUBLE_TAP", 7,
                 "鉱石を二度に分けて放つ。二射目を出した後は早めに動きを戻し、転移手による挟撃や掴みの間合いを作る。", value -> {
                     normal(at(value, 0, 71, CEventChange.class, 9, 9));
                     CEventEffect launch = onlyEffect(value, 1, 0, 0); requireLaunch(launch, oreBullet, 0, 0);
@@ -75,7 +75,7 @@ final class MisakiAdditionalVariants {
                     }
                 });
 
-        appendOne(mek, waz, hands, "転移手：掴み", "0025", "転移手・二度招き", "DX_HAND_TWO_REACH", 24,
+        appendOne(mek, waz, hands, "転移手：掴み", "0025", "転移手・二度招き", "DX_HAND_TWO_REACH", 9,
                 "転移手を最大二度送り、相手を捕らえる機会を作る。長押しで繰り返さず、捕らえた後は手を戻して次の攻めへ移る。", value -> {
                     CEventChange entry = at(value, 0, 71, CEventChange.class, 40, 40);
                     change(entry, List.of(2, 0, 0, 5), List.of(0), List.of(0, 0), List.of(0, 1), List.of(1)); always(entry);
@@ -96,7 +96,7 @@ final class MisakiAdditionalVariants {
                     normal(at(value, 3, 71, CEventChange.class, 61, 61)); restore(value, 3, 0); gate(value, 2, 2);
                 });
 
-        appendOne(mek, waz, spear, "本気：血水晶のヤリ", "0024", "血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR", 18,
+        appendOne(mek, waz, spear, "本気：血水晶のヤリ", "0024", "血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR", 7,
                 "血水晶のヤリを短く放ち、長く構えずに攻めを切り替える。持続よりも手数を重視し、鉱石や転移手と組み合わせたい。", value -> {
                     normal(at(value, 0, 71, CEventChange.class, 14, 14));
                     CEventEffect launch = onlyEffect(value, 1, 2, 60); requireLaunch(launch, spearBullet, 0, 58);
@@ -116,7 +116,7 @@ final class MisakiAdditionalVariants {
                     gravity(value, 2, 0); modifier(value, 2, 27, 0); gate(value, 2, 0);
                 });
 
-        appendOne(mek, waz, sword, "本気：血水晶のツルギ", "0022", "血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", 32,
+        appendOne(mek, waz, sword, "本気：血水晶のツルギ", "0022", "血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", 12,
                 "血水晶のツルギで空中から間合いを詰め、着地後は姿勢を整える。長く追い続けず、届かなければ収束して次の行動へ移る。", value -> {
                     guardSwordEntry(value);
                     var routes = changes(value, 2); if (routes.size() != 2) throw invalid("ツルギの空中出口が変更された");
@@ -144,7 +144,7 @@ final class MisakiAdditionalVariants {
                     if (explosions.size() != 1) throw invalid("ツルギ爆点が一意ではない"); requireLaunch(explosions.get(0), swordBullet, 0, 0);
                 });
 
-        appendOne(mek, waz, floor, "転移手：床召還", "0034", "床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK", 34,
+        appendOne(mek, waz, floor, "転移手：床召還", "0034", "床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK", 13,
                 "敵の位置へ時間差で床召還を二度送り込む。二度目の発動後は早めに動きを戻し、掴みや転移手の間合いを作る。", value -> {
                     CEventEffect launch = onlyEffect(value, 0, 18, 18); requireLaunch(launch, floorBullet, 0, 0);
                     CEventVal unlock = at(value, 0, 47, CEventVal.class, 18, 18); val(unlock, 0, 0, 0, 1); framesTo(unlock, 35, 35);

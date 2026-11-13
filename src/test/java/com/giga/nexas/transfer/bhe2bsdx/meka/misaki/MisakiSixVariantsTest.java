@@ -30,12 +30,12 @@ class MisakiSixVariantsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CS = "windows-31j";
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("転移手・挟撃", "DX_PINCER_HANDS", "0037", 36, 5, List.of(6)),
-            new Variant("鉱石・二拍射", "DX_ORE_DOUBLE_TAP", "0017", 18, 1, List.of()),
-            new Variant("転移手・二度招き", "DX_HAND_TWO_REACH", "0025", 24, 4, List.of()),
-            new Variant("血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR", "0024", 18, 14, List.of()),
-            new Variant("血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", "0022", 32, 11, List.of()),
-            new Variant("床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK", "0034", 34, 9, List.of()));
+            new Variant("転移手・挟撃", "DX_PINCER_HANDS", "0037", 14, 5, List.of(6)),
+            new Variant("鉱石・二拍射", "DX_ORE_DOUBLE_TAP", "0017", 7, 1, List.of()),
+            new Variant("転移手・二度招き", "DX_HAND_TWO_REACH", "0025", 9, 4, List.of()),
+            new Variant("血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR", "0024", 7, 14, List.of()),
+            new Variant("血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", "0022", 12, 11, List.of()),
+            new Variant("床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK", "0034", 13, 9, List.of()));
     @TempDir Path output;
 
     @Test

@@ -32,12 +32,12 @@ class TsukuyomiSixVariantsTest {
     private static final String ROLE = "tsukuyomi";
     private static final int TARGET_GROUP = 210;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("袈裟・一閃", "DX_KESA_ISSEN", "袈裟", "PUNCH", "PUNCH", 12, 1, true),
-            new Variant("打突・留め", "DX_DATOTSU_HOLD", "打突", "0001", "NAGE", 14, 1, true),
-            new Variant("一威・止刃", "DX_ICHII_BRAKE", "一威", "0005", "SWORD_KAITEN", 18, 2, false),
-            new Variant("逆風・返し", "DX_GYAKUFU_RETURN", "逆風", "0003", "SWORD_TATE", 18, 3, false),
-            new Variant("銃撃・離脱", "DX_GUNSHOT_RETREAT", "銃撃", "G_LAUNCHER04", "0008", 24, 3, false),
-            new Variant("切返・二連", "DX_KIRIKAESHI_DOUBLE", "切返", "0004", "KIRIKAESHI", 26, 1, false));
+            new Variant("袈裟・一閃", "DX_KESA_ISSEN", "袈裟", "PUNCH", "PUNCH", 4, 1, true),
+            new Variant("打突・留め", "DX_DATOTSU_HOLD", "打突", "0001", "NAGE", 5, 1, true),
+            new Variant("一威・止刃", "DX_ICHII_BRAKE", "一威", "0005", "SWORD_KAITEN", 6, 2, false),
+            new Variant("逆風・返し", "DX_GYAKUFU_RETURN", "逆風", "0003", "SWORD_TATE", 6, 3, false),
+            new Variant("銃撃・離脱", "DX_GUNSHOT_RETREAT", "銃撃", "G_LAUNCHER04", "0008", 7, 3, false),
+            new Variant("切返・二連", "DX_KIRIKAESHI_DOUBLE", "切返", "0004", "KIRIKAESHI", 8, 1, false));
 
     private static void customize(Fixture f) {
         TsukuyomiCustomizer.INSTANCE.customizeBeforeWrite(f.mek(), f.waz());
@@ -49,7 +49,7 @@ class TsukuyomiSixVariantsTest {
         var sheath = skill(f.waz(), "納刀", "0008");
         var sheathWeapon = weapon(f.mek(), "納刀", "0003");
         com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants.append(
-                f.mek(), f.waz(), weapon(f.mek(), "袈裟", "PUNCH"), source, "袈裟・一閃", "DX_KESA_ISSEN", 12,
+                f.mek(), f.waz(), weapon(f.mek(), "袈裟", "PUNCH"), source, "袈裟・一閃", "DX_KESA_ISSEN", 4,
                 "踏み込んで一刀を放ち、納刀して仕切り直す。抜刀中の連撃とは使い分け、短い接近戦から次の間合いを作る。",
                 copy -> {
                     event(copy, 1, 18, CEventValRandom.class, 8, 11).setInt2(32);

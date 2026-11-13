@@ -26,7 +26,9 @@ public final class NagiCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         Mek mek = requireMek(context, "Nagi");
         Waz waz = requireWaz(context, "Nagi");
+        var movement = movement(mek, List.of(2, 5, 8, 9), List.of(4, 9, 16, 17));
         NagiAdditionalVariants.appendAll(mek, waz);
+        movement.run();
     }
 
     static void appendBase(Mek mek, Waz waz) {
@@ -39,7 +41,7 @@ public final class NagiCustomizer implements FollowupMekaCustomizer {
             throw drift("原ディフレクト的热耗或升级值不符");
         }
         CharacterWeaponVariants.append(mek, waz, source, original,
-                "瞬間ディフレクト", "DX_QUICK_DEFLECT", 12,
+                "瞬間ディフレクト", "DX_QUICK_DEFLECT", 5,
                 "短い受付で攻撃を受け止め、成功時に斬り返す。反撃後は盾を解き、斬上げなど次の攻めへつなぐ。",
                 NagiCustomizer::shortenGuardWindow);
     }

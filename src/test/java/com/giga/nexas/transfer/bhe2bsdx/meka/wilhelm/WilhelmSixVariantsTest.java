@@ -30,12 +30,12 @@ class WilhelmSixVariantsTest {
     private static final String CS = "windows-31j", ROLE = "wilhelm";
     private static final int ADDED_SKILLS = 6, OLD_SKILLS = 1;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("交互砲撃・離脱", "DX_ALTERNATE_CANNON_EXIT", "0007", 40, 11, List.of(11, 8)),
-            new Variant("キック・導弾追撃", "DX_WILHELM_KICK_MISSILE", "0001", 22, 0, List.of(0, 2, 4)),
-            new Variant("サインミサイル・二拍", "DX_WILHELM_TWO_BEAT_MISSILE", "0026", 16, 2, List.of(2)),
-            new Variant("照準砲撃・制動", "DX_WILHELM_AIMED_CANNON_EXIT", "0008", 24, 12, List.of(12, 8)),
-            new Variant("肩ミサイル・圧制", "DX_WILHELM_SHOULDER_PRESSURE", "0028", 28, 4, List.of(4)),
-            new Variant("対空砲火・収束", "DX_WILHELM_AA_FINISH", "0010", 22, 13, List.of(13, 8)));
+            new Variant("交互砲撃・離脱", "DX_ALTERNATE_CANNON_EXIT", "0007", 14, 11, List.of(11, 8)),
+            new Variant("キック・導弾追撃", "DX_WILHELM_KICK_MISSILE", "0001", 8, 0, List.of(0, 2, 4)),
+            new Variant("サインミサイル・二拍", "DX_WILHELM_TWO_BEAT_MISSILE", "0026", 6, 2, List.of(2)),
+            new Variant("照準砲撃・制動", "DX_WILHELM_AIMED_CANNON_EXIT", "0008", 10, 12, List.of(12, 8)),
+            new Variant("肩ミサイル・圧制", "DX_WILHELM_SHOULDER_PRESSURE", "0028", 10, 4, List.of(4)),
+            new Variant("対空砲火・収束", "DX_WILHELM_AA_FINISH", "0010", 9, 13, List.of(13, 8)));
     @TempDir Path output;
 
     private static void customize(Fixture f) { WilhelmCustomizer.INSTANCE.customizeBeforeWrite(f.context); }

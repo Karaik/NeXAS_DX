@@ -25,6 +25,7 @@ public final class KatouCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         Mek mek = requireMek(context, "Katou");
         Waz waz = requireWaz(context, "Katou");
+        var movement = movement(mek, List.of(4, 7, 16, 14), List.of(6, 11, 23, 21));
         Waz.Skill original = skill(waz, "トンファー：トンファー連打", "T_AXE04", 6);
         Waz.Skill stance = skill(waz, "トンファー：構え中", "0010", 2);
         Waz.Skill storage = skill(waz, "トンファー：収納", "0009", 1);
@@ -41,10 +42,11 @@ public final class KatouCustomizer implements FollowupMekaCustomizer {
         int stanceIndex = waz.getSkillList().indexOf(stance);
         int storageIndex = waz.getSkillList().indexOf(storage);
         CharacterWeaponVariants.append(mek, waz, source, original,
-                "トンファー・二連打", "DX_TONFA_TWO_HIT", 18,
+                "トンファー・二連打", "DX_TONFA_TWO_HIT", 7,
                 "左右の二撃を出し切り、トンファーを収納する。長い連打に付き合わず、短い攻めから距離を取り直したい。",
                 copy -> makeFixedTwoHits(copy, group, stanceIndex, storageIndex), donor);
         KatouAdditionalVariants.append(mek, waz);
+        movement.run();
     }
 
     private static void makeFixedTwoHits(Waz.Skill copy, int group, int stance, int storage) {

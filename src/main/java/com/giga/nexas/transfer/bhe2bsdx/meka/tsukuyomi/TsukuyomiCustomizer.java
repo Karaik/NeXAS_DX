@@ -20,6 +20,7 @@ public final class TsukuyomiCustomizer {
         if (mek == null || waz == null || mek.getMekBasicInfo() == null) {
             throw new IllegalStateException("Tsukuyomi变体缺少已重绑MEK/WAZ");
         }
+        var movement = movement(mek, List.of(2, 7, 14, 12), List.of(4, 11, 20, 18));
         var source = skill(waz, "袈裟", "PUNCH", 1);
         var sourceWeapon = weapon(mek, waz, source, "袈裟", "PUNCH");
         var drawn = skill(waz, "抜刀中", "0009", 2);
@@ -31,7 +32,7 @@ public final class TsukuyomiCustomizer {
         int target = waz.getSkillList().indexOf(sheath);
 
         CharacterWeaponVariants.append(mek, waz, sourceWeapon, source,
-                "袈裟・一閃", "DX_KESA_ISSEN", 12,
+                "袈裟・一閃", "DX_KESA_ISSEN", 4,
                 "踏み込んで一刀を放ち、納刀して仕切り直す。抜刀中の連撃とは使い分け、短い接近戦から次の間合いを作る。", copy -> {
                     CEventValRandom speed = event(copy, 1, 18, CEventValRandom.class, 8, 11, 8, 11);
                     if (!List.of(0, 24, 0, 0, 0, 0).equals(List.of(speed.getInt1(), speed.getInt2(),
@@ -56,6 +57,7 @@ public final class TsukuyomiCustomizer {
                     exit.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(group, target)));
                 }, sheathWeapon);
         TsukuyomiAdditionalVariants.appendAll(mek, waz);
+        movement.run();
     }
 
     private static void requireJump(CEventChange change, int group, int skill) {

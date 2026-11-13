@@ -35,6 +35,23 @@ public final class ProtectedCharacterEdits {
         return context.getReboundWaz();
     }
 
+    /** Validate before role edits, then publish absolute movement values after they succeed. */
+    public static Runnable movement(Mek mek, List<Integer> original, List<Integer> target) {
+        if (mek == null || mek.getMekBasicInfo() == null || original.size() != 4 || target.size() != 4
+                || original.stream().anyMatch(v -> v == null || v <= 0)
+                || target.stream().anyMatch(v -> v == null || v <= 0)) {
+            throw drift("机动参数需要四项明确的原值与目标值");
+        }
+        var basic = mek.getMekBasicInfo();
+        List<Integer> actual = Arrays.asList(basic.getWalkingSpeed(), basic.getNormalDashSpeed(),
+                basic.getSearchDashSpeed(), basic.getBoostDashSpeed());
+        if (!actual.equals(original) && !actual.equals(target)) throw drift("机动四速签名不符: " + actual);
+        return () -> {
+            basic.setWalkingSpeed(target.get(0)); basic.setNormalDashSpeed(target.get(1));
+            basic.setSearchDashSpeed(target.get(2)); basic.setBoostDashSpeed(target.get(3));
+        };
+    }
+
     public static Waz.Skill skill(Waz waz, String japanese, String english, int phases) {
         List<Waz.Skill> matches = waz.getSkillList().stream().filter(Objects::nonNull)
                 .filter(value -> japanese.equals(value.getSkillNameJapanese())

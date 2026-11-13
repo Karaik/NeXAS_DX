@@ -43,7 +43,7 @@ final class NagiAdditionalVariants {
         destination(at(ending, 0, 71, CEventChange.class, 9, 9), List.of(0, 2), List.of());
         int group = mek.getMekBasicInfo().getWazFileSequence(), endIndex = waz.getSkillList().indexOf(ending);
 
-        append(mek, waz, launch, "斬り上げ", "0028", 0, 14,
+        append(mek, waz, launch, "斬り上げ", "0028", 0, 6,
                 "近ければすぐに斬り上げ、離れていれば短く踏み込む。届かないときは打ち切り、命中から三連突きへつなぎたい。", s -> {
             var close = at(s, 0, 71, CEventChange.class, 12, 23);
             sourceBranch(close, List.of(2, 3, 6, 2), List.of(135), List.of(0, 0), List.of(1, 0), List.of(0, 0), List.of());
@@ -57,7 +57,7 @@ final class NagiAdditionalVariants {
         });
         int launchIndex = waz.getSkillList().indexOf(skill(waz, NEW_NAMES.get(0), NEW_ENGLISH.get(0), 2));
 
-        append(mek, waz, thrust, "乱れ突き", "0020", 1, 12,
+        append(mek, waz, thrust, "乱れ突き", "0020", 1, 5,
                 "短い準備から三度だけ突きを放ち、盾を解いて終える。押し続けても連打を繰り返さず、近距離の追撃に使う。", s -> {
             var e = effects(s, 2); if (e.size() != 3) throw invalid("三刺发射批次数漂移");
             for (int i = 0; i < 3; i++) emitter(e.get(i), i * 5, i * 5, 0, 1, 0, -1, -1, 1, 0);
@@ -75,7 +75,7 @@ final class NagiAdditionalVariants {
             gate(s, 3, 0, 17); counter(s, 3); set(s, 3, 71, List.of(jump(18, group, endIndex))); clip(s, 3, 18);
         }, endingWeapon);
 
-        append(mek, waz, transfer, "転移突き", "0035", 2, 18,
+        append(mek, waz, transfer, "転移突き", "0035", 2, 8,
                 "転移の突きを早めに放ち、短く構え直す。斬上げや三連突きの追撃に使い、弾の命中を見て次の攻めを選ぶ。", s -> {
             var e = effects(s, 0); if (e.size() != 2) throw invalid("転移発射組漂移");
             emitter(e.get(0), 40, 40, 0, 1, 0, -1, -1, 1, 0); emitter(e.get(1), 40, 40, 0, 0, 0, -1, -1, 1, 0);
@@ -93,7 +93,7 @@ final class NagiAdditionalVariants {
             set(s, 1, 71, List.of(end(16))); clip(s, 1, 16);
         });
 
-        append(mek, waz, bash, "シールド：シールドバッシュ", "0004", 3, 28,
+        append(mek, waz, bash, "シールド：シールドバッシュ", "0004", 3, 10,
                 "盾で踏み込み、命中したときだけ斬上げへつなぐ。空中では着地を待ち、着地できなければ攻撃せず盾を解く。", s -> {
             var groundRoutes = unit(s, 0, 71).getSkillInfoObjectList().stream().map(e -> (CEventChange) e).toList();
             var ground = groundRoutes.stream().filter(c -> List.of(2, 7, 16).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())).toList();
@@ -119,7 +119,7 @@ final class NagiAdditionalVariants {
             gate(s, 3, 10, 23); clip(s, 3, 24);
         }, launchWeapon, endingWeapon);
 
-        append(mek, waz, reflect, "シールド：単発リフレクション", "0036", 4, 16,
+        append(mek, waz, reflect, "シールド：単発リフレクション", "0036", 4, 6,
                 "射撃を受けたとき一度だけ反射を試み、盾を解いて攻めへ戻る。反射できる弾の種類は元の単発反射と同じ。", s -> {
             var guard = at(s, 0, 71, CEventChange.class, 5, 98);
             sourceBranch(guard, List.of(2, 6, 6), List.of(), List.of(0, 0), List.of(), List.of(0, 0), List.of());

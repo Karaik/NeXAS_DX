@@ -44,7 +44,7 @@ final class WilhelmAdditionalVariants {
         emitter(signEmitter, 24, 60, 36, 1, 16, -1, -1, 1, 0);
         requireSix(effectData(signEmitter, 4), 0, 1, 0, 0, 1, 0); requireSix(effectData(signEmitter, 6), 0, 5, 0, 0, 5, 0);
 
-        append(mek, waz, kick, "キック", "0001", 0, 22,
+        append(mek, waz, kick, "キック", "0001", 0, 8,
                 "キックが当たると一発の導弾で追撃する。空振りでは導弾を出さず、命中後は追撃か離脱を選べる。", s -> {
             hitPower(at(s, 0, 41, CEventHit.class, 21, 38), 21, 38, 120, 1);
             var oldExit = at(s, 0, 71, CEventChange.class, 43, 43); condition(oldExit, List.of(0), List.of()); destination(oldExit, List.of(0, 1), List.of(1));
@@ -59,7 +59,7 @@ final class WilhelmAdditionalVariants {
             gate(s, 1, 1, 23); set(s, 1, 71, List.of(end(24)));
         }, signWeapon, shoulderWeapon);
 
-        append(mek, waz, sign, "サインミサイル", "0026", 1, 16,
+        append(mek, waz, sign, "サインミサイル", "0026", 1, 6,
                 "サイン導弾を二拍で放って打ち切る。長く撒き続けず、二発目に合わせてキックや砲撃へ移りたい。", s -> {
             requireNormalEnd(at(s, 0, 71, CEventChange.class, 127, 127)); attackEntries(s);
             poses(s, 0, new int[]{0, 1, 2}, 0, 11, 12, 31, 32, 43);
@@ -78,7 +78,7 @@ final class WilhelmAdditionalVariants {
             gate(s, 0, 21, 42); set(s, 0, 71, List.of(end(43))); clip(s, 0, 43);
         });
 
-        append(mek, waz, cannon, "砲撃", "0008", 2, 24,
+        append(mek, waz, cannon, "砲撃", "0008", 2, 10,
                 "狙いを付けた二連砲撃を一度だけ放ち、四脚へ戻る。撃ち続けず、導弾の拘束から短く撃ち込む。", s -> {
             requireNormalEnd(at(s, 0, 71, CEventChange.class, 27, 27));
             requireJump(at(s, 1, 71, CEventChange.class, 59, 59), group, continuous);
@@ -94,7 +94,7 @@ final class WilhelmAdditionalVariants {
             gate(s, 1, 12, 23); set(s, 1, 71, List.of(jump(24, group, endIndex))); clip(s, 1, 24);
         }, endingWeapon);
 
-        append(mek, waz, shoulder, "肩ミサイル", "0028", 3, 28,
+        append(mek, waz, shoulder, "肩ミサイル", "0028", 3, 10,
                 "肩の導弾を短い間隔で二発放ち、相手の動きを抑える。二発目を出してから、主砲か近接へ切り替える。", s -> {
             var e = effects(s, 0); if (e.size() != 6) throw invalid("肩导弹双批数量漂移");
             for (int i = 0; i < e.size(); i++) emitter(e.get(i), i < 3 ? 32 : 81, i < 3 ? 32 : 81, 0, i % 3 == 2 ? 1 : 0, i % 3 == 2 ? 16 : 0, -1, -1, 1, 0);
@@ -115,7 +115,7 @@ final class WilhelmAdditionalVariants {
             gate(s, 0, 41, 71); set(s, 0, 71, List.of(end(72))); clip(s, 0, 72);
         });
 
-        append(mek, waz, aa, "対空砲火", "0010", 4, 22,
+        append(mek, waz, aa, "対空砲火", "0010", 4, 9,
                 "一波だけ対空砲火を広げ、四脚へ戻る。導弾で浮かせた相手への締めに使い、撃ち終えたら間合いを取り直す。", s -> {
             requireJump(at(s, 0, 71, CEventChange.class, 112, 112), group, continuous);
             var e = effects(s, 0); if (e.size() != 22) throw invalid("对空首/第二波发射总数漂移");

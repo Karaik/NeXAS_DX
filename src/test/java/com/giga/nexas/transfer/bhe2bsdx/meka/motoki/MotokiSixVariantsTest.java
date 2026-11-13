@@ -31,12 +31,12 @@ class MotokiSixVariantsTest {
     // M1 has one equipable router and one PRIVATE execution; M2..M6 each add one skill.
     private static final int ADDED_SKILLS = 7, OLD_SKILLS = 2;
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("集中爆撃・帰投", "DX_FOCUSED_BOMB_RETURN", "0020", 40, 13, List.of(13, 9, 10)),
-            new Variant("ワンツー・離脱", "DX_MOTOKI_ONE_TWO_EXIT", "0001", 18, 0, List.of(0)),
-            new Variant("ドリル・確定突き", "DX_MOTOKI_DRILL_CONFIRM", "0003", 12, 1, List.of(1)),
-            new Variant("排熱弾・即発", "DX_MOTOKI_QUICK_EXHAUST", "0005", 18, 2, List.of(2)),
-            new Variant("ガンポッド・三連点射", "DX_MOTOKI_THREE_SHOT_GUNPOD", "0006", 12, 4, List.of(4)),
-            new Variant("ビーム・短照射", "DX_MOTOKI_SHORT_BEAM", "0010", 24, 6, List.of(6)));
+            new Variant("集中爆撃・帰投", "DX_FOCUSED_BOMB_RETURN", "0020", 16, 13, List.of(13, 9, 10)),
+            new Variant("ワンツー・離脱", "DX_MOTOKI_ONE_TWO_EXIT", "0001", 7, 0, List.of(0)),
+            new Variant("ドリル・確定突き", "DX_MOTOKI_DRILL_CONFIRM", "0003", 5, 1, List.of(1)),
+            new Variant("排熱弾・即発", "DX_MOTOKI_QUICK_EXHAUST", "0005", 7, 2, List.of(2)),
+            new Variant("ガンポッド・三連点射", "DX_MOTOKI_THREE_SHOT_GUNPOD", "0006", 5, 4, List.of(4)),
+            new Variant("ビーム・短照射", "DX_MOTOKI_SHORT_BEAM", "0010", 10, 6, List.of(6)));
     @TempDir Path output;
 
     private static void customize(Fixture f) { MotokiCustomizer.INSTANCE.customizeBeforeWrite(f.context); }

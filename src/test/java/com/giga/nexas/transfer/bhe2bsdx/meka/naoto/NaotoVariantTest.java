@@ -90,8 +90,8 @@ class NaotoVariantTest {
     }
     private static void assertVariant(Mek mek, Waz waz) {
         Waz.Skill copy = skill(waz, EN); Mek.MekWeaponInfo weapon = variantWeapon(mek);
-        assertEquals("0001", weapon.getWeaponSequence()); assertEquals(20, weapon.getHeatMinConsumption());
-        assertEquals(20, weapon.getHeatMaxConsumption()); assertEquals(0, weapon.getUpgradeExp());
+        assertEquals("0001", weapon.getWeaponSequence()); assertEquals(8, weapon.getHeatMinConsumption());
+        assertEquals(8, weapon.getHeatMaxConsumption()); assertEquals(0, weapon.getUpgradeExp());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
         CEventChange hit = event(copy, 1, 71, CEventChange.class, 11, 16);
         assertEquals(1, hit.getFlag()); assertEquals(0, hit.getInt1());

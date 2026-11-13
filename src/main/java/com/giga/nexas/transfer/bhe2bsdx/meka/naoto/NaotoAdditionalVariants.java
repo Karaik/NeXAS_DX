@@ -61,7 +61,7 @@ final class NaotoAdditionalVariants {
         if (existing.size() > 1 || mains > 1 || existing.isEmpty() != (mains == 0)) throw invalid("展開主技能と私有追撃が完整な一組ではない");
         if (!existing.isEmpty() && (!FOLLOWUP_JP.equals(existing.get(0).getSkillNameJapanese()) || !FOLLOWUP_EN.equals(existing.get(0).getSkillNameEnglish()))) throw invalid("私有追撃の双名が変更された");
 
-        appendOne(mek, waz, hook, "ステップインフック", "0002", "フック・リターン", "DX_HOOK_RETURN", 22,
+        appendOne(mek, waz, hook, "ステップインフック", "0002", "フック・リターン", "DX_HOOK_RETURN", 8,
                 "踏み込んでフックを放ち、出し切ると後方へ下がる。命中後はストレートパンチへ切り替えるか、間合いを取り直すかを選べる。", value -> {
                     hit(at(value, 0, 41, CEventHit.class, 34, 36), 34, 36, 100, 1);
                     requireNormalEnd(at(value, 0, 71, CEventChange.class, 70, 70));
@@ -82,7 +82,7 @@ final class NaotoAdditionalVariants {
         final int helperIndex;
         if (existing.isEmpty()) { helperIndex = waz.getSkillList().size(); waz.getSkillList().add(helper); }
         else { helperIndex = waz.getSkillList().indexOf(existing.get(0)); if (!payload(helper).equals(payload(existing.get(0)))) throw invalid("既有私有追撃の載荷が変更された"); }
-        appendOne(mek, waz, deploy, "クロー展開", "0015", "クロー・起動突き", "DX_CLAW_DEPLOY_RISE", 26,
+        appendOne(mek, waz, deploy, "クロー展開", "0015", "クロー・起動突き", "DX_CLAW_DEPLOY_RISE", 10,
                 "クローを展開してライズネイルへつなぎ、出し切ると収納する。展開中は排熱する。二段目の命中後は別の攻撃へ切り替えられる。", value -> {
                     CEventChange ground = at(value, 0, 71, CEventChange.class, 67, 67), airborne = at(value, 1, 71, CEventChange.class, 53, 53);
                     requireJump(ground, group, standIndex); requireJump(airborne, group, standIndex);
@@ -90,7 +90,7 @@ final class NaotoAdditionalVariants {
                     jump(ground, group, helperIndex); jump(airborne, group, helperIndex);
                 }, riseWeapon, storageWeapon);
 
-        appendOne(mek, waz, down, "ダウンネイル", "0014", "ダウンネイル・収納", "DX_DOWN_NAIL_RETRACT", 24,
+        appendOne(mek, waz, down, "ダウンネイル", "0014", "ダウンネイル・収納", "DX_DOWN_NAIL_RETRACT", 9,
                 "クローを振り下ろし、重い一撃の後は収納して構え直す。命中を見てジャブへつなぐか、出し切って距離を整えたい。", value -> {
                     hit(at(value, 0, 41, CEventHit.class, 31, 35), 31, 35, 25, 0);
                     CEventHit heavy = at(value, 0, 41, CEventHit.class, 36, 37); hit(heavy, 36, 37, 100, 0); heavy.setSelfStunFrame(1);
@@ -104,7 +104,7 @@ final class NaotoAdditionalVariants {
                     }
                 }, storageWeapon);
 
-        appendOne(mek, waz, machinegun, "マシンガン", "0005", "マシンガン・三点射", "DX_MACHINEGUN_THREE_BURST", 12,
+        appendOne(mek, waz, machinegun, "マシンガン", "0005", "マシンガン・三点射", "DX_MACHINEGUN_THREE_BURST", 4,
                 "マシンガンを三発だけ連射する。射撃開始時に追加で発熱し、三発目の発射後は別の攻撃へ切り替えられる。", value -> {
                     requireNormalEnd(at(value, 0, 71, CEventChange.class, 35, 35)); requireNormalEnd(at(value, 2, 71, CEventChange.class, 33, 33));
                     var routes = changes(value, 1); if (routes.size() != 2 || routes.stream().anyMatch(c -> !frames(c, 3, 3))) throw invalid("MGの循環窓が変更された");
@@ -126,7 +126,7 @@ final class NaotoAdditionalVariants {
                     CEventSprite hold = at(value, 1, 0, CEventSprite.class, 2, 3); hold.setEndFrame(12);
                 });
 
-        appendOne(mek, waz, explosive, "炸裂弾", "0013", "炸裂弾・交差連射", "DX_EXPLOSIVE_STAGGER", 32,
+        appendOne(mek, waz, explosive, "炸裂弾", "0013", "炸裂弾・交差連射", "DX_EXPLOSIVE_STAGGER", 12,
                 "左右の発射口から炸裂弾を時間差で放つ。一斉射とは異なる二拍で相手を牽制し、撃ち終わりから次の間合いへ移る。", value -> {
                     var emitters = effects(value, 1); if (emitters.size() != 4) throw invalid("左右発射組が変更された"); for (var e : emitters) requireBatchEffect(e, 0);
                     if (!Objects.equals(reference(emitters.get(0)).getWazFileNo(), reference(emitters.get(2)).getWazFileNo()) || !Objects.equals(reference(emitters.get(0)).getWazSequenceNo(), reference(emitters.get(2)).getWazSequenceNo())) throw invalid("左右の炸裂弾参照が一致しない");

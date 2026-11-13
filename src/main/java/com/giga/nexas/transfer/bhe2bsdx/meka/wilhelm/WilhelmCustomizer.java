@@ -23,7 +23,9 @@ public final class WilhelmCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         var mek = requireMek(context, "Wilhelm");
         var waz = requireWaz(context, "Wilhelm");
+        var movement = movement(mek, List.of(2, 4, 10, 9), List.of(4, 8, 16, 16));
         WilhelmAdditionalVariants.appendAll(mek, waz);
+        movement.run();
     }
 
     static void appendBase(com.giga.nexas.dto.bsdx.mek.Mek mek, com.giga.nexas.dto.bsdx.waz.Waz waz) {
@@ -38,7 +40,7 @@ public final class WilhelmCustomizer implements FollowupMekaCustomizer {
         int expected = waz.getSkillList().indexOf(continuous);
         int target = waz.getSkillList().indexOf(ending);
         CharacterWeaponVariants.append(mek, waz, sourceWeapon, source,
-                "交互砲撃・離脱", "DX_ALTERNATE_CANNON_EXIT", 40,
+                "交互砲撃・離脱", "DX_ALTERNATE_CANNON_EXIT", 14,
                 "左右の主砲を時間差で撃ち、四脚形態へ戻る。ミサイルで相手を動かし、二拍の砲撃を置いて間合いを取り直す。", copy -> {
                     event(copy, 1, 71, CEventChange.class, 43, 43, 43, 43);
                     var effects = copy.getPhasesInfo().get(1).getSkillUnitCollection().stream()

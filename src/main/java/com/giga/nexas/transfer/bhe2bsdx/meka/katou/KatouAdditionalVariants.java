@@ -52,7 +52,7 @@ final class KatouAdditionalVariants {
         requireNormalEnd(at(storage, 0, 71, CEventChange.class, 21, 21));
         hit(at(elbow, 0, 41, CEventHit.class, 7, 20), 7, 20, 25, 1);
 
-        appendOne(mek, waz, entry, "トンファー接近", "0009", "トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", 18,
+        appendOne(mek, waz, entry, "トンファー接近", "0009", "トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", 7,
                 "間合いを詰め、踏み込みを止めてから肘を打ち込む。近づきすぎる前に切り替えることもでき、振り下ろしからの追撃に使いたい。", value -> {
                     CEventValRandom drive = at(value, 0, 18, CEventValRandom.class, 34, 38); six(drive, 3, List.of(0, 128, 0, 0, 24, 0)); setSix(drive, List.of(0, 64, 0, 0, 16, 0));
                     var routes = changes(value, 0); if (routes.size() != 3) throw invalid("接近出口数が変更された");
@@ -68,7 +68,7 @@ final class KatouAdditionalVariants {
                     val(at(value, 1, 47, CEventVal.class, 5, 5), 0, 3, 0, 1); restore(value, 1, 0);
                 }, elbowWeapon, stanceWeapon);
 
-        appendOne(mek, waz, elbow, "トンファーエルボー", "0001", "トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", 12,
+        appendOne(mek, waz, elbow, "トンファーエルボー", "0001", "トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", 5,
                 "肘を打ち込み、出し切ると後方へ下がってトンファーを収納する。短い追撃から攻めを終え、間合いを取り直したい。", value -> {
                     hit(at(value, 0, 41, CEventHit.class, 7, 20), 7, 20, 25, 1);
                     six(at(value, 0, 18, CEventValRandom.class, 7, 15), 3, List.of(0, 24, 0, 0, 0, 0));
@@ -77,7 +77,7 @@ final class KatouAdditionalVariants {
                     speed(value, 0, 24, 31, -16); speed(value, 0, 32, 32, 0);
                 }, storageWeapon);
 
-        appendOne(mek, waz, kick, "サッカーボールキック", "PUNCH", "蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", 18,
+        appendOne(mek, waz, kick, "サッカーボールキック", "PUNCH", "蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", 7,
                 "蹴りが命中したときだけ肘で追い打ちする。空振りでは追撃せず、当てた後の短い攻めを重視する。", value -> {
                     hit(at(value, 0, 41, CEventHit.class, 37, 43), 37, 43, 80, 1);
                     CEventChange whiff = at(value, 0, 71, CEventChange.class, 70, 70); condition(whiff, 0, List.of(0), List.of(), List.of(), List.of()); destination(whiff, List.of(0, 2), List.of());
@@ -88,7 +88,7 @@ final class KatouAdditionalVariants {
                     unit(value, 0, 71, false).getSkillInfoObjectList().add(0, onHit);
                 }, elbowWeapon);
 
-        appendOne(mek, waz, slam, "トンファー振り下ろし", "0011", "トンファー・叩き納め", "DX_TONFA_SLAM_STOW", 28,
+        appendOne(mek, waz, slam, "トンファー振り下ろし", "0011", "トンファー・叩き納め", "DX_TONFA_SLAM_STOW", 11,
                 "トンファーを振り下ろし、姿勢を戻してから収納する。最後の打撃を出した後は追撃へ切り替えられ、出し切れば構えを解く。", value -> {
                     for (int p : List.of(0, 1)) {
                         int attackFrame = p == 0 ? 44 : 28, lastHit = p == 0 ? 52 : 36, oldEnd = p == 0 ? 90 : 74, newEnd = p == 0 ? 65 : 49;
@@ -107,7 +107,7 @@ final class KatouAdditionalVariants {
                     for (var e : unit(value, 1, 0, false).getSkillInfoUnknownList()) if (e.getStartFrame() >= 37) compressRecovery(e, 37, 19, 13);
                 }, storageWeapon);
 
-        appendOne(mek, waz, missile, "ミサイルランチャー", "MISSILE", "ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", 16,
+        appendOne(mek, waz, missile, "ミサイルランチャー", "MISSILE", "ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", 6,
                 "ミサイルを二度に分けて発射する。長押しで撃ち続けず、二射目の後は踏み込みや近距離攻撃へ切り替える。", value -> {
                     requireNormalEnd(at(value, 0, 71, CEventChange.class, 21, 21));
                     var routes = changes(value, 1); if (routes.size() != 2) throw invalid("ミサイル循環数が変更された");
