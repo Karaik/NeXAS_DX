@@ -183,8 +183,8 @@ class FrejaCustomizerTest {
         assertEquals(List.of(0, 36, 0, 0, 20, 0), values(event(spear, 5, 18, CEventValRandom.class, 12, 15)));
         assertEquals(List.of(180), power(event(spear, 3, 41, CEventHit.class, 3, 10)).getBsdxInfoCollectionList().get(0).getParamList());
         assertEquals(List.of(180), power(event(spear, 5, 41, CEventHit.class, 16, 24)).getBsdxInfoCollectionList().get(0).getParamList());
-        assertEquals(24, weapon(mek).getHeatMinConsumption());
-        assertEquals(24, weapon(mek).getHeatMaxConsumption());
+        assertEquals(12, weapon(mek).getHeatMinConsumption());
+        assertEquals(12, weapon(mek).getHeatMaxConsumption());
         assertEquals(0, weapon(mek).getUpgradeExp());
     }
 

@@ -58,8 +58,8 @@ class FrejaSixVariantsTest {
             power(hit).getBsdxInfoCollectionList().get(0).setParamList(new ArrayList<>(List.of(180)));
         }
         var weapon = weapon(f.mek(), "スピア", "0003");
-        weapon.setHeatMinConsumption(24);
-        weapon.setHeatMaxConsumption(24);
+        weapon.setHeatMinConsumption(12);
+        weapon.setHeatMaxConsumption(12);
         weapon.setUpgradeExp(0);
         weapon.setWeaponDescription("踏み込みと単発威力を強化したスピア。長い間合いから接近し、斬り上げやバックキックへつなげたい。");
         weapon(f.mek(), "武幻剛乱舞", "0007").setWeaponDescription(

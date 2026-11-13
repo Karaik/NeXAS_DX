@@ -179,12 +179,12 @@ class YuriCustomizerTest {
         assertEquals(List.of(80), power(event(sidestep, 1, 41, CEventHit.class, 18, 42))
                 .getBsdxInfoCollectionList().get(0).getParamList());
         Mek.MekWeaponInfo daggerWeapon = weapon(mek, "アサシンダガー", "0004");
-        assertEquals(28, daggerWeapon.getHeatMinConsumption());
-        assertEquals(28, daggerWeapon.getHeatMaxConsumption());
+        assertEquals(16, daggerWeapon.getHeatMinConsumption());
+        assertEquals(16, daggerWeapon.getHeatMaxConsumption());
         assertEquals(0, daggerWeapon.getUpgradeExp());
         Mek.MekWeaponInfo sidestepWeapon = weapon(mek, "サイドステップキック", "NAGE");
-        assertEquals(12, sidestepWeapon.getHeatMinConsumption());
-        assertEquals(12, sidestepWeapon.getHeatMaxConsumption());
+        assertEquals(6, sidestepWeapon.getHeatMinConsumption());
+        assertEquals(6, sidestepWeapon.getHeatMaxConsumption());
         assertEquals(0, sidestepWeapon.getUpgradeExp());
     }
 

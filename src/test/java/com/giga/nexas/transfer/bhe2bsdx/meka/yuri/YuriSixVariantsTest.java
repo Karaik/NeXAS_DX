@@ -58,13 +58,13 @@ class YuriSixVariantsTest {
         event(skill(f.waz(), "サイドステップキック", "SIDESTEPKICK04"),
                 1, 18, CEventValRandom.class, 14, 28).setInt2(40);
         var daggerWeapon = weapon(f.mek(), "アサシンダガー", "0004");
-        daggerWeapon.setHeatMinConsumption(28);
-        daggerWeapon.setHeatMaxConsumption(28);
+        daggerWeapon.setHeatMinConsumption(16);
+        daggerWeapon.setHeatMaxConsumption(16);
         daggerWeapon.setUpgradeExp(0);
         daggerWeapon.setWeaponDescription("踏み込みから鋭く刺し込む一撃。攻撃の有効時間と単発威力を強化し、近距離での反撃に向く。");
         var sideWeapon = weapon(f.mek(), "サイドステップキック", "NAGE");
-        sideWeapon.setHeatMinConsumption(12);
-        sideWeapon.setHeatMaxConsumption(12);
+        sideWeapon.setHeatMinConsumption(6);
+        sideWeapon.setHeatMaxConsumption(6);
         sideWeapon.setUpgradeExp(0);
         sideWeapon.setWeaponDescription("側方へ踏み込みながら蹴り上げる攻撃。位置と高さを変え、相手との間合いを見て次の攻めを選ぶ。");
         f.mek().getMekBasicInfo().setMekDescription(

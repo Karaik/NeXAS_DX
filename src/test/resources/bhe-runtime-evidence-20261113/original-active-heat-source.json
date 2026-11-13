@@ -1,0 +1,217 @@
+{
+  "schema": "nexas.original-active-weapon-heat-source/v1",
+  "changes": [
+    {
+      "role": "Freja",
+      "originalWeapon": "スピア",
+      "oldFixed": 24,
+      "newFixed": 12
+    },
+    {
+      "role": "Yuri",
+      "originalWeapon": "アサシンダガー",
+      "oldFixed": 28,
+      "newFixed": 16
+    },
+    {
+      "role": "Yuri",
+      "originalWeapon": "サイドステップキック",
+      "oldFixed": 12,
+      "newFixed": 6
+    }
+  ],
+  "preserved": "all motion, Hit, reaction, condition, entry/exit, charge/FC budget, source binaries and 54 added equipment costs; only these three original fixed MEK costs change",
+  "verification": {
+    "red": {
+      "tests": 11,
+      "failures": 4,
+      "errors": 0,
+      "log": "target/bhe-tmp/original-active-heat-red-20261113.log"
+    },
+    "greenAttempt1": {
+      "tests": 166,
+      "failures": 0,
+      "errors": 12,
+      "cause": "six-variant known-original fixtures still preinstalled old fixed24/28/12; new guards correctly reject old config",
+      "log": "target/bhe-tmp/original-active-heat-green-20261113.log"
+    },
+    "green": {
+      "tests": 166,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": 19,
+      "suites": [
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.NineCharacterMobilityTest",
+          "tests": "18",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaCustomizerTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaSixVariantsTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouSixVariantsTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiCustomizerTest",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiSixVariantsTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiFlightBombVariantTest",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiSixVariantsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiSixVariantsTest",
+          "tests": "13",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoSixVariantsTest",
+          "tests": "10",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCustomizerTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.TsukuyomiSixVariantsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.wilhelm.WilhelmSixVariantsTest",
+          "tests": "8",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriCustomizerTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriSixVariantsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        }
+      ],
+      "log": "target/bhe-tmp/original-active-heat-green-attempt2-20261113.log"
+    }
+  },
+  "sourceFiles": [
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/freja/FrejaCustomizer.java",
+      "bytes": 2849,
+      "sha256": "1ec95990de9092ab7661a2165e7df635951f8eaf7c2062d339626a5eb69f16e6"
+    },
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/yuri/YuriCustomizer.java",
+      "bytes": 4631,
+      "sha256": "a3955785431880b3b44e592882d1e09611bd0136ba4aba73fe6785d3767fd28d"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/freja/FrejaCustomizerTest.java",
+      "bytes": 13028,
+      "sha256": "3143fdd99bb9c57800e429d3faf96afe60288e90fe0e912345cef672319f4262"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/yuri/YuriCustomizerTest.java",
+      "bytes": 13666,
+      "sha256": "f79a5361491cf8e0350da2fc6422a206332c3d2e574808c58786bb13993c84e0"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/freja/FrejaSixVariantsTest.java",
+      "bytes": 42884,
+      "sha256": "83d0dcd46e6823bae25890770247e73000d954b1302996e89df0028f915d9db9"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/yuri/YuriSixVariantsTest.java",
+      "bytes": 38596,
+      "sha256": "c2c683bbd6afe2f1a99647739895599f7eb8cff77042626cf5e1afcf04bba796"
+    }
+  ],
+  "newBuildCompleted": false,
+  "runtimeValidated": false,
+  "terminalAcceptance": false
+}
