@@ -73,7 +73,7 @@ final class NagiAdditionalVariants {
             set(s, 2, 71, List.of(next(8))); counter(s, 2); clip(s, 2, 8);
             poses(s, 3, new int[]{0, 1, 2, 3}, 0, 0, 1, 9, 10, 13, 14, 18);
             set(s, 3, 18, List.of(six(3, 0, 0, 0, 0, 0, 0, 0, 0)));
-            gate(s, 3, 0, 17); counter(s, 3); set(s, 3, 71, List.of(jump(18, group, endIndex))); clip(s, 3, 18);
+            gate(s, 3, 0, 9); counter(s, 3); set(s, 3, 71, List.of(jump(10, group, endIndex))); clip(s, 3, 10);
         }, endingWeapon);
 
         append(mek, waz, transfer, "転移突き", "0035", 2, 8,
@@ -89,7 +89,7 @@ final class NagiAdditionalVariants {
             window(at(s, 0, 53, CEventVoice.class, 30, 30), 4, 4);
             window(at(s, 0, 70, CEventVal.class, 55, 55), 29, 29);
             for (var v : e) window(v, 14, 14);
-            gate(s, 0, 32, 38); set(s, 0, 71, List.of(next(39))); clip(s, 0, 39);
+            gate(s, 0, 16, 38); set(s, 0, 71, List.of(next(39))); clip(s, 0, 39);
             poses(s, 1, new int[]{0, 1, 2}, 0, 2, 3, 12, 13, 16);
             set(s, 1, 71, List.of(end(16))); clip(s, 1, 16);
         });
@@ -118,7 +118,7 @@ final class NagiAdditionalVariants {
             // Native MEKAHIT requires the current Hit: after clock7 collision,
             // before clock8 retires slot41. An expired Hit leaves the shared cache unchanged.
             set(s, 3, 71, List.of(route(7, 7, hit(), List.of(1), List.of(group, launchIndex)), jump(24, group, endIndex)));
-            gate(s, 3, 10, 23); clip(s, 3, 24);
+            gate(s, 3, 8, 23); clip(s, 3, 24);
         }, launchWeapon, endingWeapon);
 
         append(mek, waz, reflect, "シールド：単発リフレクション", "0036", 4, 6,
@@ -136,7 +136,7 @@ final class NagiAdditionalVariants {
             window(guard, 5, 17); window(off, 18, 18);
             var entryArmor = val(0, 0, 0);
             set(s, 0, 36, List.of(entryArmor, on, off));
-            set(s, 0, 71, List.of(guard, jump(32, group, endIndex))); gate(s, 0, 19, 31); clip(s, 0, 32);
+            set(s, 0, 71, List.of(guard, jump(24, group, endIndex))); gate(s, 0, 19, 23); clip(s, 0, 24);
             poses(s, 2, new int[]{0, 1, 2, 3, 4, 5, 6, 7}, 0, 5, 6, 13, 14, 15, 16, 20, 21, 22, 23, 24, 25, 27, 28, 30);
             window(at(s, 2, 6, CEventSpriteYure.class, 26, 61), 16, 20);
             window(at(s, 2, 10, CEventValRandom.class, 23, 23), 14, 14);
@@ -144,8 +144,8 @@ final class NagiAdditionalVariants {
             window(at(s, 2, 52, CEventSe.class, 72, 72), 21, 21);
             window(at(s, 2, 53, CEventVoice.class, 26, 26), 14, 14);
             window(at(s, 2, 70, CEventVal.class, 26, 26), 14, 14);
-            setArmor(s, 2, 14, 0); gate(s, 2, 15, 29);
-            set(s, 2, 71, List.of(jump(30, group, endIndex))); clip(s, 2, 30);
+            setArmor(s, 2, 14, 0); gate(s, 2, 15, 21);
+            set(s, 2, 71, List.of(jump(22, group, endIndex))); clip(s, 2, 22);
         }, endingWeapon);
     }
 

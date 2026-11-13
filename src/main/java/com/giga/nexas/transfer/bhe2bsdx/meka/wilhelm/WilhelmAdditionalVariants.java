@@ -24,7 +24,12 @@ final class WilhelmAdditionalVariants {
     private static final List<String> NEW_ENGLISH = List.of("DX_WILHELM_KICK_MISSILE", "DX_WILHELM_TWO_BEAT_MISSILE", "DX_WILHELM_AIMED_CANNON_EXIT", "DX_WILHELM_SHOULDER_PRESSURE", "DX_WILHELM_AA_FINISH");
     private WilhelmAdditionalVariants() { }
 
-    static void prepareAlternate(Waz.Skill s) { physics(s, 0); setArmor(s, 0, 0, 0); }
+    static void prepareAlternate(Waz.Skill s) {
+        var startup = at(s, 0, 71, CEventChange.class, 43, 43);
+        condition(startup, List.of(0), List.of()); destination(startup, List.of(0, 0), List.of());
+        window(startup, 20, 20); clip(s, 0, 20);
+        physics(s, 0); setArmor(s, 0, 0, 0);
+    }
 
     private static void appendStaged(Mek mek, Waz waz) {
         var kick = donor(waz, "キック", "TACKLE03", 2, "0=13:0:7,13:8:17,13:18:20,13:21:22,13:23:26,13:27:38,13:39:43~;6=14:21:43~;10=3:0:0,3:8:8~;15=10:0:8~;18=3:8:20,3:21:30~;24=0:0:0~;26=0:0:0~;33=12:0:0~;41=16:21:38~;45=17:11:38~;47=0:21:38~;48=19:21:21,19:21:38,19:21:38,19:21:38~;52=23:0:0,23:21:21,23:21:21,23:21:21~;53=24:15:15~;70=0:0:0,0:18:29~;71=34:43:43~|0=13:0:14,13:15:16,13:17:18,13:19:20,13:21:40,13:41:42,13:43:44,13:45:46~;18=3:0:14~;21=2:0:0~;27=0:0:0~;33=12:0:0~;47=0:0:46~;48=19:15:15,19:15:15,19:15:15,19:15:15,19:15:15~;52=23:14:14,23:14:14~;71=34:46:46~");

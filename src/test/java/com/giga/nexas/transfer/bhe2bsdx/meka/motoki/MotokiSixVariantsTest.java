@@ -57,7 +57,7 @@ class MotokiSixVariantsTest {
         assertEquals(1, event(punches, 1, 41, CEventHit.class, 42, 46).getSelfStunFrame(),
                 "second hit retains int23 cancel without reinterpreting int22");
         assertEquals(1, events(punches, 1, 71, CEventChange.class).size(), "held input cannot repeat the55f loop");
-        gate(punches, 1, 47, 1); sd(punches, 1, 48, 63); end(event(punches, 1, 71, CEventChange.class, 64, 64));
+        gate(punches, 1, 47, 1); sd(punches, 1, 48, 53); end(event(punches, 1, 71, CEventChange.class, 54, 54));
         armor(punches, 0, 0, 0); zeroCounters(punches); noCharge(punches); physical(punches, 0, 0);
 
         Waz.Skill drill = skill(waz, "DX_MOTOKI_DRILL_CONFIRM");
@@ -78,8 +78,8 @@ class MotokiSixVariantsTest {
         input(event(drill, 2, 71, CEventChange.class, 1, 1), 4);
         assertTrue(events(drill, 4, 41, CEventHit.class).isEmpty()); assertTrue(events(drill, 4, 48, CEventEffect.class).isEmpty());
         armor(drill, 4, 0, 0); physical(drill, 4, 0); gate(drill, 4, 0, 1);
-        end(event(drill, 4, 71, CEventChange.class, 20, 20)); noCharge(drill);
-        assertTrue(allEvents(drill, 4).stream().allMatch(e -> e.getEndFrame() <= 20), "pure short recovery has no old60/132f attack or wait");
+        end(event(drill, 4, 71, CEventChange.class, 12, 12)); noCharge(drill);
+        assertTrue(allEvents(drill, 4).stream().allMatch(e -> e.getEndFrame() <= 12), "pure short recovery has no old60/132f attack or wait");
         var visualSource = sourceContactEffects.subList(1, 3);
         var visualCopy = events(drill, 1, 48, CEventEffect.class);
         assertEquals(2, visualCopy.size());
@@ -98,7 +98,7 @@ class MotokiSixVariantsTest {
             assertTrue(events(exhaust, p, 41, CEventHit.class).isEmpty(), "unused entry may not retain high-tier body Hits");
             input(event(exhaust, p, 71, CEventChange.class, 1, 1), 7);
         }
-        physical(exhaust, 7, 0); armor(exhaust, 7, 0, 0); end(event(exhaust, 7, 71, CEventChange.class, 18, 18));
+        physical(exhaust, 7, 0); armor(exhaust, 7, 0, 0); end(event(exhaust, 7, 71, CEventChange.class, 10, 10));
         noCharge(exhaust); zeroCounters(exhaust);
 
         Waz.Skill pod = skill(waz, "DX_MOTOKI_THREE_SHOT_GUNPOD");
@@ -121,7 +121,7 @@ class MotokiSixVariantsTest {
         }
         assertTrue(events(pod, 1, 41, CEventHit.class).isEmpty(), "delete the old zero-damage body Hit");
         assertEquals(1, events(pod, 1, 71, CEventChange.class).size()); next(event(pod, 1, 71, CEventChange.class, 5, 5));
-        gate(pod, 2, 0, 1); end(event(pod, 2, 71, CEventChange.class, 16, 16)); noCharge(pod); zeroCounters(pod);
+        gate(pod, 2, 0, 1); end(event(pod, 2, 71, CEventChange.class, 10, 10)); noCharge(pod); zeroCounters(pod);
 
         assertBeam(f, mek, waz);
     }
@@ -146,10 +146,10 @@ class MotokiSixVariantsTest {
 
         var nativeSprites = events(source, 0, 0, CEventSprite.class);
         var sprites = events(beam, 0, 0, CEventSprite.class);
-        assertEquals(5, sprites.size());
-        int[][] windows = {{0, 5}, {6, 17}, {18, 47}, {48, 55}, {56, 77}};
-        int[] poses = {0, 1, 2, 3, 7};
-        for (int i = 0; i < 5; i++) {
+        assertEquals(4, sprites.size());
+        int[][] windows = {{0, 5}, {6, 17}, {18, 47}, {48, 55}};
+        int[] poses = {0, 1, 2, 3};
+        for (int i = 0; i < 4; i++) {
             sameWithWindow(nativeSprites.get(poses[i]), sprites.get(i), windows[i][0], windows[i][1]);
             assertEquals(-1, sprites.get(i).getSpmFileSequence(), "keep the native Motoki auto sprite context");
         }
@@ -162,7 +162,7 @@ class MotokiSixVariantsTest {
         assertTrue(events(beam, 0, 18, CEventValRandom.class).isEmpty(), "source has no active speed impulse: do not invent a dash");
         assertEquals(1, events(beam, 0, 45, CEventEscape.class).size());
         sameWithWindow(event(source, 0, 45, CEventEscape.class, 0, 36), event(beam, 0, 45, CEventEscape.class, 0, 18), 0, 18);
-        gate(beam, 0, 48, 1); sd(beam, 0, 49, 76);
+        gate(beam, 0, 48, 1); sd(beam, 0, 49, 54);
         assertEquals(2, events(beam, 0, 52, CEventSe.class).size());
         sameWithWindow(event(source, 0, 52, CEventSe.class, 0, 0), event(beam, 0, 52, CEventSe.class, 0, 0), 0, 0);
         sameWithWindow(event(source, 0, 52, CEventSe.class, 26, 26), event(beam, 0, 52, CEventSe.class, 8, 8), 8, 8);
@@ -170,9 +170,9 @@ class MotokiSixVariantsTest {
         sameWithWindow(event(source, 0, 53, CEventVoice.class, 30, 30), event(beam, 0, 53, CEventVoice.class, 12, 12), 12, 12);
         assertEquals(List.of(0, 0, 0, 0), values(event(beam, 0, 70, CEventVal.class, 0, 0)));
         assertEquals(100, event(beam, 0, 70, CEventVal.class, 18, 18).getInt4());
-        assertEquals(1, events(beam, 0, 71, CEventChange.class).size()); end(event(beam, 0, 71, CEventChange.class, 77, 77));
+        assertEquals(1, events(beam, 0, 71, CEventChange.class).size()); end(event(beam, 0, 71, CEventChange.class, 55, 55));
         armor(beam, 0, 0, 0); armor(beam, 0, 48, 0); physical(beam, 0, 0); physical(beam, 0, 48);
-        for (JsonNode frame : tree(beam).findValues("endFrame")) assertTrue(frame.asInt() <= 77, "no second-wave or obsolete known/unknown event survives after77");
+        for (JsonNode frame : tree(beam).findValues("endFrame")) assertTrue(frame.asInt() <= 55, "no second-wave or obsolete known/unknown event survives after55");
         assertTrue(waz.getSkillList().stream().noneMatch(s -> s.getSkillNameEnglish() != null && s.getSkillNameEnglish().startsWith("DX_MOTOKI_PULL")),
                 "the withdrawn464-copy and private pull helper are not part of this design");
     }

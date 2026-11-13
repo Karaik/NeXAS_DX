@@ -479,3 +479,7 @@ case22正常进入游戏，五PNF80次路由成功。正常UI新存Nagi107/Kou0/
 ### 2026-11-13 强化第二批：本体增伤、招式位移、三处内热与有效Hit窗
 
 私有TYF/Nagi/Motoki本体强度提高，TYF/MNK多处技能移动提高；Yuri pulse/sniper和NaotoMG私有内热raw200/800/200→0，原预算/松键/瞄准与源前缀保持。Wilhelm query23..39→23..38避免过期Hit查询，空挥43END不改；Nagi7..7与Motoki有界飞行保留。RED74项18失败及位移19项5失败均0错误，GREEN19类162全通过，三组独立只读审查无blocker。小证据combat-tuning-strength-source.json、详情combat-tuning-20261113.md；未构建/未实机，case24不动。继续少量纯恢复优化后一次新包构建/原生验收，不把绿色源码当完成。
+
+### 2026-11-13 强化第三批：提前取消、缩恢复与保留用户包的构建根
+
+Nagi转移刺门16/盾打门8/短收盾，Motoki拳/钻/排热/枪舱纯恢复缩短及beam末55，Wilhelm主炮准备20，全部原发射/攻击窗与关键清理保留。19类162最终全绿；旧光束第五姿势/SD预期两失败已按明确新合同修正。独立Astra复核无静态blocker，Nagi子体父变化和beam总Hit/回收须新包实测。检查入口新增严格target内可选BuildRoot，强化新包用独立target/bhe-combat-builds以保留用户case24及旧底包；没有改pipeline架构。使用说明54热表同步源码，但顶部明确旧用户包不含这些新参数、旧实测不转记。详见combat-tuning-recovery-source.json与强化记录。

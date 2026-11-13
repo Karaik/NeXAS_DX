@@ -4,7 +4,8 @@ param(
     [ValidatePattern('^[A-Za-z0-9_.$,#*?]+$')]
     [string]$Test,
     [ValidatePattern('^[1-9][0-9]*[mMgG]$')]
-    [string]$Heap = '6g'
+    [string]$Heap = '6g',
+    [string]$BuildRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +32,14 @@ function Assert-OwnedPath([string]$Path) {
 
 $temporary = Assert-OwnedPath (Join-Path $repoRoot 'target/bhe-tmp')
 $repository = Assert-OwnedPath (Join-Path $repoRoot '.mvn/repository')
+$resolvedBuildRoot = $null
+if (-not [string]::IsNullOrWhiteSpace($BuildRoot)) {
+    $resolvedBuildRoot = Assert-OwnedPath $BuildRoot
+    $targetPrefix = (Join-Path $repoRoot 'target') + [IO.Path]::DirectorySeparatorChar
+    if (-not $resolvedBuildRoot.StartsWith($targetPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Playable build root must be a strict child of repository target: $resolvedBuildRoot"
+    }
+}
 $maven = Get-Command mvn.cmd -CommandType Application -ErrorAction Stop | Select-Object -First 1
 $keys = @('TEMP', 'TMP', 'TMPDIR', 'MAVEN_OPTS', 'PYTHONDONTWRITEBYTECODE')
 $previous = @{}
@@ -48,6 +57,7 @@ try {
     Set-Location -LiteralPath $repoRoot
     $mavenArguments = @('-q', "-Dtest=$Test", "-Dmaven.repo.local=$repository",
         "-DargLine=-Xmx$Heap $tmpOption", 'test')
+    if ($resolvedBuildRoot) { $mavenArguments += "-Dbhe.playableBuildRoot=$resolvedBuildRoot" }
     & $maven.Source @mavenArguments
     if ($LASTEXITCODE -ne 0) { throw "Maven exited with code $LASTEXITCODE" }
 }

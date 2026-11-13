@@ -41,7 +41,7 @@ final class MotokiAdditionalVariants {
             var oldEnd = at(s, 1, 71, CEventChange.class, 92, 92);
             condition(oldEnd, List.of(0), List.of()); destination(oldEnd, List.of(0, 2), List.of());
             attackEntries(s); counter(s, 0); counter(s, 1); clear(s, 1, 46);
-            gate(s, 1, 47, 63); set(s, 1, 71, List.of(end(64))); clip(s, 1, 64);
+            gate(s, 1, 47, 53); set(s, 1, 71, List.of(end(54))); clip(s, 1, 54);
         });
 
         append(mek, waz, drill, "ドリル", "0003", 1, 5,
@@ -71,7 +71,7 @@ final class MotokiAdditionalVariants {
             clip(s, 1, 9);
             limitedRecovery(s, 2, 1, 4);
             set(s, 3, 71, List.of(input(4, 4))); clip(s, 3, 4);
-            limitedRecovery(s, 4, 20, -1); gate(s, 4, 0, 19);
+            limitedRecovery(s, 4, 12, -1); gate(s, 4, 0, 11);
         });
 
         append(mek, waz, exhaust, "エグゾーストキャノン", "0005", 2, 7,
@@ -90,7 +90,7 @@ final class MotokiAdditionalVariants {
             set(s, 3, 71, List.of(input(10, 7))); counter(s, 3); clip(s, 3, 10);
             poses(s, 7, new int[]{0, 1}, 0, 11, 12, 18);
             physics(s, 7); setArmor(s, 7, 0, 0); counter(s, 7);
-            gate(s, 7, 0, 17); set(s, 7, 71, List.of(end(18))); clip(s, 7, 18);
+            gate(s, 7, 0, 9); set(s, 7, 71, List.of(end(10))); clip(s, 7, 10);
         });
 
         append(mek, waz, pod, "ガンポッド", "0006", 3, 5,
@@ -116,7 +116,7 @@ final class MotokiAdditionalVariants {
             poses(s, 2, new int[]{0, 1, 2, 3, 4, 5, 6, 7}, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16);
             set(s, 2, 10, List.of(six(3, 0, 0, 0, 0, 0, 0, 0, 0)));
             set(s, 2, 24, List.of(val(0, 0, 100))); counter(s, 2);
-            gate(s, 2, 0, 15); set(s, 2, 71, List.of(end(16))); clip(s, 2, 16);
+            gate(s, 2, 0, 9); set(s, 2, 71, List.of(end(10))); clip(s, 2, 10);
         });
 
         append(mek, waz, beam, "ビーム", "0010", 4, 10,
@@ -145,7 +145,7 @@ final class MotokiAdditionalVariants {
             throw invalid("beam源移动锁漂移");
         set(s, 0, 24, List.of(lockedMove, val(48, 48, 100)));
         window(at(s, 0, 45, CEventEscape.class, 0, 36), 0, 18);
-        window(e.get(0), 18, 47); set(s, 0, 48, List.of(e.get(0))); gate(s, 0, 48, 76);
+        window(e.get(0), 18, 47); set(s, 0, 48, List.of(e.get(0))); gate(s, 0, 48, 54);
         var initialSe = at(s, 0, 52, CEventSe.class, 0, 0); var launchSe = at(s, 0, 52, CEventSe.class, 26, 26); window(launchSe, 8, 8);
         set(s, 0, 52, List.of(initialSe, launchSe));
         var voice = at(s, 0, 53, CEventVoice.class, 30, 30); window(voice, 12, 12); set(s, 0, 53, List.of(voice));
@@ -153,9 +153,9 @@ final class MotokiAdditionalVariants {
         unit(s, 0, 21).getSkillInfoObjectList().add(six(2, 48, 48, 0, 50, 0, 0, 50, 0));
         for (int slot : List.of(27, 28)) unit(s, 0, slot).getSkillInfoObjectList().add(val(48, 48, 100));
         unit(s, 0, 36).getSkillInfoObjectList().add(val(48, 48, 0));
-        set(s, 0, 71, List.of(end(77))); clip(s, 0, 77);
+        set(s, 0, 71, List.of(end(55))); clip(s, 0, 55);
         for (var p : s.getPhasesInfo()) for (var u : p.getSkillUnitCollection()) for (var v : u.getSkillInfoObjectList())
-            if (v.getStartFrame() > 77 || v.getEndFrame() > 77) throw invalid("beam旧后半事件未完全裁除");
+            if (v.getStartFrame() > 55 || v.getEndFrame() > 55) throw invalid("beam旧后半事件未完全裁除");
     }
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);

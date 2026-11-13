@@ -73,7 +73,7 @@ class NagiSixVariantsTest {
         assertTrue(events(thrust, 2, 41, CEventHit.class).isEmpty(), "three child emitters are not invented body Hits");
         assertEquals(1, events(thrust, 2, 71, CEventChange.class).size()); next(event(thrust, 2, 71, CEventChange.class, 8, 8));
         gate(thrust, 3, 0, 1); armor(thrust, 3, 0, 0); physical(thrust, 3, 0);
-        jump(event(thrust, 3, 71, CEventChange.class, 18, 18), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
+        jump(event(thrust, 3, 71, CEventChange.class, 10, 10), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
         noCharge(thrust); zeroCounters(thrust);
 
         Waz.Skill transfer = skill(waz, "DX_NAGI_TRANSFER_LINK");
@@ -82,7 +82,7 @@ class NagiSixVariantsTest {
         assertEquals(2, copiedTransfer.size());
         for (int i = 0; i < 2; i++) sameWithWindow(originalTransfer.get(i), copiedTransfer.get(i), 14, 14);
         assertTrue(events(transfer, 0, 41, CEventHit.class).isEmpty(), "probe and child carry the actual hit semantics");
-        gate(transfer, 0, 32, 1); sd(transfer, 0, 33, 38);
+        gate(transfer, 0, 16, 1); sd(transfer, 0, 17, 38);
         next(event(transfer, 0, 71, CEventChange.class, 39, 39)); end(event(transfer, 1, 71, CEventChange.class, 16, 16));
 
         Waz.Skill bash = skill(waz, "DX_NAGI_BASH_CONFIRM");
@@ -105,19 +105,19 @@ class NagiSixVariantsTest {
         var confirm = event(bash, 3, 71, CEventChange.class, 7, 7); hitCondition(confirm); jump(confirm, mek, waz, launch);
         assertEquals(bashHit.getEndFrame(), confirm.getStartFrame(), "query after last-frame collision while current Hit still exists");
         assertEquals(bashHit.getEndFrame(), confirm.getEndFrame(), "never re-query an expired Hit and reuse its stale cache");
-        gate(bash, 3, 10, 1); jump(event(bash, 3, 71, CEventChange.class, 24, 24), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
+        gate(bash, 3, 8, 1); jump(event(bash, 3, 71, CEventChange.class, 24, 24), mek, waz, waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence()));
         physical(bash, 2, 0); armor(bash, 0, 0, 0); noCharge(bash);
 
         Waz.Skill reflect = skill(waz, "DX_NAGI_SINGLE_REFLECT");
         assertEquals(List.of(2, 6, 6), event(reflect, 0, 71, CEventChange.class, 5, 17).getBsdxInfoCollectionList1().get(0).getTypeList());
         armor(reflect, 0, 5, 6); armor(reflect, 0, 18, 0); gate(reflect, 0, 19, 1);
         Waz.Skill shieldEnd = waz.getSkillList().get(mek.getMekWeaponInfoMap().get(7).getWazSequence());
-        jump(event(reflect, 0, 71, CEventChange.class, 32, 32), mek, waz, shieldEnd);
+        jump(event(reflect, 0, 71, CEventChange.class, 24, 24), mek, waz, shieldEnd);
         assertEquals(tree(events(source(f, 13), 1, 48, CEventEffect.class)), tree(events(reflect, 1, 48, CEventEffect.class)),
                 "the captured-object reflection emitter and link stay native");
         assertEquals(1, events(reflect, 2, 71, CEventChange.class).size(), "remove the old armor-conditioned re-entry");
         armor(reflect, 2, 14, 0); gate(reflect, 2, 15, 1);
-        jump(event(reflect, 2, 71, CEventChange.class, 30, 30), mek, waz, shieldEnd);
+        jump(event(reflect, 2, 71, CEventChange.class, 22, 22), mek, waz, shieldEnd);
     }
 
     @Test

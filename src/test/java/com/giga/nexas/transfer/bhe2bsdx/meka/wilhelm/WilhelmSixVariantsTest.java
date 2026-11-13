@@ -44,7 +44,8 @@ class WilhelmSixVariantsTest {
         Waz.Skill ending = waz.getSkillList().get(mek.getMekWeaponInfoMap().get(8).getWazSequence());
         Waz.Skill alternate = skill(waz, "DX_ALTERNATE_CANNON_EXIT");
         physical(alternate, 0, 0);
-        next(event(alternate, 0, 71, CEventChange.class, 43, 43));
+        next(event(alternate, 0, 71, CEventChange.class, 20, 20));
+        assertTrue(allEvents(alternate, 0).stream().allMatch(e -> e.getEndFrame() <= 20), "startup events must end before entering the firing phase");
         var alternateEffects = events(alternate, 1, 48, CEventEffect.class);
         var originalAlternate = events(source(f, 11), 1, 48, CEventEffect.class);
         assertEquals(10, alternateEffects.size());
