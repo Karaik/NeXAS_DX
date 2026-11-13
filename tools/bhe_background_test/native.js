@@ -5,6 +5,8 @@ const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = n
 const bgStats = {stage:'boot', foregroundSamples:0, ownForegroundSamples:0,
   blockedWindowCalls:0, buffers:0, plays:0, mutedPlays:0, volumeWrites:0};
 let bgFailed=false, bgBusy=false, bgPractice=false, bgStable=0, bgLastStatus=0;
+let bgUiCommandDepth=0;
+let bgLastCombatSample=-1;
 let bgTitleConfirmed=false, bgHellSelected=false, bgExitStarted=0;
 const bgStarted=Date.now();
 function bgEmit(type, fields={}) { send({type,...fields}); }
@@ -23,14 +25,16 @@ const bgForeground=new NativeFunction(bgExport('user32.dll','GetForegroundWindow
 const bgWindowPid=new NativeFunction(bgExport('user32.dll','GetWindowThreadProcessId'),'uint32',['pointer','pointer'],'stdcall');
 const bgQuitAddress=bgExport('user32.dll','PostQuitMessage');
 const bgTerminateSelf=new NativeFunction(bgExport('kernel32.dll','TerminateProcess'),'int',['pointer','uint32'],'stdcall');
-const bgTaskSlot=Memory.alloc(4), bgOriginalLoop=Memory.alloc(4), bgNativePages=[];
-bgTaskSlot.writePointer(ptr(0)); bgOriginalLoop.writePointer(ptr(0));
+const bgTaskSlot=Memory.alloc(4), bgOriginalLoop=Memory.alloc(4), bgInputSlot=Memory.alloc(4), bgFrameCount=Memory.alloc(4), bgNativeRunning=Memory.alloc(4), bgNativePages=[];
+bgTaskSlot.writePointer(ptr(0)); bgOriginalLoop.writePointer(ptr(0)); bgInputSlot.writeU32(0); bgFrameCount.writeU32(0); bgNativeRunning.writeU32(0);
 function bgLE(value) { value=typeof value==='number'?value>>>0:value.toUInt32();return [value&255,(value>>>8)&255,(value>>>16)&255,value>>>24]; }
 function bgCode(bytes) { const p=Memory.alloc(Process.pageSize);p.writeByteArray(bytes);Memory.protect(p,Process.pageSize,'r-x');bgNativePages.push(p);return p; }
 function bgQueueNative(kind,sys,argument) {
   if(!bgTaskSlot.readPointer().isNull()&&kind!=='quit') throw new Error('Native command already queued');
   let code;
   if(kind==='command') code=[0x68,...bgLE(argument),0x68,...bgLE(sys),0xB8,...bgLE(bgAddr('command')),0xFF,0xD0,0xC3];
+  else if(kind==='focus') code=[0x6A,0,0x68,...bgLE(argument),0xB9,...bgLE(sys),0xB8,...bgLE(bgAddr('focus')),0xFF,0xD0,0xC3];
+  else if(kind==='input') code=[0xC7,0x05,...bgLE(bgInputSlot),...bgLE(argument),0xC3];
   else if(kind==='load') code=[0x68,...bgLE(argument),0xB9,...bgLE(sys),0xB8,...bgLE(bgAddr('load')),0xFF,0xD0,0xC3];
   else if(kind==='quit') code=[0x68,...bgLE(argument),0xB8,...bgLE(bgQuitAddress),0xFF,0xD0,0xC3];
   else throw new Error('Unknown native command');
@@ -145,6 +149,47 @@ bgListeners.push(Interceptor.attach(bgAddr('dsound'),{
 
 function bgCommand(sys,command) { bgQueueNative('command',sys,command); }
 function bgLoad(sys,slot) { bgQueueNative('load',sys,slot); }
+// Same x86 actor layout as the passive combat observer; this only reads the final state.
+function bgActorResult(actor) {
+  return {meka:actor.add(0x158).readPointer().add(0x2C).readU32(),hp:actor.add(0x161C).readS32(),
+    active:actor.add(0x18DC).readS32(),state:actor.add(0x188C).readU32(),control:actor.add(0x18EC).readS32(),
+    xRaw:actor.add(0xA0).readS32(),yRaw:actor.add(0xA4).readS32(),zRaw:actor.add(0xA8).readS32(),
+    heatRaw:actor.add(0x1910).readS32(),normalGate:actor.add(0x1900).readS32(),sdGate:actor.add(0x1904).readS32()};
+}
+// Passive UI boundary diagnostics: these hooks never replace a result or issue an action.
+bgListeners.push(Interceptor.attach(bgAddr('command'),{
+  onEnter(args) {
+    if(backgroundPlan.mode!=='create_template') return;
+    this.templateCommand=true; bgUiCommandDepth++;
+    try {
+      bgEmit('background_native_ui_command',{command:args[1].toInt32(),stage:bgStats.stage,
+        playerMeka:bgU32(0x86CD54),uiState:bgU32(0x879A10),menu:bgGlobal(0x876F58).readU64().toString()});
+    } catch(e) { bgEmit('background_native_ui_command',{diagnosticError:e.message}); }
+  },
+  onLeave() { if(this.templateCommand) bgUiCommandDepth--; }
+}));
+bgListeners.push(Interceptor.attach(bgAddr('actor_item_state'),{
+  onEnter(args) {
+    if(backgroundPlan.mode!=='create_template') return;
+    try {
+      const button=args[0].readPointer();
+      this.item={command:button.add(0x9C).readS32(),actor:button.add(0x1A0).readS32(),item:button.add(0x1A4).readS32()};
+    } catch(e) { bgEmit('background_native_actor_item',{diagnosticError:e.message}); }
+  },
+  onLeave(result) { if(this.item) bgEmit('background_native_actor_item',{...this.item,state:result.toInt32()}); }
+}));
+const bgDecode932=new NativeFunction(bgExport('kernel32.dll','MultiByteToWideChar'),'int',
+  ['uint32','uint32','pointer','int','pointer','int'],'stdcall');
+bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
+  if(backgroundPlan.mode!=='create_template') return;
+  try {
+    const value=args[0],length=value.add(20).readU32(),capacity=value.add(24).readU32();
+    if(length>1024) throw new Error('UI message exceeds diagnostic text bound');
+    const source=capacity<16?value.add(4):value.add(4).readPointer(),wide=Memory.alloc((length+1)*2);
+    const count=bgDecode932(932,0,source,length,wide,length+1);
+    bgEmit('background_native_ui_message',{text:count>0?wide.readUtf16String(count):'',stage:bgStats.stage});
+  } catch(e) { bgEmit('background_native_ui_message',{diagnosticError:e.message,stage:bgStats.stage}); }
+}}));
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
@@ -177,13 +222,282 @@ function bgTrainingReady() {
     !bgPointer(0x86CE00).isNull() && !bgPointer(0x86CF70).isNull() && !bgPointer(0x86CF88).isNull() &&
     bgU8(0x86CD23)===0 && [0xBE90D0,0xBE90DC,0xBE90C4,0x8757AC].every(a=>bgU32(a)===0);
 }
+// This bounded route creates one real UI seed. The only game writes are ordinary
+// edge/held input at the existing polling boundary; actor/equipment are read-only.
+let bgTemplateInputCheck=null, bgTemplateCleared=false, bgTemplateAction=null;
+let bgTemplateCommandId=-1, bgTemplateRecordFrame=null, bgTemplatePage=-1, bgTemplateRow=null;
+let bgTemplateConfirmed=false, bgTemplateFile=null, bgTemplateFileStable=0, bgTemplateMissingWeapon=-1;
+let bgTemplateDecisionFrame=-1;
+let bgTemplateScrollFrom=-1;
+function bgTemplateMenu(address,vtable) {
+  const menu=bgPointer(address);
+  if(!menu.isNull()&&!menu.readPointer().equals(bgGlobal(vtable))) throw new Error('Unexpected template menu vtable');
+  return menu;
+}
+function bgTemplateActorMenu() { return bgTemplateMenu(0xBE8634,0x7E7FD4); }
+function bgTemplateEquipmentMenu() { return bgTemplateMenu(0xBE22FC,0x7E0DA4); }
+function bgTemplateButton(command) {
+  const begin=bgPointer(0xBF228C),end=bgPointer(0xBF2290);
+  if(begin.isNull()||end.sub(begin).toInt32()<12*(command+1)) return ptr(0);
+  const button=begin.add(command*12).readPointer();
+  if(!button.isNull()&&button.add(0x9C).readS32()!==command) throw new Error('Template button registry identity mismatch');
+  return button;
+}
+function bgTemplateFindButton(first,last,accept) {
+  const matches=[];
+  for(let command=first;command<=last;command++) {
+    const button=bgTemplateButton(command);
+    if(!button.isNull()&&accept(button)) matches.push(command);
+  }
+  if(matches.length>1) throw new Error('Template button identity is ambiguous');
+  return matches.length===1?matches[0]:null;
+}
+function bgTemplateSelected(sys,command) {
+  const selected=sys.add(0x24).readPointer(),button=bgTemplateButton(command);
+  return !button.isNull()&&selected.equals(button)&&bgButtonAvailable(command);
+}
+function bgTemplateEquipment() { return Array.from({length:14},(_,i)=>bgGlobal(0x8757C4+i*4).readS32()); }
+function bgTemplateTrainingReady() { return bgTrainingReady()&&bgU32(0x879A10)===1&&bgGlobal(0x876F58).readU64().toString()==='0'; }
+// 4BFA10: record indices map to 96-byte weapon records, with 20 visible rows and 1..3 columns.
+function bgTemplateScrollWeapon(sys,weapon) {
+  const list=bgPointer(0xBE84E4); if(list.isNull()) return;
+  const begin=list.add(0x488).readPointer(),end=list.add(0x48C).readPointer();
+  const records=bgPointer(0x875FA0),recordEnd=bgPointer(0x875FA4),count=end.sub(begin).toInt32()/4;
+  const recordCount=recordEnd.sub(records).toInt32()/96;
+  let index=-1;
+  for(let i=0;i<count;i++) {
+    const row=begin.add(i*4).readS32();
+    if(row>=0&&row<recordCount&&records.add(row*96).readS32()===weapon) { index=i; break; }
+  }
+  if(index<0) throw new Error('Requested weapon is absent from the normal filtered list: '+weapon);
+  const scroll=bgU32(0x877454),columns=bgU32(0x877458)+1,first=columns*scroll;
+  const commands=index<first?[1,75]:index>=first+20*columns?[2,86]:[];
+  if(commands.length===0) return;
+  bgTemplateScrollFrom=scroll;
+  bgTemplateOpen(sys,commands,'template_weapon_page');
+}
+function bgTemplateRequireLoadout() {
+  if(bgU32(0x86CD54)!==backgroundPlan.player_meka||
+      bgTemplateEquipment().some((value,i)=>value!==backgroundPlan.equipment_ids[i]))
+    throw new Error('Normal UI actor/equipment has not reached the template request');
+}
+function bgTemplateFocus(sys,command,nextStage) {
+  bgQueueNative('focus',sys,command); bgTemplateCommandId=command; bgStats.stage=nextStage;
+  bgEmit('background_focus',{command,stage:nextStage});
+}
+function bgTemplatePulse(mask,check,nextStage) {
+  if(bgTemplateInputCheck||bgInputSlot.readU32()!==0) throw new Error('Template input already pending');
+  bgTemplateInputCheck=check; bgQueueNative('input',ptr(0),mask); bgStats.stage=nextStage;
+}
+function bgTemplateApplyInput() {
+  if(backgroundPlan.mode!=='create_template'||['boot','entering_training'].includes(bgStats.stage)) return false;
+  // Neutralize only this test process's ordinary input, never OS input or actor data.
+  bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);
+  if(bgU32(0x879A10)===32) return false;
+  const mask=bgInputSlot.readU32();
+  if(mask===0) return false;
+  bgInputSlot.writeU32(0);
+  const check=bgTemplateInputCheck; bgTemplateInputCheck=null;
+  if(!check||!check()) throw new Error('Template UI changed before its ordinary input pulse');
+  bgGlobal(0x876F78).writeU32(mask); bgGlobal(0x876F74).writeU32(mask);
+  bgEmit('background_ui_input',{edge:mask,held:mask,stage:bgStats.stage});
+  return true;
+}
+// 7AAB80 calls 7207F0 at 7AAC44, then tests AL at 7AAC49. Only inject after
+// that real busy check succeeds; the caller's menu-initialization gate ran first.
+bgListeners.push(Interceptor.attach(bgAddr('ui_ready'),{
+  onEnter() { this.templateUi=backgroundPlan.mode==='create_template'&&bgNativeRunning.readU32()===0&&bgUiCommandDepth===0&&this.returnAddress.equals(bgAddr('ui_ready_return')); },
+  onLeave(result) {
+    if(!this.templateUi||(result.toUInt32()&0xFF)!==0||bgFailed||bgBusy||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0) return;
+    bgBusy=true;
+    try {
+      if(!['boot','entering_training','finishing','verifying_exit','completed','failed'].includes(bgStats.stage))
+        bgTemplateTick(bgPointer(0x879A0C),Date.now());
+      bgTemplateApplyInput();
+    } catch(e) { bgFail('Template UI input: '+e.message); }
+    finally { bgBusy=false; }
+  }
+}));
+function bgTemplateOpen(sys,candidates,nextStage) {
+  const command=candidates.find(bgButtonAvailable);
+  if(command===undefined) return;
+  bgCommand(sys,command); bgStats.stage=nextStage; bgEmit('background_command',{command});
+}
+function bgTemplateSaveMenu() { return (bgU32(0x876F58)&0x800)!==0; }
+function bgTemplateReadSavedFile() {
+  let bytes;
+  try { bytes=File.readAllBytes(backgroundPlan.output_path); } catch(_) { return false; }
+  if(bytes.byteLength<8) return false;
+  if(bytes.byteLength>8*1024*1024) throw new Error('Template file exceeds replay format limit');
+  const actual={bytes:bytes.byteLength,sha256:Checksum.compute('sha256',bytes)};
+  bgTemplateFileStable=bgTemplateFile&&bgTemplateFile.bytes===actual.bytes&&bgTemplateFile.sha256===actual.sha256?bgTemplateFileStable+1:1;
+  bgTemplateFile=actual;
+  if(bgTemplateFileStable<2) return false;
+  // This comparison only waits for the game writer; host-side parsing decides validity.
+  if(bgTemplateFileStable===2) {
+    bgEmit('background_template_file_saved',{path:backgroundPlan.output_path,...actual});
+    bgStats.result={templatePath:backgroundPlan.output_path,observedFile:actual,readbackRequired:true};
+  }
+  return true;
+}
+function bgTemplateTick(sys,now) {
+  if(!bgTaskSlot.readPointer().isNull()||bgNativeRunning.readU32()!==0) return;
+  const frame=bgFrameCount.readU32();
+  if(frame===bgTemplateDecisionFrame) return;
+  bgTemplateDecisionFrame=frame;
+  if(bgInputSlot.readU32()!==0) return;
+  // 7882D0 completes this transition to UI64 after the dispatcher in the same frame.
+  if(bgU32(0x879A10)===32) return;
+  const stage=bgStats.stage;
+  if(!bgPointer(0xBF240C).isNull()) throw new Error('Unexpected message during template UI route');
+  if(stage==='training') {
+    if(bgButtonAvailable(10)||bgButtonAvailable(39)) bgTemplateOpen(sys,[10,39],'template_actor_menu');
+    else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'training');
+  } else if(stage==='template_actor_menu') {
+    if(bgTemplateActorMenu().isNull()) return;
+    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&button.add(0x1A0).readS32()===backgroundPlan.player_meka);
+    if(command===null) return;
+    bgTemplateFocus(sys,command,'template_actor_focus');
+  } else if(stage==='template_actor_focus') {
+    const command=bgTemplateCommandId;
+    if(!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command))
+      bgTemplatePulse(0x100,()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command),'template_actor_wait');
+  } else if(stage==='template_actor_wait') {
+    if(bgU32(0x86CD54)===backgroundPlan.player_meka&&bgTemplateActorMenu().isNull()) {
+      if(bgButtonAvailable(9)||bgButtonAvailable(38)) bgTemplateOpen(sys,[9,38],'template_equipment_menu');
+      else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'template_actor_wait');
+    }
+  } else if(stage==='template_equipment_menu') {
+    const menu=bgTemplateEquipmentMenu(); if(menu.isNull()) return;
+    if(menu.add(0x180).readS32()>=0) throw new Error('Unexpected pending equipment selection');
+    const action=backgroundTemplateEquipmentAction(bgTemplateEquipment(),backgroundPlan.equipment_ids,bgTemplateCleared);
+    if(action===null) {
+      bgTemplateRequireLoadout();
+      bgTemplatePulse(0x200,()=>!bgTemplateEquipmentMenu().isNull(),'template_equipment_exit');
+    } else if(action.kind==='cleared') {
+      bgTemplateCleared=true; bgEmit('background_template_equipment_cleared',{equipment:bgTemplateEquipment()});
+    } else {
+      bgTemplateAction=action;
+      const command=action.kind==='clear'?355+action.slot:bgTemplateFindButton(374,433,
+        button=>button.add(0x3C0).readS32()===action.weapon&&!button.add(0x3BC).readPointer().isNull());
+      if(command===null) {
+        if(bgTemplateMissingWeapon!==action.weapon) {
+          bgTemplateMissingWeapon=action.weapon;
+          const listed=[];
+          for(let id=374;id<=433;id++) { const button=bgTemplateButton(id); if(!button.isNull()) listed.push({command:id,weapon:button.add(0x3C0).readS32()}); }
+          bgEmit('background_template_weapon_wait',{weapon:action.weapon,listed,uiState:bgU32(0x879A10),scroll:bgU32(0x877454),layout:bgU32(0x877458),filter:bgU32(0x8723B8)});
+        }
+        bgTemplateScrollWeapon(sys,action.weapon);
+        return;
+      }
+      bgTemplateMissingWeapon=-1;
+      bgTemplateFocus(sys,command,action.kind==='clear'?'template_clear_focus':'template_weapon_focus');
+    }
+  } else if(stage==='template_weapon_page') {
+    if(!bgTemplateEquipmentMenu().isNull()&&bgU32(0x877454)!==bgTemplateScrollFrom) bgStats.stage='template_equipment_menu';
+  } else if(stage==='template_clear_focus') {
+    const command=bgTemplateCommandId;
+    if(!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command))
+      bgTemplatePulse(0x400,()=>!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command),'template_equipment_wait');
+  } else if(stage==='template_weapon_focus') {
+    const command=bgTemplateCommandId;
+    if(!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command))
+      bgTemplatePulse(0x100,()=>!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command),'template_weapon_pending');
+  } else if(stage==='template_weapon_pending') {
+    const menu=bgTemplateEquipmentMenu(); if(menu.isNull()) throw new Error('Equipment menu closed before slot selection');
+    const button=bgTemplateButton(bgTemplateCommandId);
+    if(menu.add(0x180).readS32()===bgTemplateCommandId&&menu.add(0x118).readPointer().equals(button.add(0x3BC).readPointer()))
+      bgTemplateFocus(sys,355+bgTemplateAction.slot,'template_slot_focus');
+  } else if(stage==='template_slot_focus') {
+    const command=bgTemplateCommandId;
+    if(!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command))
+      bgTemplatePulse(0x100,()=>!bgTemplateEquipmentMenu().isNull()&&bgTemplateSelected(sys,command),'template_equipment_wait');
+  } else if(stage==='template_equipment_wait') {
+    const menu=bgTemplateEquipmentMenu(); if(menu.isNull()) throw new Error('Equipment menu closed before readback');
+    const expected=bgTemplateAction.kind==='clear'?-1:bgTemplateAction.weapon;
+    if(bgTemplateEquipment()[bgTemplateAction.slot]===expected&&menu.add(0x180).readS32()<0) {
+      bgEmit('background_template_equipment',{action:bgTemplateAction,equipment:bgTemplateEquipment()});
+      bgStats.stage='template_equipment_menu';
+    }
+  } else if(stage==='template_equipment_exit') {
+    if(bgTemplateEquipmentMenu().isNull()&&bgTemplateTrainingReady()) {
+      bgTemplateRequireLoadout(); bgTemplateOpen(sys,[155],'template_recording');
+    } else if(bgTemplateEquipmentMenu().isNull()&&(bgButtonAvailable(14)||bgButtonAvailable(43))) {
+      bgTemplateOpen(sys,[14,43],'template_equipment_exit');
+    } else if(bgTemplateEquipmentMenu().isNull()&&[32,64].includes(bgU32(0x879A10))&&bgGlobal(0x876F58).readU64().toString()==='16') {
+      bgTemplatePulse(0x200,()=>bgTemplateEquipmentMenu().isNull()&&[32,64].includes(bgU32(0x879A10))&&bgGlobal(0x876F58).readU64().toString()==='16','template_equipment_exit');
+    }
+  } else if(stage==='template_recording') {
+    if(bgU8(0x86CD28)!==1||bgU8(0x870C9C)!==1||bgU8(0x870C9D)!==0) return;
+    bgTemplateRequireLoadout();
+    if(bgTemplateRecordFrame===null) bgTemplateRecordFrame=bgFrameCount.readU32();
+    if(((bgFrameCount.readU32()-bgTemplateRecordFrame)>>>0)>=backgroundPlan.neutral_frames)
+      bgTemplateOpen(sys,[165],'template_save_menu');
+  } else if(stage==='template_save_menu') {
+    if(!bgTemplateSaveMenu()) return;
+    const action=backgroundReplayRowAction(bgU32(0x877500),backgroundPlan.replay_slot-1);
+    if(action.kind==='row') {
+      bgTemplateRow=action; bgTemplateFocus(sys,action.command,'template_save_focus');
+    } else {
+      bgTemplatePage=bgU32(0x877500);
+      bgTemplateOpen(sys,action.kind==='next'?[2,86]:[1,75],'template_save_page');
+    }
+  } else if(stage==='template_save_page') {
+    if(bgTemplateSaveMenu()&&bgU32(0x877500)!==bgTemplatePage) bgStats.stage='template_save_menu';
+  } else if(stage==='template_save_focus') {
+    const command=bgTemplateCommandId;
+    if(bgTemplateSaveMenu()&&bgTemplateSelected(sys,command))
+      bgTemplatePulse(0x100,()=>bgTemplateSaveMenu()&&bgTemplateSelected(sys,command),'template_save_wait');
+  } else if(stage==='template_save_wait') {
+    if(sys.add(0x150).readS32()!==22||sys.add(0x154).readS32()!==bgTemplateRow.relative)
+      throw new Error('Normal save selector did not choose Replay023');
+    const dialog=bgPointer(0xBF2478);
+    if(!dialog.isNull()&&!bgTemplateConfirmed&&bgU32(0x87954C)!==0) {
+      // CCheckWindow +0x90 is animation state; +0x9C is the logical kind (0=save).
+      if(!dialog.readPointer().equals(bgGlobal(0x7DE0A4))||dialog.add(0x9C).readS32()!==0)
+        throw new Error('Unexpected confirmation while saving Replay023');
+      if(dialog.add(0x90).readS32()!==2) return;
+      const selected=dialog.add(0x100).readPointer(); if(selected.isNull()) return;
+      const command=selected.add(0x9C).readS32();
+      if(command!==665) {
+        if(command!==666&&command!==667) throw new Error('Unexpected save confirmation selection');
+        bgTemplatePulse(command===666?0x40:0x10,()=>{
+          const current=bgPointer(0xBF2478);
+          return current.equals(dialog)&&current.add(0x90).readS32()===2&&current.add(0x9C).readS32()===0&&
+            current.add(0x100).readPointer().equals(selected);
+        },'template_save_wait');
+        return;
+      }
+      const check=()=>{
+        const current=bgPointer(0xBF2478);
+        if(current.isNull()) return false;
+        const selected=current.add(0x100).readPointer();
+        return backgroundTemplateSaveConfirmAllowed({dialogMatches:current.readPointer().equals(bgGlobal(0x7DE0A4)),
+          dialogState:current.add(0x90).readS32(),dialogKind:current.add(0x9C).readS32(),selectedCommand:selected.isNull()?-1:selected.add(0x9C).readS32(),
+          slotIndex:sys.add(0x150).readS32(),relative:sys.add(0x154).readS32(),expectedRelative:bgTemplateRow.relative,
+          confirmationEnabled:bgU32(0x87954C)!==0});
+      };
+      if(!check()) throw new Error('Save confirmation is not the expected selected Yes button');
+      bgTemplateConfirmed=true; bgTemplatePulse(0x100,check,'template_save_wait'); return;
+    }
+    if(bgTemplateReadSavedFile()) {
+      if(!dialog.isNull()) return;
+      if(bgTemplateSaveMenu()&&dialog.isNull())
+        bgTemplatePulse(0x200,()=>bgTemplateSaveMenu()&&bgPointer(0xBF2478).isNull(),'template_save_exit');
+      else { bgStats.stage='finishing'; bgExitStarted=now; }
+    }
+  } else if(stage==='template_save_exit'&&!bgTemplateSaveMenu()&&bgPointer(0xBF2478).isNull()) {
+    bgStats.stage='finishing'; bgExitStarted=now;
+  }
+}
+
 bgListeners.push(Interceptor.attach(bgAddr('practice'),{onLeave(){bgPractice=true;bgEmit('background_practice_created');}}));
 function bgStatus(extra={}) {
-  bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:{14:bgButtonAvailable(14),43:bgButtonAvailable(43),789:bgButtonAvailable(789),155:bgButtonAvailable(155),167:bgButtonAvailable(167)},titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString()});
+  bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString()});
 }
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
-    if(bgBusy) return;
+    if(bgBusy||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0) return;
     bgBusy=true;
     try {
       bgCheckForeground();
@@ -193,6 +507,10 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(now-bgStarted>120000) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
+      if(backgroundPlan.mode==='create_template'&&!['boot','entering_training'].includes(bgStats.stage)) {
+        bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);
+      }
+      if(backgroundPlan.mode==='create_template'&&!['boot','entering_training','finishing','verifying_exit','completed'].includes(bgStats.stage)) return;
       if(bgStats.stage==='boot') {
         if(bgTrainingReady()) { bgStats.stage='training'; bgStable=0; }
         else if((bgButtonAvailable(14)||bgButtonAvailable(43)) && [0xBE90D0,0xBE90DC,0xBE90C4,0xBF2478,0xBF240C].every(a=>bgU32(a)===0)) {
@@ -214,7 +532,8 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       } else if(bgStats.stage==='playing' && bgU32(0x870CA0)>=backgroundPlan.frames && bgU8(0x870C9D)===0) {
         const player=bgPointer(0x86CF88), manager=bgPointer(0x86CE14), target=manager.add(0x144).readPointer();
         bgStats.stage='finishing';
-        bgStats.result={playerHp:player.add(0x161C).readS32(),targetHp:target.add(0x161C).readS32()};
+        bgStats.result={playerHp:player.add(0x161C).readS32(),targetHp:target.add(0x161C).readS32(),
+          player:bgActorResult(player),target:bgActorResult(target),tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
         bgStatus({playerHp:player.add(0x161C).readS32(),targetHp:target.add(0x161C).readS32(),initialForeground:bgInitialForeground,finalForeground:bgForeground().toString()});
         bgExitStarted=now;
       } else if(bgStats.stage==='finishing' && bgButtonAvailable(167)) {
@@ -224,6 +543,18 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
         bgStatus({replayLifecycleExited:true,initialForeground:bgInitialForeground,finalForeground:bgForeground().toString()});
         bgEmit('background_complete',{...bgStats,frames:backgroundPlan.frames});
         bgQuit(0);
+      }
+      if(bgStats.stage==='playing'&&bgU8(0x870C9D)!==0) {
+        const counter=bgU32(0x870CA0);
+        if(counter!==bgLastCombatSample&&counter%60===0) {
+          bgLastCombatSample=counter;
+          const player=bgPointer(0x86CF88),manager=bgPointer(0x86CE14);
+          if(!player.isNull()&&!manager.isNull()) {
+            const target=manager.add(0x144).readPointer();
+            if(!target.isNull()) bgEmit('background_combat_sample',{counter,player:bgActorResult(player),target:bgActorResult(target),
+              tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)});
+          }
+        }
       }
       if(bgExitStarted && now-bgExitStarted>5000 && bgStats.stage!=='completed') throw new Error('Native replay exit did not complete');
     } catch(e) { bgFail(e.message); bgQuit(1); }
@@ -236,9 +567,13 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
 const bgLoopCode=bgCode([
   0xA1,...bgLE(bgOriginalLoop),0xFF,0xD0, // call original ECX-only thiscall frame
   0x9C,0x60, // preserve the frame result, registers and flags
+  0xFF,0x05,...bgLE(bgFrameCount), // count completed real frames in controller-owned storage
   0xA1,...bgLE(bgTaskSlot),
   0xC7,0x05,...bgLE(bgTaskSlot),0,0,0,0,
-  0x85,0xC0,0x74,0x02,0xFF,0xD0,
+  0x85,0xC0,0x74,0x16,
+  0xC7,0x05,...bgLE(bgNativeRunning),1,0,0,0,
+  0xFF,0xD0,
+  0xC7,0x05,...bgLE(bgNativeRunning),0,0,0,0,
   0x61,0x9D,0xC3
 ]);
 // Install at the normal message-pump entry, after the application's vtable is
@@ -252,4 +587,4 @@ bgListeners.push(Interceptor.attach(bgAddr('message_loop'),{onEnter(){
     bgEmit('background_native_dispatch_ready',{application:application.toString(),frame:bgAddr('loop').toString(),wrapper:bgLoopCode.toString(),originalVtable:original.toString()});
   } catch(e) { bgFail('Native frame dispatch: '+e.message); }
 }}));
-bgEmit('background_ready',{replaySlot:backgroundPlan.replay_slot,frames:backgroundPlan.frames,initialForeground:bgInitialForeground,policy:'test process muted; no activation/cursor changes; ordinary native replay lifecycle only'});
+bgEmit('background_ready',{mode:backgroundPlan.mode||'replay',replaySlot:backgroundPlan.replay_slot,frames:backgroundPlan.frames,initialForeground:bgInitialForeground,policy:'test process muted; no activation/cursor changes; ordinary native replay lifecycle only'});

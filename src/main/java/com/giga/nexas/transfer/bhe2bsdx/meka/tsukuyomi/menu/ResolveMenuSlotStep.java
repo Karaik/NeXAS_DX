@@ -88,8 +88,8 @@ public class ResolveMenuSlotStep {
     }
 
     public int resolveSelectMenuState(List<List<Object>> rows, Integer donorRowIndex, List<Object> fallbackRow) {
-        // SelectMekaMenu 第 3 列不是 mekaIndex，而是菜单状态/分支值。
-        // Tsukuyomi 当前复用相邻 donor 行，避免目标槽原本可能处在移动/删除等特殊菜单分支。
+        // 第3列是解锁/购买item ID；54F570/552D00将它传至按钮+0x1A4，54EE00/453B30读取其解锁状态。
+        // 保留旧方法/字段名以兼容既有调用；复用donor行意味着继承该item的解锁要求。
         if (rows != null && donorRowIndex != null && donorRowIndex >= 0 && donorRowIndex < rows.size()) {
             List<Object> donorRow = rows.get(donorRowIndex);
             if (donorRow != null && donorRow.size() > 2) {

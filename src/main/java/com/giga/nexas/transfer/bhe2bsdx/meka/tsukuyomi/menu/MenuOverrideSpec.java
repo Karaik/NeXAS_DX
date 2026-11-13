@@ -25,7 +25,7 @@ public class MenuOverrideSpec {
     private int visibleSlotIndex;
 
     /**
-     * 用来借菜单状态值的 donor 行号。
+     * 提供解锁/购买item ID的donor行号；字段名沿用旧接口。
      */
     private Integer stateDonorRowIndex;
 
