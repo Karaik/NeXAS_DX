@@ -182,7 +182,7 @@ class RuntimeSessionTests(unittest.TestCase):
         self.addCleanup(driver_patch.stop)
         self.inf = self.root / 'Windows/INF'
         self.inf.mkdir(parents=True)
-        for name in ('input.PNF', 'keyboard.PNF', 'msmouse.PNF'):
+        for name in ('input.PNF', 'keyboard.PNF', 'msmouse.PNF', 'oem31.PNF', 'mtconfig.PNF'):
             (self.inf / name).write_bytes(('original-' + name).encode('ascii'))
         inf_patch = patch.object(harness, 'SETUPAPI_INF_SOURCE', self.inf, create=True)
         inf_patch.start()
@@ -510,7 +510,7 @@ class RuntimeSessionTests(unittest.TestCase):
             "source": r"C:\ProgramData\NVIDIA Corporation\ShadowPlay\CaptureCore.log",
             "relative_path": "driver-cache/ShadowPlay/CaptureCore.log"})
 
-    def test_setupapi_cache_copies_only_three_observed_files_and_pins_mapping(self):
+    def test_setupapi_cache_copies_only_five_observed_files_and_pins_mapping(self):
         (self.inf / 'other.PNF').write_bytes(b'unrelated')
         originals={p.name:p.read_bytes() for p in self.inf.iterdir()}
         case=self.prepare('setupapi-copy')
@@ -522,7 +522,8 @@ class RuntimeSessionTests(unittest.TestCase):
         manifest=harness.verify_prepared(case,self.runtime)
         self.assertEqual(manifest['setupapi_cache']['source'],str(self.inf))
         self.assertEqual(manifest['setupapi_cache']['relative_path'],'driver-cache/SetupAPI')
-        self.assertEqual(set(manifest['setupapi_cache']['files']),{'input.PNF','keyboard.PNF','msmouse.PNF'})
+        self.assertEqual(set(manifest['setupapi_cache']['files']),
+                         {'input.PNF','keyboard.PNF','msmouse.PNF','oem31.PNF','mtconfig.PNF'})
 
     def test_setupapi_preflight_refuses_changed_copy_missing_file_and_mapping(self):
         for mutation in ('changed','missing','mapping','extra','absent','source','files'):
@@ -583,7 +584,7 @@ class RuntimeSessionTests(unittest.TestCase):
             source=harness.isolation_script(case,manifest)
         policy=source.split('\nfunction cloneObjectAttributes',1)[0]
         route='function saveObjectRoute'+source.split('function saveObjectRoute',1)[1].split('function deny',1)[0]
-        paths=[str(self.inf/name) for name in ('input.PNF','keyboard.PNF','msmouse.PNF')]
+        paths=[str(self.inf/name) for name in ('input.PNF','keyboard.PNF','msmouse.PNF','oem31.PNF','mtconfig.PNF')]
         script=policy+r'''
 const assert=require('node:assert/strict'),ps=4,events=[];
 function objectPath(a){return a.path;}

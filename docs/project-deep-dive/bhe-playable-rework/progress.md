@@ -463,3 +463,7 @@ Plan: docs/superpowers/plans/2026-10-26-bhe-playable-rework.md
 ### case20实际启动被外写守卫停止
 
 case20无窗口/无录像/条件探针未附加，三PNF外写请求被守卫拒绝并终止；这不是技能自然崩溃。自有进程和guard均已退出，28份5805717326B输入副本受管回收，原Save/base/封存输入未变；原PNF无旧hash不追认。只新增input.PNF/keyboard.PNF/msmouse.PNF逐文件私有副本及精确别名，Windows/INF仍拒绝外写，75项离线通过、只读审查无blocker。详见pnf-isolation-20261113.md与小JSON。旧case不可重启，下一步单个case21复用同源包/种子进行真正启动及Nagi停止靶测试；完整目标仍active，Nagi22未修复。
+
+### case21确认前三PNF隔离生效，新增两项真实请求
+
+49次三PNF私有路由均成功，原三项前后hash相同；随后oem31.PNF/mtconfig.PNF外写被拒并受管终止，未出窗口/未测技能。依据实际路径仅扩为五文件精确白名单，75项离线通过；新两项尚未实机验证。case21进程/guard已退出，28份5805717326B副本回收；当前无游戏，目标active，下一步单case22验证并重建Nagi停止靶录像。参见pnf-isolation-20261113.md、checkpoint-20261113-active.md及pnf-private-retry-case21.json；不以这两次guard终止替代技能实机结论。

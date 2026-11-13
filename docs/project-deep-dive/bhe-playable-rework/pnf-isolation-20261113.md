@@ -15,3 +15,11 @@
 先RED确认私有副本和别名缺失，再实施。最终运行 `python -B -m unittest discover -s tools -p test_bhe_runtime_session.py`，75项全部通过，含三文件复制/漂移拒绝、旧manifest/路径篡改拒绝、完整路径拒绝边界、克隆路由，以及Save审计异常仍产出原PNF退出审计。独立只读代码复核无剩余blocker。此结论只证明工具离线契约，需新case启动验证。
 
 失败原始日志/state身份、精确guard对象、自动回收与源码hash保存在src/test/resources/bhe-runtime-evidence-20261113/pnf-guard-failure-and-offline-fix.json，仅小型文本；不提交缓存二进制、EXE、PAC、Save、录像、截图或原始大采样。完整九角色/Sou目标active，Nagi22仍FAILED_BASELINE、runtimeValidated=false。
+
+## case21实际重试及白名单增至五个完整文件
+
+cb1f3c5ad后新prepare/launch单个case21，没有重建游戏包。PID536同样在窗口出现前被守卫主动终止；failed/guard_violation、退出码3758096385，不算技能自然崩溃。前三个PNF已实际重定向49次，49次全部返回成功；其原文件before/after hash相同。该范围只证明三文件隔离实际生效，没有运行录像或附加条件探针。
+
+新增被拒外写为oem31.PNF和mtconfig.PNF，仍是完整Windows/INF路径、NtCreateFile/access0x40100080/options0x60/disposition5。依据真实请求仅将这两项追加到固定常量、fixture及五文件路由测试；不使用PNF后缀通配、不放开目录。两项尚未在新会话验证，case21没有其启动前hash不追认。原三项继续有准确before/after；原Save/base/封存输入未变。当前75项离线测试通过。
+
+case21进程与guard确认结束，cleanup_pending=false；28份5805717326B游戏输入副本再次自动回收，retained_changed_or_unique和errors均空。旧case20/21均不可直接launch，不修改终态。当前无游戏；下一次只准备一个case22，沿同一封包/私有种子验证五文件隔离后建立Nagi停止靶模板。小证据pnf-private-retry-case21.json保留49次统计、每文件首个原样事件、原三PNF before/after与两项guard原对象。没有技能通过结论，完整目标保持active。

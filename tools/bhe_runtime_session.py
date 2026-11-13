@@ -35,7 +35,7 @@ CRYPTNET_CACHE_COPY = Path("driver-cache/CryptnetUrlCache")
 CRYPTNET_METADATA_FILE = "329B6147266C1E26CD774EA22B79EC2E"
 SETUPAPI_INF_SOURCE = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "INF"
 SETUPAPI_CACHE_COPY = Path("driver-cache/SetupAPI")
-SETUPAPI_CACHE_FILES = ("input.PNF", "keyboard.PNF", "msmouse.PNF")
+SETUPAPI_CACHE_FILES = ("input.PNF", "keyboard.PNF", "msmouse.PNF", "oem31.PNF", "mtconfig.PNF")
 
 
 def utc_now():
@@ -43,7 +43,7 @@ def utc_now():
 
 
 def setupapi_source_records():
-    """Only the three complete cache paths actually requested in case20."""
+    """Only the complete cache paths actually requested in case20/21."""
     source = check_no_links(SETUPAPI_INF_SOURCE)
     return {name: file_record(source / name) for name in SETUPAPI_CACHE_FILES}
 
