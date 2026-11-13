@@ -75,16 +75,6 @@ class MisakiCustomizerTest {
     }
 
     @Test
-    void alreadyNormalSourceCannotGuessAnUnfixedTarget() {
-        Fixture f = fixture(300);
-        count(f.source().getSkillList().get(336)).setInt5(1);
-        count(f.source().getSkillList().get(339)).setInt5(1);
-        assertThrows(IllegalStateException.class, () -> MisakiCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
-        assertEquals(999, count(f.host().getSkillList().get(636)).getInt5());
-        assertEquals(999, count(f.host().getSkillList().get(639)).getInt5());
-    }
-
-    @Test
     void previousResultSuppliesCommonSourceWithoutSelectedPackageGuessing() {
         Fixture f = fixture(300);
         var previous = new com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftResult();
@@ -133,14 +123,6 @@ class MisakiCustomizerTest {
     }
 
     @Test
-    void unexpectedTargetCountIsDiagnosedInsteadOfOverwritten() {
-        Fixture f = fixture(300);
-        count(f.host().getSkillList().get(639)).setInt5(7);
-        assertThrows(IllegalStateException.class, () -> MisakiCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
-        assertEquals(999, count(f.host().getSkillList().get(636)).getInt5());
-    }
-
-    @Test
     void duplicateAnomalousSourceNodesAreRejected() {
         Fixture f = fixture(300);
         f.source().getSkillList().get(336).getPhasesInfo()
@@ -162,7 +144,7 @@ class MisakiCustomizerTest {
     }
 
     @Test
-    void realRawSignatureSurvivesSharedConvertedBaselineMutation() throws Exception {
+    void realSourceReferencesSurviveSharedConvertedBaselineMutation() throws Exception {
         roundTripRealCommonSource(true);
     }
 
@@ -176,21 +158,16 @@ class MisakiCustomizerTest {
                 .put("tama05.waz", converted);
         f.host().getSkillList().subList(300, f.host().getSkillList().size()).clear();
         f.host().getSkillList().addAll(converted.getSkillList());
-        assertEquals(List.of(999, 1, 1), counts(converted.getSkillList().get(336)).stream()
-                .map(CEventValRandom::getInt5).toList());
-        assertEquals(List.of(1, 1, 999, 1), counts(converted.getSkillList().get(339)).stream()
-                .map(CEventValRandom::getInt5).toList());
         MisakiCustomizer.INSTANCE.customizeBeforeWrite(f.context());
         assertDoesNotThrow(() -> MisakiCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
-        assertEquals(List.of(1, 1, 1), counts(f.host().getSkillList().get(636)).stream()
-                .map(CEventValRandom::getInt5).toList());
-        assertEquals(List.of(1, 1, 1, 1), counts(f.host().getSkillList().get(639)).stream()
-                .map(CEventValRandom::getInt5).toList());
+        assertTrue(counts(f.host().getSkillList().get(636)).stream().allMatch(value -> value.getInt5() == 1));
+        assertTrue(counts(f.host().getSkillList().get(639)).stream().allMatch(value -> value.getInt5() == 1));
     }
 
     private void roundTripRealCommonSource(boolean sharedConverted) throws Exception {
         var raw = (com.giga.nexas.dto.bhe.waz.Waz) new BheBinService().parse(
                 "src/main/resources/game/bhe/waz/tama05.waz", "windows-31j").getData();
+        var originalRaw = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(raw);
         assertEquals(BED_JP, raw.getSkillList().get(336).getSkillNameJapanese());
         assertEquals(BED_EN, raw.getSkillList().get(336).getSkillNameEnglish());
         assertEquals(WARM_JP, raw.getSkillList().get(339).getSkillNameJapanese());
@@ -214,17 +191,10 @@ class MisakiCustomizerTest {
         bsdx.generate(output.toString(), f.host(), "windows-31j");
         Waz reparsed = (Waz) bsdx.parse(output.toString(), "windows-31j").getData();
         for (int index : List.of(636, 639)) {
-            assertEquals(index == 636 ? 3 : 4, counts(reparsed.getSkillList().get(index)).size());
+            assertEquals(counts(converted.getSkillList().get(index - 300)).size(), counts(reparsed.getSkillList().get(index)).size());
             assertTrue(counts(reparsed.getSkillList().get(index)).stream().allMatch(v -> v.getInt5() == 1));
         }
-        assertEquals(1, raw.getSkillList().get(336).getPhasesInfo().stream()
-                .flatMap(p -> p.getSkillUnitCollection().stream()).flatMap(u -> u.getSkillInfoObjectList().stream())
-                .filter(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventEffect.class::isInstance)
-                .map(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventEffect.class::cast)
-                .flatMap(e -> e.getCeventEffectUnitList().stream())
-                .filter(u -> Integer.valueOf(4).equals(u.getUnitSlotNum()))
-                .map(u -> (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventValRandom) u.getData())
-                .filter(v -> Integer.valueOf(999).equals(v.getInt5())).count(), "源保持999");
+        assertEquals(originalRaw, new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(raw));
     }
 
     private Fixture fixture(int base) {

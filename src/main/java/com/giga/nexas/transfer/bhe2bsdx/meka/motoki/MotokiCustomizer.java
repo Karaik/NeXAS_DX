@@ -18,7 +18,7 @@ public final class MotokiCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         var mek = requireMek(context, "Motoki");
         var waz = requireWaz(context, "Motoki");
-        var movement = movement(mek, List.of(2, 4, 10, 10), List.of(4, 9, 18, 18));
+        var movement = movement(mek, List.of(4, 9, 18, 18));
         MotokiAdditionalVariants.appendAll(context);
         movement.run();
     }

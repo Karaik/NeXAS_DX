@@ -86,7 +86,7 @@ class CharacterWeaponVariantsTest {
     }
 
     @Test
-    void repeatsIdenticallyAndRejectsChangedExistingVariantBeforeWriting() throws Exception {
+    void repeatsWithoutDuplicateRowsAndPreservesAUserAdjustedVariant() throws Exception {
         Fixture f = fixture("tsukuyomi", 210);
         appendTestVariant(f);
         JsonNode onceMek = JSON.valueToTree(f.mek());
@@ -94,8 +94,15 @@ class CharacterWeaponVariantsTest {
         appendTestVariant(f);
         assertEquals(onceMek, JSON.valueToTree(f.mek()));
         assertEquals(onceWaz, JSON.valueToTree(f.waz()));
-        event(skill(f.waz(), "試験一閃", "DX_TEST_VARIANT"), 1, 18, CEventValRandom.class, 8, 11).setInt2(999);
-        assertNoWritesOnRejection(f, () -> appendTestVariant(f));
+        var adjusted = event(skill(f.waz(), "試験一閃", "DX_TEST_VARIANT"), 1, 18, CEventValRandom.class, 8, 11);
+        int changedSpeed = adjusted.getInt2() + 1;
+        int weaponCount = f.mek().getMekWeaponInfoMap().size(), skillCount = f.waz().getSkillList().size();
+        adjusted.setInt2(changedSpeed);
+        appendTestVariant(f);
+        assertEquals(changedSpeed, adjusted.getInt2());
+        assertEquals(weaponCount, f.mek().getMekWeaponInfoMap().size());
+        assertEquals(skillCount, f.waz().getSkillList().size());
+
     }
 
     @Test
@@ -137,156 +144,8 @@ class CharacterWeaponVariantsTest {
                 weapon(f.mek(), "袈裟", "PUNCH"), skill(f.waz(), "袈裟", "PUNCH"),
                 "試験一閃", "DX_TEST_VARIANT", 12, "試験用の独立武装。", copy -> {
                     event(copy, 1, 18, CEventValRandom.class, 8, 11).setInt2(32);
-                    throw new IllegalStateException("later signature mismatch");
+                    throw new IllegalStateException("edit callback failed");
                 }, weapon(f.mek(), "納刀", "0003")));
-    }
-
-    @Test
-    void tsukuyomiVariantDashesOnceAndExitsThroughIdentityResolvedSheathing() throws Exception {
-        Fixture f = fixture("tsukuyomi", 210);
-        var original = skill(f.waz(), "袈裟", "PUNCH");
-        assertEquals(List.of(0, 24, 0, 0, 0, 0), speedValues(event(original, 1, 18, CEventValRandom.class, 8, 11)));
-        assertEquals(List.of(30), power(event(original, 1, 41, CEventHit.class, 10, 11)).getParamList());
-        assertJump(event(original, 1, 71, CEventChange.class, 38, 38), 210,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "抜刀中", "0009")));
-        Snapshot before = snapshot(f);
-
-        customizeTsukuyomi(f);
-
-        assertAdded(f, before, "袈裟・一閃", "PUNCH", "DX_KESA_ISSEN", 12, 6);
-        var variant = skill(f.waz(), "袈裟・一閃", "DX_KESA_ISSEN");
-        assertEquals(List.of(0, 32, 0, 0, 0, 0), speedValues(event(variant, 1, 18, CEventValRandom.class, 8, 11)));
-        assertEquals(List.of(30), power(event(variant, 1, 41, CEventHit.class, 10, 11)).getParamList());
-        assertEquals(JSON.valueToTree(event(original, 1, 48, CEventEffect.class, 8, 11)),
-                JSON.valueToTree(event(variant, 1, 48, CEventEffect.class, 8, 11)));
-        assertJump(event(variant, 1, 71, CEventChange.class, 38, 38), 210,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "納刀", "0008")));
-        event(skill(f.waz(), "納刀", "0008"), 1, 71, CEventChange.class, 30, 30);
-        roundTrip(f, "袈裟・一閃", "PUNCH", "DX_KESA_ISSEN", 12);
-        assertIdempotent(f, () -> customizeTsukuyomi(f));
-        assertSourceFiles(f);
-    }
-
-    @Test
-    void wilhelmVariantDelaysOnlyRightCannonsThenReturnsToFourLeggedForm() throws Exception {
-        Fixture f = fixture("wilhelm", 211);
-        var original = skill(f.waz(), "キャタピラ：主砲斉射", "0017");
-        List<CEventEffect> originalEffects = events(original, 2, 48, CEventEffect.class);
-        assertEquals(10, originalEffects.size());
-        assertEquals(4, originalEffects.stream().filter(CharacterWeaponVariantsTest::rightCannon).count());
-        for (CEventEffect effect : originalEffects) assertEquals(0, effect.getStartFrame());
-        event(original, 1, 71, CEventChange.class, 43, 43);
-        Snapshot before = snapshot(f);
-
-        WilhelmCustomizer.INSTANCE.customizeBeforeWrite(context(f));
-
-        assertAdded(f, before, "交互砲撃・離脱", "0007", "DX_ALTERNATE_CANNON_EXIT", 40, 6);
-        var variant = skill(f.waz(), "交互砲撃・離脱", "DX_ALTERNATE_CANNON_EXIT");
-        List<CEventEffect> effects = events(variant, 2, 48, CEventEffect.class);
-        assertEquals(10, effects.size());
-        for (int i = 0; i < effects.size(); i++) {
-            ObjectNode expected = JSON.valueToTree(originalEffects.get(i));
-            expected.put("startFrame", i >= 4 && i < 8 ? 8 : 0);
-            expected.put("endFrame", i >= 4 && i < 8 ? 8 : 0);
-            assertEquals(expected, JSON.valueToTree(effects.get(i)), "只允许改右侧外层事件帧");
-        }
-        assertJump(event(variant, 2, 71, CEventChange.class, 50, 50), 211,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "キャタピラ：終了", "TACKLE05")));
-        roundTrip(f, "交互砲撃・離脱", "0007", "DX_ALTERNATE_CANNON_EXIT", 40);
-        assertIdempotent(f, () -> WilhelmCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
-        assertSourceFiles(f);
-    }
-
-    @Test
-    void motokiVariantPreservesSixBombPayloadsAndUsesFlightSlices() throws Exception {
-        Fixture f = fixture("motoki", 212);
-        var original = skill(f.waz(), "飛行形態：集中爆撃", "0023");
-        List<CEventEffect> effects = events(original, 1, 48, CEventEffect.class);
-        assertEquals(1, effects.size());
-        assertEquals(10, effects.get(0).getStartFrame());
-        var amount = (CEventValRandom) effects.get(0).getCeventEffectUnitList().stream()
-                .filter(value -> Integer.valueOf(4).equals(value.getUnitSlotNum())).findFirst().orElseThrow().getData();
-        assertEquals(6, amount.getInt5());
-        Snapshot before = snapshot(f);
-
-        MotokiCustomizer.INSTANCE.customizeBeforeWrite(context(f));
-
-        assertEquals(before.weapons() + 6, f.mek().getMekWeaponInfoMap().size());
-        assertEquals(before.skills() + 7, f.waz().getSkillList().size());
-        var added = weapon(f.mek(), "集中爆撃・帰投", "0020");
-        assertSame(added, f.mek().getMekWeaponInfoMap().get(before.weapons()));
-        assertTrue(before.weapons() <= 152);
-        assertEquals(before.skills(), added.getWazSequence());
-        assertEquals(0, added.getWeaponCategory());
-        assertEquals(40, added.getHeatMinConsumption());
-        assertEquals(40, added.getHeatMaxConsumption());
-        assertEquals(0, added.getUpgradeExp());
-        for (int i = 0; i < before.weapons(); i++) assertEquals(before.weaponTree().get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
-        assertEquals(before.skillTree(), JSON.valueToTree(f.waz().getSkillList().subList(0, before.skills())));
-        assertEquals(before.materialTree(), JSON.valueToTree(f.mek().getMekMaterialBlock().getTrailingEntries().subList(0, before.weapons())));
-        assertEquals(before.aiTree(), JSON.valueToTree(f.mek().getMekAiInfoList()));
-        assertMaterialViews(f.mek());
-        var router = skill(f.waz(), "集中爆撃・帰投", "DX_FOCUSED_BOMB_RETURN");
-        assertEquals(1, router.getPhaseQuantity());
-        assertJump(event(router, 1, 71, CEventChange.class, 0, 0), 212, before.skills() + 1);
-        var execution = skill(f.waz(), "集中爆撃・帰投：制御", "DX_FOCUSED_BOMB_EXECUTION");
-        assertEquals(4, execution.getPhaseQuantity());
-        assertTrue(events(execution, 2, 48, CEventEffect.class).isEmpty());
-        var release = event(execution, 3, 48, CEventEffect.class, 0, 0);
-        Set<Integer> bombControls = Set.of(7, 9, 10, 11, 31, 32, 33);
-        assertEquals(JSON.valueToTree(effects.get(0).getCeventEffectUnitList().stream()
-                        .filter(unit -> !bombControls.contains(unit.getUnitSlotNum())).toList()),
-                JSON.valueToTree(release.getCeventEffectUnitList().stream()
-                        .filter(unit -> !bombControls.contains(unit.getUnitSlotNum())).toList()));
-        var position = (CEventTerm) release.getCeventEffectUnitList().stream()
-                .filter(unit -> Integer.valueOf(7).equals(unit.getUnitSlotNum())).findFirst().orElseThrow().getData();
-        assertEquals(List.of(1, 0), position.getBsdxInfoCollectionList().get(0).getIntList3());
-        assertEquals(List.of(1, 0, 0, 0, 12, 0), speedValues(event(execution, 3, 18, CEventValRandom.class, 0, 1)));
-        assertEquals(List.of(1, 0, 0, 0, 8, 0), speedValues(event(execution, 3, 18, CEventValRandom.class, 2, 49)));
-        var exit = event(execution, 3, 71, CEventChange.class, 79, 79).getBsdxInfoCollectionList2().get(0);
-        assertEquals(16, exit.getInt1());
-        assertEquals(List.of(0, 1), exit.getTypeList());
-        assertEquals(List.of(3), exit.getParamList());
-        event(skill(f.waz(), "飛行形態：終了", "BOOST_DASH6"), 1, 71, CEventChange.class, 30, 30);
-        roundTrip(f, "集中爆撃・帰投", "0020", "DX_FOCUSED_BOMB_RETURN", 40);
-        assertIdempotent(f, () -> MotokiCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
-        assertSourceFiles(f);
-    }
-
-    @Test
-    void tsukuyomiRejectsSheathingDonorThatReturnsToDrawnStanceWithoutWriting() throws Exception {
-        Fixture f = fixture("tsukuyomi", 210);
-        var ending = event(skill(f.waz(), "納刀", "0008"), 1, 71, CEventChange.class, 30, 30);
-        assertNormalEnd(ending);
-        ending.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(1)));
-        ending.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(210,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "抜刀中", "0009")))));
-
-        assertNoWritesOnRejection(f, () -> customizeTsukuyomi(f));
-    }
-
-    @Test
-    void wilhelmRejectsEndingDonorThatReturnsToCaterpillarStanceWithoutWriting() throws Exception {
-        Fixture f = fixture("wilhelm", 211);
-        var ending = event(skill(f.waz(), "キャタピラ：終了", "TACKLE05"), 1, 71, CEventChange.class, 25, 25);
-        assertNormalEnd(ending);
-        ending.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(1)));
-        ending.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(211,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "キャタピラ：持続", "TACKLE07")))));
-
-        assertNoWritesOnRejection(f, () -> WilhelmCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
-    }
-
-    @Test
-    void motokiRejectsEndingDonorThatReturnsToFlightWithoutWriting() throws Exception {
-        Fixture f = fixture("motoki", 212);
-        var ending = event(skill(f.waz(), "飛行形態：終了", "BOOST_DASH6"), 1, 71, CEventChange.class, 30, 30);
-        assertNormalEnd(ending);
-        ending.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(1)));
-        ending.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(212,
-                f.waz().getSkillList().indexOf(skill(f.waz(), "飛行形態：飛行中", "BOOST_DASH5")))));
-
-        assertNoWritesOnRejection(f, () -> MotokiCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
     }
 
     private static void appendTestVariant(Fixture f) {

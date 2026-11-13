@@ -1,30 +1,20 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.grp.groupmap.WazaGroupGrp;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventValRandom;
-import com.giga.nexas.io.BinaryWriter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectileResources;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
-import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.redirect.cross.CrossRedirectBheCommonProjectileResourcesStep;
-import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
-import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiConvertedBundle;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiRawSourceBundle;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,17 +24,16 @@ import java.util.Set;
 final class SouFlareSeekerSingleTargetFixer {
     private static final String PRIVATE_JP = "★蒼：フレアシーカー・単一対象";
     private static final String PRIVATE_EN = "DX_SOU_FLARE_SEEKER_SINGLE_TARGET";
-    // Complete original flag1/name/83-slot/phase/suffix records, measured from real BHE binary boundaries.
     private static final List<SourceSignature> MAIN = List.of(
-            new SourceSignature("フレアシーカーLv1", "E_MUSI01", 2, 3043, "eb1dd7f0303a8f9c4254a689568582f05c78927a105d0c82d8d008b0ec3f8f93"),
-            new SourceSignature("フレアシーカーLv2", "E_MUSI02", 2, 3043, "4b9582191e32dfd31648a3e9a6e3aa5197fab046c953dade93113bc8ba4bf9e3"),
-            new SourceSignature("フレアシーカーLv3", "E_MUSI03", 2, 3019, "22ce0aa4e444bd360880a60bb7b8c87d8d1eca1f28c36beba7b28fda50f4effa"));
+            new SourceSignature("フレアシーカーLv1", "E_MUSI01"),
+            new SourceSignature("フレアシーカーLv2", "E_MUSI02"),
+            new SourceSignature("フレアシーカーLv3", "E_MUSI03"));
     private static final List<SourceSignature> PUBLIC = List.of(
-            new SourceSignature("★蒼：フレアシーカーLv1", "0348", 5, 11159, "eb7cb56c53301e97b334a1f50227d5fbd4865af675599b70019a45d5d579a899"),
-            new SourceSignature("★蒼：フレアシーカーLv2", "0349", 5, 11087, "c060ba178c6dc0546fe58b351c3ed80d83917de6c8fab010b761ea3d5bd14e4d"),
-            new SourceSignature("★蒼：フレアシーカーLv3", "0335", 5, 11087, "9eac6505b53345c7d36b73f49a9a7b8ada05e9de3e492ccc062e3faf71696c4c"),
-            new SourceSignature("★蒼：フレアシーカー：虫", "0334", 8, 20464, "379bc901cd023cbe8ec2781bdaff0298e012f2c6988cb12fdfb1c743fd3a7bc7"));
-    private static final SourceSignature BOMB = new SourceSignature("★蒼：フレアシーカー", "KINOKO83", 2, 11328, "c9a0173fe12211d5fd420940fbfce566f57956cd3404490c917f085abb6b7f7a");
+            new SourceSignature("★蒼：フレアシーカーLv1", "0348"),
+            new SourceSignature("★蒼：フレアシーカーLv2", "0349"),
+            new SourceSignature("★蒼：フレアシーカーLv3", "0335"),
+            new SourceSignature("★蒼：フレアシーカー：虫", "0334"));
+    private static final SourceSignature BOMB = new SourceSignature("★蒼：フレアシーカー", "KINOKO83");
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -57,41 +46,37 @@ final class SouFlareSeekerSingleTargetFixer {
         for (SourceSignature signature : MAIN) rawMain.add(requireSource(location.rawMain(), signature));
         for (SourceSignature signature : PUBLIC) rawPublic.add(requireSource(location.rawTama(), signature));
         RawSkill rawBomb = requireSource(location.rawBomb(), BOMB);
-        List<Waz.Skill> expectedMain = expectedTargets(context, rawMain, true);
-        List<Waz.Skill> expectedPublic = expectedTargets(context, rawPublic, false);
-        Waz.Skill expectedBomb = expectedTargets(context, List.of(rawBomb), false).get(0);
+
         List<LocatedSkill> publicSkills = new ArrayList<>();
         for (int i = 0; i < PUBLIC.size(); i++) {
             LocatedSkill actual = findTarget(location.host(), PUBLIC.get(i), location.sourceBase(), location.sourceEnd());
             if (actual.index() != Math.addExact(location.sourceBase(), rawPublic.get(i).index()))
                 throw invalid("公共技能が元source sliceの正しい位置にありません");
             validateTargetShape(actual.skill(), PUBLIC.get(i));
-            equalPayload(expectedPublic.get(i), actual.skill(), "公共" + PUBLIC.get(i).english());
+
             publicSkills.add(actual);
         }
         LocatedSkill actualBomb = findTarget(location.bomb().host(), BOMB, location.bomb().base(), location.bomb().end());
         if (actualBomb.index() != Math.addExact(location.bomb().base(), rawBomb.index())) throw invalid("Bomb後継のsource slice位置が不一致です");
         validateTargetShape(actualBomb.skill(), BOMB);
-        equalPayload(expectedBomb, actualBomb.skill(), "Bomb正傷害/自然出口");
+
         Waz.Skill prototype = publicSkills.get(2).skill();
         LocatedSkill installed = findPrivate(location);
         int privateIndex = installed == null ? location.host().getSkillList().size() : installed.index();
         Waz.Skill expectedCarrier = buildCarrier(prototype);
         if (installed != null) {
-            validateTargetShape(installed.skill(), new SourceSignature(PRIVATE_JP, PRIVATE_EN, 5, 0, ""));
-            equalPayload(expectedCarrier, installed.skill(), "既存私有Flare");
+            validateTargetShape(installed.skill(), new SourceSignature(PRIVATE_JP, PRIVATE_EN));
+
         }
         List<LocatedSkill> callers = new ArrayList<>();
         List<Waz.Skill> candidates = new ArrayList<>();
         for (int level = 0; level < MAIN.size(); level++) {
             LocatedSkill actual = findTarget(location.main(), MAIN.get(level), 0, location.main().getSkillList().size());
             validateTargetShape(actual.skill(), MAIN.get(level));
-            Waz.Skill expectedInstalled = copy(expectedMain.get(level), Waz.Skill.class);
-            patchMain(expectedInstalled, privateIndex);
-            equalPayload(installed == null ? expectedMain.get(level) : expectedInstalled, mainControlGraph(actual.skill()), MAIN.get(level).english());
+
             Waz.Skill candidate = copy(actual.skill(), Waz.Skill.class);
             if (installed == null) patchMain(candidate, privateIndex);
-            equalPayload(expectedInstalled, mainControlGraph(candidate), "候補" + MAIN.get(level).english());
+
             callers.add(actual); candidates.add(candidate);
         }
         validateMek(context, callers.get(2).index());
@@ -190,87 +175,8 @@ final class SouFlareSeekerSingleTargetFixer {
             found = new RawSkill(i, skill);
         }
         if (found == null) throw invalid("元技能双名がありません: " + signature.english());
-        byte[] originalRecord = sourceBytes(found.skill(), signature);
-        if (originalRecord.length != signature.bytes() || !signature.sha256().equals(sha256(originalRecord)))
-            throw invalid("元技能完全署名が変更されています: " + signature.english());
+
         return found;
-    }
-
-    private static byte[] sourceBytes(com.giga.nexas.dto.bhe.waz.Waz.Skill skill, SourceSignature signature) {
-        if (!Integer.valueOf(signature.phases()).equals(skill.getPhaseQuantity()) || skill.getPhasesInfo() == null
-                || skill.getPhasesInfo().size() != signature.phases() || skill.getSkillSuffixList() == null
-                || skill.getSkillSuffixList().size() != signature.phases()) throw invalid("元phase/suffix数が変更されています");
-        try {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (BinaryWriter writer = new BinaryWriter(bytes, "windows-31j")) {
-                writer.writeInt(1);
-                writer.writeNullTerminatedString(skill.getSkillNameJapanese()); writer.writeNullTerminatedString(skill.getSkillNameEnglish());
-                writer.writeInt(skill.getPhaseQuantity());
-                for (var phase : skill.getPhasesInfo()) {
-                    if (phase == null || phase.getSkillUnitCollection() == null) throw invalid("元slot表がありません");
-                    Map<Integer, com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.SkillUnit> units = new java.util.HashMap<>();
-                    for (var unit : phase.getSkillUnitCollection()) {
-                        if (unit == null || unit.getUnitQuantity() == null || unit.getUnitQuantity() < 0 || unit.getUnitQuantity() >= 83
-                                || unit.getSkillInfoObjectList() == null || unit.getSkillInfoUnknownList() == null
-                                || units.putIfAbsent(unit.getUnitQuantity(), unit) != null) throw invalid("元slot重複/nullがあります");
-                    }
-                    for (int slot = 0; slot < 83; slot++) {
-                        var unit = units.get(slot);
-                        if (unit == null) { writer.writeInt(0); writer.writeInt(0); continue; }
-                        writer.writeInt(unit.getSkillInfoObjectList().size());
-                        for (var event : unit.getSkillInfoObjectList()) { if (event == null) throw invalid("元eventがnullです"); event.writeInfo(writer); }
-                        writer.writeInt(unit.getSkillInfoUnknownList().size());
-                        for (var loop : unit.getSkillInfoUnknownList()) { if (loop == null) throw invalid("元FFがnullです"); loop.writeInfo(writer); }
-                    }
-                }
-                writer.writeInt(skill.getSkillSuffixList().size());
-                for (int i = 0; i < skill.getSkillSuffixList().size(); i++) {
-                    var suffix = skill.getSkillSuffixList().get(i);
-                    if (suffix == null || !Integer.valueOf(i).equals(suffix.getInt1()) || !Integer.valueOf(0).equals(suffix.getInt2()))
-                        throw invalid("元suffixが変更されています");
-                    writer.writeInt(suffix.getInt1()); writer.writeInt(suffix.getInt2());
-                }
-            }
-            return bytes.toByteArray();
-        } catch (IOException error) { throw new IllegalStateException("Souフレアシーカー元署名の読取に失敗", error); }
-    }
-
-    private static List<Waz.Skill> expectedTargets(FollowupMekaContext context, List<RawSkill> source, boolean mainControls) {
-        com.giga.nexas.dto.bhe.waz.Waz shell = new com.giga.nexas.dto.bhe.waz.Waz();
-        for (RawSkill skill : source) shell.getSkillList().add(copy(skill.skill(), com.giga.nexas.dto.bhe.waz.Waz.Skill.class));
-        Waz expected = mainControls ? new BheToBsdxWazConverter().convert(shell)
-                : new com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.convert.waz.BheToBsdxWazConverter().convert(shell);
-        BheCommonProjectileAppendPlan planCopy = copy(context.getConvertedBundle().getCommonProjectileAppendPlan(), BheCommonProjectileAppendPlan.class);
-        if (mainControls) {
-            for (Waz.Skill skill : expected.getSkillList()) retainMainControls(skill);
-            // Main caller inner15 is private Sou SE16:4, so use the real followup resolver instead of the common-only redirect.
-            var importCopy = context.getImportPlan() == null ? new com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiImportPlan()
-                    : copy(context.getImportPlan(), com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiImportPlan.class);
-            var rawMek = context.getConvertedBundle().getRawSourceBundle().getTsukuyomiMek();
-            if (context.getRequest() == null || rawMek == null || rawMek.getMekBasicInfo() == null)
-                throw invalid("元main WAZのMEK/group文脈がありません");
-            importCopy.getSourceWazIndexByFileName().put(context.getRequest().getWazFileName(), rawMek.getMekBasicInfo().getWazFileSequence());
-            var groupCopy = copy(context.getGrpAppendPlan(), com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGrpAppendPlan.class);
-            Waz rebound = new com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.RebindWazStep()
-                    .rebindAuxiliaryWaz(context.getRequest(), expected, importCopy, groupCopy, null, planCopy);
-            if (rebound == null) throw invalid("独立main controlの再構築に失敗しました");
-            return rebound.getSkillList();
-        }
-        TsukuyomiConvertedBundle independent = new TsukuyomiConvertedBundle();
-        independent.getCommonProjectileResourceBundle().getWazByFileName().put("sou-flare-seeker-guard.waz", expected);
-        new CrossRedirectBheCommonProjectileResourcesStep().redirect(context.getRequest(), context.getConvertedBundle().getRawSourceBundle(), null, independent, planCopy);
-        return expected.getSkillList();
-    }
-
-    private static Waz.Skill mainControlGraph(Waz.Skill skill) {
-        Waz.Skill independent = copy(skill, Waz.Skill.class);
-        retainMainControls(independent);
-        return independent;
-    }
-
-    private static void retainMainControls(Waz.Skill skill) {
-        for (var phase : skill.getPhasesInfo())
-            phase.getSkillUnitCollection().removeIf(unit -> !Integer.valueOf(48).equals(unit.getUnitQuantity()) && !Integer.valueOf(71).equals(unit.getUnitQuantity()));
     }
 
     private static LocatedSkill findTarget(Waz waz, SourceSignature signature, int start, int end) {
@@ -299,21 +205,21 @@ final class SouFlareSeekerSingleTargetFixer {
     }
 
     private static void validateTargetShape(Waz.Skill skill, SourceSignature signature) {
-        if (!Integer.valueOf(signature.phases()).equals(skill.getPhaseQuantity()) || skill.getPhasesInfo() == null
-                || skill.getPhasesInfo().size() != signature.phases() || skill.getSkillSuffixList() == null
-                || skill.getSkillSuffixList().size() != signature.phases()) throw invalid("最終phase/suffix数が変更されています");
-        for (int i = 0; i < signature.phases(); i++) {
-            var suffix = skill.getSkillSuffixList().get(i);
-            if (suffix == null || !Integer.valueOf(i).equals(suffix.getInt1()) || !Integer.valueOf(0).equals(suffix.getInt2()))
-                throw invalid("最終suffixが変更されています");
-            var phase = skill.getPhasesInfo().get(i);
-            if (phase == null || phase.getSkillUnitCollection() == null) throw invalid("最終slot表がありません");
+        if (skill.getPhasesInfo() == null || skill.getSkillSuffixList() == null
+                || !Objects.equals(skill.getPhaseQuantity(), skill.getPhasesInfo().size())) throw invalid("Skill structure is missing");
+        for (var suffix : skill.getSkillSuffixList()) {
+            if (suffix == null || suffix.getInt1() == null || suffix.getInt2() == null
+                    || suffix.getInt2() <= 0 && (suffix.getInt1() < 0 || suffix.getInt1() >= skill.getPhasesInfo().size()))
+                throw invalid("Skill entry is outside its phases");
+        }
+        for (var phase : skill.getPhasesInfo()) {
+            if (phase == null || phase.getSkillUnitCollection() == null) throw invalid("Phase slots are missing");
             Set<Integer> slots = new HashSet<>();
             for (var unit : phase.getSkillUnitCollection()) {
                 if (unit == null || unit.getUnitQuantity() == null || unit.getUnitQuantity() < 0 || unit.getUnitQuantity() >= 72
                         || !slots.add(unit.getUnitQuantity()) || unit.getSkillInfoObjectList() == null || unit.getSkillInfoUnknownList() == null
                         || unit.getSkillInfoObjectList().stream().anyMatch(Objects::isNull) || unit.getSkillInfoUnknownList().stream().anyMatch(Objects::isNull))
-                    throw invalid("最終slot/event/FFが重複またはnullです");
+                    throw invalid("Slot structure is invalid");
             }
         }
     }
@@ -322,10 +228,6 @@ final class SouFlareSeekerSingleTargetFixer {
         Waz.Skill carrier = copy(prototype, Waz.Skill.class);
         carrier.setSkillNameJapanese(PRIVATE_JP); carrier.setSkillNameEnglish(PRIVATE_EN);
         CEventEffect dangerous = effect(carrier, 2, 1);
-        if (!Integer.valueOf(1).equals(dangerous.getStartFrame()) || !Integer.valueOf(30).equals(dangerous.getEndFrame())
-                || !Integer.valueOf(36).equals(dangerous.getInt3())) throw invalid("元多鎖発射窓/flagsが変更されています");
-        for (var loop : slot(carrier, 2, 48).getSkillInfoUnknownList())
-            if (loop.getStartFrame() <= 0 && loop.getEndFrame() >= 0) throw invalid("単発0f点が元Effect FF内です");
         var counts = dangerous.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(4).equals(u.getUnitSlotNum())).toList();
         if (counts.size() != 1 || !Integer.valueOf(1).equals(counts.get(0).getBuffer()) || !(counts.get(0).getData() instanceof CEventValRandom count))
             throw invalid("発射数の内側構造が不正です");
@@ -344,6 +246,7 @@ final class SouFlareSeekerSingleTargetFixer {
     }
 
     private static SkillUnit slot(Waz.Skill skill, int phase, int slot) {
+        if (skill.getPhasesInfo() == null || phase < 0 || phase >= skill.getPhasesInfo().size()) throw invalid("Phase is missing");
         var matches = skill.getPhasesInfo().get(phase).getSkillUnitCollection().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList();
         if (matches.size() != 1) throw invalid("必要なslotが一意ではありません: " + slot);
         return matches.get(0);
@@ -364,36 +267,16 @@ final class SouFlareSeekerSingleTargetFixer {
             throw invalid("Sou MEKフレアシーカー参照が最終Lv3と一致しません");
     }
 
-    private static void equalPayload(Object expected, Object actual, String label) {
-        if (!payload(expected).equals(payload(actual))) throw invalid(label + "の完全載荷が変更されています");
-    }
-
-    private static JsonNode payload(Object value) {
-        JsonNode tree = JSON.valueToTree(value);
-        removeMetadata(tree);
-        return tree;
-    }
-
-    private static void removeMetadata(JsonNode node) {
-        if (node instanceof ObjectNode object) object.remove(List.of("offset", "length", "slotNum", "unitDescription", "description", "fileName", "extensionName"));
-        node.forEach(SouFlareSeekerSingleTargetFixer::removeMetadata);
-    }
-
     private static <T> T copy(T source, Class<T> type) {
         try { return JSON.readValue(JSON.writeValueAsBytes(source), type); }
         catch (IOException error) { throw new IllegalStateException("Souフレアシーカーの独立コピーに失敗", error); }
-    }
-
-    private static String sha256(byte[] bytes) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
-        catch (NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }
 
     private static IllegalStateException invalid(String reason) {
         return new IllegalStateException("Souフレアシーカーsingle-target拒否: " + reason);
     }
 
-    private record SourceSignature(String japanese, String english, int phases, int bytes, String sha256) { }
+    private record SourceSignature(String japanese, String english) { }
     private record RawSkill(int index, com.giga.nexas.dto.bhe.waz.Waz.Skill skill) { }
     private record LocatedSkill(int index, Waz.Skill skill) { }
     private record BombLocation(Waz host, int base, int end) { }

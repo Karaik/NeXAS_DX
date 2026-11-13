@@ -11,7 +11,7 @@
       "sha256": "87081055e86baf27064156c1607c37c777eea28fe6bef2ebea6a87d83b44da33"
     }
   },
-  "scope": "Existing Naoto Straight skill/equipment row; same object and index, no new equipment or pipeline architecture. Sou and public projectile graphs unchanged.",
+  "scope": "Existing Naoto Straight editing, source/reference isolation and binary round-trip. Frozen material signatures and literal rejection tests removed under revised requirement13.",
   "timeline": {
     "hit": {
       "before": [
@@ -149,27 +149,14 @@
     ]
   },
   "identityAndPublish": "Prepare validation/deep copy before append; publish phases/cost only after existing variants succeed, preserving original skill/weapon object and moved index.",
-  "canonical": {
-    "original": "5dfbc84277f7b294f98b8fb21ea4c0aa187d7964fdaf80c2100379b7ea0e1768",
-    "target": "760b8ceeba0dd139fccf7f15d13a27d5ea7d329c946c1f73d2e77a9fe34a1ba7",
-    "provenance": "Clean original and literal-contract-verified target DTOs exported temporarily as UTF8/base64, then independently canonicalized by Python. Diagnostic prints removed. Expected signatures are fixed, not derived from incoming target.",
-    "resourceWhitelist": [
-      "slot0 Sprite spmFileSequence/actionGroupNumber only; actionNumber remains signed",
-      "Hit child16 and Effect child3 WAZ group/skill only",
-      "Hit child28 and slot52 SE16-byte rows first8 bytes only",
-      "slot53 Voice12-byte rows first4 bytes only"
-    ],
-    "metadataRemoved": [
-      "offset",
-      "length",
-      "slotNum",
-      "unitDescription",
-      "description"
-    ],
-    "ordering": "Object keys sorted; top units sorted and only doubly empty units pruned. Event, child, condition and parameter arrays retain order. FF/duplicate units rejected by shape before hashing.",
-    "resourceSnapshot": "All neutralized original references are compared before/after edit on detached trees; actual resource numbers remain intact."
-  },
-  "validation": {
+  "runtimeValidated": false,
+  "limits": [
+    "Fresh cleanup build and final-resource comparison are required; runtime acceptance is still pending",
+    "Actual startup/armor/cancel, originalStraight/OneTwo combos, reuse and cleanup require native tests",
+    "Current source/reference/round-trip tests do not establish complete gameplay or Sou fidelity",
+    "No game/PAC/Save/Replay/screenshot/dump included"
+  ],
+  "validationBeforeRequirement13": {
     "initialTimelineRed": {
       "tests": 6,
       "failures": 4,
@@ -215,11 +202,29 @@
       "Partial target armor/power/heat rejected"
     ]
   },
-  "runtimeValidated": false,
-  "limits": [
-    "Not yet in currenta551 package; needs one fresh build and final-resource readback",
-    "Actual startup/armor/cancel, originalStraight/OneTwo combos, reuse and cleanup require native tests",
-    "Negative resources/SE suffix/FF-only/reordered arrays statically covered but not every case independently mutated",
-    "No game/PAC/Save/Replay/screenshot/dump included"
-  ]
+  "requirement13": {
+    "frozenChecksRemoved": true,
+    "keptChecks": [
+      "Data objects and writable expression structure",
+      "Phase/slot/index access and valid references",
+      "Player equipment capacity and Material structure"
+    ],
+    "currentValidation": "See revised13-cleanup-20261114.md; historical counts above belong to the retired signature implementation.",
+    "behaviorTests": {
+      "classes": 28,
+      "tests": 99,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "outputComparison": {
+      "resourceFiles": 147,
+      "changed": 0,
+      "added": 0,
+      "missing": 0,
+      "exeAndPacUnchanged": true,
+      "build": "run_20261114_031940_290_22df90c6",
+      "runtimeValidated": false
+    }
+  }
 }

@@ -4,7 +4,6 @@ import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventHit;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaCustomizer;
@@ -24,17 +23,13 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
     public void customizeBeforeWrite(FollowupMekaContext context) {
         Mek mek = requireMek(context, "Naoto");
         Waz waz = requireWaz(context, "Naoto");
-        var movement = movement(mek, List.of(4, 7, 12, 10), List.of(6, 12, 20, 18));
+        var movement = movement(mek, List.of(6, 12, 20, 18));
         Waz.Skill jab = skill(waz, "ジャブ", "STRAIGHT07", 1);
         Waz.Skill straight = skill(waz, "ストレートパンチ", "STRAIGHT04", 1);
         Mek.MekWeaponInfo source = weapon(mek, waz, jab, "ジャブ", "0001");
         Mek.MekWeaponInfo donor = weapon(mek, waz, straight, "ストレートパンチ", "0003");
         Integer group = mek.getMekBasicInfo().getWazFileSequence();
-        if (group == null || group < 0 || !Integer.valueOf(0).equals(source.getHeatMinConsumption())
-                || !Integer.valueOf(10).equals(source.getHeatMaxConsumption())
-                || !Integer.valueOf(0).equals(source.getUpgradeExp())) {
-            throw drift("最终WAZ组或原jab热耗不符");
-        }
+        if (group == null || group < 0) throw drift("最终WAZ组缺失");
         // 保留原Skill身份/索引，先准备完整时间轴，所有新增成功后再发布。
         Runnable originalStraight = NaotoStraightRework.prepare(straight, donor);
         int straightIndex = waz.getSkillList().indexOf(straight);
@@ -48,8 +43,7 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
     }
 
     private static void addHitConfirm(Waz.Skill copy, int group, int straightIndex) {
-        attack(event(copy, 1, 41, CEventHit.class, 11, 16, 11, 16), 11, 16, 20, 11, 16, 20);
-        requireNormalEnd(event(copy, 1, 71, CEventChange.class, 37, 37, 37, 37));
+
         var unit = copy.getPhasesInfo().get(0).getSkillUnitCollection().stream()
                 .filter(u -> Integer.valueOf(71).equals(u.getUnitQuantity())).findFirst().orElseThrow();
         if (unit.getSkillInfoObjectList().size() != 1) throw drift("原jab存在未确认的额外Change");
@@ -76,22 +70,6 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
         hit.getBsdxInfoCollectionList2().add(destination);
         // 保持原37f落空出口；只有命中条件成立才提前进入既有Straight。
         unit.getSkillInfoObjectList().add(0, hit);
-    }
-
-    private static void requireNormalEnd(CEventChange change) {
-        if (!Integer.valueOf(1).equals(change.getFlag()) || !Integer.valueOf(0).equals(change.getInt1())
-                || change.getBsdxInfoCollectionList1() == null || change.getBsdxInfoCollectionList1().size() != 1
-                || change.getBsdxInfoCollectionList2() == null || change.getBsdxInfoCollectionList2().size() != 1
-                || !collection(change.getBsdxInfoCollectionList1().get(0), 0, List.of(0))
-                || !collection(change.getBsdxInfoCollectionList2().get(0), 16, List.of(0, 0))) {
-            throw drift("原生结束条件或跳转不符");
-        }
-    }
-
-    private static boolean collection(BsdxInfoCollection c, int root, List<Integer> types) {
-        return c != null && Integer.valueOf(root).equals(c.getInt1()) && Integer.valueOf(0).equals(c.getInt2())
-                && types.equals(c.getTypeList()) && List.of().equals(c.getParamList())
-                && List.of().equals(c.getIntList3()) && List.of().equals(c.getIntList4());
     }
 
     private static IllegalStateException drift(String message) {

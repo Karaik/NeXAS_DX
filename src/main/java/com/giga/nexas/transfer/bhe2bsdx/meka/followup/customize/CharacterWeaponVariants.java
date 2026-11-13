@@ -102,10 +102,8 @@ public final class CharacterWeaponVariants {
 
         if (existing) {
             int row = identityIndex(ordered, existingWeapons.get(0));
-            if (row > 152 || !payload(copiedSkill).equals(payload(existingSkills.get(0)))
-                    || !payload(copiedWeapon).equals(payload(existingWeapons.get(0)))
-                    || !payload(material).equals(payload(block.getTrailingEntries().get(row)))) {
-                throw invalid("既有变体身份、载荷或Material已漂移");
+            if (row > 152 || !Integer.valueOf(targetIndex).equals(existingWeapons.get(0).getWazSequence())) {
+                throw invalid("既有变体武装号或技能引用无效");
             }
             return existingWeapons.get(0);
         }

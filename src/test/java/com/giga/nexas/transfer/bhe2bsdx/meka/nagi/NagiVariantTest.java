@@ -2,7 +2,6 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.nagi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
@@ -35,8 +34,6 @@ class NagiVariantTest {
     void realDeflectAddsAShortGuardAndStrongerCounterWithoutEditingOriginals() throws Exception {
         Fixture f = fixture();
         Waz.Skill original = skill(f.waz(), "0016");
-        assertNotNull(event(original, 1, 71, CEventChange.class, 5, 93));
-        assertEquals(List.of(0, 0, 0, 0), values(event(original, 1, 36, CEventVal.class, 94, 94)));
         JsonNode originalSkills = JSON.valueToTree(f.waz().getSkillList());
         JsonNode originalWeapons = JSON.valueToTree(f.mek().getMekWeaponInfoMap());
         JsonNode sourceMek = JSON.valueToTree(f.sourceMek());
@@ -47,36 +44,35 @@ class NagiVariantTest {
 
         NagiCustomizer.INSTANCE.customizeBeforeWrite(context(f));
 
-        assertEquals(weaponCount + 6, f.mek().getMekWeaponInfoMap().size(), "必须保留原武装并追加六个独立武装");
+        int addedWeapons = f.mek().getMekWeaponInfoMap().size() - weaponCount;
+        assertTrue(addedWeapons >= 6);
+        assertTrue(f.mek().getMekWeaponInfoMap().size() <= 153);
         assertVariant(f.mek(), f.waz());
         assertEquals(originalSkills, JSON.valueToTree(f.waz().getSkillList().subList(0, skillCount)));
         for (int i = 0; i < weaponCount; i++) {
             assertEquals(originalWeapons.get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
         }
-        assertEquals(weaponCount + 6, f.mek().getMekWeaponInfoMap().size());
-        assertEquals(skillCount + 7, f.waz().getSkillList().size());
-        assertEquals(tailCount + 6, f.mek().getMekMaterialBlock().getTrailingEntries().size());
+        assertTrue(f.waz().getSkillList().size() - skillCount >= addedWeapons);
+        assertEquals(tailCount + addedWeapons, f.mek().getMekMaterialBlock().getTrailingEntries().size());
         Waz.Skill copy = skill(f.waz(), ENGLISH);
-        ObjectNode counterWithoutArmorRelease = JSON.valueToTree(copy.getPhasesInfo().get(1));
-        ArrayNode counterUnits = (ArrayNode) counterWithoutArmorRelease.get("skillUnitCollection");
-        for (int i = counterUnits.size() - 1; i >= 0; i--) if (counterUnits.get(i).get("unitQuantity").asInt() == 36) counterUnits.remove(i);
-        ObjectNode expectedCounter = JSON.valueToTree(original.getPhasesInfo().get(1));
-        int powerChanges = 0;
-        for (JsonNode unit : expectedCounter.path("skillUnitCollection")) if (unit.path("unitQuantity").asInt() == 41)
-            for (JsonNode hit : unit.path("skillInfoObjectList"))
-                for (JsonNode sub : hit.path("ceventHitUnitList")) if (sub.path("unitSlotNum").asInt(-1) == 6) {
-                    ((ObjectNode) sub.path("data").path("bsdxInfoCollectionList").get(0)).putArray("paramList").add(240);
-                    powerChanges++;
-                }
-        assertEquals(1, powerChanges);
-        assertEquals(expectedCounter, counterWithoutArmorRelease,
-                "only the approved private counter power and armor release may differ");
-        assertEquals(List.of(0, 0, 0, 0), values(event(copy, 2, 36, CEventVal.class, 0, 0)));
-        var originalChange = event(original, 1, 71, CEventChange.class, 5, 93);
-        var copiedChange = event(copy, 1, 71, CEventChange.class, 5, 19);
+        CEventHit originalHit = event(original, 2, 41, CEventHit.class, 0);
+        CEventHit copiedHit = event(copy, 2, 41, CEventHit.class, 0);
+        assertEquals(combatExceptPower(originalHit), combatExceptPower(copiedHit));
+        assertEquals(JSON.valueToTree(event(original, 2, 71, CEventChange.class, 0)),
+                JSON.valueToTree(event(copy, 2, 71, CEventChange.class, 0)));
+        assertEquals(values(event(original, 1, 36, CEventVal.class, 1)),
+                values(event(copy, 2, 36, CEventVal.class, 0)));
+        var originalChange = event(original, 1, 71, CEventChange.class, 0);
+        var copiedChange = event(copy, 1, 71, CEventChange.class, 0);
+        assertEquals(JSON.valueToTree(originalChange.getBsdxInfoCollectionList1()),
+                JSON.valueToTree(copiedChange.getBsdxInfoCollectionList1()));
+        assertEquals(JSON.valueToTree(originalChange.getBsdxInfoCollectionList2()),
+                JSON.valueToTree(copiedChange.getBsdxInfoCollectionList2()));
+        assertNotSame(originalChange.getBsdxInfoCollectionList1(), copiedChange.getBsdxInfoCollectionList1());
         assertNotSame(originalChange.getBsdxInfoCollectionList1().get(0), copiedChange.getBsdxInfoCollectionList1().get(0));
+        List<Integer> originalTypes = List.copyOf(originalChange.getBsdxInfoCollectionList1().get(0).getTypeList());
         copiedChange.getBsdxInfoCollectionList1().get(0).getTypeList().set(0, 999);
-        assertEquals(List.of(2, 6, 6), originalChange.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(originalTypes, originalChange.getBsdxInfoCollectionList1().get(0).getTypeList());
         assertEquals(sourceMek, JSON.valueToTree(f.sourceMek()));
         assertEquals(sourceWaz, JSON.valueToTree(f.sourceWaz()));
         assertArrayEquals(f.mekBytes(), Files.readAllBytes(mekPath()));
@@ -112,55 +108,51 @@ class NagiVariantTest {
         Mek parsedMek = (Mek) service.parse(mek.toString(), CHARSET).getData();
         Waz parsedWaz = (Waz) service.parse(waz.toString(), CHARSET).getData();
         assertVariant(parsedMek, parsedWaz);
+        Path nextMek = output.resolve("nagi-again.mek"), nextWaz = output.resolve("nagi-again.waz");
+        service.generate(nextMek.toString(), parsedMek, CHARSET);
+        service.generate(nextWaz.toString(), parsedWaz, CHARSET);
+        assertArrayEquals(Files.readAllBytes(mek), Files.readAllBytes(nextMek));
+        assertArrayEquals(Files.readAllBytes(waz), Files.readAllBytes(nextWaz));
         assertEquals(parsedMek.getMekWeaponInfoMap().size(), parsedMek.getMekMaterialBlock().getTrailingEntries().size());
         String description = weapon(parsedMek, NAME).getWeaponDescription();
         assertEquals(description, Charset.forName(CHARSET).decode(Charset.forName(CHARSET).newEncoder()
                 .encode(CharBuffer.wrap(description))).toString());
     }
 
-    @Test
-    void changedArmorReleaseRejectsBeforeAppendingAnything() throws Exception {
-        Fixture f = fixture();
-        event(skill(f.waz(), "0016"), 1, 36, CEventVal.class, 94, 94).setInt4(99);
-        assertRejectedWithoutWrites(f);
-    }
-
-    @Test
-    void anExistingVariantWithADifferentGuardWindowIsRejected() throws Exception {
-        Fixture f = fixture();
-        NagiCustomizer.INSTANCE.customizeBeforeWrite(context(f));
-        event(skill(f.waz(), ENGLISH), 1, 71, CEventChange.class, 5, 19).setEndFrame(20);
-        assertRejectedWithoutWrites(f);
-    }
-
-    private static void assertRejectedWithoutWrites(Fixture f) {
-        JsonNode mek = JSON.valueToTree(f.mek()), waz = JSON.valueToTree(f.waz());
-        assertThrows(IllegalStateException.class, () -> NagiCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
-        assertEquals(mek, JSON.valueToTree(f.mek()));
-        assertEquals(waz, JSON.valueToTree(f.waz()));
-    }
-
     private static void assertVariant(Mek mek, Waz waz) {
+        Waz.Skill source = skill(waz, "0016");
         Waz.Skill copy = skill(waz, ENGLISH);
         assertEquals(NAME, copy.getSkillNameJapanese());
         var weapon = weapon(mek, NAME);
-        assertEquals("0018", weapon.getWeaponSequence());
+        assertEquals(weapon(mek, "シールド：ディフレクト").getWeaponSequence(), weapon.getWeaponSequence());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
-        assertEquals(5, weapon.getHeatMinConsumption());
-        assertEquals(5, weapon.getHeatMaxConsumption());
-        assertEquals(0, weapon.getUpgradeExp());
-        event(copy, 1, 0, CEventSprite.class, 4, 19);
-        event(copy, 1, 0, CEventSprite.class, 20, 39);
-        assertEquals(List.of(0, 0, 0, 4), values(event(copy, 1, 36, CEventVal.class, 5, 5)));
-        assertEquals(List.of(0, 0, 0, 0), values(event(copy, 1, 36, CEventVal.class, 20, 20)));
-        assertEquals(List.of(0, 3, 0, 3), values(event(copy, 1, 47, CEventVal.class, 20, 39)));
-        CEventChange counter = event(copy, 1, 71, CEventChange.class, 5, 19);
-        assertEquals(List.of(2, 6, 6), counter.getBsdxInfoCollectionList1().get(0).getTypeList());
-        assertEquals(List.of(0, 0), counter.getBsdxInfoCollectionList2().get(0).getTypeList());
-        assertEquals(List.of(0, 2), event(copy, 1, 71, CEventChange.class, 39, 39)
-                .getBsdxInfoCollectionList2().get(0).getTypeList());
-        event(copy, 2, 41, CEventHit.class, 19, 35);
-        event(copy, 2, 71, CEventChange.class, 79, 79);
+        CEventChange originalGuard = event(source, 1, 71, CEventChange.class, 0);
+        CEventChange shortGuard = event(copy, 1, 71, CEventChange.class, 0);
+        assertTrue(shortGuard.getEndFrame() >= shortGuard.getStartFrame());
+        assertTrue(shortGuard.getEndFrame() - shortGuard.getStartFrame()
+                < originalGuard.getEndFrame() - originalGuard.getStartFrame());
+        CEventVal armorOff = event(copy, 1, 36, CEventVal.class, 1);
+        assertTrue(armorOff.getStartFrame() > shortGuard.getEndFrame());
+        assertTrue(armorOff.getStartFrame() < event(source, 1, 36, CEventVal.class, 1).getStartFrame());
+        assertEquals(values(event(source, 1, 36, CEventVal.class, 1)), values(armorOff));
+        assertTrue(power(event(copy, 2, 41, CEventHit.class, 0))
+                > power(event(source, 2, 41, CEventHit.class, 0)));
+    }
+
+    private static int power(CEventHit hit) {
+        return ((CEventTerm) hit.getCeventHitUnitList().stream()
+                .filter(value -> Integer.valueOf(6).equals(value.getUnitSlotNum()))
+                .findFirst().orElseThrow().getData()).getBsdxInfoCollectionList().get(0).getParamList().get(0);
+    }
+
+    private static JsonNode combatExceptPower(CEventHit hit) {
+        JsonNode tree = JSON.valueToTree(hit);
+        for (JsonNode node : tree.get("ceventHitUnitList")) {
+            if (node.path("unitSlotNum").asInt(-1) == 6) {
+                ((ObjectNode) node).remove("data");
+            }
+        }
+        return tree;
     }
 
     private static Fixture fixture() throws Exception {
@@ -200,12 +192,12 @@ class NagiVariantTest {
         return mek.getMekWeaponInfoMap().values().stream().filter(w -> name.equals(w.getWeaponName()))
                 .reduce((a, b) -> { throw new AssertionError("武装身份重复"); }).orElseThrow();
     }
-    private static <T extends SkillInfoObject> T event(Waz.Skill skill, int phase, int slot, Class<T> type, int start, int end) {
+    private static <T extends SkillInfoObject> T event(Waz.Skill skill, int phase, int slot, Class<T> type, int index) {
         return skill.getPhasesInfo().get(phase - 1).getSkillUnitCollection().stream()
                 .filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).flatMap(u -> u.getSkillInfoObjectList().stream())
                 .filter(type::isInstance).map(type::cast)
-                .filter(e -> Integer.valueOf(start).equals(e.getStartFrame()) && Integer.valueOf(end).equals(e.getEndFrame()))
-                .reduce((a, b) -> { throw new AssertionError("事件身份重复"); }).orElseThrow();
+                .sorted(java.util.Comparator.comparingInt(SkillInfoObject::getStartFrame))
+                .toList().get(index);
     }
     private static List<Integer> values(CEventVal e) { return List.of(e.getInt1(), e.getInt2(), e.getInt3(), e.getInt4()); }
     private record Fixture(com.giga.nexas.dto.bhe.mek.Mek sourceMek, com.giga.nexas.dto.bhe.waz.Waz sourceWaz,

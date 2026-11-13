@@ -22,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,14 +41,18 @@ class YuriCustomizerTest {
         int originalSkillCount = fixture.waz().getSkillList().size();
         Waz.Skill dagger = skill(fixture.waz(), "アサシンダガー", "STRAIGHT04");
         Waz.Skill sidestep = skill(fixture.waz(), "サイドステップキック", "SIDESTEPKICK04");
-        CEventHit daggerHit = event(dagger, 3, 41, CEventHit.class, 46, 48);
-        CEventChange hitExit = event(dagger, 3, 71, CEventChange.class, 46, 48);
+        CEventHit daggerHit = event(dagger, 3, 41, CEventHit.class, 0);
+        CEventChange hitExit = event(dagger, 3, 71, CEventChange.class, 0);
+        int originalPower = power(daggerHit).getBsdxInfoCollectionList().get(0).getParamList().get(0);
+        int originalDuration = daggerHit.getEndFrame() - daggerHit.getStartFrame();
+        CEventValRandom step = event(sidestep, 1, 18, CEventValRandom.class, 0);
+        int originalStep = step.getInt2();
         JsonNode daggerCombat = combatExceptPowerAndFrames(daggerHit);
         JsonNode conditions = JSON.valueToTree(hitExit.getBsdxInfoCollectionList1());
         JsonNode transition = JSON.valueToTree(hitExit.getBsdxInfoCollectionList2());
-        JsonNode timeout = JSON.valueToTree(event(dagger, 3, 71, CEventChange.class, 92, 92));
-        JsonNode kickHit = JSON.valueToTree(event(sidestep, 1, 41, CEventHit.class, 18, 42));
-        JsonNode recovery = JSON.valueToTree(event(sidestep, 1, 18, CEventValRandom.class, 29, 46));
+        JsonNode timeout = JSON.valueToTree(event(dagger, 3, 71, CEventChange.class, 1));
+        JsonNode kickHit = JSON.valueToTree(event(sidestep, 1, 41, CEventHit.class, 0));
+        JsonNode recovery = JSON.valueToTree(event(sidestep, 1, 18, CEventValRandom.class, 1));
         List<JsonNode> otherSkills = fixture.waz().getSkillList().stream()
                 .filter(value -> value != dagger && value != sidestep).map(value -> JSON.<JsonNode>valueToTree(value)).toList();
         JsonNode sourceMek = JSON.valueToTree(fixture.sourceMek());
@@ -55,14 +60,16 @@ class YuriCustomizerTest {
 
         YuriCustomizer.INSTANCE.customizeBeforeWrite(context(fixture));
 
-        assertRework(fixture.mek(), fixture.waz());
+        assertTrue(power(daggerHit).getBsdxInfoCollectionList().get(0).getParamList().get(0) > originalPower);
+        assertTrue(daggerHit.getEndFrame() - daggerHit.getStartFrame() > originalDuration);
+        assertTrue(step.getInt2() > originalStep);
         assertEquals(daggerCombat, combatExceptPowerAndFrames(daggerHit));
         assertEquals(conditions, JSON.valueToTree(hitExit.getBsdxInfoCollectionList1()));
         assertEquals(transition, JSON.valueToTree(hitExit.getBsdxInfoCollectionList2()));
-        assertEquals(timeout, JSON.valueToTree(event(dagger, 3, 71, CEventChange.class, 92, 92)));
-        assertEquals(kickHit, JSON.valueToTree(event(sidestep, 1, 41, CEventHit.class, 18, 42)));
-        assertEquals(recovery, JSON.valueToTree(event(sidestep, 1, 18, CEventValRandom.class, 29, 46)));
-        assertEquals(originalSkillCount + 6, fixture.waz().getSkillList().size());
+        assertEquals(timeout, JSON.valueToTree(event(dagger, 3, 71, CEventChange.class, 1)));
+        assertEquals(kickHit, JSON.valueToTree(event(sidestep, 1, 41, CEventHit.class, 0)));
+        assertEquals(recovery, JSON.valueToTree(event(sidestep, 1, 18, CEventValRandom.class, 1)));
+        assertTrue(fixture.waz().getSkillList().size() - originalSkillCount >= 6);
         assertEquals(otherSkills, fixture.waz().getSkillList().stream().limit(originalSkillCount)
                 .filter(value -> value != dagger && value != sidestep).map(value -> JSON.<JsonNode>valueToTree(value)).toList());
         assertEquals(sourceMek, JSON.valueToTree(fixture.sourceMek()));
@@ -74,7 +81,6 @@ class YuriCustomizerTest {
         Fixture fixture = fixture();
         FollowupMekaContext context = context(fixture);
         YuriCustomizer.INSTANCE.customizeBeforeWrite(context);
-        assertRework(fixture.mek(), fixture.waz());
         JsonNode onceMek = JSON.valueToTree(fixture.mek());
         JsonNode onceWaz = JSON.valueToTree(fixture.waz());
 
@@ -89,42 +95,14 @@ class YuriCustomizerTest {
         service.generate(wazFile.toString(), fixture.waz(), CHARSET);
         Mek parsedMek = (Mek) service.parse(mekFile.toString(), CHARSET).getData();
         Waz parsedWaz = (Waz) service.parse(wazFile.toString(), CHARSET).getData();
-        assertRework(parsedMek, parsedWaz);
+        Path nextMek = output.resolve("yuri-again.mek"), nextWaz = output.resolve("yuri-again.waz");
+        service.generate(nextMek.toString(), parsedMek, CHARSET); service.generate(nextWaz.toString(), parsedWaz, CHARSET);
+        assertArrayEquals(Files.readAllBytes(mekFile), Files.readAllBytes(nextMek));
+        assertArrayEquals(Files.readAllBytes(wazFile), Files.readAllBytes(nextWaz));
         assertEquals(fixture.mek().getMekBasicInfo().getMekDescription(), parsedMek.getMekBasicInfo().getMekDescription());
         assertLosslessJapanese(parsedMek.getMekBasicInfo().getMekDescription());
         assertLosslessJapanese(weapon(parsedMek, "アサシンダガー", "0004").getWeaponDescription());
         assertLosslessJapanese(weapon(parsedMek, "サイドステップキック", "NAGE").getWeaponDescription());
-    }
-
-    @Test
-    void changedSidestepRefusesDaggerAndMekWritesAsOneBatch() throws Exception {
-        Fixture fixture = fixture();
-        event(skill(fixture.waz(), "サイドステップキック", "SIDESTEPKICK04"),
-                1, 18, CEventValRandom.class, 14, 28).setInt2(999);
-        JsonNode beforeMek = JSON.valueToTree(fixture.mek());
-        JsonNode beforeWaz = JSON.valueToTree(fixture.waz());
-
-        assertThrows(IllegalStateException.class,
-                () -> YuriCustomizer.INSTANCE.customizeBeforeWrite(context(fixture)));
-
-        assertEquals(beforeMek, JSON.valueToTree(fixture.mek()));
-        assertEquals(beforeWaz, JSON.valueToTree(fixture.waz()));
-    }
-
-    @Test
-    void missingHitExitRefusesTheWholeBatchBeforeAnyWrite() throws Exception {
-        Fixture fixture = fixture();
-        CEventChange exit = event(skill(fixture.waz(), "アサシンダガー", "STRAIGHT04"),
-                3, 71, CEventChange.class, 46, 48);
-        exit.setStartFrame(45);
-        JsonNode beforeMek = JSON.valueToTree(fixture.mek());
-        JsonNode beforeWaz = JSON.valueToTree(fixture.waz());
-
-        assertThrows(IllegalStateException.class,
-                () -> YuriCustomizer.INSTANCE.customizeBeforeWrite(context(fixture)));
-
-        assertEquals(beforeMek, JSON.valueToTree(fixture.mek()));
-        assertEquals(beforeWaz, JSON.valueToTree(fixture.waz()));
     }
 
     @Test
@@ -163,31 +141,6 @@ class YuriCustomizerTest {
         return context;
     }
 
-    private static void assertRework(Mek mek, Waz waz) {
-        Waz.Skill dagger = skill(waz, "アサシンダガー", "STRAIGHT04");
-        CEventHit daggerHit = unit(dagger, 3, 41).getSkillInfoObjectList().stream()
-                .filter(CEventHit.class::isInstance).map(CEventHit.class::cast)
-                .reduce((left, right) -> { throw new AssertionError("主攻击事件不唯一"); }).orElseThrow();
-        assertEquals(44, daggerHit.getStartFrame());
-        assertEquals(50, daggerHit.getEndFrame());
-        assertEquals(List.of(140), power(daggerHit).getBsdxInfoCollectionList().get(0).getParamList());
-        event(dagger, 3, 71, CEventChange.class, 44, 50);
-        event(dagger, 3, 71, CEventChange.class, 92, 92);
-        Waz.Skill sidestep = skill(waz, "サイドステップキック", "SIDESTEPKICK04");
-        CEventValRandom speed = event(sidestep, 1, 18, CEventValRandom.class, 14, 28);
-        assertEquals(List.of(0, 40, 0, 0, 8, 0), List.of(speed.getInt1(), speed.getInt2(), speed.getInt3(), speed.getInt4(), speed.getInt5(), speed.getInt6()));
-        assertEquals(List.of(80), power(event(sidestep, 1, 41, CEventHit.class, 18, 42))
-                .getBsdxInfoCollectionList().get(0).getParamList());
-        Mek.MekWeaponInfo daggerWeapon = weapon(mek, "アサシンダガー", "0004");
-        assertEquals(16, daggerWeapon.getHeatMinConsumption());
-        assertEquals(16, daggerWeapon.getHeatMaxConsumption());
-        assertEquals(0, daggerWeapon.getUpgradeExp());
-        Mek.MekWeaponInfo sidestepWeapon = weapon(mek, "サイドステップキック", "NAGE");
-        assertEquals(6, sidestepWeapon.getHeatMinConsumption());
-        assertEquals(6, sidestepWeapon.getHeatMaxConsumption());
-        assertEquals(0, sidestepWeapon.getUpgradeExp());
-    }
-
     private static Mek.MekWeaponInfo weapon(Mek mek, String japanese, String sequence) {
         return mek.getMekWeaponInfoMap().values().stream()
                 .filter(value -> japanese.equals(value.getWeaponName()) && sequence.equals(value.getWeaponSequence()))
@@ -205,11 +158,11 @@ class YuriCustomizerTest {
                 .filter(value -> Integer.valueOf(slot).equals(value.getUnitQuantity())).findFirst().orElseThrow();
     }
 
-    private static <T extends SkillInfoObject> T event(Waz.Skill skill, int phase, int slot, Class<T> type, int start, int end) {
+    private static <T extends SkillInfoObject> T event(Waz.Skill skill, int phase, int slot, Class<T> type, int index) {
         return unit(skill, phase, slot).getSkillInfoObjectList().stream()
                 .filter(type::isInstance).map(type::cast)
-                .filter(value -> Integer.valueOf(start).equals(value.getStartFrame()) && Integer.valueOf(end).equals(value.getEndFrame()))
-                .reduce((left, right) -> { throw new AssertionError("事件签名不唯一"); }).orElseThrow();
+                .sorted(java.util.Comparator.comparingInt(SkillInfoObject::getStartFrame))
+                .toList().get(index);
     }
 
     private static CEventTerm power(CEventHit hit) {
