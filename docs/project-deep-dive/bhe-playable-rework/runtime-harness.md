@@ -62,3 +62,11 @@ case只能启动一次，launch.lock不删。Ctrl+C、timeout或本轮STOP只终
 离线测试源码为`tools/test_bhe_runtime_session.py`，fixture临时根同样在仓库target内，覆盖输入保护、原Save、进程归属、晚installer、日志失败、路径、使用锁、临时目录、副本清理及外部写入拒绝。它们不等于实机验收。
 
 2026-10-31阶段只作AST、源码及格式静态检查。2026-11-04当前`test_bhe_*.py`联合回归为113项通过，包含harness、被动observer及私有种子工具；旧结果不转记为当前通过。新包已整链构建并核对身份，实际运行范围见`resumed-validation-20261103.md`。Sou153项和追加54武装的命中/落空、跨武装连段、取消、中断及关卡推进仍需最终新包逐项验收。
+
+## 2026-11-13 构建目录之间的保留边界
+
+强化包使用独立target/bhe-combat-builds，用户手验case24仍引用默认bhe-playable-builds。旧实现虽接受BuildRoot，complete仍把全局latest指向的另一目录加入退役，因此本轮封包/解包验证及receipt完成后，因case24的prepared保护报错。新包owner为COMPLETE、EXE/PAC身份有效；这是后置退役失败，保留原失败日志，不重建或把命令改记成功。
+
+现在只将当前构建目录内的旧run加入退役。恢复旧pending时，以已验证replacement所属目录划界；已存在且owner完整/COMPLETE、partial为字面布尔false的跨目录条目只撤销退役意图并写warning，原run和case不改。partial未知类型、true、未知owner和latest不匹配仍拒绝；同目录的消费者、lease、清单/hash及锁保护原样执行。项目级互斥锁和全局latest/pending仍保留，没有新registry。
+
+正式RED为30项3失败/0错误，证明不同目录会误回收或被保留case阻断；首次断言写法直接读已删除路径，产生3错误，已改为行为断言后再记录RED。基础修复30项GREEN；独立复核发现partial字符串/数值可能被Jackson转换为false，补回归后33项1失败/0错误，再收紧isBoolean检查，最终33项零失败/错误/跳过。另覆盖第三目录恢复混合队列时先持久化跨目录保留、仍阻断replacement同目录活动消费者，以及未知/FAILED/BUILDING owner保留。均为仓库target内文本fixture，没有运行完整构建或游戏替代验收。

@@ -224,10 +224,124 @@ class ManagedPlayableBuildTest {
     }
 
     @Test
-    void changingTheConfiguredRootStillRetiresOnlyTheVerifiedPreviousLatest() throws Exception {
+    void anotherBuildRootPreservesThePreparedUserBuildAndRetiresOnlyItsOwnRuns() throws Exception {
         Path old = completed(null, "old");
-        completed(project.resolve("target/alternate-builds").toString(), "new");
-        assertFalse(Files.exists(old));
+        Path caseRoot = Files.createDirectories(project.resolve("target/bhe-playable-runtime/user-validation"));
+        text(caseRoot.resolve("manifest.json"), JSON.writeValueAsString(Map.of("exe_source", old.resolve("sou/game.exe").toString())));
+        text(caseRoot.resolve("state.json"), "{\"status\":\"prepared\",\"cleanup_pending\":false}");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path first = assertDoesNotThrow(() -> completed(alternate, "first"));
+        Path second = completed(alternate, "second");
+        assertEquals("old exe", Files.readString(old.resolve("sou/game.exe")));
+        assertFalse(Files.exists(first), "normal retirement still applies within the selected root");
+        assertEquals("second pac", Files.readString(second.resolve("sou/Update3.pac")));
+        assertFalse(Files.exists(project.resolve("target/.bhe-playable-retirement.json")));
+    }
+
+    @Test
+    void obsoleteCrossRootRetirementIsCancelledBeforeStartingAnotherRun() throws Exception {
+        Path old = completed(null, "old");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path replacement = completed(alternate, "new");
+        assertTrue(Files.isRegularFile(old.resolve("sou/Update3.pac")), "another root must preserve the old output");
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        text(pending, JSON.writeValueAsString(Map.of(
+                "schema", "nexas.bhe-playable-managed/v1", "projectRoot", project.toString(),
+                "replacementRun", replacement.toString(),
+                "runs", List.of(Map.of("path", old.toString(), "partial", false)))));
+        try (ManagedPlayableBuild next = open(alternate)) {
+            assertEquals("old pac", Files.readString(old.resolve("sou/Update3.pac")));
+            assertFalse(Files.exists(pending));
+            assertTrue(warnings.stream().anyMatch(w -> w.contains("another build root")));
+            next.failed(new IOException("intentional text-fixture failure"));
+        }
+    }
+
+    @Test
+    void partialCrossRootRetirementStillRequiresReview() throws Exception {
+        Path old = completed(null, "old");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path replacement = completed(alternate, "new");
+        assertTrue(Files.isRegularFile(old.resolve("sou/Update3.pac")), "another root must preserve the old output");
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        text(pending, JSON.writeValueAsString(Map.of(
+                "schema", "nexas.bhe-playable-managed/v1", "projectRoot", project.toString(),
+                "replacementRun", replacement.toString(),
+                "runs", List.of(Map.of("path", old.toString(), "partial", true)))));
+        assertThrows(IOException.class, () -> open(alternate));
+        assertEquals("old pac", Files.readString(old.resolve("sou/Update3.pac")));
+        assertTrue(Files.exists(pending));
+    }
+
+    @Test
+    void malformedPartialFlagsCannotCancelCrossRootRetirement() throws Exception {
+        Path old = completed(null, "old");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path replacement = completed(alternate, "new");
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        for (String flag : List.of("\"false\"", "0", "null", "absent")) {
+            ObjectNode journal = JSON.createObjectNode();
+            journal.put("schema", "nexas.bhe-playable-managed/v1").put("projectRoot", project.toString())
+                    .put("replacementRun", replacement.toString());
+            ObjectNode row = journal.putArray("runs").addObject().put("path", old.toString());
+            if (!flag.equals("absent")) row.set("partial", JSON.readTree(flag));
+            String original = JSON.writeValueAsString(journal);
+            text(pending, original);
+            assertThrows(IOException.class, () -> open(alternate), "only literal false permits retirement recovery");
+            assertEquals(original, Files.readString(pending));
+            assertEquals("old pac", Files.readString(old.resolve("sou/Update3.pac")));
+        }
+    }
+
+    @Test
+    void thirdRootRecoveryCancelsForeignIntentButStillBlocksProtectedReplacementRoot() throws Exception {
+        Path foreign = completed(null, "foreign");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path old = completed(alternate, "old");
+        Path caseRoot = Files.createDirectories(project.resolve("target/bhe-playable-runtime/prepared-b"));
+        text(caseRoot.resolve("manifest.json"), JSON.writeValueAsString(Map.of("exe_source", old.resolve("sou/game.exe").toString())));
+        text(caseRoot.resolve("state.json"), "{\"status\":\"prepared\",\"cleanup_pending\":false}");
+        try (ManagedPlayableBuild fresh = open(alternate)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        ObjectNode journal = (ObjectNode) JSON.readTree(pending.toFile());
+        ((com.fasterxml.jackson.databind.node.ArrayNode) journal.path("runs")).addObject()
+                .put("path", foreign.toString()).put("partial", false);
+        text(pending, JSON.writeValueAsString(journal));
+        Path third = project.resolve("target/third-builds");
+        assertThrows(IOException.class, () -> open(third.toString()));
+        var remaining = JSON.readTree(pending.toFile()).path("runs");
+        assertEquals(1, remaining.size(), "foreign cancellation must persist despite the later blocked row");
+        assertEquals(old.toString(), remaining.get(0).path("path").asText());
+        assertEquals("foreign pac", Files.readString(foreign.resolve("sou/Update3.pac")));
+        assertEquals("old pac", Files.readString(old.resolve("sou/Update3.pac")));
+        try (var entries = Files.list(third)) { assertTrue(entries.findAny().isEmpty()); }
+    }
+
+    @Test
+    void unknownCrossRootOwnersCannotCancelThePendingRecord() throws Exception {
+        Path old = completed(null, "old");
+        String alternate = project.resolve("target/alternate-builds").toString();
+        Path replacement = completed(alternate, "new");
+        Path markerPath = old.resolve(ManagedPlayableBuild.MARKER_NAME);
+        String originalMarker = Files.readString(markerPath);
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        String originalJournal = JSON.writeValueAsString(Map.of(
+                "schema", "nexas.bhe-playable-managed/v1", "projectRoot", project.toString(),
+                "replacementRun", replacement.toString(),
+                "runs", List.of(Map.of("path", old.toString(), "partial", false))));
+        for (String state : List.of("FAILED", "BUILDING", "unknown")) {
+            ObjectNode marker = (ObjectNode) JSON.readTree(originalMarker);
+            marker.put("state", state);
+            text(markerPath, JSON.writeValueAsString(marker)); text(pending, originalJournal);
+            assertThrows(IOException.class, () -> open(alternate));
+            assertEquals(originalJournal, Files.readString(pending));
+            assertEquals("old pac", Files.readString(old.resolve("sou/Update3.pac")));
+        }
+        text(markerPath, "{broken");
+        assertThrows(IOException.class, () -> open(alternate));
+        assertEquals(originalJournal, Files.readString(pending));
     }
 
     @Test

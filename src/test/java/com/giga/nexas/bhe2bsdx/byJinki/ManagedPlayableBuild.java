@@ -164,7 +164,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
 
         Set<Path> previous = new LinkedHashSet<>();
         Path oldLatest = latestRun();
-        if (oldLatest != null && !oldLatest.equals(run)) previous.add(oldLatest);
+        if (oldLatest != null && !oldLatest.equals(run) && oldLatest.getParent().equals(root)) previous.add(oldLatest);
         for (Path candidate : ownedRuns(root)) {
             ObjectNode marker = readOwner(candidate);
             if (!candidate.equals(run) && marker != null && marker.path("state").asText().equals("COMPLETE"))
@@ -274,11 +274,24 @@ final class ManagedPlayableBuild implements AutoCloseable {
                 || !document.path("runs").isArray()) throw new IOException("Unknown retirement record retained: " + pending);
         Path replacement = absolute(document.path("replacementRun").asText());
         if (!replacement.equals(latestRun())) throw new IOException("Interrupted publication retained for review: " + pending);
-        for (JsonNode row : document.path("runs")) {
-            if (row.path("partial").asBoolean(true)) throw new IOException("Partial retirement requires review, no further build: " + row.path("path"));
+        ArrayNode rows = (ArrayNode) document.path("runs");
+        for (int index = rows.size() - 1; index >= 0; index--) {
+            JsonNode row = rows.get(index);
+            if (!row.path("partial").isBoolean() || row.path("partial").booleanValue())
+                throw new IOException("Partial or unknown retirement requires review, no further build: " + row.path("path"));
             Path previous = absolute(row.path("path").asText());
             if (previous.equals(replacement)) throw new IOException("Refuse to retire latest run");
             if (!Files.exists(previous, LinkOption.NOFOLLOW_LINKS)) continue;
+            if (!previous.getParent().equals(replacement.getParent())) {
+                ObjectNode marker = readOwner(previous);
+                if (marker == null || !marker.path("state").asText().equals("COMPLETE"))
+                    throw new IOException("Unknown cross-root retirement retained for review: " + previous);
+                warning.accept("Retained output in another build root; cancelled retirement intent: "
+                        + previous + " ; replacement root=" + replacement.getParent());
+                rows.remove(index);
+                writeJson(pending, document);
+                continue;
+            }
             try { retire(previous); }
             catch (CleanupFailure error) {
                 ((ObjectNode) row).put("partial", error.partial).put("error", error.getMessage());
