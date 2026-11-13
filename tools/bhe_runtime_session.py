@@ -1225,7 +1225,7 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
 
 
 def launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_ROOT,
-                observe_gameplay=False, observe_combat=False):
+                observe_gameplay=False, observe_combat=False, background_plan=None):
     if observe_combat and not observe_gameplay:
         raise ValueError("Combat observation requires gameplay observation")
     case = check_no_links(case_dir)
@@ -1239,11 +1239,12 @@ def launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_R
         with case_temp_environment(case):
             return _launch_case(case, timeout=timeout, ready_timeout=ready_timeout,
                                 runtime_root=runtime_root, prepared_manifest=verified,
-                                observe_gameplay=observe_gameplay, observe_combat=observe_combat)
+                                observe_gameplay=observe_gameplay, observe_combat=observe_combat,
+                                **({'background_plan': background_plan} if background_plan is not None else {}))
 
 
 def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_ROOT,
-                 prepared_manifest, observe_gameplay=False, observe_combat=False):
+                 prepared_manifest, observe_gameplay=False, observe_combat=False, background_plan=None):
     if observe_combat and not observe_gameplay:
         raise ValueError("Combat observation requires gameplay observation")
     if os.name != "nt":
@@ -1257,6 +1258,14 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         from bhe_runtime_observer import observer_script
         script_source = (observer_script(case / "game" / manifest["exe_name"], observe_combat=observe_combat) + "\n" +
                          isolation_script(case, manifest))
+    if background_plan is not None:
+        if not observe_gameplay or not observe_combat:
+            raise ValueError('Background replay requires gameplay and combat observation')
+        from bhe_background_test.controller import script_for_case
+        replay = case / 'docs' / SAVE_SUFFIX
+        replay = replay / ('Replay%03d.dat' % background_plan['replay_slot'])
+        extension = script_for_case(case / 'game' / manifest['exe_name'], replay, background_plan)
+        script_source += '\n' + extension
     import frida
     driver_mode = manifest["driver_state"].get("mode", "private")
     stop_file = case / "STOP"
@@ -1279,6 +1288,10 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
              "external_write_count": 0,
              "guard_violations": [], "stop_reason": None, "exit_code": None,
              "closed_handles": [], "frida_detached": False, "runtime_acceptance": "not_evaluated"}
+    if background_plan is not None:
+        state['background_ready'] = False
+        state['background_plan'] = background_plan
+        state['background_controller_sha256'] = hashlib.sha256(extension.encode('utf-8')).hexdigest()
     events = queue.Queue()
     cancel = threading.Event()
     attachment = {}
@@ -1331,6 +1344,16 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             if kind == "hook_ready":
                 state["hook_ready"] = True
                 state["hooks"] = payload
+            elif kind == 'background_ready':
+                state['background_ready'] = True
+                state['background'] = payload
+            elif kind in ('background_status', 'background_complete'):
+                state['background'] = payload
+                if kind == 'background_complete':
+                    state['background_complete'] = True
+            elif kind == 'background_error':
+                state['background_error'] = payload
+                failure = 'background_controller_failed'
             elif kind == "documents_redirected":
                 state["redirect_count"] += 1
             elif kind == "save_path_redirected":
@@ -1378,7 +1401,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         worker = threading.Thread(target=install, name="frida-isolation-installer", daemon=True)
         worker.start()
         deadline = time.monotonic() + ready_timeout
-        while not state["hook_ready"]:
+        while not state["hook_ready"] or (background_plan is not None and not state['background_ready']):
             consume()
             if failure or child.poll() is not None:
                 raise RuntimeError(failure or "Process exited before isolation was ready")
@@ -1448,6 +1471,13 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
 
         # Keep the guard installed until the owned process is confirmed dead.
         if child is not None:
+            if (background_plan is not None and child.resumed and state.get('background_error')
+                    and child.poll() is None):
+                # The controller posted the native quit message. Keep isolation while
+                # allowing the game's normal shutdown/Config save to finish first.
+                grace_deadline = time.monotonic() + 5
+                while child.poll() is None and time.monotonic() < grace_deadline:
+                    time.sleep(.05)
             while state["exit_code"] is None:
                 try:
                     if child.poll() is None:

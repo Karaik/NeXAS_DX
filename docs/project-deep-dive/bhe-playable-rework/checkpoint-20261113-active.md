@@ -1,6 +1,15 @@
-# 2026-11-13 active：移动光束两轮真连已验证，继续全目标
+# 2026-11-13 paused：移动光束已固定，直拳改造保留未提交进度
 
-## 当前即时状态：case27已正常退出，目标保持active
+2026-11-14用户已恢复目标，最新继续入口见[checkpoint-20261114-active.md](checkpoint-20261114-active.md)。下方为前一次暂停现场，不代表当前目标暂停。
+
+## 当前即时状态：用户暂停目标，游戏与测试均已结束
+
+用户在本轮实施期间主动将目标设为paused，已由get_goal确认。停止实现、构建和实机；case27游戏/guard此前已退出，测试exec90803也已完成，没有继续启动任务。
+
+已提交05eb049d5：移动光束两轮真连、取消、移动、受击对照、49KB文字证据及Sou初始化只读结论；没有push。直拳新工作保留在工作区，未提交、未打包：NaotoCustomizer.java、NaotoStraightRework.java、新NaotoStraightReworkTest.java以及原NaotoVariantTest/NaotoSixVariantsTest。独立RED6项4失败0错误后，新实现首次GREEN6；三类集成20项0失败/错误/跳过。中途一次测试类名编译错误及一次fixture引用未迁移错误已纠正，不把这些算有效RED。
+
+恢复后优先关闭只读审查发现的校验缺口：NaotoStraightRework.verify只核Effect子槽/类型/相对帧，target的数量子槽4.int5从1改2仍可通过；Hit补正/Nokezori同类载荷也缺完整guard。须先加篡改反例RED，再补局部载荷校验，不能以当前20项GREEN宣称完成。公共引用基址变化测试也待补；目标完整后再跑广回归、中文提交、构建与native。当前a551构建完全不含未提交直拳改动，勿混淆。
+
 
 源码HEAD344165db0；19类169项回归全绿。当前包run_20261113_172636_149_f9303472，asset=sou/sou_assets_20261113_172829_721，EXE=sou/BaldrSky_20261113_172856_648.exe（SHA1ac677…），PAC=a551dc80925fc59ef5366429f1b38cd4ffcb785d25d2cb1ede1c44c6a3634310。完整构建exit0/1test/0fail/error；29项比较仅Yuri.mek/Freja.mek/Motoki.mek/Motoki.waz/WazaGroup.grp变化，公共8WAZ与Sou不变。最终helper119/38、23装备/39技能、三原热耗16/6/12已真实回读；JShell日文筛选空表不计验证。
 

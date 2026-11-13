@@ -1,0 +1,57 @@
+"""Prepare/run one muted native replay test, with all writes confined to the repository."""
+import sys
+sys.dont_write_bytecode = True
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import argparse
+import json
+from bhe_background_test.controller import make_plan
+from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
+                                 launch_case, prepare_case, write_json)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest='mode', required=True)
+    prepare = modes.add_parser('prepare')
+    prepare.add_argument('--case', required=True)
+    prepare.add_argument('--from-case', required=True)
+    prepare.add_argument('--replay', required=True, type=int)
+    run = modes.add_parser('run')
+    run.add_argument('--case', required=True)
+    args = parser.parse_args()
+    case = case_path(RUNTIME_ROOT, args.case)
+    if not args.case.startswith('frida-background-'):
+        raise ValueError('Dedicated cases must start with frida-background-')
+    if args.mode == 'prepare':
+        source = case_path(RUNTIME_ROOT, args.from_case)
+        manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
+        save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        replay = save / ('Replay%03d.dat' % args.replay)
+        plan = make_plan(replay)
+        case = prepare_case(base_dir=Path(manifest['base_dir']), exe_path=Path(manifest['exe_source']),
+                            pac_paths=[Path(p) for p in manifest['pac_sources']],
+                            save_dir=Path(manifest['original_save']), case_name=args.case,
+                            save_seed_dir=save)
+        write_json(case / 'background-plan.json', plan)
+        print(json.dumps({'prepared': str(case), 'plan': plan}))
+        return 0
+    plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+    launch_result = launch_case(case, timeout=180, observe_gameplay=True, observe_combat=True,
+                                background_plan=plan)
+    state = json.loads((check_no_links(case / 'state.json')).read_text(encoding='utf-8'))
+    report_root = check_no_links(PROJECT_ROOT / 'target/bhe-background-tests')
+    report_root.mkdir(parents=True, exist_ok=True)
+    report = {k: state.get(k) for k in ['case', 'status', 'failure', 'exit_code', 'background',
+              'background_error', 'background_complete', 'background_controller_sha256', 'exception_count', 'external_write_count',
+              'owned_process_exit_confirmed', 'guard_cleanup_complete', 'cleanup_pending',
+              'input_copy_cleanup', 'original_save_check', 'original_base_check', 'source_files_check']}
+    report['launcher_result'] = launch_result
+    write_json(report_root / (args.case + '.json'), report)
+    print(json.dumps(report, ensure_ascii=True))
+    return 0 if state.get('exit_code') == 0 and state.get('background_complete') and state.get('failure') is None else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
