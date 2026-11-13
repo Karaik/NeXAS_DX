@@ -19,7 +19,7 @@ public final class MotokiCustomizer implements FollowupMekaCustomizer {
         var mek = requireMek(context, "Motoki");
         var waz = requireWaz(context, "Motoki");
         var movement = movement(mek, List.of(2, 4, 10, 10), List.of(4, 9, 18, 18));
-        MotokiAdditionalVariants.appendAll(mek, waz);
+        MotokiAdditionalVariants.appendAll(context);
         movement.run();
     }
 }

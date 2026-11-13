@@ -29,7 +29,7 @@ class MotokiSixVariantsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CS = "windows-31j", ROLE = "motoki";
     // M1 has one equipable router and one PRIVATE execution; M2..M6 each add one skill.
-    private static final int ADDED_SKILLS = 7, OLD_SKILLS = 2;
+    private static final int ADDED_SKILLS = 8, OLD_SKILLS = 2;
     private static final List<Variant> VARIANTS = List.of(
             new Variant("集中爆撃・帰投", "DX_FOCUSED_BOMB_RETURN", "0020", 16, 13, List.of(13, 9, 10)),
             new Variant("ワンツー・離脱", "DX_MOTOKI_ONE_TWO_EXIT", "0001", 7, 0, List.of(0)),
@@ -134,10 +134,20 @@ class MotokiSixVariantsTest {
         assertEquals(2, nativeEffects.size());
         assertEquals(List.of(List.of(36, 65), List.of(108, 137)), nativeEffects.stream().map(e -> List.of(e.getStartFrame(), e.getEndFrame())).toList());
         var effects = events(beam, 0, 48, CEventEffect.class); assertEquals(1, effects.size());
-        sameWithWindow(nativeEffects.get(0), effects.get(0), 18, 47);
-        assertTrue(sameReference(effects.get(0), nativeEffects.get(0)), "retain the real donor's rebound beam reference rather than moving its payload into the main WAZ");
+        Waz.Skill body = skill(waz, "DX_MOTOKI_BEAM_PROJECTILE");
+        ObjectNode expectedEmission = tree(nativeEffects.get(0)).deepCopy();
+        expectedEmission.put("startFrame", 12).put("endFrame", 59);
+        int references = 0;
+        for (JsonNode sub : expectedEmission.path("ceventEffectUnitList")) if (sub.path("buffer").asInt() != 0) {
+            ((ObjectNode) sub.path("data")).put("startFrame", 0).put("endFrame", 47);
+            if (sub.path("unitSlotNum").asInt() == 3) {
+                ((ObjectNode) sub.path("data")).put("wazFileNo", mek.getMekBasicInfo().getWazFileSequence())
+                        .put("wazSequenceNo", waz.getSkillList().indexOf(body)); references++;
+            }
+        }
+        assertEquals(1, references); assertEquals(expectedEmission, tree(effects.get(0)));
         for (var u : effects.get(0).getCeventEffectUnitList()) if (u.getBuffer() != 0) {
-            assertEquals(0, u.getData().getStartFrame()); assertEquals(29, u.getData().getEndFrame());
+            assertEquals(0, u.getData().getStartFrame()); assertEquals(47, u.getData().getEndFrame());
         }
         assertEquals(List.of(0, 1, 0, 0, 1, 0), values(assertInstanceOf(CEventValRandom.class, effectData(effects.get(0), 4))));
         assertEquals(List.of(0, 5, 0, 0, 5, 0), values(assertInstanceOf(CEventValRandom.class, effectData(effects.get(0), 6))));
@@ -147,32 +157,32 @@ class MotokiSixVariantsTest {
         var nativeSprites = events(source, 0, 0, CEventSprite.class);
         var sprites = events(beam, 0, 0, CEventSprite.class);
         assertEquals(4, sprites.size());
-        int[][] windows = {{0, 5}, {6, 17}, {18, 47}, {48, 55}};
+        int[][] windows = {{0, 3}, {4, 11}, {12, 59}, {60, 67}};
         int[] poses = {0, 1, 2, 3};
         for (int i = 0; i < 4; i++) {
             sameWithWindow(nativeSprites.get(poses[i]), sprites.get(i), windows[i][0], windows[i][1]);
             assertEquals(-1, sprites.get(i).getSpmFileSequence(), "keep the native Motoki auto sprite context");
         }
         assertEquals(1, events(beam, 0, 6, CEventSpriteYure.class).size());
-        sameWithWindow(events(source, 0, 6, CEventSpriteYure.class).get(0), event(beam, 0, 6, CEventSpriteYure.class, 6, 17), 6, 17);
-        sameWithWindow(event(source, 0, 10, CEventValRandom.class, 0, 35), event(beam, 0, 10, CEventValRandom.class, 0, 17), 0, 17);
-        assertEquals(List.of(0, 0, 0, 0, 0, 0), values(event(beam, 0, 10, CEventValRandom.class, 48, 48)));
-        assertEquals(List.of(0, 0, 0, 0), values(event(beam, 0, 24, CEventVal.class, 0, 0)));
-        assertEquals(List.of(0, 100, 0, 100), values(event(beam, 0, 24, CEventVal.class, 48, 48)));
+        sameWithWindow(events(source, 0, 6, CEventSpriteYure.class).get(0), event(beam, 0, 6, CEventSpriteYure.class, 4, 11), 4, 11);
+        sameWithWindow(event(source, 0, 10, CEventValRandom.class, 0, 35), event(beam, 0, 10, CEventValRandom.class, 0, 11), 0, 11);
+        assertEquals(List.of(0, 0, 0, 0, 0, 0), values(event(beam, 0, 10, CEventValRandom.class, 60, 60)));
+        assertEquals(List.of(0, 100, 0, 100), values(event(beam, 0, 24, CEventVal.class, 0, 0)));
+        assertEquals(List.of(0, 100, 0, 100), values(event(beam, 0, 24, CEventVal.class, 60, 60)));
         assertTrue(events(beam, 0, 18, CEventValRandom.class).isEmpty(), "source has no active speed impulse: do not invent a dash");
         assertEquals(1, events(beam, 0, 45, CEventEscape.class).size());
-        sameWithWindow(event(source, 0, 45, CEventEscape.class, 0, 36), event(beam, 0, 45, CEventEscape.class, 0, 18), 0, 18);
-        gate(beam, 0, 48, 1); sd(beam, 0, 49, 54);
+        sameWithWindow(event(source, 0, 45, CEventEscape.class, 0, 36), event(beam, 0, 45, CEventEscape.class, 0, 12), 0, 12);
+        gate(beam, 0, 0, 1); sd(beam, 0, 1, 66);
         assertEquals(2, events(beam, 0, 52, CEventSe.class).size());
         sameWithWindow(event(source, 0, 52, CEventSe.class, 0, 0), event(beam, 0, 52, CEventSe.class, 0, 0), 0, 0);
-        sameWithWindow(event(source, 0, 52, CEventSe.class, 26, 26), event(beam, 0, 52, CEventSe.class, 8, 8), 8, 8);
+        sameWithWindow(event(source, 0, 52, CEventSe.class, 26, 26), event(beam, 0, 52, CEventSe.class, 5, 5), 5, 5);
         assertEquals(1, events(beam, 0, 53, CEventVoice.class).size());
-        sameWithWindow(event(source, 0, 53, CEventVoice.class, 30, 30), event(beam, 0, 53, CEventVoice.class, 12, 12), 12, 12);
+        sameWithWindow(event(source, 0, 53, CEventVoice.class, 30, 30), event(beam, 0, 53, CEventVoice.class, 8, 8), 8, 8);
         assertEquals(List.of(0, 0, 0, 0), values(event(beam, 0, 70, CEventVal.class, 0, 0)));
-        assertEquals(100, event(beam, 0, 70, CEventVal.class, 18, 18).getInt4());
-        assertEquals(1, events(beam, 0, 71, CEventChange.class).size()); end(event(beam, 0, 71, CEventChange.class, 55, 55));
-        armor(beam, 0, 0, 0); armor(beam, 0, 48, 0); physical(beam, 0, 0); physical(beam, 0, 48);
-        for (JsonNode frame : tree(beam).findValues("endFrame")) assertTrue(frame.asInt() <= 55, "no second-wave or obsolete known/unknown event survives after55");
+        assertEquals(100, event(beam, 0, 70, CEventVal.class, 12, 12).getInt4());
+        assertEquals(1, events(beam, 0, 71, CEventChange.class).size()); end(event(beam, 0, 71, CEventChange.class, 67, 67));
+        armor(beam, 0, 0, 4); armor(beam, 0, 12, 0); armor(beam, 0, 60, 0); physical(beam, 0, 0); physical(beam, 0, 60);
+        for (JsonNode frame : tree(beam).findValues("endFrame")) assertTrue(frame.asInt() <= 67, "no obsolete second-wave event survives after67");
         assertTrue(waz.getSkillList().stream().noneMatch(s -> s.getSkillNameEnglish() != null && s.getSkillNameEnglish().startsWith("DX_MOTOKI_PULL")),
                 "the withdrawn464-copy and private pull helper are not part of this design");
     }
@@ -199,6 +209,75 @@ class MotokiSixVariantsTest {
     }
 
     @Test
+    void privateBeamAddsControlAndPowerWithoutChangingSharedBeamOrItsFiniteLoops() throws Exception {
+        Fixture f = fixture();
+        Waz host = f.context.getBaseline().getWazByFileName().get("tama04.waz");
+        JsonNode originalHost = tree(host);
+        customize(f);
+        assertPrivateBeam(f, f.waz);
+        assertEquals(originalHost, tree(host), "all shared original beam and anti-projectile payloads stay intact");
+        assertEquals(f.weaponCount + 6, f.mek.getMekWeaponInfoMap().size());
+        assertEquals(f.skillCount + 8, f.waz.getSkillList().size());
+    }
+
+    private static void assertPrivateBeam(Fixture f, Waz waz) {
+        Waz.Skill body = skill(waz, "DX_MOTOKI_BEAM_PROJECTILE");
+        ObjectNode expected = tree(f.context.getBaseline().getWazByFileName().get("tama04.waz").getSkillList().get(248)).deepCopy();
+        expected.put("skillNameJapanese", "ビーム・制圧弾").put("skillNameEnglish", "DX_MOTOKI_BEAM_PROJECTILE");
+        int powers = 0, reactions = 0;
+        for (JsonNode phase : expected.path("phasesInfo")) for (JsonNode unit : phase.path("skillUnitCollection"))
+            if (unit.path("unitQuantity").asInt() == 41) for (JsonNode hit : unit.path("skillInfoObjectList"))
+                for (JsonNode sub : hit.path("ceventHitUnitList")) {
+                    int slot = sub.path("unitSlotNum").asInt();
+                    if (slot == 6) { ((ObjectNode) sub.path("data").path("bsdxInfoCollectionList").get(0)).putArray("paramList").add(60); powers++; }
+                    if (slot >= 17 && slot <= 20) {
+                        ((ObjectNode) sub.path("data")).put("int3", 20).put("int8", 3); reactions++;
+                    }
+                }
+        assertEquals(3, powers); assertEquals(12, reactions);
+        assertEquals(expected, tree(body), "only names, three attack powers and twelve control/push pairs change; keep FF, slot42 and final resources");
+    }
+
+    @Test
+    void missingOrDriftingPublicBeamRejectsBeforeAnyRoleEdit() throws Exception {
+        for (int mode = 0; mode < 6; mode++) {
+            Fixture f = fixture();
+            Waz.Skill child = f.context.getBaseline().getWazByFileName().get("tama04.waz").getSkillList().get(248);
+            if (mode == 0) f.context.setBaseline(null);
+            if (mode == 1) f.context.getConvertedBundle().getCommonProjectileAppendPlan().getSourceWazIndexToTargetSkillBase().put(4, 47);
+            if (mode == 2) child.setSkillNameEnglish("foreign");
+            if (mode == 3) event(child, 0, 0, CEventSprite.class, 0, 0).setSpmFileSequence(-1);
+            if (mode == 4) source(f, 6).getPhasesInfo().get(0).getSkillUnitCollection()
+                    .removeIf(u -> Integer.valueOf(48).equals(u.getUnitQuantity()));
+            if (mode == 5) {
+                var term = (CEventTerm) event(child, 0, 41, CEventHit.class, 0, 78).getCeventHitUnitList().stream()
+                        .filter(u -> Integer.valueOf(6).equals(u.getUnitSlotNum())).findFirst().orElseThrow().getData();
+                term.getBsdxInfoCollectionList().get(0).setParamList(new ArrayList<>(List.of(60)));
+            }
+            assertRejectedWithoutWrites(f);
+        }
+    }
+
+    @Test
+    void installedPrivateBeamCannotBeMissingDuplicatedOrEdited() throws Exception {
+        for (int mode = 0; mode < 3; mode++) {
+            Fixture f = fixture(); customize(f);
+            Waz.Skill body = skill(f.waz, "DX_MOTOKI_BEAM_PROJECTILE");
+            if (mode == 0) f.waz.getSkillList().remove(body);
+            if (mode == 1) f.waz.getSkillList().add(body);
+            if (mode == 2) event(body, 1, 41, CEventHit.class, 0, 10).setHitInterval(9);
+            assertRejectedWithoutWrites(f);
+        }
+    }
+
+    private static void assertRejectedWithoutWrites(Fixture f) {
+        JsonNode mek = tree(f.mek), waz = tree(f.waz);
+        assertAll(() -> assertThrows(IllegalStateException.class, () -> customize(f)),
+                () -> assertTrue(mek.equals(tree(f.mek)), "rejected MEK input must stay unchanged"),
+                () -> assertTrue(waz.equals(tree(f.waz)), "rejected WAZ input must stay unchanged"));
+    }
+
+    @Test
     void materialIsIndependentIdempotentAndGeneratedCp932BinaryRegeneratesExactly() throws Exception {
         Fixture f = fixture(); customize(f); assertSix(f.mek, f.waz);
         JsonNode onceMek = tree(f.mek), onceWaz = tree(f.waz);
@@ -211,7 +290,7 @@ class MotokiSixVariantsTest {
         service.generate(m1.toString(), f.mek, CS); service.generate(w1.toString(), f.waz, CS);
         Mek mek = (Mek) service.parse(m1.toString(), CS).getData();
         Waz waz = (Waz) service.parse(w1.toString(), CS).getData();
-        assertSix(mek, waz); assertBehavior(f, mek, waz);
+        assertSix(mek, waz); assertBehavior(f, mek, waz); assertPrivateBeam(f, waz);
         service.generate(m2.toString(), mek, CS); service.generate(w2.toString(), waz, CS);
         assertArrayEquals(Files.readAllBytes(m1), Files.readAllBytes(m2));
         assertArrayEquals(Files.readAllBytes(w1), Files.readAllBytes(w2));
@@ -303,6 +382,7 @@ class MotokiSixVariantsTest {
                         && d.getParamList().size() == 2 && Integer.valueOf(sourceGroup).equals(d.getParamList().get(0)))
                     d.setParamList(new ArrayList<>(List.of(233, d.getParamList().get(1) + 1)));
         FollowupMekaContext context = new FollowupMekaContext(); context.setReboundMek(mek); context.setReboundWaz(waz);
+        MotokiCommonFixture.attach(context);
         return new Fixture(mek, waz, context, mek.getMekWeaponInfoMap().size(), waz.getSkillList().size(),
                 tree(mek.getMekWeaponInfoMap()), tree(waz.getSkillList()), tree(mek.getMekMaterialBlock().getTrailingEntries()),
                 tree(mek.getMekAiInfoList()), raw, rawTrees, files);

@@ -38,7 +38,7 @@ class NineCharacterMobilityTest {
     }
     record Fixture(Mek mek, Waz waz, int weapons, FollowupMekaContext context) { }
     private static Fixture fixture(Role role) throws Exception {
-        if (List.of("misaki", "nagi").contains(role.name)) {
+        if (List.of("misaki", "nagi", "motoki").contains(role.name)) {
             // Reuse the real common-hand append mapping required by this character.
             var method = Class.forName("com.giga.nexas.transfer.bhe2bsdx.meka." + role.name + "."
                     + Character.toUpperCase(role.name.charAt(0)) + role.name.substring(1) + "SixVariantsTest").getDeclaredMethod("fixture");

@@ -59,7 +59,7 @@ class MotokiFlightBombVariantTest {
         customize(f);
 
         assertEquals(weapons + 6, f.mek.getMekWeaponInfoMap().size());
-        assertEquals(skills + 7, f.waz.getSkillList().size(), "six equipable rows plus one private bomb execution skill");
+        assertEquals(skills + 8, f.waz.getSkillList().size(), "six equipable rows plus private bomb and beam executions");
         var added = f.mek.getMekWeaponInfoMap().get(weapons);
         assertEquals(NAME, added.getWeaponName());
         assertEquals("0020", added.getWeaponSequence());
@@ -662,12 +662,15 @@ class MotokiFlightBombVariantTest {
                 }
             }
         }
+        var commonContext = new FollowupMekaContext(); commonContext.setReboundMek(mek); commonContext.setReboundWaz(waz);
+        MotokiCommonFixture.attach(commonContext);
         var hashes = new LinkedHashMap<Path, String>();
         for (Path path : List.of(mekPath, wazPath, Path.of("src/main/resources/game/bhe/waz/bomb.waz"), Path.of("src/main/resources/game/bsdx/waz/Bomb.waz"))) hashes.put(path, sha256(path));
         return new Fixture(mek, waz, hashes, sourceMek, sourceWaz, sourceMekTree, sourceWazTree);
     }
     private static void customize(Fixture f) {
         var context = new FollowupMekaContext(); context.setReboundMek(f.mek); context.setReboundWaz(f.waz);
+        try { MotokiCommonFixture.attach(context); } catch (Exception e) { throw new AssertionError(e); }
         MotokiCustomizer.INSTANCE.customizeBeforeWrite(context);
     }
     private Fixture roundTrip(Fixture f, String name) throws Exception {

@@ -10,6 +10,7 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 
 import java.io.IOException;
 import java.util.*;
@@ -18,10 +19,12 @@ import java.util.function.Consumer;
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
 
 
-/** Motoki専用。既存空投の二技能と新五武装を分け、公共payloadを主WAZへ移さない。 */
+/** Motoki専用。既存空投と私有ビームを同じ検査済みバッチで公開し、原公共図は変更しない。 */
 final class MotokiAdditionalVariants {
     private static final List<String> NEW_NAMES = List.of("ワンツー・離脱", "ドリル・確定突き", "排熱弾・即発", "ガンポッド・三連点射", "ビーム・短照射");
     private static final List<String> NEW_ENGLISH = List.of("DX_MOTOKI_ONE_TWO_EXIT", "DX_MOTOKI_DRILL_CONFIRM", "DX_MOTOKI_QUICK_EXHAUST", "DX_MOTOKI_THREE_SHOT_GUNPOD", "DX_MOTOKI_SHORT_BEAM");
+    private static final String BEAM_JP = "ビーム・制圧弾", BEAM_EN = "DX_MOTOKI_BEAM_PROJECTILE";
+    private static final String BEAM_SHAPE = "0=13:0:0~;3=2:0:2~;8=9:0:78~255:0:78;18=3:0:5~;41=16:0:78~255:0:78;42=16:0:78~255:0:78;45=17:0:78~255:0:78;48=19:0:0~;52=23:0:78~255:0:78;70=0:0:0~;71=34:0:78,34:5:78,34:78:78~|0=13:0:0~;3=2:0:2~;18=3:0:0~;41=16:0:10~;42=16:0:10~;71=34:0:10,34:10:10~|0=13:0:0~;3=2:0:2~;8=9:0:36~255:0:36;15=10:0:1~;17=3:0:0,3:1:1~;18=3:1:1~;41=16:0:36~255:0:36;42=16:0:36~255:0:36;45=17:0:36~255:0:36;48=19:0:0~;52=23:0:36~255:0:36;70=0:0:0~;71=34:0:36,34:36:36~|48=19:0:0~;71=34:0:0~";
     private MotokiAdditionalVariants() { }
 
     private static void appendStaged(Mek mek, Waz waz) {
@@ -120,7 +123,7 @@ final class MotokiAdditionalVariants {
         });
 
         append(mek, waz, beam, "ビーム", "0010", 4, 10,
-                "短く構えて一度だけビームを照射し、構え直す。長く二度撃たず、相手を捕らえた後の追撃に使う。", MotokiAdditionalVariants::shortBeam);
+                "短い構えを装甲で守り、移動しながら長めに照射する。キャンセルで次の攻めを選べ、放ったビームは飛び続ける。", MotokiAdditionalVariants::shortBeam);
     }
 
     private static void shortBeam(Waz.Skill s) {
@@ -135,36 +138,45 @@ final class MotokiAdditionalVariants {
                 || !List.of(0, 3).equals(position.getBsdxInfoCollectionList().get(0).getIntList3()))
             throw invalid("beam动态枪口[0,3]漂移");
         requireNormalEnd(at(s, 0, 71, CEventChange.class, 167, 167));
-        noCharge(s); physics(s, 0); setArmor(s, 0, 0, 0);
-        poses(s, 0, new int[]{0, 1, 2, 3, 7}, 0, 5, 6, 17, 18, 47, 48, 55, 56, 77);
-        var vibration = at(s, 0, 6, CEventSpriteYure.class, 6, 20); window(vibration, 6, 17); set(s, 0, 6, List.of(vibration));
-        var turn = at(s, 0, 10, CEventValRandom.class, 0, 35); requireSix(turn, 0, 50, 0, 0, 5, 0); window(turn, 0, 17);
-        set(s, 0, 10, List.of(turn, six(3, 48, 48, 0, 0, 0, 0, 0, 0)));
+        noCharge(s); physics(s, 0); setArmor(s, 0, 0, 4);
+        poses(s, 0, new int[]{0, 1, 2, 3}, 0, 3, 4, 11, 12, 59, 60, 67);
+        var vibration = at(s, 0, 6, CEventSpriteYure.class, 6, 20); window(vibration, 4, 11); set(s, 0, 6, List.of(vibration));
+        var turn = at(s, 0, 10, CEventValRandom.class, 0, 35); requireSix(turn, 0, 50, 0, 0, 5, 0); window(turn, 0, 11);
+        set(s, 0, 10, List.of(turn, six(3, 60, 60, 0, 0, 0, 0, 0, 0)));
         var lockedMove = at(s, 0, 24, CEventVal.class, 0, 0);
         if (!List.of(0, 0, 0, 0).equals(Arrays.asList(lockedMove.getInt1(), lockedMove.getInt2(), lockedMove.getInt3(), lockedMove.getInt4())))
             throw invalid("beam源移动锁漂移");
-        set(s, 0, 24, List.of(lockedMove, val(48, 48, 100)));
-        window(at(s, 0, 45, CEventEscape.class, 0, 36), 0, 18);
-        window(e.get(0), 18, 47); set(s, 0, 48, List.of(e.get(0))); gate(s, 0, 48, 54);
-        var initialSe = at(s, 0, 52, CEventSe.class, 0, 0); var launchSe = at(s, 0, 52, CEventSe.class, 26, 26); window(launchSe, 8, 8);
+        set(s, 0, 24, List.of(val(0, 0, 100), val(60, 60, 100)));
+        window(at(s, 0, 45, CEventEscape.class, 0, 36), 0, 12);
+        window(e.get(0), 12, 59);
+        for (var u : e.get(0).getCeventEffectUnitList()) window(u.getData(), 0, 47);
+        set(s, 0, 48, List.of(e.get(0))); gate(s, 0, 0, 66);
+        var initialSe = at(s, 0, 52, CEventSe.class, 0, 0); var launchSe = at(s, 0, 52, CEventSe.class, 26, 26); window(launchSe, 5, 5);
         set(s, 0, 52, List.of(initialSe, launchSe));
-        var voice = at(s, 0, 53, CEventVoice.class, 30, 30); window(voice, 12, 12); set(s, 0, 53, List.of(voice));
-        window(at(s, 0, 70, CEventVal.class, 36, 36), 18, 18);
-        unit(s, 0, 21).getSkillInfoObjectList().add(six(2, 48, 48, 0, 50, 0, 0, 50, 0));
-        for (int slot : List.of(27, 28)) unit(s, 0, slot).getSkillInfoObjectList().add(val(48, 48, 100));
-        unit(s, 0, 36).getSkillInfoObjectList().add(val(48, 48, 0));
-        set(s, 0, 71, List.of(end(55))); clip(s, 0, 55);
+        var voice = at(s, 0, 53, CEventVoice.class, 30, 30); window(voice, 8, 8); set(s, 0, 53, List.of(voice));
+        window(at(s, 0, 70, CEventVal.class, 36, 36), 12, 12);
+        unit(s, 0, 21).getSkillInfoObjectList().add(six(2, 60, 60, 0, 50, 0, 0, 50, 0));
+        for (int slot : List.of(27, 28)) unit(s, 0, slot).getSkillInfoObjectList().add(val(60, 60, 100));
+        unit(s, 0, 36).getSkillInfoObjectList().add(val(12, 12, 0));
+        unit(s, 0, 36).getSkillInfoObjectList().add(val(60, 60, 0));
+        set(s, 0, 71, List.of(end(67))); clip(s, 0, 67);
         for (var p : s.getPhasesInfo()) for (var u : p.getSkillUnitCollection()) for (var v : u.getSkillInfoObjectList())
-            if (v.getStartFrame() > 55 || v.getEndFrame() > 55) throw invalid("beam旧后半事件未完全裁除");
+            if (v.getStartFrame() > 67 || v.getEndFrame() > 67) throw invalid("beam旧后半事件未完全裁除");
     }
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    static void appendAll(Mek mek, Waz waz) {
+    static void appendAll(FollowupMekaContext context) {
+        Mek mek = context.getReboundMek(); Waz waz = context.getReboundWaz();
+        Waz.Skill beamBody = privateBeamProjectile(context, waz);
         Mek stagedMek = copy(mek, Mek.class); Waz stagedWaz = copy(waz, Waz.class);
         boolean existing = removeNewBatch(stagedMek, stagedWaz);
         MotokiFlightBombVariant.append(stagedMek, stagedWaz);
         appendStaged(stagedMek, stagedWaz);
+        int beamIndex = stagedWaz.getSkillList().size(); stagedWaz.getSkillList().add(beamBody);
+        var beam = skill(stagedWaz, NEW_NAMES.get(4), NEW_ENGLISH.get(4), 1);
+        var reference = (CEventWazaSelect) effectData(effects(beam, 0).get(0), 3);
+        reference.setWazFileNo(stagedMek.getMekBasicInfo().getWazFileSequence()); reference.setWazSequenceNo(beamIndex);
         if (existing) {
             if (!payload(mek).equals(payload(stagedMek)) || !payload(waz).equals(payload(stagedWaz)))
                 throw invalid("既有六武装、私有技能或Material载荷已漂移");
@@ -173,7 +185,7 @@ final class MotokiAdditionalVariants {
         int oldWeapons = mek.getMekWeaponInfoMap().size(), oldSkills = waz.getSkillList().size();
         int added = stagedMek.getMekWeaponInfoMap().size() - oldWeapons;
         int extraSkills = stagedWaz.getSkillList().size() - oldSkills;
-        if ((added != 5 && added != 6) || extraSkills != (added == 6 ? 7 : 5))
+        if ((added != 5 && added != 6) || extraSkills != (added == 6 ? 8 : 6))
             throw invalid("完整六武装追加数量与私有技能不对应");
         Map<Integer, Mek.MekWeaponInfo> weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
         for (int i = oldWeapons; i < stagedMek.getMekWeaponInfoMap().size(); i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
@@ -193,9 +205,11 @@ final class MotokiAdditionalVariants {
         long identities = waz.getSkillList().stream().filter(Objects::nonNull)
                 .filter(s -> s.getSkillNameJapanese() != null && NEW_NAMES.contains(s.getSkillNameJapanese())
                         || s.getSkillNameEnglish() != null && NEW_ENGLISH.contains(s.getSkillNameEnglish())).count();
-        if (names == 0 && identities == 0) return false;
-        if (names != 5 || identities != 5) throw invalid("新增五武装身份缺失、重复或只存在一半");
-        int firstWeapon = mek.getMekWeaponInfoMap().size() - 5, firstSkill = waz.getSkillList().size() - 5;
+        long helpers = waz.getSkillList().stream().filter(Objects::nonNull)
+                .filter(s -> BEAM_JP.equals(s.getSkillNameJapanese()) || BEAM_EN.equals(s.getSkillNameEnglish())).count();
+        if (names == 0 && identities == 0 && helpers == 0) return false;
+        if (names != 5 || identities != 5 || helpers != 1) throw invalid("新增五武装或私有ビーム身份缺失、重复或只存在一半");
+        int firstWeapon = mek.getMekWeaponInfoMap().size() - 5, firstSkill = waz.getSkillList().size() - 6;
         var b = mek.getMekMaterialBlock();
         if (firstWeapon < 0 || firstSkill < 0 || b == null || b.getTrailingEntries().size() != mek.getMekWeaponInfoMap().size())
             throw invalid("新增五武装尾表或Material布局不完整");
@@ -207,11 +221,91 @@ final class MotokiAdditionalVariants {
                     || !NEW_NAMES.get(i).equals(s.getSkillNameJapanese()) || !NEW_ENGLISH.get(i).equals(s.getSkillNameEnglish()))
                 throw invalid("新增五武装必须保持完整双名、引用和尾部顺序");
         }
+        Waz.Skill helper = waz.getSkillList().get(firstSkill + 5);
+        if (!BEAM_JP.equals(helper.getSkillNameJapanese()) || !BEAM_EN.equals(helper.getSkillNameEnglish()))
+            throw invalid("私有ビーム必须保持批次尾部身份");
         for (int i = 0; i < 5; i++) mek.getMekWeaponInfoMap().remove(firstWeapon + i);
-        waz.getSkillList().subList(firstSkill, firstSkill + 5).clear();
+        waz.getSkillList().subList(firstSkill, firstSkill + 6).clear();
         b.getTrailingEntries().subList(firstWeapon, firstWeapon + 5).clear();
         b.getEntries().subList(b.getRegularEntries().size() + firstWeapon, b.getEntries().size()).clear();
         return true;
+    }
+
+    private static Waz.Skill privateBeamProjectile(FollowupMekaContext context, Waz waz) {
+        if (context.getBaseline() == null || context.getConvertedBundle() == null
+                || context.getConvertedBundle().getCommonProjectileAppendPlan() == null)
+            throw invalid("私有ビームには最終公共追加コンテキストが必要");
+        var plan = context.getConvertedBundle().getCommonProjectileAppendPlan();
+        Integer base = plan.getSourceWazIndexToTargetSkillBase().get(4), count = plan.getSourceWazIndexToTargetSkillCount().get(4);
+        Integer group = plan.getSourceWazIndexToTargetIndex().get(4); String file = plan.getSourceWazIndexToTargetFileName().get(4);
+        if (base == null || count == null || group == null || file == null || base < 0 || count <= 200 || group < 0)
+            throw invalid("私有ビームの公共追加範囲が不完全");
+        var hosts = context.getBaseline().getWazByFileName().entrySet().stream().filter(e -> file.equalsIgnoreCase(e.getKey())).toList();
+        if (hosts.size() != 1 || hosts.get(0).getValue() == null || hosts.get(0).getValue().getSkillList() == null
+                || (long) base + count > hosts.get(0).getValue().getSkillList().size()) throw invalid("私有ビームの公共宿主が不完全");
+        Waz.Skill source = hosts.get(0).getValue().getSkillList().get(base + 200);
+        if (source == null || !"◆礎：直進ビーム".equals(source.getSkillNameJapanese()) || !"0177".equals(source.getSkillNameEnglish())
+                || !Integer.valueOf(4).equals(source.getPhaseQuantity()) || source.getSkillSuffixList().size() != 4
+                || !BEAM_SHAPE.equals(shape(source))) throw invalid("私有ビームの原身份・FF時程が変更された");
+        for (int p = 0; p < 4; p++) if (!Integer.valueOf(p).equals(source.getSkillSuffixList().get(p).getInt1())
+                || !Integer.valueOf(0).equals(source.getSkillSuffixList().get(p).getInt2())) throw invalid("私有ビームsuffixが変更された");
+        var caller = skill(waz, "ビーム", "0021", 1);
+        var slots = caller.getPhasesInfo().get(0).getSkillUnitCollection().stream().filter(u -> Integer.valueOf(48).equals(u.getUnitQuantity())).toList();
+        if (slots.size() != 1 || slots.get(0).getSkillInfoObjectList().size() != 2) throw invalid("原ビーム発射槽が欠落・重複");
+        for (var event : slots.get(0).getSkillInfoObjectList()) {
+            if (!(event instanceof CEventEffect effect) || !(effectData(effect, 3) instanceof CEventWazaSelect reference)
+                    || !group.equals(reference.getWazFileNo()) || !Integer.valueOf(base + 200).equals(reference.getWazSequenceNo()))
+                throw invalid("原ビームの最終参照が公共計画と不一致");
+        }
+        requireAbsoluteBeamResources(JSON.valueToTree(source));
+        Waz.Skill result = copy(source, Waz.Skill.class);
+        int[] last = {78, 10, 36, 0};
+        for (int p = 0; p < 4; p++) requireFiniteBeamExit(at(result, p, 71, CEventChange.class, last[p], last[p]));
+        for (int p = 0; p < 3; p++) {
+            CEventHit hit = at(result, p, 41, CEventHit.class, 0, last[p]);
+            if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
+                throw invalid("私有ビームの対機命中回数が変更された");
+            attack(hit, 0, last[p], 10, 0, last[p], 10);
+            attack(hit, 0, last[p], 10, 0, last[p], 60).run();
+            int reactions = 0;
+            for (var unit : hit.getCeventHitUnitList()) if (unit.getUnitSlotNum() >= 17 && unit.getUnitSlotNum() <= 20) {
+                if (!Integer.valueOf(1).equals(unit.getBuffer()) || !(unit.getData() instanceof CEventNokezori reaction)
+                        || !Short.valueOf((short) 0).equals(reaction.getShort1()) || !Integer.valueOf(0).equals(reaction.getInt3())
+                        || !Integer.valueOf(20).equals(reaction.getInt4()) || !Integer.valueOf(0).equals(reaction.getInt5())
+                        || !Integer.valueOf(0).equals(reaction.getInt6()) || !Integer.valueOf(15).equals(reaction.getInt8())
+                        || !Integer.valueOf(50).equals(reaction.getInt9()) || !Integer.valueOf(0).equals(reaction.getInt10())
+                        || !Integer.valueOf(20).equals(reaction.getInt11()) || reaction.getCeventNokezoriUnitList().stream()
+                        .anyMatch(u -> Integer.valueOf(1).equals(u.getUnitSlotNum()) && Integer.valueOf(1).equals(u.getBuffer())))
+                    throw invalid("私有ビームの反応・速度式が変更された");
+                reaction.setInt3(20); reaction.setInt8(3); reactions++;
+            }
+            if (reactions != 4) throw invalid("私有ビームの四反応が不完全");
+            CEventHit anti = at(result, p, 42, CEventHit.class, 0, last[p]);
+            if (!Integer.valueOf(-1).equals(anti.getHitCount()) || !Integer.valueOf(5).equals(anti.getHitInterval()))
+                throw invalid("私有ビームの対弾回数が変更された");
+            attack(anti, 0, last[p], 50, 0, last[p], 50);
+        }
+        result.setSkillNameJapanese(BEAM_JP); result.setSkillNameEnglish(BEAM_EN);
+        return result;
+    }
+
+    private static void requireFiniteBeamExit(CEventChange exit) {
+        if (!Integer.valueOf(1).equals(exit.getFlag()) || !Integer.valueOf(0).equals(exit.getInt1())
+                || exit.getBsdxInfoCollectionList1().size() != 1 || exit.getBsdxInfoCollectionList2().size() != 1)
+            throw invalid("私有ビーム有限出口のflagが変更された");
+        for (int i = 0; i < 2; i++) {
+            BsdxInfoCollection c = (i == 0 ? exit.getBsdxInfoCollectionList1() : exit.getBsdxInfoCollectionList2()).get(0);
+            if (!Integer.valueOf(i == 0 ? 0 : 16).equals(c.getInt1()) || !Integer.valueOf(0).equals(c.getInt2())
+                    || !(i == 0 ? List.of(0) : List.of(0, 0)).equals(c.getTypeList()) || !c.getParamList().isEmpty()
+                    || !c.getIntList3().isEmpty() || !c.getIntList4().isEmpty()) throw invalid("私有ビーム有限NEXTが変更された");
+        }
+    }
+
+    private static void requireAbsoluteBeamResources(JsonNode node) {
+        for (String field : List.of("spmFileSequence", "wazFileNo")) if (node.has(field)
+                && (!node.path(field).canConvertToInt() || node.path(field).intValue() < 0))
+            throw invalid("私有ビームに本ファイル相対参照がある: " + field);
+        node.forEach(MotokiAdditionalVariants::requireAbsoluteBeamResources);
     }
 
     private static Waz.Skill donor(Waz waz, String jp, String en, int phases, String expectedShape) {

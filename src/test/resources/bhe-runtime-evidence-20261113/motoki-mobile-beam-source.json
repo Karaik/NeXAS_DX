@@ -1,0 +1,305 @@
+{
+  "schema": "nexas.motoki-mobile-beam-strength-source/v1",
+  "basis": "motoki22-short-recovery-runtime.json observed damage70/29 and initial reaction control0/push15",
+  "changes": {
+    "caller": {
+      "heat": 10,
+      "startup": 12,
+      "emission": [
+        12,
+        59
+      ],
+      "allEnabledInnerWindows": [
+        0,
+        47
+      ],
+      "expectedShotsAtLocalClocks": [
+        12,
+        18,
+        24,
+        30,
+        36,
+        42,
+        48,
+        54
+      ],
+      "amount": 1,
+      "intervalField": 5,
+      "initialSpeed": 24,
+      "normalGate": 0,
+      "sdGate": [
+        1,
+        66
+      ],
+      "movementCoefficient": 100,
+      "gravity": 50,
+      "fallAndJump": 100,
+      "startupArmorValue": 4,
+      "armorOff": 12,
+      "recoveryCleanup": 60,
+      "end": 67
+    },
+    "privateChild": {
+      "sourceFile": "tama04.waz",
+      "sourceIndex": 200,
+      "sourceJapanese": "◆礎：直進ビーム",
+      "sourceEnglish": "0177",
+      "name": "ビーム・制圧弾",
+      "english": "DX_MOTOKI_BEAM_PROJECTILE",
+      "directBodyPower": [
+        10,
+        60
+      ],
+      "initialControl": [
+        0,
+        20
+      ],
+      "ongoingControl": [
+        20,
+        20
+      ],
+      "horizontalReaction": [
+        15,
+        3
+      ],
+      "bodyHitWindows": [
+        [
+          0,
+          78
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          0,
+          36
+        ]
+      ],
+      "reactionUnitsChanged": 12
+    }
+  },
+  "preserved": [
+    "source public graph and original Motoki weapons",
+    "all four child phases/suffixes/FF loops and exits",
+    "all anti-projectile slot42 data (power50/count-1/interval5)",
+    "all final explicit SPM/Effect/HitEffect/SE references and target predicates",
+    "six equipment entries and original bomb router/execution; only private skill count rises to8",
+    "main dynamic muzzle POS/OBJECT[0,3] and all original emission data besides explicit windows/private target"
+  ],
+  "verification": {
+    "red": {
+      "tests": 43,
+      "failures": 7,
+      "errors": 0,
+      "log": "target/bhe-tmp/motoki-beam-strength-red-20261113.log"
+    },
+    "firstGreen": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "log": "target/bhe-tmp/motoki-beam-strength-green-attempt1-20261113.log"
+    },
+    "strictPublicPowerGuardRed": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "cause": "generic attack accepted already-target60 in public donor; added strict10 guard before private edit",
+      "log": "target/bhe-tmp/motoki-beam-public-power-red-20261113.log"
+    },
+    "green": {
+      "classes": 19,
+      "tests": 169,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.NineCharacterMobilityTest",
+          "tests": "18",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaCustomizerTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaSixVariantsTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouSixVariantsTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiCustomizerTest",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiSixVariantsTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiFlightBombVariantTest",
+          "tests": "16",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiSixVariantsTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiSixVariantsTest",
+          "tests": "13",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoSixVariantsTest",
+          "tests": "10",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoVariantTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCustomizerTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.TsukuyomiSixVariantsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.wilhelm.WilhelmSixVariantsTest",
+          "tests": "8",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriCustomizerTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriSixVariantsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        }
+      ],
+      "log": "target/bhe-tmp/motoki-beam-strength-green-20261113.log"
+    }
+  },
+  "sourceFiles": [
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiAdditionalVariants.java",
+      "bytes": 42013,
+      "sha256": "03c544255e544751cba85abbf1e78edcc2c4b93ffd2bf14888190dab6b01fe86"
+    },
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiCustomizer.java",
+      "bytes": 916,
+      "sha256": "4f9437fcc77d13bea89c84dd00bcb024c5b87245b0b998960d8fb7452e10defd"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiCommonFixture.java",
+      "bytes": 4366,
+      "sha256": "1aa67bd6fa7d7451a57d8393d922b714b89ad2bd6cb21530944e98c6660c58a2"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiSixVariantsTest.java",
+      "bytes": 41199,
+      "sha256": "7ea5c839e6649318066df2341e2c1c6e8695a521083fa100251c26b48c983a69"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiFlightBombVariantTest.java",
+      "bytes": 51037,
+      "sha256": "79ae4c7db02bf8a8ec17c12132ee72060cde39574cc8bfc2e3d23dd9338e204e"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/customize/NineCharacterMobilityTest.java",
+      "bytes": 7175,
+      "sha256": "e724f0daf50a957c6bdbb5e93f1a9927f1cc13b8c2e59b4301659bc70507f4d0"
+    }
+  ],
+  "review": {
+    "nativeMechanisms": [
+      "640680 maps reaction int3/int4/int8 to offsets88/92/108",
+      "61CD20 chooses int3 or int4 based on current victim reaction; int8 is reaction velocity request in normal path",
+      "622B20 protection absorption route bypasses ordinary control and integer-divides push by4",
+      "648A00 unit31 samples endpoint24 via63A9F0 multiplier0/5E6AD0; extending inner window does not reduce speed",
+      "610300 armor value4 is typically400raw, not invulnerability/Deflect enum",
+      "normal/D transition resets movement coefficient and actual armor; fall/G are not uniformly normalized so caller sets them explicitly"
+    ],
+    "limits": [
+      "control20 is modified by native victim state/counts; not guaranteed20frames in all cases",
+      "8 shots are static expectation pending native count",
+      "movementCoefficient100 permits existing movement vector; actual moving input and firing need native proof",
+      "FF shape guards type/window, full clone preserves integer payloads but does not claim all source-semantic drift guards"
+    ]
+  },
+  "newBuildCompleted": false,
+  "runtimeValidated": false,
+  "terminalAcceptance": false
+}
