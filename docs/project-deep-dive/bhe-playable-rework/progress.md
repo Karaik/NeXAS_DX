@@ -459,3 +459,7 @@ Plan: docs/superpowers/plans/2026-10-26-bhe-playable-rework.md
 ## 2026-11-13 恢复：条件观察器隔离已修复，技能仍待诊断
 
 回源确认基础测试CPU停止；Naoto CPU3为受击中断专项，持续追击结果不扩作普通收尾通过。修复312a2177d保留的旧回放污染：单次arm、固定1x时钟锚±1、terminal seal及Python终点精确核对，30新+35旧共65项离线通过，独立只读审查无blocker；没有实机附加、没有修改技能或重建，Nagi22仍FAILED_BASELINE。详见observer-epoch-isolation-20261113.md及src/test/resources/bhe-runtime-evidence-20261113/observer-epoch-offline.json。case20保持prepared并接续复用；完整目标active，runtimeValidated=false，7个原有WIP保留，不push。
+
+### case20实际启动被外写守卫停止
+
+case20无窗口/无录像/条件探针未附加，三PNF外写请求被守卫拒绝并终止；这不是技能自然崩溃。自有进程和guard均已退出，28份5805717326B输入副本受管回收，原Save/base/封存输入未变；原PNF无旧hash不追认。只新增input.PNF/keyboard.PNF/msmouse.PNF逐文件私有副本及精确别名，Windows/INF仍拒绝外写，75项离线通过、只读审查无blocker。详见pnf-isolation-20261113.md与小JSON。旧case不可重启，下一步单个case21复用同源包/种子进行真正启动及Nagi停止靶测试；完整目标仍active，Nagi22未修复。

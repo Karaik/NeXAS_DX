@@ -180,6 +180,13 @@ class RuntimeSessionTests(unittest.TestCase):
         driver_patch = patch.object(harness, "NVIDIA_DRS_SOURCE", self.driver)
         driver_patch.start()
         self.addCleanup(driver_patch.stop)
+        self.inf = self.root / 'Windows/INF'
+        self.inf.mkdir(parents=True)
+        for name in ('input.PNF', 'keyboard.PNF', 'msmouse.PNF'):
+            (self.inf / name).write_bytes(('original-' + name).encode('ascii'))
+        inf_patch = patch.object(harness, 'SETUPAPI_INF_SOURCE', self.inf, create=True)
+        inf_patch.start()
+        self.addCleanup(inf_patch.stop)
 
     def prepare(self, case="case-one", **overrides):
         args = dict(base_dir=self.base, exe_path=self.exe, pac_paths=[self.pac],
@@ -503,6 +510,100 @@ class RuntimeSessionTests(unittest.TestCase):
             "source": r"C:\ProgramData\NVIDIA Corporation\ShadowPlay\CaptureCore.log",
             "relative_path": "driver-cache/ShadowPlay/CaptureCore.log"})
 
+    def test_setupapi_cache_copies_only_three_observed_files_and_pins_mapping(self):
+        (self.inf / 'other.PNF').write_bytes(b'unrelated')
+        originals={p.name:p.read_bytes() for p in self.inf.iterdir()}
+        case=self.prepare('setupapi-copy')
+        private=case/'driver-cache/SetupAPI'
+        self.assertTrue(private.is_dir(), 'Observed SetupAPI PNF files need private copies')
+        self.assertEqual({p.name:p.read_bytes() for p in private.iterdir()},
+                         {k:v for k,v in originals.items() if k!='other.PNF'})
+        self.assertEqual({p.name:p.read_bytes() for p in self.inf.iterdir()},originals)
+        manifest=harness.verify_prepared(case,self.runtime)
+        self.assertEqual(manifest['setupapi_cache']['source'],str(self.inf))
+        self.assertEqual(manifest['setupapi_cache']['relative_path'],'driver-cache/SetupAPI')
+        self.assertEqual(set(manifest['setupapi_cache']['files']),{'input.PNF','keyboard.PNF','msmouse.PNF'})
+
+    def test_setupapi_preflight_refuses_changed_copy_missing_file_and_mapping(self):
+        for mutation in ('changed','missing','mapping','extra','absent','source','files'):
+            with self.subTest(mutation=mutation):
+                case=self.prepare('setupapi-'+mutation)
+                private=case/'driver-cache/SetupAPI/input.PNF'
+                self.assertTrue(private.is_file(), 'The observed PNF private file is missing')
+                if mutation=='changed':private.write_bytes(b'changed')
+                elif mutation=='missing':private.unlink()
+                elif mutation=='extra':(private.parent/'other.PNF').write_bytes(b'extra')
+                else:
+                    manifest=json.loads((case/'manifest.json').read_text('utf-8'))
+                    if mutation=='absent':del manifest['setupapi_cache']
+                    elif mutation=='source':manifest['setupapi_cache']['source']='C:\\other'
+                    elif mutation=='files':del manifest['setupapi_cache']['files']['input.PNF']
+                    else:manifest['setupapi_cache']['relative_path']='../outside'
+                    harness.write_json(case/'manifest.json',manifest)
+                with self.assertRaises(ValueError):harness.verify_prepared(case,self.runtime)
+
+    def test_setupapi_alias_only_matches_exact_files_not_directories_or_traversal(self):
+        original=r'C:\Windows\INF\input.PNF'
+        device=r'\Device\HarddiskVolume3\Windows\INF\input.PNF'
+        target=r'\??\D:\case\driver-cache\SetupAPI\input.PNF'
+        config={'allowed':[r'D:\case'],'setupApiFiles':[{'sources':[original,device],'target':target}]}
+        positives=[original,original.upper(),'\\??\\'+original,'\\\\?\\'+original,device]
+        negatives=[original+suffix for suffix in ('.bak',':stream','\\child','\\','\0')]
+        negatives += [r'C:\Windows\INF',r'C:\Windows\INF\other.PNF',r'C:\Windows\INF\x\..\input.PNF',
+                      r'C:\Windows\INF\.\input.PNF',r'C:\Windows\INF\input.PNF\..\other.PNF']
+        script=harness.isolation_policy(config)+'\nconst paths='+json.dumps(positives+negatives)+';'
+        script+='\nif(typeof aliasSetupApiCache!=="function"){console.log("missing");process.exit(0)}'
+        script+='\nconsole.log(JSON.stringify({aliases:paths.map(aliasSetupApiCache),direct:paths.map(permitted),redirected:permitted(aliasSetupApiCache(paths[0]))}));'
+        result=subprocess.run([shutil.which('node'),'-'],input=script,text=True,capture_output=True,check=True)
+        self.assertNotEqual(result.stdout.strip(),'missing','Exact SetupAPI PNF alias is missing')
+        self.assertEqual(json.loads(result.stdout),{'aliases':[target]*len(positives)+[None]*len(negatives),
+            'direct':[False]*(len(positives)+len(negatives)),'redirected':True})
+
+    def test_setupapi_source_drift_during_copy_refuses_preparation(self):
+        real_copy=shutil.copy2
+        def drifting_copy(source,destination,*args,**kwargs):
+            result=real_copy(source,destination,*args,**kwargs)
+            if Path(source)==self.inf/'input.PNF':
+                Path(source).write_bytes(b'OS source changed while preparing')
+            return result
+        with patch.object(harness.shutil,'copy2',side_effect=drifting_copy):
+            with self.assertRaisesRegex(ValueError,'PNF caches changed'):
+                self.prepare('setupapi-copy-drift')
+        state=json.loads((self.runtime/'setupapi-copy-drift/state.json').read_text('utf-8'))
+        self.assertEqual(state['status'],'prepare_failed')
+        self.assertFalse(state['setupapi_cache_copy_check']['source_check']['unchanged'])
+
+    def test_setupapi_route_clones_each_exact_file_and_preserves_original_request(self):
+        with self.exe.open('r+b') as stream:
+            for offset,signature in ((0x3643B9,'ff1560a27d00'),(0x3643CD,'ff1574a27d00')):
+                stream.seek(offset);stream.write(bytes.fromhex(signature))
+        case=self.prepare('setupapi-route')
+        manifest=harness.verify_prepared(case,self.runtime)
+        with patch.object(harness,'native_path',side_effect=lambda value:str(value)):
+            source=harness.isolation_script(case,manifest)
+        policy=source.split('\nfunction cloneObjectAttributes',1)[0]
+        route='function saveObjectRoute'+source.split('function saveObjectRoute',1)[1].split('function deny',1)[0]
+        paths=[str(self.inf/name) for name in ('input.PNF','keyboard.PNF','msmouse.PNF')]
+        script=policy+r'''
+const assert=require('node:assert/strict'),ps=4,events=[];
+function objectPath(a){return a.path;}
+function cloneObjectAttributes(a,target,size){assert.equal(size,4);return {pointer:{path:target},keepalive:[a,target]};}
+function announce(type,payload){events.push({type,...payload});}
+'''+route+'\nconst paths='+json.dumps(paths)+r''';
+for(const path of paths){
+  const original={path:path},before=JSON.stringify(original),mapped=saveObjectRoute(original);
+  assert.notEqual(mapped.attributes,original);assert.equal(JSON.stringify(original),before);
+  assert.equal(mapped.kind,'setupapi_cache');assert.equal(permitted(mapped.path),true);
+  assert.equal(mapped.path.split('\\').pop(),path.split('\\').pop());
+  assert.equal(reportSaveRoute('NtCreateFile',mapped,0),0);
+  assert.equal(events.at(-1).type,'setupapi_cache_redirected');assert.equal(events.at(-1).succeeded,true);
+  assert.equal(reportSaveRoute('NtOpenFile',mapped,-1),-1);assert.equal(events.at(-1).succeeded,false);
+}
+console.log('ok');
+'''
+        run=subprocess.run([shutil.which('node'),'-'],input=script,text=True,capture_output=True)
+        self.assertEqual(run.returncode,0,run.stdout+run.stderr)
+
     def test_capture_log_preflight_rejects_missing_changed_or_redirected_private_file(self):
         for mutation in ("missing", "changed", "mapping"):
             with self.subTest(mutation=mutation):
@@ -790,6 +891,11 @@ console.log('ok');
             self.assertIsNone(state["failure"])
         self.assertIn("original_driver_state_check", state,
                       "Save audit failure must not skip the independent driver audit")
+        self.assertTrue(state['original_setupapi_cache_runtime_check']['unchanged'],
+                        'Save audit failure must not skip the independent original PNF audit')
+        self.assertEqual(state['original_setupapi_cache_before'],state['original_setupapi_cache_after'])
+        self.assertEqual(state['original_setupapi_cache_runtime_check']['attribution'],
+                         'not_determined_external_writers_possible')
         expected_all = (["nested/db.bin", "nvAppTimestamps"] if prelaunch_drift and runtime_drift else ["nvAppTimestamps"])
         expected_runtime = (["nested/db.bin"] if prelaunch_drift else ["nvAppTimestamps"]) if runtime_drift else []
         self.assertEqual(state["original_driver_state_preparation_baseline"], preparation)

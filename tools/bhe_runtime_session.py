@@ -33,10 +33,19 @@ NVIDIA_CAPTURE_LOG_COPY = Path("driver-cache/ShadowPlay/CaptureCore.log")
 CRYPTNET_CACHE_SOURCE = Path(r"C:\Users\30250\AppData\LocalLow\Microsoft\CryptnetUrlCache")
 CRYPTNET_CACHE_COPY = Path("driver-cache/CryptnetUrlCache")
 CRYPTNET_METADATA_FILE = "329B6147266C1E26CD774EA22B79EC2E"
+SETUPAPI_INF_SOURCE = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "INF"
+SETUPAPI_CACHE_COPY = Path("driver-cache/SetupAPI")
+SETUPAPI_CACHE_FILES = ("input.PNF", "keyboard.PNF", "msmouse.PNF")
 
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def setupapi_source_records():
+    """Only the three complete cache paths actually requested in case20."""
+    source = check_no_links(SETUPAPI_INF_SOURCE)
+    return {name: file_record(source / name) for name in SETUPAPI_CACHE_FILES}
 
 
 def check_no_links(path):
@@ -377,6 +386,20 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
         # No original cache content is read or copied.
         for directory in ("MetaData", "Content"):
             (case / CRYPTNET_CACHE_COPY / directory).mkdir(parents=True, exist_ok=False)
+        inf_before = setupapi_source_records()
+        inf_copy = case / SETUPAPI_CACHE_COPY
+        inf_copy.mkdir(parents=True, exist_ok=False)
+        for name in SETUPAPI_CACHE_FILES:
+            shutil.copy2(check_no_links(SETUPAPI_INF_SOURCE / name), inf_copy / name)
+        inf_after = setupapi_source_records()
+        inf_copied = tree_manifest(inf_copy)
+        state["setupapi_cache_copy_check"] = {
+            "before": inf_before, "after": inf_after, "copy": inf_copied,
+            "source_check": manifest_difference(inf_after, inf_before),
+            "copy_check": manifest_difference(inf_copied, inf_before)}
+        write_json(case / "state.json", state)
+        if inf_before != inf_after or inf_copied != inf_before:
+            raise ValueError("Observed PNF caches changed during copying; evidence retained")
         require_unchanged(game, expected_game, "Copied game")
         require_unchanged(documents / SAVE_SUFFIX, source_seed, "Private save seed")
         require_unchanged(base, source_base, "Original base")
@@ -401,6 +424,8 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                     "cryptnet_cache": {"source": str(CRYPTNET_CACHE_SOURCE),
                                        "relative_path": CRYPTNET_CACHE_COPY.as_posix(),
                                        "metadata_file": CRYPTNET_METADATA_FILE},
+                    "setupapi_cache": {"source": str(check_no_links(SETUPAPI_INF_SOURCE)),
+                                       "relative_path": SETUPAPI_CACHE_COPY.as_posix(), "files": inf_before},
                     "driver_state": {"source": str(driver_source), "mode": driver_mode,
                                      "relative_path": None if native_driver_state else NVIDIA_DRS_COPY.as_posix(),
                                      "files": driver_before, "file_count": len(driver_before),
@@ -474,6 +499,13 @@ def verify_prepared(case_dir, runtime_root=RUNTIME_ROOT):
         target = check_no_links(cache / directory)
         if not target.is_dir() or any(target.iterdir()):
             raise ValueError("Private Cryptnet cache is missing or nonempty before launch")
+    inf_cache = manifest.get("setupapi_cache")
+    if (not isinstance(inf_cache, dict) or set(inf_cache) != {"source", "relative_path", "files"}
+            or inf_cache["source"] != str(check_no_links(SETUPAPI_INF_SOURCE))
+            or inf_cache["relative_path"] != SETUPAPI_CACHE_COPY.as_posix()
+            or not isinstance(inf_cache["files"], dict) or set(inf_cache["files"]) != set(SETUPAPI_CACHE_FILES)):
+        raise ValueError("Unexpected observed PNF cache mapping; prepare a fresh case")
+    require_unchanged(case / SETUPAPI_CACHE_COPY, inf_cache["files"], "Private observed PNF caches")
     check_crt(case / "game" / manifest["exe_name"])
     for source, expected in manifest["source_files"].items():
         if file_record(source) != expected:
@@ -782,6 +814,15 @@ function aliasCryptnetCache(path) {
       return config.cryptnetCacheTarget + suffix;
   return null;
 }
+function aliasSetupApiCache(path) {
+  if (typeof path !== 'string' || path.includes('\0')) return null;
+  let raw = path.replace(/\//g, '\\');
+  if (raw.startsWith('\\\\?\\') || raw.startsWith('\\??\\')) raw = raw.slice(4);
+  if (raw.split('\\').some(part => part === '.' || part === '..')) return null;
+  for (const file of config.setupApiFiles || [])
+    if (file.sources.some(source => raw.toLowerCase() === normalize(source))) return file.target;
+  return null;
+}
 function redirectDocuments(pidls, pidl, succeeded, gameCall, readPath, writePath) {
   if (!succeeded || !gameCall || !pidls.has(pidl)) return false;
   const actual = readPath();
@@ -872,6 +913,7 @@ def protected_input_paths(manifest):
              *([driver["source"]] if driver.get("mode", "private") == "private" else []),
               manifest["exe_source"], *manifest["pac_sources"], str(NVIDIA_CAPTURE_LOG_SOURCE),
               str(CRYPTNET_CACHE_SOURCE)]
+    paths.extend(str(check_no_links(SETUPAPI_INF_SOURCE / name)) for name in SETUPAPI_CACHE_FILES)
     paths.extend(path for path in (manifest.get("seed_source"), manifest.get("app_manifest_source")) if path is not None)
     return list(dict.fromkeys(paths))
 
@@ -899,7 +941,10 @@ def isolation_script(case, manifest):
               "captureLogTarget": "\\??\\" + str(case / NVIDIA_CAPTURE_LOG_COPY),
               "cryptnetCacheSources": [str(CRYPTNET_CACHE_SOURCE), native_path(CRYPTNET_CACHE_SOURCE)],
               "cryptnetCacheTarget": "\\??\\" + str(case / CRYPTNET_CACHE_COPY),
-              "cryptnetMetadataFile": CRYPTNET_METADATA_FILE}
+              "cryptnetMetadataFile": CRYPTNET_METADATA_FILE,
+              "setupApiFiles": [{"sources": [str(SETUPAPI_INF_SOURCE / name), native_path(SETUPAPI_INF_SOURCE / name)],
+                                 "target": "\\??\\" + str(case / SETUPAPI_CACHE_COPY / name)}
+                                for name in SETUPAPI_CACHE_FILES]}
     return isolation_policy(config) + isolation_structures() + exception_observer() + r'''
 const hooks = [];
 const pidls = new Set();
@@ -956,18 +1001,20 @@ function saveObjectRoute(attributes) {
   const saveTarget = aliasSavePath(from);
   const driverTarget = saveTarget === null ? aliasDriverState(from) : null;
   const captureTarget = saveTarget === null && driverTarget === null ? aliasCaptureLog(from) : null;
+  const cryptnetTarget = saveTarget === null && driverTarget === null && captureTarget === null ? aliasCryptnetCache(from) : null;
   const to = saveTarget !== null ? saveTarget : (driverTarget !== null ? driverTarget :
-    (captureTarget !== null ? captureTarget : aliasCryptnetCache(from)));
+    (captureTarget !== null ? captureTarget : (cryptnetTarget !== null ? cryptnetTarget : aliasSetupApiCache(from))));
   if (to === null) return {attributes: attributes, path: from, from: from, to: null, keepalive: []};
   const copy = cloneObjectAttributes(attributes, to, ps);
   return {attributes: copy.pointer, path: to, from: from, to: to, keepalive: copy.keepalive,
     kind: saveTarget !== null ? 'save' : (driverTarget !== null ? 'driver' :
-      (captureTarget !== null ? 'capture_log' : 'cryptnet_cache'))};
+      (captureTarget !== null ? 'capture_log' : (cryptnetTarget !== null ? 'cryptnet_cache' : 'setupapi_cache')))};
 }
 function reportSaveRoute(api, route, result) {
   if (route.to !== null) announce(route.kind === 'driver' ? 'driver_state_redirected' :
     (route.kind === 'capture_log' ? 'capture_log_redirected' :
-      (route.kind === 'cryptnet_cache' ? 'cryptnet_cache_redirected' : 'save_path_redirected')),
+      (route.kind === 'cryptnet_cache' ? 'cryptnet_cache_redirected' :
+        (route.kind === 'setupapi_cache' ? 'setupapi_cache_redirected' : 'save_path_redirected'))),
     {api: api, from: route.from, to: route.to,
     status: '0x' + (result >>> 0).toString(16), succeeded: result >= 0});
   // Keep all nested native allocations reachable until the original call returns.
@@ -1172,6 +1219,7 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
    captureLogSources: config.captureLogSources, captureLogTarget: config.captureLogTarget,
    cryptnetCacheSources: config.cryptnetCacheSources, cryptnetCacheTarget: config.cryptnetCacheTarget,
    cryptnetMetadataFile: config.cryptnetMetadataFile,
+   setupApiFiles: config.setupApiFiles,
   policy: 'repository-only case writes; external disk writes and original inputs protected; exceptions never handled'});
 '''
 
@@ -1313,6 +1361,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
     try:
         # Recheck immediately before creating a process; no shared source is copied at launch.
         require_unchanged(manifest["original_save"], manifest["original_save_files"], "Original save")
+        state["original_setupapi_cache_before"] = setupapi_source_records()
         state["original_driver_state_preparation_baseline"] = manifest["driver_state"]["files"]
         state["original_driver_state_before"] = tree_manifest(manifest["driver_state"]["source"])
         state["original_driver_state_prelaunch_check"] = manifest_difference(
@@ -1456,6 +1505,16 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 failure = "original_save_changed"
         except BaseException as exc:
             failure = failure or repr(exc)
+        try:
+            state["original_setupapi_cache_after"] = setupapi_source_records()
+            before = state.get("original_setupapi_cache_before")
+            state["original_setupapi_cache_runtime_check"] = (
+                manifest_difference(state["original_setupapi_cache_after"], before) if before is not None else
+                {"unchanged": None, "error": "No prelaunch PNF snapshot; process may not have started"})
+            state["original_setupapi_cache_runtime_check"]["attribution"] = "not_determined_external_writers_possible"
+        except Exception as exc:
+            state["original_setupapi_cache_runtime_check"] = {"unchanged": None, "error": repr(exc),
+                "attribution": "not_determined_external_writers_possible"}
         try:
             driver = manifest["driver_state"]
             try:
