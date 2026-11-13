@@ -1,0 +1,504 @@
+{
+  "schema": "nexas.naoto-straight-runtime/v1",
+  "date": "2026-11-14",
+  "build": "run_20261114_031940_290_22df90c6",
+  "exeSha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+  "pacSha256": "3a687256a329d1ceb50ea07e97cfc4a46a0092bf5bcaa2535ff859c5bc72ba49",
+  "template": "Normal game-written Replay023 from case39; only ordinary input block replaced in new024/025",
+  "context": {
+    "player": 109,
+    "enemy": 0,
+    "map": 68,
+    "cpu": 0,
+    "equipment": [
+      0,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      20,
+      1,
+      -1,
+      -1
+    ]
+  },
+  "cases": [
+    {
+      "case": 40,
+      "frames": 360,
+      "inputSha256": "09dd2b64aba7222afafbcecc6e361521659425759d1cdeb9dbcd55d4baa0aaff",
+      "tickMinusReplayFrame": 364,
+      "combos": [
+        {
+          "startFrames": [
+            30,
+            44,
+            70
+          ],
+          "hitFrames": [
+            41,
+            55,
+            64,
+            78
+          ],
+          "damage": [
+            30,
+            27,
+            81,
+            81
+          ],
+          "controlBeforeReaction": [
+            0,
+            3,
+            13,
+            13
+          ],
+          "hpAfter": [
+            5970,
+            5943,
+            5862,
+            5781
+          ],
+          "totalDamage": 219,
+          "trueComboInObservedScope": true
+        }
+      ],
+      "recoveryFrames": [
+        106
+      ],
+      "naturalRelease": [
+        {
+          "lastReplayFrame": 119,
+          "active": 1,
+          "slot71Clock": 48,
+          "state": 0,
+          "zRaw": 0,
+          "heatRaw": 1800,
+          "tama": 0,
+          "script": 0
+        }
+      ],
+      "resets": [
+        {
+          "lastReplayFrame": 149,
+          "usedBefore": 3,
+          "chainBefore": 3,
+          "heatRaw": 1800
+        }
+      ],
+      "result": {
+        "playerHp": 2000,
+        "targetHp": 5781
+      },
+      "mutedPlays": 44,
+      "successfulPlays": 44,
+      "foregroundSamples": 728,
+      "ownForegroundSamples": 0,
+      "exceptions": {
+        "system": 21
+      },
+      "externalWriteCount": 0,
+      "exitCode": 0,
+      "guardEnded": true,
+      "inputCopiesRecycledBytes": 5805718259,
+      "originalsUnchanged": true,
+      "rawEvidence": {
+        "state.json": "75eea9aa4c187c0e45a31e7b180ff2964eefcc0716141e711da27d637631750b",
+        "events.jsonl": "d751393c7035400f643960a88b8bc588c83847d14a6666e388c5d3e0161808c6"
+      }
+    },
+    {
+      "case": 41,
+      "frames": 720,
+      "inputSha256": "c5c38fcd804eb4bd84a1e0766b0acc1804d8bb92a93360395d6b50a8906478c5",
+      "tickMinusReplayFrame": 364,
+      "combos": [
+        {
+          "startFrames": [
+            30,
+            44,
+            70
+          ],
+          "hitFrames": [
+            41,
+            55,
+            64,
+            78
+          ],
+          "damage": [
+            30,
+            27,
+            81,
+            81
+          ],
+          "controlBeforeReaction": [
+            0,
+            3,
+            13,
+            13
+          ],
+          "hpAfter": [
+            5970,
+            5943,
+            5862,
+            5781
+          ],
+          "totalDamage": 219,
+          "trueComboInObservedScope": true
+        },
+        {
+          "startFrames": [
+            330,
+            344,
+            370
+          ],
+          "hitFrames": [
+            341,
+            355,
+            364,
+            378
+          ],
+          "damage": [
+            30,
+            27,
+            81,
+            81
+          ],
+          "controlBeforeReaction": [
+            0,
+            3,
+            13,
+            13
+          ],
+          "hpAfter": [
+            5751,
+            5724,
+            5643,
+            5562
+          ],
+          "totalDamage": 219,
+          "trueComboInObservedScope": true
+        }
+      ],
+      "recoveryFrames": [
+        106,
+        406
+      ],
+      "naturalRelease": [
+        {
+          "lastReplayFrame": 119,
+          "active": 1,
+          "slot71Clock": 48,
+          "state": 0,
+          "zRaw": 0,
+          "heatRaw": 1800,
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "lastReplayFrame": 419,
+          "active": 1,
+          "slot71Clock": 48,
+          "state": 0,
+          "zRaw": 0,
+          "heatRaw": 1800,
+          "tama": 0,
+          "script": 0
+        }
+      ],
+      "resets": [
+        {
+          "lastReplayFrame": 149,
+          "usedBefore": 3,
+          "chainBefore": 3,
+          "heatRaw": 1800
+        },
+        {
+          "lastReplayFrame": 449,
+          "usedBefore": 3,
+          "chainBefore": 3,
+          "heatRaw": 1800
+        }
+      ],
+      "result": {
+        "playerHp": 2000,
+        "targetHp": 5562,
+        "player": {
+          "meka": 109,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "xRaw": 2766,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "target": {
+          "meka": 0,
+          "hp": 5562,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "xRaw": 2830,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "tama": 0,
+        "script": 0
+      },
+      "mutedPlays": 74,
+      "successfulPlays": 74,
+      "foregroundSamples": 1088,
+      "ownForegroundSamples": 0,
+      "exceptions": {
+        "system": 21
+      },
+      "externalWriteCount": 0,
+      "exitCode": 0,
+      "guardEnded": true,
+      "inputCopiesRecycledBytes": 5805718259,
+      "originalsUnchanged": true,
+      "rawEvidence": {
+        "state.json": "024645bbe0074d13917835384a55e7f1993a1416a88aef6151289d3c632917b6",
+        "events.jsonl": "99b491c4790767fcb528e6ee3746a038e9f47c196770ffe1dc881ac86926fbb3"
+      },
+      "samples": [
+        {
+          "counter": 0,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2302,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 6000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2402,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 120,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2552,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 1800,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5781,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2616,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 180,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2552,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5781,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2616,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 300,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2552,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5781,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2616,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 420,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2766,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 1800,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5562,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2830,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 480,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2766,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5562,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2830,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        },
+        {
+          "counter": 660,
+          "player": {
+            "meka": 109,
+            "hp": 2000,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2766,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "target": {
+            "meka": 0,
+            "hp": 5562,
+            "active": -1,
+            "state": 0,
+            "control": 0,
+            "xRaw": 2830,
+            "yRaw": 1808,
+            "zRaw": 0,
+            "heatRaw": 0,
+            "normalGate": 1,
+            "sdGate": 0
+          },
+          "tama": 0,
+          "script": 0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "CPU stopped; armor under incoming attack and startup dash cancel not accepted by these cases",
+    "No proof for arbitrary range, target body, air routes or all54/Sou153",
+    "Heat snapshots are sparse observations, not a continuous peak proof",
+    "No game/PAC/Save/Replay/image/dump or encoded binary copy included"
+  ],
+  "wholePackageRuntimeValidated": false
+}

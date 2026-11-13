@@ -151,9 +151,9 @@
   "identityAndPublish": "Prepare validation/deep copy before append; publish phases/cost only after existing variants succeed, preserving original skill/weapon object and moved index.",
   "runtimeValidated": false,
   "limits": [
-    "Fresh cleanup build and final-resource comparison are required; runtime acceptance is still pending",
-    "Actual startup/armor/cancel, originalStraight/OneTwo combos, reuse and cleanup require native tests",
-    "Current source/reference/round-trip tests do not establish complete gameplay or Sou fidelity",
+    "Full-package acceptance remains open; case40/41 prove only the scoped originalStraight/OneTwo combos, reuse and natural closure",
+    "Startup D cancel, armor under incoming attack, miss-only routing, air and other target contexts still require native tests",
+    "Source/reference/round-trip checks do not establish all54 gameplay or Sou153 fidelity",
     "No game/PAC/Save/Replay/screenshot/dump included"
   ],
   "validationBeforeRequirement13": {
@@ -223,8 +223,20 @@
       "added": 0,
       "missing": 0,
       "exeAndPacUnchanged": true,
-      "build": "run_20261114_031940_290_22df90c6",
+      "build": "run_20261114_052601_388_15e8e63b",
       "runtimeValidated": false
     }
+  },
+  "runtimeValidation": {
+    "status": "partial",
+    "evidence": "naoto-straight-runtime.json",
+    "cases": [
+      40,
+      41
+    ],
+    "singleComboDamage": 219,
+    "sameReplayTwoComboDamage": 438,
+    "finalHeatTamaScript": 0,
+    "wholePackageRuntimeValidated": false
   }
 }

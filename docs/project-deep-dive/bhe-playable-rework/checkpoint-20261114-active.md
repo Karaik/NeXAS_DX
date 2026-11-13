@@ -1,4 +1,4 @@
-# 2026-11-14 active：后台静音回放已跑通，继续角色与保真目标
+# 2026-11-14 active：后台正常UI与直拳两轮真连已通过，继续完整目标
 
 用户已恢复目标，并要求专用测试目录、启动静音、后台操作不争用其OBS／主机操作。不要再默认要求前台，也不要在后台方案失败时自行切回鼠标。源码仍直接develop、中文提交、不push、不建分支／worktree；所有写删限本仓库，UTF8无BOM＋CRLF，不提交任何游戏／PAC／Save／Replay／截图／dump。
 
@@ -20,15 +20,18 @@ case31完整后台成功：从标题普通确认80，cmd789进Hell、14训练、
 
 ## 接下来优先做
 
-1. 后台工具已提交e9bed23d7（不push）；原直拳编辑提交a5de633ad。第13条清理已去掉冻结素材校验及镜像测试，保留功能、格式／索引／引用／容量边界；不能回头恢复whole-skill SHA或原时程表。本批源码与证据即将窄范围提交。
+1. 后台工具基础e9bed23d7、原直拳a5de633ad、第13条首批f480a52f2、Sou逐victim候选记录b8e650015、唯一事件选择7860430e5、后台正常UI8fd621f9c（均不push）。保留功能、格式／索引／引用／容量边界；不恢复whole-skill SHA或原时程表。首批28类99项与末尾3类7项通过；唯一事件补丁21处调用，4项先红3失败后全绿，最终20类74项通过，不给多事件加fallback。
 2. 当前清理版已通过28类99项行为检查：追加、源不变、引用隔离、重绑、幂等、真实二进制回读及必要结构边界。范围包括九角色、六个Sou修复器、共享追加器和SilverBell，未新增冻结数值校验测试。详细结果见revised13-cleanup-20261114.md。
-3. 清理构建`run_20261114_031940_290_22df90c6`已exit0／COMPLETE，147项waz/mek/grp/dat与清理前完全一致，EXE/PAC也相同。最后Katou/Tsukuyomi只读定位与unused helper清理另补定向回归。这只作本次验证，不能加入生产素材锁定。
-4. 后台工具新增正常UI选Naoto109、配置A0／普通DashB20／C1并保存Replay023模式，8项离线与独立ABI／路径／写入范围审查通过，尚待实机。case32正在准备，必须继续观察其真实进程／state，不因轮询超时重启。后续可在同一case按原生录像生命周期排队多份已核录像以减少完整复制次数。不能改前两块伪造装备或强写actor，不要每个武装都造一份完整游戏目录。
-5. Sou继续六项保真差异：CoolGain实际Hit确认扣热（首0f初始化顺序已静态闭合，victim/root友军与回调早退边界未闭）；冰片父channel快照差异；34噩梦运动缺失；呪装刀／雪月花／Flare多目标安全降级。未实施未验完，不恢复999对象爆炸，不把Counter计数器当反击。
+3. 唯一事件修订后的新构建`run_20261114_052601_388_15e8e63b`已exit0／COMPLETE，147项waz/mek/grp/dat与清理前完全一致，EXE/PAC也相同。详single-event-selection-20261114.md与target/bhe-tmp/single-event-output-comparison-20261114.json。这只作本次验证，不加入生产素材锁定。旧031940已受管退役。
+4. 正常UI模板case39已完整通过：109／A0／普通DashB20／C1，游戏写Replay023为937B，实际31中性帧、enemy0/map68/CPU0。正常167退出、三标志归零、exit0/guard结束；61次Play静音、558前台采样own0、21条system未分类/无AV，原文件未变。28份5805718259B运行副本回收，case39不可重开。8离线通过；失败case32..38均退出/回收不计通过。小证据normal-ui-template.json为4452B，细节background-template-ui-20261114.md。
+5. case40/41均已正常终态/回收。Replay024/025只改普通输入、保留真实23头和前两块。024的A30/B44/C70形成0→20→1四击219；025同场330/344/370再做一次219，总438、HP6000→5562，后三击控制3/13/13且各轮中途无恢复。106/406敌自然恢复，119/419原直拳clock48释放，149/449清链；180/480热已0，最终待机/heat/tama/script0。case41音频74成功静音、1088采样own0、21system无AV、原文件未变。小证据naoto-straight-runtime.json约12KB；不是旧137/190继承。新包与实测包EXE/PAC逐字节身份相同。
+6. Sou六项保真差异仍未完成。11/14只读补充确认CoolGain是逐victim扣热，count1不等于单victim；normal0伤仍可能扣热，不能以remaining耗尽/root一次脉冲结案。原生622B20/6238E6调用621780(victim,-100)是未实施候选，尚未决定加EXE逻辑适配。冰片父channel差异、34噩梦运动与三多目标降级仍开放；见sou-fidelity-review-20261113.md。不要恢复999对象爆炸或把Counter当反击。
+7. 接下来：原生后台代理正在实现同一新case顺序跑两份合法Replay024/025，仅prepare/launch一次。它独占tools/bhe_background_test及bhe_runtime_observer/session与相关测试，root暂不编辑这些工具；必须等源码稳定、离线证据后再统一实机。batch要独立round arm/seal、固定tick-counter锚、首轮不全局complete、末帧完整模拟后seal再167，防旧cache混入。当前普通runtime observer没有该隔离；condition observer的single-arm是另一模块且focus原Nagi，不能直接拿来验Naoto。
+8. Naoto下一项候选：miss普通up[0,60)、B[90,94)，须实际START20、无伤、自然release仍W31/clock37，不能仅0伤判不派生；启动C[30,34)、D[34,38)须辨6206E0专用取消与真正state3搜索冲刺，不要求专用取消必有位移。必要时只加6206E0被动entry/leave，不写actor/gate/预算。护甲来袭另用正常UI专项，普通测试仍CPU0。
 
 ## 构建与保留
 
-当前未实机的直拳构建为`target/bhe-combat-builds/run_20261114_031940_290_22df90c6`，EXE`sou/BaldrSky_20261114_032217_506.exe`、PAC`sou/Update3.pac`。EXE仍1ac677…、PAC3a6872…，源EXE只读ida-reverse/BaldrSky.exe SHA713cf…，禁止用bsdx_game旧宽屏EXE。旧包已由受管构建退役，不能按旧文档路径启动；新模板prepare应显式给新EXE/PAC。
+当前构建为`target/bhe-combat-builds/run_20261114_052601_388_15e8e63b`，EXE`sou/BaldrSky_20261114_052836_966.exe`、PAC`sou/Update3.pac`。EXE仍1ac677…、PAC3a6872…，源EXE只读ida-reverse/BaldrSky.exe SHA713cf…，禁止用bsdx_game旧宽屏EXE。旧包已退役；旧case manifest的exe_source路径可能不存在，prepare/prepare-template都支持显式新--exe/--pac覆盖，不能改旧manifest迎合漂移。
 
 完整目标active，runtimeValidated=false。用户`target/bhe-playable-runtime/user-validation-20261113-24/game`仍是旧18fdc37手验包，必须保留，不用一次性launcher启动或覆盖。其它已退出case的game为空且不可重开，只保留文字／Save种子。
 
