@@ -16,9 +16,9 @@ case31完整后台成功：从标题普通确认80，cmd789进Hell、14训练、
 
 ## 接下来优先做
 
-1. 固定本批专用工具、文字证据和checkpoint（中文提交，不push），检查是否已提交以免重复。不得混入七项用户tracked WIP及直拳尚未完成代码。
-2. 继续Naoto原Straight改造的校验缺口：现有NaotoStraightRework.verify仅核Effect子槽/类型/相对帧，target的子槽4.int5由1改2仍可能通过；Hit补正/Nokezori也缺完整guard。先加反例RED，再补局部完整载荷校验，保留已重绑资源引用；补公共引用基址迁移测试。当前三类20项全绿不能代替这个缺口。
-3. 直拳目标已写但未提交／未打包：Hit17..30→8..21、power30→60；踏入28/12、刹停保留相对当前速度到0；END48；SE14→7／47→38、voice12→6、CPU4..21；Effect内部0..13不变；entry move/fall/jump100/G50、甲4至8、普通门0／专用SD1..47；成本0..10。原Skill／weapon对象及索引保留，一二拳仍跳同一原Straight。独立RED6/4fail0error后GREEN6、三类20GREEN，后续仍需广回归、中文提交、构建和后台native。
+1. 后台工具已提交e9bed23d7（不push）。直拳本批源码已关闭payload校验缺口，应单独中文提交后构建；保留七项用户tracked WIP，不混入其它资产。
+2. Naoto原Straight已加入本角色局部固定original/target完整canonical SHA及资源快照，精确归一化重绑字段；原始和target各六类反例有效RED18项12失败0错误，三类33GREEN、广20类188GREEN。公共SPM/WAZ/SE/Voice资源号迁移正例及真实二进制回读后再prepare通过，缺口已关闭。源证据naoto-straight-source.json约6KB，详细文档naoto-straight-rework-20261114.md。
+3. 下一步构建一次新包并回读Naoto资源，再用后台静音实测；当前仍未打包／实机。直拳目标：Hit17..30→8..21、power30→60；踏入28/12、刹停保留相对当前速度到0；END48；SE14→7／47→38、voice12→6、CPU4..21；Effect内部0..13不变；entry move/fall/jump100/G50、甲4至8、普通门0／专用SD1..47；成本0..10。原Skill／weapon对象及索引保留，一二拳仍跳同一原Straight。独立RED6/4fail0error后GREEN6、三类20GREEN，后续仍需广回归、中文提交、构建和后台native。
 4. 后台工具目前一次case跑一份已有模板录像。新角色装备仍须通过正常游戏流程/正确UI种子建立，不能改前两块伪造装备或强写actor；后续可在同一case按原生录像生命周期排队多份已核录像以减少完整复制次数。不要每个武装都造一份完整游戏目录。
 5. Sou继续六项保真差异：CoolGain实际Hit确认扣热（首0f初始化顺序已静态闭合，victim/root友军与回调早退边界未闭）；冰片父channel快照差异；34噩梦运动缺失；呪装刀／雪月花／Flare多目标安全降级。未实施未验完，不恢复999对象爆炸，不把Counter计数器当反击。
 

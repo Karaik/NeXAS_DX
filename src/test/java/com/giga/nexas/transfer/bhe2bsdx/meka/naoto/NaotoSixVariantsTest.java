@@ -37,7 +37,7 @@ class NaotoSixVariantsTest {
     @TempDir Path output;
 
     @Test
-    void sixEquipmentEntriesAndOnePrivateFollowupPreserveAllOriginals() throws Exception {
+    void sixEquipmentEntriesAndOnePrivateFollowupPreserveOtherOriginals() throws Exception {
         Fixture f = fixture(); NaotoCustomizer.INSTANCE.customizeBeforeWrite(f.context);
         assertEquals(f.weaponCount + 6, f.mek.getMekWeaponInfoMap().size(), "private Rise is not a seventh equipment entry");
         assertEquals(f.skillCount + 7, f.waz.getSkillList().size(), "six main WAZ plus one private Rise");
@@ -242,7 +242,20 @@ class NaotoSixVariantsTest {
                     assertEquals(skills, tree(f.waz.getSkillList().subList(0, f.skillCount))); assertEquals(material, tree(f.mek.getMekMaterialBlock().getTrailingEntries().subList(0, f.weaponCount)));
                     assertTrue(f.waz.getSkillList().stream().noneMatch(s -> FOLLOWUP.equals(s.getSkillNameEnglish()))); for (var v : VARIANTS.subList(1, 6)) assertTrue(f.waz.getSkillList().stream().noneMatch(s -> v.english.equals(s.getSkillNameEnglish()))); });
     }
-    private static void assertOriginals(Fixture f) { for (int i = 0; i < f.weaponCount; i++) assertEquals(f.weapons.get("" + i), tree(f.mek.getMekWeaponInfoMap().get(i))); assertEquals(f.skills, tree(f.waz.getSkillList().subList(0, f.skillCount))); assertEquals(f.materials, tree(f.mek.getMekMaterialBlock().getTrailingEntries().subList(0, f.weaponCount))); }
+    private static void assertOriginals(Fixture f) {
+        for (int i = 0; i < f.weaponCount; i++) {
+            if (i != 1) assertEquals(f.weapons.get("" + i), tree(f.mek.getMekWeaponInfoMap().get(i)));
+            else {
+                ObjectNode expected = f.weapons.get("1").deepCopy(); expected.put("heatMaxConsumption", 10); expected.remove("weaponDescription");
+                ObjectNode actual = tree(f.mek.getMekWeaponInfoMap().get(1)).deepCopy(); actual.remove("weaponDescription"); assertEquals(expected, actual);
+                assertFalse(f.mek.getMekWeaponInfoMap().get(1).getWeaponDescription().isBlank());
+            }
+        }
+        for (int i = 0; i < f.skillCount; i++) if (i != 13) assertTrue(f.skills.get(i).equals(tree(f.waz.getSkillList().get(i))), "unrelated original skill" + i);
+        event(skill(f.waz, "STRAIGHT04"), 0, 41, CEventHit.class, 8, 21);
+        event(skill(f.waz, "STRAIGHT04"), 0, 71, CEventChange.class, 48, 48);
+        assertEquals(f.materials, tree(f.mek.getMekMaterialBlock().getTrailingEntries().subList(0, f.weaponCount)));
+    }
     private static void assertSources(Fixture f) throws Exception { for (int i = 0; i < f.raw.size(); i++) assertEquals(f.rawTrees.get(i), tree(f.raw.get(i))); for (var e : f.files.entrySet()) assertArrayEquals(e.getValue(), Files.readAllBytes(e.getKey())); }
     private static void assertMaterial(Mek.MekMaterialBlock.PluginEntry copy, Mek.MekMaterialBlock.PluginEntry donor) { groups(copy.getSpriteGroups(), donor.getSpriteGroups()); groups(copy.getSeGroups(), donor.getSeGroups()); groups(copy.getVoiceGroups(), donor.getVoiceGroups()); }
     private static void groups(List<int[]> actual, List<int[]> donor) { assertNotSame(actual, donor); assertTrue(actual.size() >= donor.size()); for (int i = 0; i < donor.size(); i++) { assertNotSame(actual.get(i), donor.get(i)); for (int v : donor.get(i)) { final int group = i; assertTrue(Arrays.stream(actual.get(group)).anyMatch(x -> x == v)); } } }

@@ -31,7 +31,7 @@ class NaotoVariantTest {
     @TempDir Path output;
 
     @Test
-    void realJabAddsOnlyAnOnHitRouteToTheExistingMovedStraight() throws Exception {
+    void realJabRoutesToTheSameMovedStraightAfterItsApprovedRework() throws Exception {
         Fixture f = fixture();
         int weapons = f.mek().getMekWeaponInfoMap().size(), skills = f.waz().getSkillList().size();
         JsonNode beforeSkills = JSON.valueToTree(f.waz().getSkillList());
@@ -39,10 +39,16 @@ class NaotoVariantTest {
         JsonNode rawMek = JSON.valueToTree(f.rawMek()), rawWaz = JSON.valueToTree(f.rawWaz());
         NaotoCustomizer.INSTANCE.customizeBeforeWrite(context(f));
         assertEquals(weapons + 6, f.mek().getMekWeaponInfoMap().size(), "六个独立装备，保留原jab");
-        assertEquals(skills + 7, f.waz().getSkillList().size(), "六主技能加一私有Rise，原Straight不改");
+        assertEquals(skills + 7, f.waz().getSkillList().size(), "六主技能加一私有Rise，原Straight保留原索引");
         assertVariant(f.mek(), f.waz());
-        assertEquals(beforeSkills, JSON.valueToTree(f.waz().getSkillList().subList(0, skills)));
-        for (int i = 0; i < weapons; i++) assertEquals(beforeWeapons.get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
+        for (int i = 0; i < skills; i++) if (i != 13) assertTrue(beforeSkills.get(i).equals(JSON.valueToTree(f.waz().getSkillList().get(i))), "unrelated original skill" + i);
+        for (int i = 0; i < weapons; i++) {
+            if (i != 1) assertEquals(beforeWeapons.get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
+            else {
+                var expected = (com.fasterxml.jackson.databind.node.ObjectNode) beforeWeapons.get("1").deepCopy(); expected.put("heatMaxConsumption", 10); expected.remove("weaponDescription");
+                var actual = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(1)); actual.remove("weaponDescription"); assertEquals(expected, actual);
+            }
+        }
         CEventChange onHit = event(skill(f.waz(), EN), 1, 71, CEventChange.class, 11, 16);
         assertEquals(f.nativeOnHitCondition(), JSON.valueToTree(onHit.getBsdxInfoCollectionList1()),
                 "命中语义来自实际Yuri原版转换后的命中派生，不能凭数字猜条件");
@@ -103,8 +109,8 @@ class NaotoVariantTest {
         assertEquals(List.of(233, 13), destination.getParamList(), "定位移动后的现有Straight，不能使用源12");
         assertEquals(List.of(0, 0), event(copy, 1, 71, CEventChange.class, 37, 37).getBsdxInfoCollectionList2().get(0).getTypeList());
         assertEquals(List.of(20), power(event(copy, 1, 41, CEventHit.class, 11, 16)).getBsdxInfoCollectionList().get(0).getParamList());
-        assertEquals(List.of(30), power(event(skill(waz, "STRAIGHT04"), 1, 41, CEventHit.class, 17, 30)).getBsdxInfoCollectionList().get(0).getParamList());
-        event(skill(waz, "STRAIGHT04"), 1, 71, CEventChange.class, 57, 57);
+        assertEquals(List.of(60), power(event(skill(waz, "STRAIGHT04"), 1, 41, CEventHit.class, 8, 21)).getBsdxInfoCollectionList().get(0).getParamList());
+        event(skill(waz, "STRAIGHT04"), 1, 71, CEventChange.class, 48, 48);
     }
     private static Fixture fixture() throws Exception {
         BheBinService service = new BheBinService();

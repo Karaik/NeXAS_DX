@@ -35,15 +35,15 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
                 || !Integer.valueOf(0).equals(source.getUpgradeExp())) {
             throw drift("最终WAZ组或原jab热耗不符");
         }
-        // 终结技能保持原载荷，只把其当前身份和Material作为显式依赖。
-        attack(event(straight, 1, 41, CEventHit.class, 17, 30, 17, 30), 17, 30, 30, 17, 30, 30);
-        requireNormalEnd(event(straight, 1, 71, CEventChange.class, 57, 57, 57, 57));
+        // 保留原Skill身份/索引，先准备完整时间轴，所有新增成功后再发布。
+        Runnable originalStraight = NaotoStraightRework.prepare(straight, donor);
         int straightIndex = waz.getSkillList().indexOf(straight);
         CharacterWeaponVariants.append(mek, waz, source, jab,
                 "ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", 8,
                 "ジャブの命中時だけストレートへつなぐ。空振りでは追撃せず、近距離の確認から次の展開を選ぶ。",
                 copy -> addHitConfirm(copy, group, straightIndex), donor);
         NaotoAdditionalVariants.append(mek, waz);
+        originalStraight.run();
         movement.run();
     }
 

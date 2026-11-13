@@ -1,0 +1,225 @@
+{
+  "schema": "nexas.naoto-original-straight-source/v1",
+  "date": "2026-11-14",
+  "sourceInputs": {
+    "src\\main\\resources\\game\\bhe\\mek\\naoto\\naoto.mek": {
+      "size": 60911,
+      "sha256": "037b24451b721e772b2d881670763d8a87ac574170993e4977eeb940859e1f01"
+    },
+    "src\\main\\resources\\game\\bhe\\waz\\naoto\\naoto.waz": {
+      "size": 140694,
+      "sha256": "87081055e86baf27064156c1607c37c777eea28fe6bef2ebea6a87d83b44da33"
+    }
+  },
+  "scope": "Existing Naoto Straight skill/equipment row; same object and index, no new equipment or pipeline architecture. Sou and public projectile graphs unchanged.",
+  "timeline": {
+    "hit": {
+      "before": [
+        17,
+        30,
+        30
+      ],
+      "after": [
+        8,
+        21,
+        60
+      ],
+      "innerPayload": "unchanged except direct power; native reaction and selfStunFrame1 preserved"
+    },
+    "forward": {
+      "windowBefore": [
+        17,
+        22
+      ],
+      "windowAfter": [
+        8,
+        13
+      ],
+      "valuesBefore": [
+        0,
+        20,
+        0,
+        0,
+        8,
+        0
+      ],
+      "valuesAfter": [
+        0,
+        28,
+        0,
+        0,
+        12,
+        0
+      ]
+    },
+    "brake": {
+      "windowBefore": [
+        23,
+        37
+      ],
+      "windowAfter": [
+        14,
+        28
+      ],
+      "unchangedValues": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "spritesAfter": [
+      [
+        0,
+        3
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        7,
+        7
+      ],
+      [
+        8,
+        10
+      ],
+      [
+        11,
+        13
+      ],
+      [
+        14,
+        38
+      ],
+      [
+        39,
+        48
+      ]
+    ],
+    "endBefore": 57,
+    "endAfter": 48,
+    "seAfter": [
+      0,
+      7,
+      38
+    ],
+    "voiceAfter": 6,
+    "cpuEscapeAfter": [
+      4,
+      21
+    ],
+    "effectOuterAfter": [
+      8,
+      21
+    ],
+    "effectAllEightRelativeWindows": [
+      0,
+      13
+    ],
+    "entryModifiers": {
+      "movement": 100,
+      "fall": 100,
+      "jump": 100,
+      "gravity": 50
+    },
+    "armor": {
+      "value": 4,
+      "clearAt": 8,
+      "runtimeMeaning": "Short armor pool; native actual absorption still unverified for this new Straight."
+    },
+    "cancel": {
+      "ordinaryAt": 0,
+      "dedicatedSD": [
+        1,
+        47
+      ],
+      "ordinaryDSearch": "Already permitted by normal gate; do not claimD0prohibited"
+    },
+    "heatBefore": [
+      0,
+      15
+    ],
+    "heatAfter": [
+      0,
+      10
+    ]
+  },
+  "identityAndPublish": "Prepare validation/deep copy before append; publish phases/cost only after existing variants succeed, preserving original skill/weapon object and moved index.",
+  "canonical": {
+    "original": "5dfbc84277f7b294f98b8fb21ea4c0aa187d7964fdaf80c2100379b7ea0e1768",
+    "target": "760b8ceeba0dd139fccf7f15d13a27d5ea7d329c946c1f73d2e77a9fe34a1ba7",
+    "provenance": "Clean original and literal-contract-verified target DTOs exported temporarily as UTF8/base64, then independently canonicalized by Python. Diagnostic prints removed. Expected signatures are fixed, not derived from incoming target.",
+    "resourceWhitelist": [
+      "slot0 Sprite spmFileSequence/actionGroupNumber only; actionNumber remains signed",
+      "Hit child16 and Effect child3 WAZ group/skill only",
+      "Hit child28 and slot52 SE16-byte rows first8 bytes only",
+      "slot53 Voice12-byte rows first4 bytes only"
+    ],
+    "metadataRemoved": [
+      "offset",
+      "length",
+      "slotNum",
+      "unitDescription",
+      "description"
+    ],
+    "ordering": "Object keys sorted; top units sorted and only doubly empty units pruned. Event, child, condition and parameter arrays retain order. FF/duplicate units rejected by shape before hashing.",
+    "resourceSnapshot": "All neutralized original references are compared before/after edit on detached trees; actual resource numbers remain intact."
+  },
+  "validation": {
+    "initialTimelineRed": {
+      "tests": 6,
+      "failures": 4,
+      "errors": 0
+    },
+    "payloadDriftRed": {
+      "tests": 18,
+      "failures": 12,
+      "errors": 0
+    },
+    "naotoIntegrationGreen": {
+      "classes": 3,
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "broadGreen": {
+      "classes": 20,
+      "tests": 188,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "logs": [
+      "target/bhe-tmp/naoto-straight-red-20261113.log",
+      "target/bhe-tmp/naoto-payload-red-20261114.log",
+      "target/bhe-tmp/naoto-payload-rebinding-green-20261114.log",
+      "target/bhe-tmp/naoto-straight-broad-green-20261114.log"
+    ],
+    "positiveCases": [
+      "All7 sprite resource groups and both publicWAZ references moved; SEgroup/item and Voicegroup moved, kept through edit/reapply",
+      "Real generate/parse/regenerate binary identical; parsed targetaccepted by prepare",
+      "OriginalSkill object/index and unrelated originals/Material/source DTOs preserved",
+      "Late variant failure does not publish prepared originalStraight/cost"
+    ],
+    "negativeCases": [
+      "Original/target effect amount or interval changed",
+      "Original/target Hit charge correction changed",
+      "Original/target Nokezori scalar changed",
+      "Original/target inertia double changed",
+      "Original/target Voice gain suffix changed",
+      "Partial target armor/power/heat rejected"
+    ]
+  },
+  "runtimeValidated": false,
+  "limits": [
+    "Not yet in currenta551 package; needs one fresh build and final-resource readback",
+    "Actual startup/armor/cancel, originalStraight/OneTwo combos, reuse and cleanup require native tests",
+    "Negative resources/SE suffix/FF-only/reordered arrays statically covered but not every case independently mutated",
+    "No game/PAC/Save/Replay/screenshot/dump included"
+  ]
+}
