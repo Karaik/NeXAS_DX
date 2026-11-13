@@ -74,3 +74,11 @@ RED23项6失败/0错误。第一次编辑计划因POD语句不匹配在写入前
 case25已正常UI关闭，exited/exit0/failure null，自有进程及guard退出确认，cleanup_pending=false，28份5805717162B可重建游戏输入已按原hash回收。原Save/base/源文件/五PNF运行前后核对未变，系统Driver审计按各scope保留；全会话67条exception保留，不称零异常。证据combat-tuning-first-runtime.json约129KB，原始采样/模板/录像只留target，不提交二进制。
 
 下一步先完成Nagi21私有子体回归与源码，再单次新包重建复测006/007；Motoki短光束父END55对Hit/寿命、其余缩恢复/全54武装/原164候选/Sou153/关卡/说明书等完整目标仍开放。用户case24是旧手验包，未覆盖或清理。runtimeValidated和terminalAcceptance均false。
+
+## 第五批：转移突刺私有子体源码修复
+
+NagiAdditionalVariants沿现有context读取commonPlan及最终公共322供体，只复制已重绑DTO到自身WAZ；只把三PARENT_ALL改direct-parent NULL，换招后可继续原有限攻击，父实体消失仍沿原退场边。21首caller改指自身组/helper动态index，视觉与公共子图不改。原16/17门、Hit6..9/100值、suffix与6/1/25/8后备保留；六装备/七skill在同一staged批次发布与重建，Material仍仅六行。
+
+正式RED三类33项6失败/0错误。第一次GREEN尝试25项0失败/3错误，幂等抓住旧helper只清五项的遗漏，修为完整六skill尾。补P1有限出口guard反例1项1失败；独立复核又发现原caller缺slot48时read helper会创建空槽，联合反例13项2失败/0错误。已改严格只读查找与P1完整NEXT guard；同时覆盖缺/错common、SPM/WAZ相对引用和已装helper缺失/重复/漂移、公共host全树不变、最终资源引用、幂等及二进制回环。最终19类166项零失败/错误/跳过，Astra最终只读复核无静态blocker。9KB文本nagi21-private-child-source.json记录全部步骤与源码hash。
+
+游戏当前已退出，case25不能重启；此为源码GREEN，尚未生成含helper的新包，不将旧case25当修后通过。接下来同combat根单次构建，再用case25私有seed新建case26，正常UI重播006自然与007最早取消。目标跟踪器已由用户恢复active，完整目标不缩减、不标complete。

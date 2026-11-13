@@ -1,6 +1,6 @@
 # 2026-11-13 接续：强化包首测完成，Nagi21提前取消截断待修
 
-用户要求继续、可偏强、更高机动、更低热；完整目标继续执行，尚未完成。get_goal仍有旧paused状态，后续用户已直接恢复，不能据此停止授权工作，不能擅自标complete。
+用户要求继续、可偏强、更高机动、更低热；完整目标继续执行，尚未完成。目标跟踪器现已由用户恢复active，不能擅自标complete。
 
 ## 当前已提交源码
 
@@ -39,3 +39,11 @@ NagiAdditionalVariants目前appendAll(Mek,Waz)，完整staged复制/发布；rem
 用户手验target/bhe-playable-runtime/user-validation-20261113-24/game及KEEP_FOR_USER.txt仍完整，旧默认构建run_20261113_101044_989_087ad924被它pin；不launch一回收工具、不覆盖不删除。它不含11/13强化。所有写/删仅仓库，源码src/tools，doc在docs，产物target；UTF-8无BOM+CRLF，develop中文commit、不push，不git add .，原七tracked WIP保留，不提交游戏/PAC/Save/Replay/截图/转储/大采样二进制。
 
 完整目标九角色≥6追加、Sou153/原164候选/Sou34、空中/SD/受击/多目标/关卡重载/日文及乱码/中文手册等不缩减。普通测试CPU停止，来袭只用于反击专项，禁改actor/热/gate或返回值制造通过。
+
+## 第五批：转移突刺私有子体源码修复
+
+NagiAdditionalVariants沿现有context读取commonPlan及最终公共322供体，只复制已重绑DTO到自身WAZ；只把三PARENT_ALL改direct-parent NULL，换招后可继续原有限攻击，父实体消失仍沿原退场边。21首caller改指自身组/helper动态index，视觉与公共子图不改。原16/17门、Hit6..9/100值、suffix与6/1/25/8后备保留；六装备/七skill在同一staged批次发布与重建，Material仍仅六行。
+
+正式RED三类33项6失败/0错误。第一次GREEN尝试25项0失败/3错误，幂等抓住旧helper只清五项的遗漏，修为完整六skill尾。补P1有限出口guard反例1项1失败；独立复核又发现原caller缺slot48时read helper会创建空槽，联合反例13项2失败/0错误。已改严格只读查找与P1完整NEXT guard；同时覆盖缺/错common、SPM/WAZ相对引用和已装helper缺失/重复/漂移、公共host全树不变、最终资源引用、幂等及二进制回环。最终19类166项零失败/错误/跳过，Astra最终只读复核无静态blocker。9KB文本nagi21-private-child-source.json记录全部步骤与源码hash。
+
+游戏当前已退出，case25不能重启；此为源码GREEN，尚未生成含helper的新包，不将旧case25当修后通过。接下来同combat根单次构建，再用case25私有seed新建case26，正常UI重播006自然与007最早取消。目标跟踪器已由用户恢复active，完整目标不缩减、不标complete。

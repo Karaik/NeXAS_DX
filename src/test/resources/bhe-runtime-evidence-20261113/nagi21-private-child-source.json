@@ -1,0 +1,305 @@
+{
+  "schema": "nexas.nagi-transfer-private-child-source/v1",
+  "runtimeFailureEvidence": "combat-tuning-first-runtime.json",
+  "implementation": "existing Customizer staged batch; six equipment entries, seven private skills; common final donor stays unchanged",
+  "sourceBheIdentity": {
+    "file": "tama05.waz",
+    "skill": 322,
+    "japanese": "◆凪：転移剣：横",
+    "english": "0271"
+  },
+  "newPrivateIdentity": {
+    "japanese": "転移突き・継続弾",
+    "english": "DX_NAGI_TRANSFER_PROJECTILE"
+  },
+  "conditionChange": {
+    "phases": [
+      0,
+      1,
+      2
+    ],
+    "from": {
+      "root": 0,
+      "types": [
+        2,
+        8,
+        9
+      ],
+      "params": [],
+      "aux3": [
+        0,
+        0
+      ],
+      "aux4": [],
+      "not": 0
+    },
+    "to": {
+      "root": 0,
+      "types": [
+        2,
+        1,
+        0
+      ],
+      "params": [],
+      "aux3": [
+        2,
+        0
+      ],
+      "aux4": [],
+      "not": 0
+    },
+    "windows": [
+      [
+        0,
+        5
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        24
+      ]
+    ],
+    "destinations": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  "preserved": [
+    "normal gate16, SD gate17",
+    "P2 Hit6..9 and direct power100",
+    "4 phases and 4 suffixes; INPUT2 remains local suffix2",
+    "final explicit SPM/action, child Effect, HitEffect and SE references",
+    "common donor, existing private skill prefix and equipment/material prefix",
+    "P0 frame6 INPUT2, P1 frame1 NEXT, P2 frame25 NEXT, P3 frame8 END"
+  ],
+  "verification": {
+    "red": {
+      "classes": 3,
+      "tests": 33,
+      "failures": 6,
+      "errors": 0,
+      "log": "target/bhe-tmp/nagi21-private-child-red-20261113.log"
+    },
+    "greenAttempt1": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 3,
+      "cause": "old helper was left by removing only five of six controlled tail skills; idempotence correctly rejected",
+      "log": "target/bhe-tmp/nagi21-private-child-green-attempt1-20261113.log"
+    },
+    "finiteGuardRed": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "log": "target/bhe-tmp/nagi21-child-finite-guard-red-20261113.log"
+    },
+    "guardsRed": {
+      "tests": 13,
+      "failures": 2,
+      "errors": 0,
+      "causes": [
+        "P1 unconditional NEXT not fully guarded",
+        "reading a missing original caller slot inserted an empty slot before rejecting"
+      ],
+      "log": "target/bhe-tmp/nagi21-child-guards-red-20261113.log"
+    },
+    "green": {
+      "command": "tools/Invoke-BheChecks.ps1 -Test '*SixVariantsTest,*VariantTest,NineCharacterMobilityTest,*CustomizerTest'",
+      "exitCode": 0,
+      "suites": [
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.NineCharacterMobilityTest",
+          "tests": 18,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaCustomizerTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaSixVariantsTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouSixVariantsTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouVariantTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiCustomizerTest",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiSixVariantsTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiVariantTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiFlightBombVariantTest",
+          "tests": 16,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiSixVariantsTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiSixVariantsTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiVariantTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoSixVariantsTest",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoVariantTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCustomizerTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.TsukuyomiSixVariantsTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.wilhelm.WilhelmSixVariantsTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriCustomizerTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriSixVariantsTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "log": "target/bhe-tmp/nagi21-private-child-green-20261113.log"
+    }
+  },
+  "files": [
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiAdditionalVariants.java",
+      "bytes": 40234,
+      "sha256": "f4cef919beae9e4d8a60796a9911cdfaf20bbb21bfedbf500dd54e7db0eb541e"
+    },
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiCustomizer.java",
+      "bytes": 7103,
+      "sha256": "a43d39c1de84b5f93b62f1cce0718a2fc492b594983530af966ffc76a654001a"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiCommonFixture.java",
+      "bytes": 4409,
+      "sha256": "3789c4141c9a87b14dfef6e644a694ec00928990c5892a8b654946970cb5e2b0"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiSixVariantsTest.java",
+      "bytes": 38749,
+      "sha256": "3c5a7d3dd9fc691344bba7a2f0048e19ba258bcc0149bbdcf2810bcd5ee1f4c9"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiVariantTest.java",
+      "bytes": 13758,
+      "sha256": "12d1d9619041c57c751cfa875f001750dce0e634ffe26748e3b14ef2d99cfdb5"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/customize/NineCharacterMobilityTest.java",
+      "bytes": 7165,
+      "sha256": "eca35b17c290468f198b15b82c42ebccf9deec3c01f30fec5a8f907addb15028"
+    }
+  ],
+  "testsAlsoCover": [
+    "real source common donor with relocated group9/base32 and SPM17/action+800",
+    "full expected donor payload except names and the three approved predicates",
+    "common host remains identical",
+    "idempotence and binary regeneration/readback",
+    "missing/drifting common plan/source and missing caller emitter reject without publishing",
+    "negative relative SPM/WAZ references rejected",
+    "missing/duplicate/modified installed helper rejected"
+  ],
+  "review": "Astra read-only review found and rechecked idempotence removal and original-caller read mutation; latest static review has no blocker",
+  "newBuildCompleted": false,
+  "runtimeValidated": false,
+  "terminalAcceptance": false
+}

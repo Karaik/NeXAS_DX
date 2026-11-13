@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class NagiSixVariantsTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CS = "windows-31j", ROLE = "nagi";
-    private static final int ADDED_SKILLS = 6, OLD_SKILLS = 1;
+    private static final int ADDED_SKILLS = 7, OLD_SKILLS = 1;
     private static final List<Variant> VARIANTS = List.of(
             new Variant("瞬間ディフレクト", "DX_QUICK_DEFLECT", "0018", 5, 12, List.of(12)),
             new Variant("斬上げ・接続", "DX_NAGI_CLOSE_LAUNCH", "0028", 6, 0, List.of(0)),
@@ -80,7 +80,16 @@ class NagiSixVariantsTest {
         var originalTransfer = events(source(f, 2), 0, 48, CEventEffect.class);
         var copiedTransfer = events(transfer, 0, 48, CEventEffect.class);
         assertEquals(2, copiedTransfer.size());
-        for (int i = 0; i < 2; i++) sameWithWindow(originalTransfer.get(i), copiedTransfer.get(i), 14, 14);
+        Waz.Skill projectile = skill(waz, "DX_NAGI_TRANSFER_PROJECTILE");
+        ObjectNode expectedEmitter = tree(originalTransfer.get(0)).deepCopy();
+        expectedEmitter.put("startFrame", 14).put("endFrame", 14);
+        int references = 0;
+        for (JsonNode sub : expectedEmitter.path("ceventEffectUnitList")) if (sub.path("unitSlotNum").asInt() == 3) {
+            ((ObjectNode) sub.path("data")).put("wazFileNo", mek.getMekBasicInfo().getWazFileSequence())
+                    .put("wazSequenceNo", waz.getSkillList().indexOf(projectile)); references++;
+        }
+        assertEquals(1, references); assertEquals(expectedEmitter, tree(copiedTransfer.get(0)));
+        sameWithWindow(originalTransfer.get(1), copiedTransfer.get(1), 14, 14);
         assertTrue(events(transfer, 0, 41, CEventHit.class).isEmpty(), "probe and child carry the actual hit semantics");
         gate(transfer, 0, 16, 1); sd(transfer, 0, 17, 38);
         next(event(transfer, 0, 71, CEventChange.class, 39, 39)); end(event(transfer, 1, 71, CEventChange.class, 16, 16));
@@ -131,6 +140,81 @@ class NagiSixVariantsTest {
         assertOriginals(f);
         assertMaterials(f);
         assertSources(f);
+    }
+
+    @Test
+    void privateTransferProjectileKeepsFinalResourcesAndOnlyReplacesParentActionRetirement() throws Exception {
+        Fixture f = fixture();
+        var host = f.context.getBaseline().getWazByFileName().get("tama05.waz");
+        JsonNode originalHost = tree(host);
+        customize(f);
+        Waz.Skill helper = skill(f.waz, "DX_NAGI_TRANSFER_PROJECTILE");
+        assertEquals("転移突き・継続弾", helper.getSkillNameJapanese());
+        ObjectNode expected = tree(host.getSkillList().get(354)).deepCopy();
+        expected.put("skillNameJapanese", "転移突き・継続弾").put("skillNameEnglish", "DX_NAGI_TRANSFER_PROJECTILE");
+        assertEquals(3, replaceExpectedParentChecks(expected));
+        assertEquals(expected, tree(helper), "all final sprite, nested hit/effect, SE, suffix and finite exits stay intact");
+        assertEquals(originalHost, tree(host), "the shared host and every original child remain unchanged");
+        assertEquals(f.weaponCount + 6, f.mek.getMekWeaponInfoMap().size(), "the execution helper is never equipment");
+        assertEquals(f.skillCount + 7, f.waz.getSkillList().size());
+        finiteLocalRoutes(helper);
+    }
+
+    @Test
+    void missingOrDriftingCommonSourceCannotPublishAnyEquipmentOrPrivateSkill() throws Exception {
+        for (int mode = 0; mode < 7; mode++) {
+            Fixture f = fixture();
+            if (mode == 0) f.context.setBaseline(null);
+            if (mode == 1) f.context.getConvertedBundle().getCommonProjectileAppendPlan().getSourceWazIndexToTargetSkillBase().put(5, 31);
+            if (mode == 2) f.context.getBaseline().getWazByFileName().get("tama05.waz").getSkillList().get(354).setSkillNameEnglish("foreign");
+            if (mode == 3) event(f.context.getBaseline().getWazByFileName().get("tama05.waz").getSkillList().get(354),
+                    2, 71, CEventChange.class, 0, 24).getBsdxInfoCollectionList1().get(0).setInt2(1);
+            if (mode == 4) events(f.context.getBaseline().getWazByFileName().get("tama05.waz").getSkillList().get(354),
+                    1, 71, CEventChange.class).stream().filter(c -> List.of(0).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList()))
+                    .findFirst().orElseThrow().getBsdxInfoCollectionList1().get(0).setInt2(1);
+            if (mode == 5) event(f.context.getBaseline().getWazByFileName().get("tama05.waz").getSkillList().get(354),
+                    0, 0, CEventSprite.class, 0, 6).setSpmFileSequence(-1);
+            if (mode == 6) {
+                var effect = events(f.context.getBaseline().getWazByFileName().get("tama05.waz").getSkillList().get(354),
+                        2, 48, CEventEffect.class).get(0);
+                var reference = (CEventWazaSelect) effect.getCeventEffectUnitList().stream()
+                        .filter(u -> Integer.valueOf(3).equals(u.getUnitSlotNum())).findFirst().orElseThrow().getData();
+                reference.setWazFileNo(-1);
+            }
+            assertRejectedWithoutWrites(f);
+        }
+    }
+
+    @Test
+    void missingCallerEmitterRejectsWithoutCreatingAnEmptySourceSlot() throws Exception {
+        Fixture f = fixture();
+        source(f, 2).getPhasesInfo().get(0).getSkillUnitCollection()
+                .removeIf(u -> Integer.valueOf(48).equals(u.getUnitQuantity()));
+        assertRejectedWithoutWrites(f);
+    }
+
+    @Test
+    void installedTransferHelperCannotBeMissingDuplicatedOrChanged() throws Exception {
+        for (int mode = 0; mode < 3; mode++) {
+            Fixture f = fixture(); customize(f);
+            Waz.Skill helper = skill(f.waz, "DX_NAGI_TRANSFER_PROJECTILE");
+            if (mode == 0) f.waz.getSkillList().remove(helper);
+            if (mode == 1) f.waz.getSkillList().add(helper);
+            if (mode == 2) events(helper, 0, 71, CEventChange.class).stream()
+                    .filter(c -> List.of(2, 1, 0).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList()))
+                    .findFirst().orElseThrow().getBsdxInfoCollectionList1().get(0).setInt2(1);
+            assertRejectedWithoutWrites(f);
+        }
+    }
+
+    private static int replaceExpectedParentChecks(JsonNode node) {
+        int changed = 0;
+        if (node instanceof ObjectNode object && object.path("typeList").equals(JSON.valueToTree(List.of(2, 8, 9)))) {
+            object.putArray("typeList").add(2).add(1).add(0);
+            object.putArray("intList3").add(2).add(0); changed++;
+        }
+        for (JsonNode child : node) changed += replaceExpectedParentChecks(child);
+        return changed;
     }
 
     @Test
@@ -284,6 +368,7 @@ class NagiSixVariantsTest {
                         && d.getParamList().size() == 2 && Integer.valueOf(sourceGroup).equals(d.getParamList().get(0)))
                     d.setParamList(new ArrayList<>(List.of(233, d.getParamList().get(1) + 1)));
         FollowupMekaContext context = new FollowupMekaContext(); context.setReboundMek(mek); context.setReboundWaz(waz);
+        NagiCommonFixture.attach(context);
         return new Fixture(mek, waz, context, mek.getMekWeaponInfoMap().size(), waz.getSkillList().size(),
                 tree(mek.getMekWeaponInfoMap()), tree(waz.getSkillList()), tree(mek.getMekMaterialBlock().getTrailingEntries()),
                 tree(mek.getMekAiInfoList()), raw, rawTrees, files);

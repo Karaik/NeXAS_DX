@@ -54,7 +54,7 @@ class NagiVariantTest {
             assertEquals(originalWeapons.get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
         }
         assertEquals(weaponCount + 6, f.mek().getMekWeaponInfoMap().size());
-        assertEquals(skillCount + 6, f.waz().getSkillList().size());
+        assertEquals(skillCount + 7, f.waz().getSkillList().size());
         assertEquals(tailCount + 6, f.mek().getMekMaterialBlock().getTrailingEntries().size());
         Waz.Skill copy = skill(f.waz(), ENGLISH);
         ObjectNode counterWithoutArmorRelease = JSON.valueToTree(copy.getPhasesInfo().get(1));
@@ -179,13 +179,16 @@ class NagiVariantTest {
                     if (Integer.valueOf(16).equals(destination.getInt1()) && List.of(1).equals(destination.getTypeList())
                             && destination.getParamList().size() == 2 && Integer.valueOf(sourceGroup).equals(destination.getParamList().get(0)))
                         destination.setParamList(new java.util.ArrayList<>(List.of(233, destination.getParamList().get(1))));
+        FollowupMekaContext prepared = new FollowupMekaContext(); prepared.setReboundMek(mek); prepared.setReboundWaz(waz);
+        NagiCommonFixture.attach(prepared);
         return new Fixture(sourceMek, sourceWaz, mek, waz, mekBytes, wazBytes);
     }
 
     private static Path mekPath() { return Path.of("src/main/resources/game/bhe/mek/nagi/nagi.mek"); }
     private static Path wazPath() { return Path.of("src/main/resources/game/bhe/waz/nagi/nagi.waz"); }
-    private static FollowupMekaContext context(Fixture f) {
-        FollowupMekaContext c = new FollowupMekaContext(); c.setReboundMek(f.mek()); c.setReboundWaz(f.waz()); return c;
+    private static FollowupMekaContext context(Fixture f) throws Exception {
+        FollowupMekaContext c = new FollowupMekaContext(); c.setReboundMek(f.mek()); c.setReboundWaz(f.waz());
+        NagiCommonFixture.attach(c); return c;
     }
     private static Waz.Skill skill(Waz waz, String english) {
         Waz.Skill result = waz.getSkillList().stream().filter(s -> s != null && english.equals(s.getSkillNameEnglish()))

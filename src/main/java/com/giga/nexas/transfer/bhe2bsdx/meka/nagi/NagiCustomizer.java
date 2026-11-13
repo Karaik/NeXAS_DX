@@ -27,7 +27,7 @@ public final class NagiCustomizer implements FollowupMekaCustomizer {
         Mek mek = requireMek(context, "Nagi");
         Waz waz = requireWaz(context, "Nagi");
         var movement = movement(mek, List.of(2, 5, 8, 9), List.of(4, 9, 16, 17));
-        NagiAdditionalVariants.appendAll(mek, waz);
+        NagiAdditionalVariants.appendAll(context);
         movement.run();
     }
 

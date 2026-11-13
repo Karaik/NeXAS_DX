@@ -10,6 +10,7 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 
 import java.io.IOException;
 import java.util.*;
@@ -22,6 +23,8 @@ import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.Protected
 final class NagiAdditionalVariants {
     private static final List<String> NEW_NAMES = List.of("斬上げ・接続", "乱れ突き・三連", "転移突き・追撃", "盾打ち・反攻", "単発リフレクト・解放");
     private static final List<String> NEW_ENGLISH = List.of("DX_NAGI_CLOSE_LAUNCH", "DX_NAGI_THREE_THRUST", "DX_NAGI_TRANSFER_LINK", "DX_NAGI_BASH_CONFIRM", "DX_NAGI_SINGLE_REFLECT");
+    private static final String PROJECTILE_JP = "転移突き・継続弾", PROJECTILE_EN = "DX_NAGI_TRANSFER_PROJECTILE";
+    private static final String PROJECTILE_SHAPE = "0=13:0:6~;7=15:0:0~;18=3:1:1,3:6:6~;26=0:0:0~;41=16:0:5~;43=0:0:0,0:1:1~;51=22:0:0~;70=0:0:0~;71=34:0:5,34:0:5,34:6:6~|11=5:0:0~;16=3:0:0~;18=3:0:0,3:1:1~;51=22:0:0~;71=34:1:1,34:1:1~|0=13:0:1,13:2:3,13:4:5,13:6:25~;6=14:4:24~;7=15:4:4~;8=9:0:0~;10=3:0:0,3:2:2~;15=10:4:4~;16=3:0:0~;18=3:0:0,3:29:29~;41=16:6:9~;43=0:0:0~;45=17:0:9~;48=19:0:0~;52=23:0:0~;70=0:10:10~;71=34:0:24,34:25:25~|0=13:0:2,13:3:5,13:6:8~;48=19:0:0~;71=34:8:8~";
     private NagiAdditionalVariants() { }
 
     static void releaseCounterArmor(Waz.Skill copy) {
@@ -151,15 +154,23 @@ final class NagiAdditionalVariants {
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    static void appendAll(Mek mek, Waz waz) {
+    static void appendAll(FollowupMekaContext context) {
+        Mek mek = context.getReboundMek(); Waz waz = context.getReboundWaz();
         NagiCustomizer.validateBaseSuffixes(waz);
         var closeSource = skill(waz, "斬り上げ", "CLOW06", 2);
         sourceBranch(at(closeSource, 0, 71, CEventChange.class, 12, 23),
                 List.of(2, 3, 6, 2), List.of(135), List.of(0, 0), List.of(1, 0), List.of(0, 0), List.of());
+        Waz.Skill projectile = privateTransferProjectile(context, waz);
         Mek stagedMek = copy(mek, Mek.class); Waz stagedWaz = copy(waz, Waz.class);
         boolean existing = removeNewBatch(stagedMek, stagedWaz);
         NagiCustomizer.appendBase(stagedMek, stagedWaz);
         appendStaged(stagedMek, stagedWaz);
+        int projectileIndex = stagedWaz.getSkillList().size();
+        stagedWaz.getSkillList().add(projectile);
+        var transfer = skill(stagedWaz, NEW_NAMES.get(2), NEW_ENGLISH.get(2), 2);
+        var reference = (CEventWazaSelect) effectData(effects(transfer, 0).get(0), 3);
+        reference.setWazFileNo(stagedMek.getMekBasicInfo().getWazFileSequence());
+        reference.setWazSequenceNo(projectileIndex);
         if (existing) {
             if (!payload(mek).equals(payload(stagedMek)) || !payload(waz).equals(payload(stagedWaz)))
                 throw invalid("既有六武装、私有技能或Material载荷已漂移");
@@ -168,7 +179,7 @@ final class NagiAdditionalVariants {
         int oldWeapons = mek.getMekWeaponInfoMap().size(), oldSkills = waz.getSkillList().size();
         int added = stagedMek.getMekWeaponInfoMap().size() - oldWeapons;
         int extraSkills = stagedWaz.getSkillList().size() - oldSkills;
-        if ((added != 5 && added != 6) || extraSkills != added)
+        if ((added != 5 && added != 6) || extraSkills != added + 1)
             throw invalid("完整六武装追加数量与私有技能不对应");
         Map<Integer, Mek.MekWeaponInfo> weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
         for (int i = oldWeapons; i < stagedMek.getMekWeaponInfoMap().size(); i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
@@ -188,9 +199,11 @@ final class NagiAdditionalVariants {
         long identities = waz.getSkillList().stream().filter(Objects::nonNull)
                 .filter(s -> s.getSkillNameJapanese() != null && NEW_NAMES.contains(s.getSkillNameJapanese())
                         || s.getSkillNameEnglish() != null && NEW_ENGLISH.contains(s.getSkillNameEnglish())).count();
-        if (names == 0 && identities == 0) return false;
-        if (names != 5 || identities != 5) throw invalid("新增五武装身份缺失、重复或只存在一半");
-        int firstWeapon = mek.getMekWeaponInfoMap().size() - 5, firstSkill = waz.getSkillList().size() - 5;
+        long helpers = waz.getSkillList().stream().filter(Objects::nonNull)
+                .filter(s -> PROJECTILE_JP.equals(s.getSkillNameJapanese()) || PROJECTILE_EN.equals(s.getSkillNameEnglish())).count();
+        if (names == 0 && identities == 0 && helpers == 0) return false;
+        if (names != 5 || identities != 5 || helpers != 1) throw invalid("新增五武装或私有突刺弾身份缺失、重复或只存在一半");
+        int firstWeapon = mek.getMekWeaponInfoMap().size() - 5, firstSkill = waz.getSkillList().size() - 6;
         var b = mek.getMekMaterialBlock();
         if (firstWeapon < 0 || firstSkill < 0 || b == null || b.getTrailingEntries().size() != mek.getMekWeaponInfoMap().size())
             throw invalid("新增五武装尾表或Material布局不完整");
@@ -202,11 +215,87 @@ final class NagiAdditionalVariants {
                     || !NEW_NAMES.get(i).equals(s.getSkillNameJapanese()) || !NEW_ENGLISH.get(i).equals(s.getSkillNameEnglish()))
                 throw invalid("新增五武装必须保持完整双名、引用和尾部顺序");
         }
+        Waz.Skill helper = waz.getSkillList().get(firstSkill + 5);
+        if (!PROJECTILE_JP.equals(helper.getSkillNameJapanese()) || !PROJECTILE_EN.equals(helper.getSkillNameEnglish()))
+            throw invalid("私有突刺弾必须保持批次尾部身份");
         for (int i = 0; i < 5; i++) mek.getMekWeaponInfoMap().remove(firstWeapon + i);
-        waz.getSkillList().subList(firstSkill, firstSkill + 5).clear();
+        waz.getSkillList().subList(firstSkill, firstSkill + 6).clear();
         b.getTrailingEntries().subList(firstWeapon, firstWeapon + 5).clear();
         b.getEntries().subList(b.getRegularEntries().size() + firstWeapon, b.getEntries().size()).clear();
         return true;
+    }
+
+    /** Clone the final rebound common graph; only the new transfer caller uses this finite execution. */
+    private static Waz.Skill privateTransferProjectile(FollowupMekaContext context, Waz waz) {
+        if (context.getBaseline() == null || context.getConvertedBundle() == null
+                || context.getConvertedBundle().getCommonProjectileAppendPlan() == null)
+            throw invalid("転移弾には最終公共追加コンテキストが必要");
+        var plan = context.getConvertedBundle().getCommonProjectileAppendPlan();
+        Integer base = plan.getSourceWazIndexToTargetSkillBase().get(5);
+        Integer count = plan.getSourceWazIndexToTargetSkillCount().get(5);
+        Integer group = plan.getSourceWazIndexToTargetIndex().get(5);
+        String file = plan.getSourceWazIndexToTargetFileName().get(5);
+        if (base == null || count == null || group == null || file == null || base < 0 || count <= 322 || group < 0)
+            throw invalid("転移弾の公共追加範囲が不完全");
+        var files = context.getBaseline().getWazByFileName().entrySet().stream()
+                .filter(e -> file.equalsIgnoreCase(e.getKey())).toList();
+        if (files.size() != 1 || files.get(0).getValue() == null
+                || files.get(0).getValue().getSkillList() == null
+                || (long) base + count > files.get(0).getValue().getSkillList().size())
+            throw invalid("転移弾の最終公共宿主が不完全");
+        Waz.Skill source = files.get(0).getValue().getSkillList().get(base + 322);
+        if (source == null || !"◆凪：転移剣：横".equals(source.getSkillNameJapanese()) || !"0271".equals(source.getSkillNameEnglish())
+                || !Integer.valueOf(4).equals(source.getPhaseQuantity()) || source.getSkillSuffixList().size() != 4
+                || !PROJECTILE_SHAPE.equals(shape(source))) throw invalid("転移弾の原始身份・有限時程が変更された");
+        for (int i = 0; i < 4; i++) if (!Integer.valueOf(i).equals(source.getSkillSuffixList().get(i).getInt1())
+                || !Integer.valueOf(0).equals(source.getSkillSuffixList().get(i).getInt2())) throw invalid("転移弾suffixが変更された");
+        var caller = skill(waz, "転移突き", "WARP_P1_04", 2);
+        var emitterUnits = caller.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .filter(u -> Integer.valueOf(48).equals(u.getUnitQuantity())).toList();
+        if (emitterUnits.size() != 1) throw invalid("転移弾の原発射槽が欠落または重複");
+        var emitters = emitterUnits.get(0).getSkillInfoObjectList().stream().map(e -> {
+            if (!(e instanceof CEventEffect effect)) throw invalid("転移弾の原発射型が変更された");
+            return effect;
+        }).toList();
+        if (emitters.size() != 2) throw invalid("転移弾の原呼出し数が変更された");
+        for (int i = 0; i < 2; i++) {
+            if (!(effectData(emitters.get(i), 3) instanceof CEventWazaSelect select)
+                    || !group.equals(select.getWazFileNo())
+                    || !Integer.valueOf(base + (i == 0 ? 322 : 159)).equals(select.getWazSequenceNo()))
+                throw invalid("転移弾の最終呼出しが公共計画と不一致");
+        }
+        requireAbsoluteResources(JSON.valueToTree(source));
+        Waz.Skill result = copy(source, Waz.Skill.class);
+        for (int p = 0; p < 3; p++) {
+            var candidates = unit(result, p, 71).getSkillInfoObjectList().stream().map(e -> (CEventChange) e)
+                    .filter(e -> e.getBsdxInfoCollectionList1().size() == 1
+                            && List.of(2, 8, 9).equals(e.getBsdxInfoCollectionList1().get(0).getTypeList())).toList();
+            if (candidates.size() != 1) throw invalid("転移弾の父変化条件が一意ではない");
+            CEventChange parent = candidates.get(0);
+            if (!frames(parent, p == 1 ? 1 : 0, p == 0 ? 5 : p == 1 ? 1 : 24)) throw invalid("転移弾の父変化窓が変更された");
+            sourceBranch(parent, List.of(2, 8, 9), List.of(), List.of(0, 0), List.of(),
+                    p == 2 ? List.of(0, 0) : List.of(0, 2), List.of());
+            var predicate = parent.getBsdxInfoCollectionList1().get(0);
+            predicate.setTypeList(new ArrayList<>(List.of(2, 1, 0)));
+            predicate.setIntList3(new ArrayList<>(List.of(2, 0)));
+        }
+        sourceBranch(at(result, 0, 71, CEventChange.class, 6, 6), List.of(0), List.of(), List.of(), List.of(), List.of(0, 1), List.of(2));
+        var next = unit(result, 1, 71).getSkillInfoObjectList().stream().map(e -> (CEventChange) e)
+                .filter(e -> e.getBsdxInfoCollectionList1().size() == 1
+                        && List.of(0).equals(e.getBsdxInfoCollectionList1().get(0).getTypeList())).toList();
+        if (next.size() != 1 || !frames(next.get(0), 1, 1)) throw invalid("転移弾のP1有限出口が変更された");
+        sourceBranch(next.get(0), List.of(0), List.of(), List.of(), List.of(), List.of(0, 0), List.of());
+        sourceBranch(at(result, 2, 71, CEventChange.class, 25, 25), List.of(0), List.of(), List.of(), List.of(), List.of(0, 0), List.of());
+        sourceBranch(at(result, 3, 71, CEventChange.class, 8, 8), List.of(0), List.of(), List.of(), List.of(), List.of(4), List.of());
+        result.setSkillNameJapanese(PROJECTILE_JP); result.setSkillNameEnglish(PROJECTILE_EN);
+        return result;
+    }
+
+    private static void requireAbsoluteResources(JsonNode node) {
+        for (String key : List.of("spmFileSequence", "wazFileNo")) if (node.has(key)
+                && (!node.path(key).canConvertToInt() || node.path(key).intValue() < 0))
+            throw invalid("転移弾に未解決の本ファイル相対資源がある: " + key);
+        node.forEach(NagiAdditionalVariants::requireAbsoluteResources);
     }
 
     private static Waz.Skill donor(Waz waz, String jp, String en, int phases, String expectedShape) {
