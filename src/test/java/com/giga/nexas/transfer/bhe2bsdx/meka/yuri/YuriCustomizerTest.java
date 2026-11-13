@@ -122,6 +122,29 @@ class YuriCustomizerTest {
         assertEquals(beforeWaz, JSON.valueToTree(fixture.waz()));
     }
 
+    @Test
+    void retimedUniqueHitRemainsEditableInOriginalAndAppendedDagger() throws Exception {
+        Fixture fixture = fixture();
+        Waz.Skill dagger = skill(fixture.waz(), "アサシンダガー", "STRAIGHT04");
+        CEventHit hit = event(dagger, 3, 41, CEventHit.class, 0);
+        int originalPower = power(hit).getBsdxInfoCollectionList().get(0).getParamList().get(0);
+        hit.setStartFrame(hit.getStartFrame() + 1);
+        hit.setEndFrame(hit.getEndFrame() + 1);
+        JsonNode retimedOriginal = JSON.valueToTree(dagger);
+        JsonNode source = JSON.valueToTree(fixture.sourceWaz());
+
+        assertDoesNotThrow(() -> YuriAdditionalVariants.append(fixture.mek(), fixture.waz()));
+        assertEquals(retimedOriginal, JSON.valueToTree(dagger));
+        CEventHit appended = event(skill(fixture.waz(), "アサシンダガー・速刺", "DX_ASSASSIN_QUICK"),
+                3, 41, CEventHit.class, 0);
+        assertTrue(power(appended).getBsdxInfoCollectionList().get(0).getParamList().get(0) > originalPower);
+
+        assertDoesNotThrow(() -> YuriCustomizer.INSTANCE.customizeBeforeWrite(context(fixture)));
+        assertSame(hit, event(dagger, 3, 41, CEventHit.class, 0));
+        assertTrue(power(hit).getBsdxInfoCollectionList().get(0).getParamList().get(0) > originalPower);
+        assertEquals(source, JSON.valueToTree(fixture.sourceWaz()));
+    }
+
     private static Fixture fixture() throws Exception {
         BheBinService service = new BheBinService();
         var sourceMek = (com.giga.nexas.dto.bhe.mek.Mek) service.parse(

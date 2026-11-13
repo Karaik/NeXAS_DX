@@ -32,12 +32,12 @@ public final class TsukuyomiCustomizer {
         CharacterWeaponVariants.append(mek, waz, sourceWeapon, source,
                 "袈裟・一閃", "DX_KESA_ISSEN", 4,
                 "踏み込んで一刀を放ち、納刀して仕切り直す。抜刀中の連撃とは使い分け、短い接近戦から次の間合いを作る。", copy -> {
-                    CEventValRandom speed = event(copy, 1, 18, CEventValRandom.class, 8, 11, 8, 11);
-                    CEventHit hit = event(copy, 1, 41, CEventHit.class, 10, 11, 10, 11);
+                    CEventValRandom speed = singleEvent(copy, 1, 18, CEventValRandom.class);
+                    CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
                     var units = hit.getCeventHitUnitList().stream()
                             .filter(value -> Integer.valueOf(6).equals(value.getUnitSlotNum())).toList();
                     CEventTerm term = (CEventTerm) units.get(0).getData();
-                    CEventChange exit = event(copy, 1, 71, CEventChange.class, 38, 38, 38, 38);
+                    CEventChange exit = singleEvent(copy, 1, 71, CEventChange.class);
 
                     speed.setInt2(48);
                     term.getBsdxInfoCollectionList().get(0).setParamList(new ArrayList<>(List.of(60)));

@@ -46,9 +46,9 @@ final class MotokiAdditionalVariants {
         append(mek, waz, drill, "ドリル", "0003", 1, 5,
                 "短く突き出したドリルが当たると、締めの一突きへ移る。空振りでは追い続けず、素早く構え直す。", s -> {
 
-            attack(at(s, 1, 41, CEventHit.class, 0, 138), 0, 138, 45).run();
+            attack(singleEvent(s, 2, 41, CEventHit.class), 0, 138, 45).run();
 
-            attack(at(s, 3, 41, CEventHit.class, 0, 2), 0, 2, 90).run();
+            attack(singleEvent(s, 4, 41, CEventHit.class), 0, 2, 90).run();
             var e = effects(s, 1);
 
             attackEntries(s);
@@ -59,7 +59,7 @@ final class MotokiAdditionalVariants {
             window(at(s, 0, 53, CEventVoice.class, 55, 55), 3, 3);
             set(s, 0, 71, List.of(input(12, 1))); clip(s, 0, 12);
             poses(s, 1, new int[]{0, 1}, 0, 3, 4, 8);
-            var contact = at(s, 1, 41, CEventHit.class, 0, 138); window(contact, 0, 8); contact.setHitCount(1);
+            var contact = singleEvent(s, 2, 41, CEventHit.class); window(contact, 0, 8); contact.setHitCount(1);
             List<SkillInfoObject> visual = new ArrayList<>();
             for (int i : List.of(1, 2)) {
                 var v = e.get(i); window(v, 0, 8);
@@ -75,7 +75,7 @@ final class MotokiAdditionalVariants {
         append(mek, waz, exhaust, "エグゾーストキャノン", "0005", 2, 7,
                 "吸い込みや溜めを挟まず、排熱弾をすぐに放つ。近距離の追撃と短い連係の締めに使う。", s -> {
 
-            attack(at(s, 3, 41, CEventHit.class, 1, 1), 1, 1, 60).run();
+            attack(singleEvent(s, 4, 41, CEventHit.class), 1, 1, 60).run();
             var e = effects(s, 3);
 
             attackEntries(s);
@@ -124,7 +124,7 @@ final class MotokiAdditionalVariants {
         noCharge(s); physics(s, 0); setArmor(s, 0, 0, 4);
         poses(s, 0, new int[]{0, 1, 2, 3}, 0, 3, 4, 11, 12, 59, 60, 67);
         var vibration = at(s, 0, 6, CEventSpriteYure.class, 6, 20); window(vibration, 4, 11); set(s, 0, 6, List.of(vibration));
-        var turn = at(s, 0, 10, CEventValRandom.class, 0, 35); window(turn, 0, 11);
+        var turn = singleEvent(s, 1, 10, CEventValRandom.class); window(turn, 0, 11);
         set(s, 0, 10, List.of(turn, six(3, 60, 60, 0, 0, 0, 0, 0, 0)));
         set(s, 0, 24, List.of(val(0, 0, 100), val(60, 60, 100)));
         window(at(s, 0, 45, CEventEscape.class, 0, 36), 0, 12);

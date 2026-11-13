@@ -74,10 +74,10 @@ final class NaotoAdditionalVariants {
         helper.setSkillNameJapanese(FOLLOWUP_JP); helper.setSkillNameEnglish(FOLLOWUP_EN);
 
         CEventHit secondHit = at(helper, 0, 41, CEventHit.class, 23, 33); secondHit.setSelfStunFrame(1);
-        CEventValRandom riseGravity = at(helper, 0, 21, CEventValRandom.class, 45, 45); setSix(riseGravity, List.of(0, 50, 0, 0, 50, 0));
+        CEventValRandom riseGravity = singleEvent(helper, 1, 21, CEventValRandom.class); setSix(riseGravity, List.of(0, 50, 0, 0, 50, 0));
 
         restore(helper, 0, 23);
-        CEventChange riseExit = at(helper, 0, 71, CEventChange.class, 71, 71); jump(riseExit, group, storageIndex);
+        CEventChange riseExit = singleEvent(helper, 1, 71, CEventChange.class); jump(riseExit, group, storageIndex);
         final int helperIndex;
         if (existing.isEmpty()) { helperIndex = waz.getSkillList().size(); waz.getSkillList().add(helper); }
         else { helperIndex = waz.getSkillList().indexOf(existing.get(0)); }

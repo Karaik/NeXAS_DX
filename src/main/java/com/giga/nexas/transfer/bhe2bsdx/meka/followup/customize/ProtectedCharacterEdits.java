@@ -74,6 +74,20 @@ public final class ProtectedCharacterEdits {
     public static <T extends SkillInfoObject> T event(Waz.Skill skill, int phase, int slot,
                                                      Class<T> type, int start, int end,
                                                      int targetStart, int targetEnd) {
+        List<T> events = typedEvents(skill, phase, slot, type).stream()
+                .filter(value -> frames(value, start, end) || frames(value, targetStart, targetEnd)).toList();
+        if (events.size() != 1) throw drift(label(skill, phase, slot) + " 目标事件定位不唯一");
+        return events.get(0);
+    }
+
+    /** For slots whose target type has exactly one event; frames remain editable parameters. */
+    public static <T extends SkillInfoObject> T singleEvent(Waz.Skill skill, int phase, int slot, Class<T> type) {
+        List<T> events = typedEvents(skill, phase, slot, type);
+        if (events.size() != 1) throw drift(label(skill, phase, slot) + " 目标事件定位不唯一");
+        return events.get(0);
+    }
+
+    private static <T extends SkillInfoObject> List<T> typedEvents(Waz.Skill skill, int phase, int slot, Class<T> type) {
         var units = skill.getPhasesInfo().get(phase - 1).getSkillUnitCollection();
         if (units == null) throw drift(label(skill, phase, slot) + " 槽位表缺失");
         var matches = units.stream().filter(Objects::nonNull)
@@ -81,11 +95,7 @@ public final class ProtectedCharacterEdits {
         if (matches.size() != 1 || matches.get(0).getSkillInfoObjectList() == null) {
             throw drift(label(skill, phase, slot) + " 槽位不唯一");
         }
-        List<T> events = matches.get(0).getSkillInfoObjectList().stream().filter(type::isInstance)
-                .map(type::cast).filter(value -> frames(value, start, end)
-                        || frames(value, targetStart, targetEnd)).toList();
-        if (events.size() != 1) throw drift(label(skill, phase, slot) + " 目标事件定位不唯一");
-        return events.get(0);
+        return matches.get(0).getSkillInfoObjectList().stream().filter(type::isInstance).map(type::cast).toList();
     }
 
     public static Runnable speed(CEventValRandom event, List<Integer> target) {

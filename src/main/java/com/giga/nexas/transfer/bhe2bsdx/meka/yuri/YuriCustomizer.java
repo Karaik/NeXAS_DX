@@ -28,7 +28,7 @@ public final class YuriCustomizer implements FollowupMekaCustomizer {
         var daggerWeapon = weapon(mek, waz, dagger, "アサシンダガー", "0004");
         var sidestepWeapon = weapon(mek, waz, sidestep, "サイドステップキック", "NAGE");
         List<Runnable> edits = new ArrayList<>();
-        edits.add(attack(event(dagger, 3, 41, CEventHit.class, 46, 48, 44, 50), 44, 50, 140));
+        edits.add(attack(singleEvent(dagger, 3, 41, CEventHit.class), 44, 50, 140));
         CEventChange hitExit = event(dagger, 3, 71, CEventChange.class, 46, 48, 44, 50);
 
         edits.add(() -> {

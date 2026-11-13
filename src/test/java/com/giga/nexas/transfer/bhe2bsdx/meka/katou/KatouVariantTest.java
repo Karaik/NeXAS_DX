@@ -102,6 +102,29 @@ class KatouVariantTest {
                 .encode(CharBuffer.wrap(text))).toString());
     }
 
+    @Test
+    void missingLoopNeverBindsTheRemainingEndEvent() throws Exception {
+        for (int phase : List.of(3, 5)) {
+            Fixture f = fixture();
+            Waz.Skill original = skill(f.waz(), "T_AXE04");
+            CEventChange loop = event(original, phase, 71, CEventChange.class, 3, 3);
+            CEventChange end = event(original, phase, 71, CEventChange.class, 40, 40);
+            var changes = original.getPhasesInfo().get(phase - 1).getSkillUnitCollection().stream()
+                    .filter(u -> Integer.valueOf(71).equals(u.getUnitQuantity())).findFirst().orElseThrow()
+                    .getSkillInfoObjectList();
+            changes.remove(loop);
+            JsonNode beforeMek = JSON.valueToTree(f.mek()), beforeWaz = JSON.valueToTree(f.waz());
+
+            assertThrows(IllegalStateException.class,
+                    () -> KatouCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
+
+            assertEquals(beforeMek, JSON.valueToTree(f.mek()));
+            assertEquals(beforeWaz, JSON.valueToTree(f.waz()));
+            assertEquals(1, changes.size());
+            assertSame(end, changes.get(0));
+        }
+    }
+
     private static void assertVariant(Mek mek, Waz waz) {
         Waz.Skill copy = skill(waz, ENGLISH);
         assertEquals(waz.getSkillList().indexOf(copy), weapon(mek, NAME).getWazSequence());

@@ -84,7 +84,7 @@ final class YuriAdditionalVariants {
         appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 7,
                 "刺し込む直前の動きを速めたアサシンダガー。強い一撃を素早く差し込み、近距離で次のダガーへつなぐ。", value -> {
 
-                    CEventHit hit = at(value, 3, 41, CEventHit.class, 44, 50);
+                    CEventHit hit = singleEvent(value, 3, 41, CEventHit.class);
                     attack(hit, 44, 50, 180).run();
 
                     CEventEffect decoration = at(value, 3, 48, CEventEffect.class, 0, 52);

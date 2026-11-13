@@ -37,8 +37,8 @@ final class FrejaAdditionalVariants {
                 "突き抜ける勢いを抑え、槍の届く間合いに留まるスピア。攻撃後は斬り上げやバックキックへ移り、距離を選び直せる。", copy -> {
                     replace(at(copy, 3, 18, CEventValRandom.class, 1, 8), List.of(0, 32, 0, 0, 8, 0));
                     replace(at(copy, 5, 18, CEventValRandom.class, 12, 15), List.of(0, 32, 0, 0, 8, 0));
-                    directHit(at(copy, 3, 41, CEventHit.class, 3, 10), 250, 3, 10);
-                    directHit(at(copy, 5, 41, CEventHit.class, 16, 24), 250, 16, 24);
+                    directHit(singleEvent(copy, 3, 41, CEventHit.class), 250, 3, 10);
+                    directHit(singleEvent(copy, 5, 41, CEventHit.class), 250, 16, 24);
 
                     cancel(copy, 3, 11, gate);
                     cancel(copy, 5, 25, gate);

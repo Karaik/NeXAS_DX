@@ -47,7 +47,7 @@ public final class KatouCustomizer implements FollowupMekaCustomizer {
         CEventChange firstEnd = event(copy, 3, 71, CEventChange.class, 40, 40, 40, 40);
         CEventChange secondLoop = event(copy, 5, 71, CEventChange.class, 3, 3, 3, 3);
         CEventChange secondEnd = event(copy, 5, 71, CEventChange.class, 40, 40, 40, 40);
-        CEventChange exit = event(copy, 6, 71, CEventChange.class, 15, 15, 15, 15);
+        CEventChange exit = singleEvent(copy, 6, 71, CEventChange.class);
 
 
 

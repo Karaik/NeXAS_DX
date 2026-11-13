@@ -29,8 +29,8 @@ public final class FrejaCustomizer implements FollowupMekaCustomizer {
         List<Runnable> edits = new ArrayList<>();
         edits.add(speed(event(spear, 3, 18, CEventValRandom.class, 1, 8, 1, 8), List.of(0, 36, 0, 0, 20, 0)));
         edits.add(speed(event(spear, 5, 18, CEventValRandom.class, 12, 15, 12, 15), List.of(0, 36, 0, 0, 20, 0)));
-        edits.add(attack(event(spear, 3, 41, CEventHit.class, 3, 10, 3, 10), 3, 10, 180));
-        edits.add(attack(event(spear, 5, 41, CEventHit.class, 16, 24, 16, 24), 16, 24, 180));
+        edits.add(attack(singleEvent(spear, 3, 41, CEventHit.class), 3, 10, 180));
+        edits.add(attack(singleEvent(spear, 5, 41, CEventHit.class), 16, 24, 180));
         edits.add(weaponCost(weapon, 12, "踏み込みと単発威力を強化したスピア。長い間合いから接近し、斬り上げやバックキックへつなげたい。"));
         edits.add(() -> heatComboWeapon.setWeaponDescription(
                 "ヒートチャージの余力を使う連撃。使用可能な残量に応じて、連撃の継続や締めへの移行が変わる。"));

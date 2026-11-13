@@ -54,7 +54,7 @@ public final class MisakiCustomizer implements FollowupMekaCustomizer {
 
     private static void addRearBeat(Waz.Skill copy, Waz.Skill rear) {
         CEventSprite lastPose = event(copy, 2, 0, CEventSprite.class, 3, 20, 3, 20);
-        CEventChange end = event(copy, 2, 71, CEventChange.class, 20, 20, 20, 20);
+        CEventChange end = singleEvent(copy, 2, 71, CEventChange.class);
 
         // donor技能也深复制；新增四条Effect及其动态位置/方向对象不能与原后方手共享。
         Waz.Skill rearCopy = JSON.convertValue(rear, Waz.Skill.class);

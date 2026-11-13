@@ -155,6 +155,57 @@ class FrejaCustomizerTest {
         assertEquals(beforeWaz, JSON.valueToTree(fixture.waz()));
     }
 
+    @Test
+    void retimedUniqueHitsRemainEditableInOriginalAndAppendedSpear() throws Exception {
+        Fixture fixture = fixture();
+        Waz.Skill spear = skill(fixture.waz(), "スピア", "0002");
+        CEventHit first = event(spear, 3, 41, CEventHit.class, 0);
+        CEventHit second = event(spear, 5, 41, CEventHit.class, 0);
+        int originalPower = power(first).getBsdxInfoCollectionList().get(0).getParamList().get(0);
+        for (CEventHit hit : List.of(first, second)) {
+            hit.setStartFrame(hit.getStartFrame() + 1);
+            hit.setEndFrame(hit.getEndFrame() + 1);
+        }
+        JsonNode retimedOriginal = JSON.valueToTree(spear);
+        JsonNode source = JSON.valueToTree(fixture.sourceWaz());
+
+        assertDoesNotThrow(() -> FrejaAdditionalVariants.appendAll(fixture.mek(), fixture.waz()));
+        assertEquals(retimedOriginal, JSON.valueToTree(spear));
+        CEventHit appended = event(skill(fixture.waz(), "スピア・留め突き", "DX_SPEAR_ANCHOR"),
+                3, 41, CEventHit.class, 0);
+        assertTrue(power(appended).getBsdxInfoCollectionList().get(0).getParamList().get(0) > originalPower);
+
+        assertDoesNotThrow(() -> FrejaCustomizer.INSTANCE.customizeBeforeWrite(context(fixture)));
+        assertSame(first, event(spear, 3, 41, CEventHit.class, 0));
+        assertTrue(power(first).getBsdxInfoCollectionList().get(0).getParamList().get(0) > originalPower);
+        assertEquals(source, JSON.valueToTree(fixture.sourceWaz()));
+    }
+
+    @Test
+    void missingOrAdditionalUniqueHitRefusesBeforeAnyWrite() throws Exception {
+        for (boolean missing : List.of(true, false)) {
+            Fixture fixture = fixture();
+            Waz.Skill spear = skill(fixture.waz(), "スピア", "0002");
+            var hits = unit(spear, 3, 41).getSkillInfoObjectList();
+            CEventHit original = event(spear, 3, 41, CEventHit.class, 0);
+            if (missing) {
+                hits.remove(original);
+            } else {
+                CEventHit extra = new CEventHit(original.getTypeId());
+                extra.setStartFrame(original.getEndFrame() + 1);
+                extra.setEndFrame(original.getEndFrame() + 2);
+                hits.add(extra);
+            }
+            JsonNode beforeMek = JSON.valueToTree(fixture.mek()), beforeWaz = JSON.valueToTree(fixture.waz());
+
+            assertThrows(IllegalStateException.class,
+                    () -> FrejaCustomizer.INSTANCE.customizeBeforeWrite(context(fixture)));
+
+            assertEquals(beforeMek, JSON.valueToTree(fixture.mek()));
+            assertEquals(beforeWaz, JSON.valueToTree(fixture.waz()));
+        }
+    }
+
     private static Fixture fixture() throws Exception {
         BheBinService service = new BheBinService();
         var sourceMek = (com.giga.nexas.dto.bhe.mek.Mek) service.parse(

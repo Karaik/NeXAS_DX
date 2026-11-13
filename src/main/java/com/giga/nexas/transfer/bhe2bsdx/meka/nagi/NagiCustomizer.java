@@ -45,14 +45,14 @@ public final class NagiCustomizer implements FollowupMekaCustomizer {
         CEventSprite hold = event(copy, 1, 0, CEventSprite.class, 4, 93, 4, 93);
         CEventSprite release = event(copy, 1, 0, CEventSprite.class, 94, 113, 94, 113);
         CEventVal armorOff = event(copy, 1, 36, CEventVal.class, 94, 94, 94, 94);
-        CEventVal cancel = event(copy, 1, 47, CEventVal.class, 79, 113, 79, 113);
+        CEventVal cancel = singleEvent(copy, 1, 47, CEventVal.class);
         CEventChange counter = event(copy, 1, 71, CEventChange.class, 5, 93, 5, 93);
         CEventChange timeout = event(copy, 1, 71, CEventChange.class, 113, 113, 113, 113);
 
 
 
         // 强化私有反击本体的威力，保留原判定窗、命中取消和退出路径。
-        attack(event(copy, 2, 41, CEventHit.class, 19, 35, 19, 35), 19, 35, 240).run();
+        attack(singleEvent(copy, 2, 41, CEventHit.class), 19, 35, 240).run();
 
         // 窗口、装甲关闭、恢复动画和取消窗口一起收束，避免缩窗后遗留防御状态。
         hold.setEndFrame(19);

@@ -56,7 +56,7 @@ public final class WilhelmCustomizer implements FollowupMekaCustomizer {
                         if (Integer.valueOf(20).equals(expression.getInt1()) && List.of(1).equals(expression.getTypeList())
                                 && List.of(0, 2).equals(expression.getIntList3())) right.add(effect);
                     }
-                    CEventChange exit = event(copy, 2, 71, CEventChange.class, 50, 50, 50, 50);
+                    CEventChange exit = singleEvent(copy, 2, 71, CEventChange.class);
 
                     for (CEventEffect effect : right) {
                         effect.setStartFrame(8);
