@@ -376,6 +376,24 @@ assert.equal('frame' in e[0],false); assert.equal(e[0].lastReplayFrame,null); as
 assert.equal(e[1].role,'player'); assert.equal('sdAvailable' in e[0],false);
 """, combat=True)
 
+    def test_fc_raw_actor_snapshots_read_distinct_live_budgets_without_writes(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+put(player+0x1934,9876);put(enemy+0x1934,23456);
+put(player+0x1910,777);put(enemy+0x1910,888);
+let before=new Map(memory);
+fire(0x223308,{esi:player,ecx:1});fire(0x223308,{esi:enemy,ecx:2});
+assert.deepEqual(memory,before);
+let rows=ofType('combat_damage');assert.equal(rows.length,2);
+assert.equal(rows[0].role,'player');assert.equal(rows[0].fcRaw,9876);assert.equal(rows[0].heatRaw,777);
+assert.equal(rows[1].role,'enemy');assert.equal(rows[1].fcRaw,23456);assert.equal(rows[1].heatRaw,888);
+put(player+0x1934,19876);put(enemy+0x1934,3456);before=new Map(memory);
+fire(0x223308,{esi:player,ecx:3});fire(0x223308,{esi:enemy,ecx:4});
+assert.deepEqual(memory,before);rows=ofType('combat_damage');
+assert.deepEqual(rows.map(row=>row.fcRaw),[9876,23456,19876,3456]);
+assert.equal(hooks.size,12);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True)
+
     def test_combat_manager_must_match_both_owner_and_actor_current_manager(self):
         self.run_node("""
 vm.runInNewContext(SOURCE,runtime); put(stack+4,7);

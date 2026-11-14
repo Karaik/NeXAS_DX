@@ -427,6 +427,42 @@ assert.throws(()=>other.step({now:1,frame:1,speed:2,loop:0,loopPending:0}),/1x/)
         result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
+    def test_fc_raw_initial_and_natural_end_snapshots_read_each_actor_again(self):
+        native = Path(__file__).with_name('native.js')
+        script = r'''
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const start=source.indexOf('function bgActorResult('),end=source.indexOf('function bgBatchInitialized(',start);
+assert.ok(start>=0&&end>start);
+const memory=new Map(),player=0x10000,target=0x20000,manager=0x30000,playerUnit=0x40000,targetUnit=0x50000;
+class Pointer {
+ constructor(value){this.value=value;}
+ add(offset){return new Pointer(this.value+offset);}
+ isNull(){return this.value===0;}
+ readU32(){return (memory.get(this.value)??0)>>>0;}
+ readS32(){return this.readU32()|0;}
+ readPointer(){return new Pointer(this.readU32());}
+}
+for(const [address,value] of [[0x86CF88,player],[0x86CE14,manager],[manager+0x144,target],
+ [player+0x158,playerUnit],[target+0x158,targetUnit],[playerUnit+0x2C,113],[targetUnit+0x2C,107],
+ [player+0x1934,9999],[target+0x1934,20007],[player+0x1910,700],[target+0x1910,800],
+ [0x879A5C,100],[0x870CA0,0]]) memory.set(address,value);
+const context={bgPointer:address=>new Pointer(address).readPointer(),bgU32:address=>new Pointer(address).readU32()};
+vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+let before=new Map(memory),initial=context.bgCombatSnapshot();assert.deepEqual(memory,before);
+assert.equal(initial.player.meka,113);assert.equal(initial.target.meka,107);
+assert.equal(initial.player.fcRaw,9999);assert.equal(initial.target.fcRaw,20007);
+assert.equal(initial.player.heatRaw,700);assert.equal(initial.target.heatRaw,800);
+memory.set(player+0x1934,19876);memory.set(target+0x1934,3456);
+memory.set(0x879A5C,220);memory.set(0x870CA0,120);before=new Map(memory);
+const naturalEnd=context.bgCombatSnapshot();assert.deepEqual(memory,before);
+assert.equal(naturalEnd.player.fcRaw,19876);assert.equal(naturalEnd.target.fcRaw,3456);
+assert.equal(naturalEnd.tick,220);assert.equal(naturalEnd.counter,120);
+assert.equal(initial.player.fcRaw,9999);assert.equal(initial.target.fcRaw,20007);
+'''
+        result = subprocess.run(['node','-e',script,str(native)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr[-3000:])
+
     def test_batch_arms_after_native_initialization_for_sync_and_async_map_loads(self):
         policy = Path(__file__).with_name('policy.js')
         script = r'''

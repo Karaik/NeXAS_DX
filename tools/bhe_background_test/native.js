@@ -161,7 +161,8 @@ function bgActorResult(actor) {
     group:actor.add(0x15B8).readU32(),skill:actor.add(0x15BC).readU32(),block:actor.add(0x15C4).readU32(),
     slot71Clock:actor.add(0x1480).readU32(),nextState:actor.add(0x1890).readS32(),sdBudgetRaw:actor.add(0x1928).readS32(),
     xRaw:actor.add(0xA0).readS32(),yRaw:actor.add(0xA4).readS32(),zRaw:actor.add(0xA8).readS32(),
-    heatRaw:actor.add(0x1910).readS32(),normalGate:actor.add(0x1900).readS32(),sdGate:actor.add(0x1904).readS32()};
+    heatRaw:actor.add(0x1910).readS32(),normalGate:actor.add(0x1900).readS32(),sdGate:actor.add(0x1904).readS32(),
+    fcRaw:actor.add(0x1934).readS32()};
 }
 function bgBatchObserver() {
   if(!globalThis.bheReplayObserver) throw new Error('Batch replay observer was not installed');

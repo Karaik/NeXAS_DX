@@ -151,7 +151,8 @@ function actor(address) {
     control: address.add(0x18ec).readS32(), nextState: address.add(0x1890).readS32(),
     pendingReaction: address.add(0x18f0).readS32(), reaction: address.add(0x18f4).readS32(),
     heatRaw: address.add(0x1910).readS32(), normalGate: address.add(0x1900).readS32(),
-    sdGate: address.add(0x1904).readS32(), sdBudgetRaw: address.add(0x1928).readS32()
+    sdGate: address.add(0x1904).readS32(), sdBudgetRaw: address.add(0x1928).readS32(),
+    fcRaw: address.add(0x1934).readS32()
   }); // Raw gates/budget are observations, not an assertion that SD is available.
   return result;
 }
