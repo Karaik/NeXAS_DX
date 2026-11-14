@@ -68,7 +68,8 @@ def profile_for_exe(exe_path, *, observe_combat=False):
 
     heat_enabled = observe_combat and digest == COOL_GAIN_EXE_SHA256
     hooks = []
-    for name, rva in HOOKS + (COMBAT_HOOKS if observe_combat else ()) + ((("heat", 0x221780),) if heat_enabled else ()):
+    for name, rva in HOOKS + (COMBAT_HOOKS if observe_combat else ()) + (
+            (("heat", 0x221780), ("record", 0xC2820)) if heat_enabled else ()):
         expected = mapped(name, rva, 16)
         if name == "start" and expected[:6] != bytes.fromhex("89be38180000"):
             raise ValueError("Historical START instruction signature mismatch")
@@ -76,6 +77,8 @@ def profile_for_exe(exe_path, *, observe_combat=False):
             raise ValueError("Replay active-byte instruction signature mismatch")
         if name == "heat" and expected != bytes.fromhex("8b442404568bf185c07e480186101900"):
             raise ValueError("Native heat thiscall entry signature mismatch")
+        if name == "record" and expected != bytes.fromhex("83ec08568bf180be9c1500000074238b"):
+            raise ValueError("Native recording thiscall entry signature mismatch")
         hooks.append({"name": name, "rva": rva, "expected": expected.hex()})
     profile = {"exeSha256": digest, "imageBase": IMAGE_BASE, "hooks": hooks,
                "observeCombat": bool(observe_combat)}
@@ -120,6 +123,7 @@ const installed = [];
 let sequence = 0, startSequence = 0, cancelSequence = 0, cancelPending = 0, request = null;
 let heatSequence = 0, heatPending = 0;
 let replayFrame = null, replayConsumer = null, replayReadTick = null, previousInput = null;
+let recordingSequence = 0, recordingState = null, recordingCache = null;
 function globalPointer(rva) { return base.add(rva).readPointer(); }
 function mode() { return base.add(0x46cd23).readU8(); }
 function tick() { return base.add(0x479a5c).readU32(); }
@@ -256,12 +260,17 @@ function emit(type, fields) {
   send(Object.assign(metadata, fields));
 }
 function observationGap(name, error) {
+  recordingCache=null;
+  if(recordingState!==null) {recordingState.failed=true;recordingState.gap=String(error);}
   if(batchEnabled&&batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null) batchFailure=String(error);
   const invalidated = request === null ? null : request.sequence;
   request = null; // An observation gap must never close a stale request later.
   clearReplayCache();
   try { send({type: 'gameplay_observer_error', hook: name,
-    invalidatedRequestSeq: invalidated, ...(batchEnabled?{roundId:batchRound?batchRound.spec.round_id:null}:{}), error: String(error)}); }
+    invalidatedRequestSeq: invalidated, ...(batchEnabled?{roundId:batchRound?batchRound.spec.round_id:null}:{}),
+    ...(recordingState?{inputSource:'hell_recording',recordingEpoch:recordingState.epoch}:{}),error: String(error)});
+    if(recordingState!==null) recordingState.gapReported=true;
+  }
   catch (_) { /* Diagnostics must not escape into the observed game. */ }
 }
 function observe(name, callback) {
@@ -438,6 +447,115 @@ function liveCoolingHit() {
   const phase=heatVectorItem(skill,0x54,0x58,0);
   return heatVectorItem(phase,0x908,0x90c,0,true);
 }
+function clearRecording() {recordingState=null;recordingCache=null;}
+function recordingEnvironment(consumer=base.add(0x46f700)) {
+  if(!consumer.equals(base.add(0x46f700))||base.add(0x46cd5c).readU32()!==4||
+     base.add(0x46cd58).readU32()===2||base.add(0x46cd28).readU8()!==1) return null;
+  requireReadable(consumer,0x15a8);
+  if(consumer.add(0x159c).readU8()!==1||consumer.add(0x159d).readU8()!==0) return null;
+  const environment={consumer:consumer.toString(),
+    stageRow:base.add(0x8a7538).readU32(),stageRank:base.add(0x8a7540).readU32(),
+    counter:consumer.add(0x15a0).readU32(),tick:tick()};
+  const player=globalPointer(0x46cf88);
+  if(player.isNull()) {
+    if(recordingState===null) return null;
+    if(!recordingState.playerDeathObserved) throw new Error('Hell recording lost its saved player without committed HP0');
+    // This is a recorder lifetime observation, not an actor rebind. Never read
+    // the former actor or unit after the game has removed its global pointer.
+    recordingState.playerDepartureObserved=true;
+    return {...environment,player:'0x0',unit:null,meka:null,playerPresent:false,playerHp:null,
+      lastPlayerHp:recordingState.lastPlayerHp,playerDeathObserved:true,
+      capturedOriginalPlayer:recordingState.capturedOriginalPlayer,capturedOriginalUnit:recordingState.capturedOriginalUnit};
+  }
+  if(recordingState!==null&&(recordingState.playerDepartureObserved||player.toString()!==recordingState.capturedOriginalPlayer))
+    throw new Error('Hell recording player changed or returned after departure');
+  const snapshot=heatSnapshot(player);
+  const hp=requireReadable(player,0x1620).add(0x161c).readS32();
+  return {...environment,player:player.toString(),unit:snapshot.unit,meka:snapshot.meka,
+    playerPresent:true,playerHp:hp,lastPlayerHp:hp,
+    playerDeathObserved:!!(recordingState&&recordingState.playerDeathObserved)||hp===0,
+    capturedOriginalPlayer:recordingState?recordingState.capturedOriginalPlayer:player.toString(),
+    capturedOriginalUnit:recordingState?recordingState.capturedOriginalUnit:snapshot.unit};
+}
+function sameRecordingIdentity(environment,state) {
+  if(environment.consumer!==state.consumer||environment.stageRow!==state.stageRow||environment.stageRank!==state.stageRank)
+    return false;
+  if(environment.playerPresent===false)
+    return state.playerDeathObserved===true&&environment.player==='0x0'&&environment.unit===null&&environment.meka===null&&
+      environment.capturedOriginalPlayer===state.capturedOriginalPlayer&&environment.capturedOriginalUnit===state.capturedOriginalUnit;
+  return environment.meka===113&&environment.player===state.capturedOriginalPlayer&&environment.unit===state.capturedOriginalUnit;
+}
+function observeRecord() {
+  return {
+    onEnter() {
+      this.recordCall=null;
+      try {
+        if(batchEnabled) return;
+        if(recordingState!==null&&this.context.ecx.toString()!==recordingState.consumer)
+          throw new Error('Hell recording consumer changed');
+        const environment=recordingEnvironment(this.context.ecx);
+        if(environment===null) {clearRecording();return;}
+        if(recordingState!==null&&!sameRecordingIdentity(environment,recordingState))
+          throw new Error('Hell recording player, consumer or stage identity changed');
+        if(environment.playerPresent&&environment.meka!==113) return;
+        if(recordingState===null) {
+          clearReplayCache();
+          recordingState={...environment,epoch:++recordingSequence,startCounter:environment.counter,
+            nextCounter:environment.counter,failed:false,gapReported:false,
+            lastPlayerHp:null,playerDeathObserved:false,playerDepartureObserved:false};
+        }
+        if(recordingState.failed) {
+          if(!recordingState.gapReported) observationGap('record.invalid',recordingState.gap);
+          return;
+        }
+        if(environment.counter!==recordingState.nextCounter||environment.tick<recordingState.tick)
+          throw new Error('Hell recording counter skipped, repeated or moved backwards');
+        const stack=requireReadable(this.context.esp,12);
+        this.recordCall={...environment,epoch:recordingState.epoch,edge:stack.add(4).readU32(),held:stack.add(8).readU32()};
+        recordingCache=null;
+      } catch(error) {observationGap('record.enter',error);}
+    },
+    onLeave() {
+      const pending=this.recordCall;
+      if(pending===null) return;
+      try {
+        const environment=recordingEnvironment(ptr(pending.consumer));
+        if(!recordingState||recordingState.failed||recordingState.epoch!==pending.epoch||environment===null||
+           !sameRecordingIdentity(environment,pending)||environment.tick!==pending.tick||
+           environment.counter!==pending.counter+1)
+          throw new Error('Hell recording native counter did not advance once within the saved identity/tick');
+        const fields={inputSource:'hell_recording',inputCoverage:'observed_span',recordingEpoch:pending.epoch,startCounter:recordingState.startCounter,
+          counterBefore:pending.counter,counterAfter:environment.counter,recordingFrame:pending.counter,
+          player:environment.player,playerUnit:environment.unit,playerPresent:environment.playerPresent,
+          playerHp:environment.playerHp,lastPlayerHp:environment.lastPlayerHp,
+          playerDeathObserved:recordingState.playerDeathObserved||environment.playerHp===0,
+          capturedOriginalPlayer:recordingState.capturedOriginalPlayer,capturedOriginalUnit:recordingState.capturedOriginalUnit,
+          consumer:pending.consumer,stageRow:pending.stageRow,stageRank:pending.stageRank,
+          lastReplayFrame:null,lastReplayConsumer:null,replayReadTick:null};
+        // Publish only after the original recorder really appended this input. No native return is read.
+        emit('combat_record_input',{...fields,edge:pending.edge,held:pending.held});
+        recordingState.nextCounter=environment.counter;recordingState.tick=environment.tick;
+        recordingState.lastPlayerHp=fields.lastPlayerHp;recordingState.playerDeathObserved=fields.playerDeathObserved;
+        recordingState.playerPresent=fields.playerPresent;
+        recordingCache={...fields,recordReadTick:environment.tick};
+      } catch(error) {observationGap('record.leave',error);}
+      finally {this.recordCall=null;}
+    }
+  };
+}
+function heatRecordingMarker() {
+  if(recordingState===null) return null;
+  const environment=recordingEnvironment();
+  if(environment===null) {clearRecording();return null;}
+  if(recordingState.failed) return null;
+  if(!sameRecordingIdentity(environment,recordingState))
+    throw new Error('Heat observation crossed the Hell recording identity');
+  if(!environment.playerPresent) {recordingCache=null;return null;}
+  if(recordingCache===null||
+     environment.tick!==recordingCache.recordReadTick||environment.counter!==recordingCache.counterAfter)
+    throw new Error('Heat observation requires the same fresh Hell recording input');
+  return {...recordingCache};
+}
 function heatReplayMarker() {
   if(replayFrame===null||replayConsumer===null||replayReadTick===null||tick()!==replayReadTick)
     throw new Error('Heat observation requires a fresh replay input');
@@ -446,7 +564,7 @@ function heatReplayMarker() {
   const counter=consumer.add(0x15a0).readU32(),active=consumer.add(0x159d).readU8();
   if(counter<replayFrame||counter>replayFrame+1||(active!==0&&active!==1)||(active===0&&counter!==replayFrame+1))
     throw new Error('Heat observation crossed the replay input boundary');
-  return {counter:counter,replayActive:active};
+  return {counter:counter,replayActive:active,inputSource:'replay'};
 }
 function observeHeat() {
   return {
@@ -454,10 +572,12 @@ function observeHeat() {
       this.heatCall=null;
       try {
         if(batchEnabled&&(!batchRound||!batchRound.epoch||batchRound.sealed||batchFailure!==null)) return;
-        if(replayFrame===null&&!(batchEnabled&&batchRound&&batchRound.epoch)) return;
+        let marker=heatRecordingMarker();
+        if(marker===null&&replayFrame===null&&!(batchEnabled&&batchRound&&batchRound.epoch)) return;
         const player=globalPointer(0x46cf88);
         if(player.isNull()||heatSnapshot(player).meka!==113) return;
-        const marker=heatReplayMarker(),address=this.context.ecx,snapshot=heatSnapshot(address);
+        if(marker===null) marker=heatReplayMarker();
+        const address=this.context.ecx,snapshot=heatSnapshot(address);
         const delta=requireReadable(this.context.esp,8).add(4).readS32();
         const caller=this.returnAddress,callerRva=caller.sub(base).toUInt32(),event=this.context.ebx;
         const fields={heatSeq:++heatSequence,delta:delta,returnAddress:caller.toString(),callerRva:callerRva,
@@ -471,6 +591,7 @@ function observeHeat() {
         }
         this.heatCall={actor:address,unit:snapshot.unit,meka:snapshot.meka,player:player.toString(),fields:fields,
           tick:tick(),frame:replayFrame,consumer:replayConsumer,
+          recordingEpoch:marker.recordingEpoch===undefined?null:marker.recordingEpoch,recordingFrame:marker.recordingFrame,
           roundId:batchEnabled&&batchRound?batchRound.spec.round_id:null};
         heatPending++;
         emit('combat_heat',Object.assign({stage:'enter'},fields,snapshot,marker));
@@ -487,7 +608,11 @@ function observeHeat() {
            globalPointer(0x46cf88).toString()!==pending.player||
            (batchEnabled&&(!batchRound||batchRound.spec.round_id!==pending.roundId||batchRound.sealed||batchFailure!==null)))
           throw new Error('Heat observation crossed player, replay input or round boundary');
-        const marker=heatReplayMarker(),snapshot=heatSnapshot(pending.actor);
+        const marker=pending.recordingEpoch===null?heatReplayMarker():heatRecordingMarker();
+        if(marker===null||(pending.recordingEpoch!==null&&
+           (marker.recordingEpoch!==pending.recordingEpoch||marker.recordingFrame!==pending.recordingFrame)))
+          throw new Error('Heat observation crossed the Hell recording span');
+        const snapshot=heatSnapshot(pending.actor);
         if(snapshot.unit!==pending.unit||snapshot.meka!==pending.meka) throw new Error('Heat victim identity changed within the native call');
         // Native callees may clobber ECX. Read only this invocation's saved CMeka.
         emit('combat_heat',Object.assign({stage:'leave'},pending.fields,snapshot,marker));
@@ -551,7 +676,7 @@ for (const hook of profile.hooks) {
 try {
   for (const hook of profile.hooks)
     installed.push(Interceptor.attach(base.add(hook.rva), hook.name==='cancel'?observeCancel():
-      hook.name==='heat'?observeHeat():observe(hook.name, callbacks[hook.name])));
+      hook.name==='heat'?observeHeat():hook.name==='record'?observeRecord():observe(hook.name, callbacks[hook.name])));
   send({type: 'gameplay_observer_ready', exeSha256: profile.exeSha256,
     base: base.toString(), hooks: profile.hooks.map(hook => ({name: hook.name, rva: hook.rva})),
     policy: 'passive discrete observations only; no gameplay acceptance asserted'});

@@ -119,6 +119,7 @@ public class BuildExePatchPlanStep {
         plan.getNotes().add("site 11 @0x30390A: standalone prealloc path, otherwise another meka-side allocator still uses 103.");
         plan.getNotes().add("site 12 @0x05498B: WeaponEquip fill hard cap, otherwise sub_454E60 still stops at 56 * 103 and slot 103 keeps garbage equip-menu label bytes.");
         plan.getNotes().add("site 13 @0x20C1FD: sub_60CDF0 gate bypass, otherwise AT/FC battle-voice requests for appended mekaId 103 are rejected by sub_60CC20 before they enter the request queue.");
-        plan.getNotes().add("site 14 @0x20C2CD: sub_60CEC0 gate bypass, otherwise the sibling table-driven combat voice request path is still rejected by the same sub_60CC20 gate.");
+        plan.getNotes().add("site 14 @0x20C2CD: restore/preserve sub_60CEC0 native table eligibility; voiceless NPC requests must not enter the table-driven queue.");
+        plan.getNotes().add("battle voice eligibility @0x20C07A -> VA 0x7D9FE4 (file 0x3D93E4, 20 bytes): Meka 103..126 retain native resource/defaultGroup/choice/mode and scene gates; old actor preferences remain unchanged. Shared text VirtualSize @0x208 is 0x3D9000.");
     }
 }

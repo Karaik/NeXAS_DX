@@ -62,8 +62,18 @@ def bounded_read(path: Path, maximum: int) -> bytes:
 
 
 def parse_replay(data: bytes) -> Replay:
-    if len(data) > MAX_FILE_BYTES or data[:8] != HEADER:
-        raise InvalidReplay("Expected BSDX training replay header DWORDs 104, 3852")
+    return _parse_replay(data, HEADER, 'training')
+
+
+def parse_hell_replay(data: bytes) -> Replay:
+    """Read an actual Hell recording; the ordinary input generator stays training-only."""
+    return _parse_replay(data, struct.pack('<II', 100, 3852), 'Hell')
+
+
+def _parse_replay(data: bytes, header: bytes, kind: str) -> Replay:
+    if len(data) > MAX_FILE_BYTES or data[:8] != header:
+        first, second = struct.unpack('<II', header)
+        raise InvalidReplay(f"Expected BSDX {kind} replay header DWORDs {first}, {second}")
     offset = 8
     blocks = []
     for index, limit in enumerate((1112, 2732, MAX_FRAMES * 8)):

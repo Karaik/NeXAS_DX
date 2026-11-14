@@ -1335,7 +1335,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         replay = case / 'docs' / SAVE_SUFFIX
         replay_slot = (background_plan['rounds'][0]['replay_slot']
                        if background_plan.get('mode') == 'replay_batch' else background_plan['replay_slot'])
-        replay = replay / ('Replay%03d.dat' % replay_slot)
+        replay_prefix = 'HellReplay' if background_plan.get('mode') == 'hell_friendlies' else 'Replay'
+        replay = replay / ('%s%03d.dat' % (replay_prefix, replay_slot))
         extension = script_for_case(case / 'game' / manifest['exe_name'], replay, background_plan)
         script_source += '\n' + extension
     import frida

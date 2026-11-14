@@ -129,6 +129,7 @@ public class BuildExePatchPlanStep {
         plan.getNotes().add("site 12 @0x05498B: WeaponEquip 填充硬上限，目标行数 = " + plan.getRequiredWeaponEquipRows()
                 + "，该值独立于 MekaGroup 容量。");
         plan.getNotes().add("site 13 @0x20C1FD: sub_60CDF0 战斗语音 gate 绕过，允许追加机体的 AT/FC 语音请求进入队列。");
-        plan.getNotes().add("site 14 @0x20C2CD: sub_60CEC0 表驱动战斗语音 gate 绕过，允许追加机体的表驱动语音请求进入队列。");
+        plan.getNotes().add("site 14 @0x20C2CD: 恢复／保留表驱动语音原生门禁，无声NPC不得提交缺表请求。");
+        plan.getNotes().add("battle voice eligibility @0x20C07A -> VA 0x7D9FE4（文件0x3D93E4，20B）：追加机体103..126仍经原resource/defaultGroup/choice/mode与场景门禁，旧角色偏好不变；共享text VirtualSize @0x208统一0x3D9000。");
     }
 }

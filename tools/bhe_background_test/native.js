@@ -2,6 +2,7 @@
 // Only this injected test process: audio/window policy and normal replay lifecycle.
 const bgBase = Process.mainModule.base;
 const bgBatchMode=backgroundPlan.mode==='replay_batch';
+const bgHellMode=backgroundPlan.mode==='hell_friendlies';
 let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
 // A machine-code address does not keep a NativeCallback alive after this IIFE.
@@ -271,7 +272,7 @@ function bgBatchTick(sys,now) {
 // Passive UI boundary diagnostics: these hooks never replace a result or issue an action.
 bgListeners.push(Interceptor.attach(bgAddr('command'),{
   onEnter(args) {
-    if(backgroundPlan.mode!=='create_template'&&!bgBatchMode) return;
+    if(backgroundPlan.mode!=='create_template'&&!bgBatchMode&&!bgHellMode) return;
     this.templateCommand=true; bgUiCommandDepth++;
     if(bgBatchMode) return;
     try {
@@ -294,7 +295,7 @@ bgListeners.push(Interceptor.attach(bgAddr('actor_item_state'),{
 const bgDecode932=new NativeFunction(bgExport('kernel32.dll','MultiByteToWideChar'),'int',
   ['uint32','uint32','pointer','int','pointer','int'],'stdcall');
 bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
-  if(backgroundPlan.mode!=='create_template') return;
+  if(backgroundPlan.mode!=='create_template'&&!bgHellMode) return;
   try {
     const value=args[0],length=value.add(20).readU32(),capacity=value.add(24).readU32();
     if(length>1024) throw new Error('UI message exceeds diagnostic text bound');
@@ -307,6 +308,7 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
     // 5FA990/4C2600 later replace edge/held from Replay, after this device poll.
     bgNeutralUiInput();
+    if(typeof bgHellMode!=='undefined'&&bgHellMode) bgHellRecordingInput();
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
     try {
       const manager=bgPointer(0xBF23B8);
@@ -430,11 +432,12 @@ function bgTemplateApplyInput() {
 // 7AAB80 calls 7207F0 at 7AAC44, then tests AL at 7AAC49. Only inject after
 // that real busy check succeeds; the caller's menu-initialization gate ran first.
 bgListeners.push(Interceptor.attach(bgAddr('ui_ready'),{
-  onEnter() { this.templateUi=backgroundPlan.mode==='create_template'&&bgNativeRunning.readU32()===0&&bgUiCommandDepth===0&&this.returnAddress.equals(bgAddr('ui_ready_return')); },
+  onEnter() { this.templateUi=(backgroundPlan.mode==='create_template'||bgHellMode)&&bgNativeRunning.readU32()===0&&bgUiCommandDepth===0&&this.returnAddress.equals(bgAddr('ui_ready_return')); },
   onLeave(result) {
     if(!this.templateUi||(result.toUInt32()&0xFF)!==0||bgFailed||bgBusy||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0) return;
     bgBusy=true;
     try {
+      if(bgHellMode) { bgHellUiTick(bgPointer(0x879A0C),Date.now()); return; }
       if(!['boot','entering_training','finishing','verifying_exit','completed','failed'].includes(bgStats.stage))
         bgTemplateTick(bgPointer(0x879A0C),Date.now());
       bgTemplateApplyInput();
@@ -637,9 +640,10 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(bgFailed) { bgStats.stage='failed'; bgQuit(1); return; }
       const now=Date.now(), sys=bgPointer(0x879A0C);
       if(now-bgLastStatus>=1000) { bgLastStatus=now; bgStatus(); }
-      if(now-bgStarted>(bgBatchMode?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
+      if(now-bgStarted>((bgBatchMode||bgHellMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
+      if(bgHellMode) { bgHellPoll(sys,now); return; }
       if(bgBatchMode&&!['boot','entering_training'].includes(bgStats.stage)) { bgBatchTick(sys,now);return; }
       if(backgroundPlan.mode==='create_template'&&!['boot','entering_training'].includes(bgStats.stage)) {
         bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);

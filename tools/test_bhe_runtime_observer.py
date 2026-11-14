@@ -101,7 +101,8 @@ function ready() { put(player + 0x18DC, -1); fire(0x1FF58F, {esi:preview}); }
 const ofType = type => events.filter(e => e.type === type);
 const runtime = {
   Process: {arch:'ia32', pointerSize:4, mainModule:{base:ptr(base), path:'fixture.exe'},
-    findRangeByAddress:p => p.isNull() ? null : {base:ptr(p.value & 0xffff0000), size:0x10000, protection:'rw-'}},
+    findRangeByAddress:p => p.isNull() ? null : p.value>=base&&p.value<0x1000000 ?
+      {base:ptr(base),size:0xC00000,protection:'rw-'} : {base:ptr(p.value & 0xffff0000), size:0x10000, protection:'rw-'}},
   Interceptor: {attach:(address, callbacks) => {
     const instruction = [0x220A6C,0x1FF58F,0x223308,0x22389C].includes(address.value-base);
     assert.equal(typeof callbacks, instruction ? 'function' : 'object',
@@ -153,6 +154,28 @@ function armHeatBatch() {
 resetHeat();
 '''
 
+RECORD_MODEL = r'''
+const movie=base+0x46F700;
+function setupRecording(counter=0) {
+  global(0x46CD5C,4);global(0x46CD58,0);global(0x46CD28,1);
+  global(0x8A7538,6);global(0x8A7540,16);
+  put(movie+0x159C,1);put(movie+0x159D,0);put(movie+0x15A0,counter);
+}
+function requireRecordHook() {
+  const hook=hooks.get(base+0xC2820);
+  assert.ok(hook,'new combat profile must observe native recording');
+  assert.equal(typeof hook.onLeave,'function','native counter must be checked at return');return hook;
+}
+function recordCall(edge=0xA5000800,held=0xF0000804,consumer=movie) {
+  put(stack+4,edge);put(stack+8,held);
+  const call=context({ecx:consumer,esp:stack});call.threadId=7;return call;
+}
+function recordOne(edge=0xA5000800,held=0xF0000804) {
+  const hook=requireRecordHook(),call=recordCall(edge,held);hook.onEnter.call(call);
+  put(movie+0x15A0,(memory.get(movie+0x15A0)??0)+1);hook.onLeave.call(call);
+}
+'''
+
 
 class ObserverTests(unittest.TestCase):
     def setUp(self):
@@ -170,7 +193,7 @@ class ObserverTests(unittest.TestCase):
             options = {"observe_combat": True} if combat else {}
             return observer.profile_for_exe(Path("synthetic-in-memory.exe"), **options)
 
-    def run_node(self, body, *, before="", combat=False, batch=False, heat=False):
+    def run_node(self, body, *, before="", combat=False, batch=False, heat=False, record=False):
         executable = shutil.which("node")
         self.assertIsNotNone(executable, "Node is required for the offline memory model")
         profile = self.profile(combat=combat)
@@ -178,9 +201,12 @@ class ObserverTests(unittest.TestCase):
             profile["hooks"].append({"name": "heat", "rva": 0x221780,
                                       "expected": "8b442404568bf185c07e480186101900"})
             profile["coolGainHeat"] = {"group": 5, "skill": 544, "delta": -100, "returnRva": 0x3D9FD7}
+        if record:
+            profile["hooks"].append({"name": "record", "rva": 0xC2820,
+                                      "expected": "83ec08568bf180be9c1500000074238b"})
         if batch:
             profile["replayBatch"] = True
-        source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + (HEAT_MODEL if heat else "") + before
+        source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + (HEAT_MODEL if heat else "") + (RECORD_MODEL if record else "") + before
         source += "\nconst SOURCE=" + json.dumps(observer._render(profile)) + ";\n"
         source += body
         result = subprocess.run([executable, "-"], input=source, text=True, capture_output=True,
@@ -599,6 +625,8 @@ assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha25
         struct.pack_into("<IIII", data, 0x180, 0x3D9000, 0x1000, 0x3D9000, 0x200)
         native = 0x221780 - 0x1000 + 0x200
         data[native:native + 16] = bytes.fromhex("8b442404568bf185c07e480186101900")
+        native = 0xC2820 - 0x1000 + 0x200
+        data[native:native + 16] = bytes.fromhex("83ec08568bf180be9c1500000074238b")
         stub = bytes.fromhex(
             "60a1f8cd860085c0746d8b48108b501439d1776329ca81fa1800000072598b8114000000"
             "85c0744f8b48788b507c39d1774529ca81fa84080000723b8b818008000085c07431"
@@ -623,8 +651,8 @@ assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha25
         self.assertEqual(observer.COOL_GAIN_EXE_SHA256, "41fb6a7c2acb32e5dc05c265676032916f8c036137e763d8bd345082cc186327")
         profile = self.new_image_profile(data)
         self.assertEqual([(h["name"], h["rva"]) for h in profile["hooks"]],
-                         list(observer.HOOKS + observer.COMBAT_HOOKS) + [("heat", 0x221780)])
-        self.assertEqual(profile["hooks"][-1]["expected"], "8b442404568bf185c07e480186101900")
+                         list(observer.HOOKS + observer.COMBAT_HOOKS) + [("heat", 0x221780), ("record", 0xC2820)])
+        self.assertEqual(profile["hooks"][-2]["expected"], "8b442404568bf185c07e480186101900")
         self.assertEqual(profile["coolGainHeat"], {"group": 5, "skill": 544, "delta": -100, "returnRva": 0x3D9FD7})
         self.assertEqual(len(self.new_image_profile(data, combat=False)["hooks"]), len(observer.HOOKS))
         self.assertNotIn("coolGainHeat", self.profile(combat=True))
@@ -749,6 +777,218 @@ for(let frame=1;frame<120;frame++){global(0x479A5C,100+frame);put(replay+0x15A0,
 put(replay+0x15A0,120);put(replay+0x159D,0);hook.onEnter.call(heatCall());global(0x479A5C,220);
 assert.throws(()=>api.sealAfterFrame(),/heat|Heat/);assert.ok(api.state().failure);
 ''', combat=True, heat=True, batch=True)
+
+    def test_record_profile_checks_real_thiscall_signature_before_install(self):
+        data = bytearray(self.heat_image());data[0xC1A20] ^= 1
+        with patch.object(Path,"read_bytes",return_value=bytes(data)), patch.object(
+                observer,"COOL_GAIN_EXE_SHA256",hashlib.sha256(data).hexdigest()):
+            with self.assertRaisesRegex(ValueError,"record|Record"):
+                observer.profile_for_exe(Path('bad-record-abi.exe'),observe_combat=True)
+        self.run_node("assert.throws(()=>vm.runInNewContext(SOURCE,runtime),/signature/);assert.equal(hooks.size,0);",
+                      before="signatures.get(base+0xC2820)[0]^=1;",combat=True,heat=True,record=True)
+
+    def test_record_commits_actual_counter_pair_and_full_hell_input_without_prefix_fabrication(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording(37);const hook=requireRecordHook(),call=recordCall();
+const before=new Map(memory);hook.onEnter.call(call);assert.deepEqual(memory,before);assert.equal(ofType('combat_record_input').length,0);
+put(movie+0x15A0,38);call.context.ecx=ptr(foreignActor);const after=new Map(memory);
+hook.onLeave.call(call,Object.freeze({replace(){throw Error('native return changed');}}));assert.deepEqual(memory,after);
+const row=ofType('combat_record_input')[0];assert.ok(row,'native leave must publish the verified input');
+assert.equal(row.inputSource,'hell_recording');assert.equal(row.recordingEpoch,1);assert.equal(row.startCounter,37);
+assert.equal(row.counterBefore,37);assert.equal(row.counterAfter,38);assert.equal(row.edge,0xA5000800);assert.equal(row.held,0xF0000804);
+assert.equal(row.stageRow,6);assert.equal(row.stageRank,16);assert.equal(row.player,ptr(player).toString());assert.equal(row.consumer,ptr(movie).toString());
+assert.equal(row.tick,100);assert.equal(row.lastReplayFrame,null);assert.equal('valid' in row,false);assert.equal('inputFrames' in row,false);
+assert.equal(row.inputCoverage,'observed_span');
+''',combat=True,heat=True,record=True)
+
+    def test_record_filters_training_playback_wrong_movie_and_other_character(self):
+        for mutation in ("global(0x46CD5C,1);","global(0x46CD58,2);","put(movie+0x159C,0);",
+                         "put(movie+0x159D,1);","global(0x46CD28,0);","put(unit+0x2C,109);"):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();requireRecordHook();
+'''+mutation+r'''
+recordOne();assert.equal(ofType('combat_record_input').length,0);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook(),call=recordCall(1,2,replay);
+hook.onEnter.call(call);hook.onLeave.call(call);assert.equal(ofType('combat_record_input').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_heat_uses_verified_hell_recording_without_playback_hook(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();const hook=requireHeatHook(),call=heatCall(foreignActor);
+hook.onEnter.call(call);put(foreignActor+0x1910,400);hook.onLeave.call(call);
+const pair=ofType('combat_heat');assert.equal(pair.length,2);
+for(const row of pair){assert.equal(row.inputSource,'hell_recording');assert.equal(row.recordingEpoch,1);assert.equal(row.startCounter,0);
+ assert.equal(row.counterBefore,0);assert.equal(row.counterAfter,1);assert.equal(row.recordingFrame,0);assert.equal(row.stageRow,6);assert.equal(row.stageRank,16);
+ assert.equal(row.lastReplayFrame,null);assert.equal(row.lastReplayConsumer,null);assert.equal(row.replayReadTick,null);}
+assert.equal(pair[1].heatRaw,400);assert.equal(ofType('combat_replay_input').length,0);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_duplicates_skips_and_unconfirmed_native_increment_form_gaps(self):
+        for counter in (0,3):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();put(movie+0x15A0,COUNTER);recordOne();
+assert.equal(ofType('combat_record_input').length,1);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+const hook=requireHeatHook(),call=heatCall();hook.onEnter.call(call);hook.onLeave.call(call);assert.equal(ofType('combat_heat').length,0);
+'''.replace('COUNTER',str(counter)),combat=True,heat=True,record=True)
+        for increment in (0,2):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook(),call=recordCall();hook.onEnter.call(call);
+put(movie+0x15A0,INCREMENT);hook.onLeave.call(call);assert.equal(ofType('combat_record_input').length,0);
+assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.leave');
+'''.replace('INCREMENT',str(increment)),combat=True,heat=True,record=True)
+
+    def test_record_identity_read_send_or_tick_failure_never_establishes_heat_source(self):
+        for mutation in ("global(0x46CF88,foreignActor);","global(0x8A7538,7);","global(0x8A7540,17);",
+                         "global(0x479A5C,101);","unreadable=movie+0x15A0;","sendFails=true;"):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook(),call=recordCall();hook.onEnter.call(call);put(movie+0x15A0,1);
+'''+mutation+r'''
+hook.onLeave.call(call);sendFails=false;unreadable=null;
+assert.equal(ofType('combat_record_input').length,0);
+if(ofType('gameplay_observer_error').length)assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.leave');
+const heat=requireHeatHook(),h=heatCall();heat.onEnter.call(h);heat.onLeave.call(h);assert.equal(ofType('combat_heat').length,0);
+''',combat=True,heat=True,record=True)
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();unreadable=stack+8;const hook=requireRecordHook(),call=recordCall();
+hook.onEnter.call(call);unreadable=null;hook.onLeave.call(call);assert.equal(ofType('combat_record_input').length,0);
+assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+''',combat=True,heat=True,record=True)
+
+    def test_record_end_clears_heat_cache_and_next_observed_span_has_new_epoch(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();const heat=requireHeatHook();put(movie+0x159C,0);
+let call=heatCall();heat.onEnter.call(call);heat.onLeave.call(call);assert.equal(ofType('combat_heat').length,0);
+global(0x479A5C,200);setupRecording(12);recordOne();call=heatCall();heat.onEnter.call(call);heat.onLeave.call(call);
+const rows=ofType('combat_record_input');assert.equal(rows.length,2);assert.equal(rows[0].recordingEpoch,1);assert.equal(rows[1].recordingEpoch,2);
+assert.equal(rows[1].startCounter,12);assert.equal(ofType('combat_heat')[0].recordingEpoch,2);
+assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_death_hp_is_read_at_actual_native_commit(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook(),call=recordCall();
+put(player+0x161C,100);hook.onEnter.call(call);put(player+0x161C,0);put(movie+0x15A0,1);
+const before=new Map(memory);hook.onLeave.call(call);assert.deepEqual(memory,before);
+const row=ofType('combat_record_input')[0];assert.ok(row);
+assert.equal(row.lastPlayerHp,0);assert.equal(row.playerHp,0);assert.equal(row.playerPresent,true);
+assert.equal(row.playerDeathObserved,true);assert.equal(row.capturedOriginalPlayer,ptr(player).toString());
+assert.equal(row.capturedOriginalUnit,ptr(unit).toString());assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_death_then_null_preserves_native_span_without_old_actor_reads(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,321);recordOne();
+global(0x479A5C,101);put(player+0x161C,0);recordOne();
+global(0x479A5C,102);global(0x46CF88,0);
+const originalRead=Pointer.prototype.readU32;
+Pointer.prototype.readU32=function(){
+ if(this.value>=player&&this.value<player+0x2000||this.value>=unit&&this.value<unit+0x100)
+   throw Error('departed player/unit dereferenced');
+ return originalRead.call(this);
+};
+recordOne(0xAB000000,0);global(0x479A5C,103);recordOne(0,0);
+const rows=ofType('combat_record_input');assert.equal(rows.length,4);
+assert.deepEqual(rows.map(row=>row.counterBefore),[0,1,2,3]);
+assert.equal(rows[0].lastPlayerHp,321);assert.equal(rows[0].playerDeathObserved,false);
+for(const row of rows.slice(2)) {
+ assert.equal(row.player,'0x0');assert.equal(row.playerUnit,null);assert.equal(row.playerPresent,false);
+ assert.equal(row.playerDeathObserved,true);assert.equal(row.lastPlayerHp,0);assert.equal(row.playerHp,null);
+ assert.equal(row.capturedOriginalPlayer,ptr(player).toString());assert.equal(row.capturedOriginalUnit,ptr(unit).toString());
+ assert.equal(row.recordingEpoch,1);assert.equal(row.startCounter,0);
+}
+assert.equal(rows[2].edge,0xAB000000);
+const heat=requireHeatHook(),call=heatCall(foreignActor);heat.onEnter.call(call);heat.onLeave.call(call);
+assert.equal(ofType('combat_heat').length,0);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_death_exception_keeps_counter_stage_consumer_and_send_guards(self):
+        for mutation in ("put(movie+0x15A0,9);recordOne();", "global(0x8A7538,7);recordOne();",
+                         "global(0x8A7540,17);recordOne();",
+                         "const hook=requireRecordHook(),call=recordCall(1,2,replay);hook.onEnter.call(call);hook.onLeave.call(call);",
+                         "sendFails=true;recordOne();sendFails=false;"):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,0);recordOne();
+global(0x46CF88,0);global(0x479A5C,101);recordOne();
+assert.equal(ofType('combat_record_input').length,2);
+'''+mutation+r'''
+recordOne();assert.equal(ofType('combat_record_input').length,2);
+assert.ok(ofType('gameplay_observer_error').length>0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_death_never_rebinds_a_nonnull_player_after_departure(self):
+        for replacement in ('player', 'foreignActor'):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,0);recordOne();
+global(0x46CF88,0);global(0x479A5C,101);recordOne();
+assert.equal(ofType('combat_record_input').length,2);
+global(0x46CF88,REPLACEMENT);global(0x479A5C,102);recordOne();
+assert.equal(ofType('combat_record_input').length,2);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+'''.replace('REPLACEMENT',replacement),combat=True,heat=True,record=True)
+
+    def test_record_null_without_a_committed_zero_hp_remains_a_gap(self):
+        for hp in (100, -1):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,HP);recordOne();
+global(0x46CF88,0);recordOne();
+assert.equal(ofType('combat_record_input').length,1);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+'''.replace('HP',str(hp)),combat=True,heat=True,record=True)
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,0);
+const hook=requireRecordHook(),call=recordCall();hook.onEnter.call(call);put(movie+0x15A0,1);global(0x46CF88,0);hook.onLeave.call(call);
+assert.equal(ofType('combat_record_input').length,0);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.leave');
+''',combat=True,heat=True,record=True)
+
+    def test_record_death_metadata_clears_only_when_native_recording_has_ended(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();put(player+0x161C,0);recordOne();
+global(0x46CF88,0);global(0x479A5C,101);recordOne();
+put(movie+0x159C,0);const heat=requireHeatHook(),call=heatCall(foreignActor);heat.onEnter.call(call);heat.onLeave.call(call);
+global(0x479A5C,200);global(0x46CF88,player);put(player+0x161C,700);setupRecording();recordOne();
+const rows=ofType('combat_record_input');assert.equal(rows.length,3);assert.equal(rows[1].recordingEpoch,1);
+assert.equal(rows[2].recordingEpoch,2);assert.equal(rows[2].startCounter,0);assert.equal(rows[2].playerPresent,true);
+assert.equal(rows[2].playerDeathObserved,false);assert.equal(rows[2].lastPlayerHp,700);
+assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_stale_recording_input_is_a_gap_and_cannot_be_relabelled_as_playback(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();global(0x479A5C,101);
+const heat=requireHeatHook(),call=heatCall();heat.onEnter.call(call);heat.onLeave.call(call);
+assert.equal(ofType('combat_heat').length,0);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'heat.enter');
+recordOne();assert.equal(ofType('combat_record_input').length,1,'a gap cannot silently resume an apparently intact span');
+''',combat=True,heat=True,record=True)
+
+    def test_record_to_playback_keeps_source_types_separate(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();put(movie+0x159C,0);global(0x46CD5C,1);
+freshHeat();const heat=requireHeatHook(),call=heatCall();heat.onEnter.call(call);heat.onLeave.call(call);
+const rows=ofType('combat_heat');assert.equal(rows.length,2);assert.equal(rows[0].inputSource,'replay');
+assert.equal(rows[0].lastReplayFrame,44);assert.equal('recordingEpoch' in rows[0],false);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,heat=True,record=True)
+
+    def test_record_waits_for_initial_player_and_marks_the_actual_late_start(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording(9);global(0x46CF88,0);recordOne();
+assert.equal(ofType('combat_record_input').length,0);assert.equal(ofType('gameplay_observer_error').length,0);
+global(0x46CF88,player);recordOne();const row=ofType('combat_record_input')[0];assert.equal(row.startCounter,10);assert.equal(row.counterBefore,10);
+''',combat=True,heat=True,record=True)
+
+    def test_foreign_movie_inside_an_active_recording_is_an_explicit_gap(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();const hook=requireRecordHook(),call=recordCall(1,2,replay);
+hook.onEnter.call(call);hook.onLeave.call(call);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+recordOne();assert.equal(ofType('combat_record_input').length,1);
+''',combat=True,heat=True,record=True)
+
+    def test_record_send_gap_is_reported_after_transport_recovers_without_resuming_span(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook(),call=recordCall();hook.onEnter.call(call);put(movie+0x15A0,1);
+sendFails=true;hook.onLeave.call(call);sendFails=false;recordOne();
+assert.equal(ofType('combat_record_input').length,0);const gap=ofType('gameplay_observer_error').at(-1);
+assert.ok(gap);assert.equal(gap.inputSource,'hell_recording');assert.equal(gap.recordingEpoch,1);
+''',combat=True,heat=True,record=True)
 
     def test_combat_launch_requires_gameplay_and_explicitly_forwards_both_options(self):
         self.assertIn("observe_combat", inspect.signature(harness.launch_case).parameters)

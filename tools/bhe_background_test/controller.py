@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import struct
 
-from bhe_replay_input_fixture import bounded_read, parse_replay, MAX_FILE_BYTES
+from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_replay, MAX_FILE_BYTES
 from bhe_runtime_observer import profile_for_exe
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
@@ -16,6 +16,8 @@ ADDRESSES = {'loop': 0x6FDD00, 'command': 0x7A5320, 'load': 0x44B1F0,
              'mci_play': 0x6DF7B0, 'dshow_play': 0x6DFB60, 'message_loop': 0x75BF00, 'focus': 0x798540,
              'actor_item_state': 0x54EE00, 'info_message': 0x71F1E0,
              'ui_ready': 0x7207F0, 'ui_ready_return': 0x7AAC49, 'replay_init': 0x4492D0}
+HELL_VOICE_ADDRESSES = {'voice_request': 0x60CEC0, 'voice_gate': 0x60CC20,
+                        'voice_dispatch': 0x65C020, 'voice_lookup': 0x65B920}
 
 
 def make_plan(replay_path):
@@ -124,11 +126,80 @@ def validate_template(replay_path, plan):
             'block_sha256': [hashlib.sha256(block.encoded).hexdigest() for block in replay.blocks]}
 
 
+def _hell_contract(replay_slot):
+    if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
+        raise ValueError('Hell replay slot must be an integer in 1..100')
+    return {'schema': SCHEMA, 'mode': 'hell_friendlies', 'replay_slot': replay_slot,
+            'stage_row': 6, 'stage_rank': 16, 'stage_unlock_id': 157, 'map': 39,
+            'player_meka': 113, 'equipment_ids': [-1] * 9 + [133, 0, 2, -1, -1],
+            'expected_actors': [{'slot': slot, 'team': 1 if slot < 6 else 2, 'meka': meka}
+                                for slot, meka in enumerate((113, 27, 29, 4, 29, 27, 0))],
+            'timeout_ms': 900000, 'max_record_frames': 7200,
+            'mute': True, 'no_activate': True}
+
+
+def _checked_hell_plan(plan):
+    if not isinstance(plan, dict):
+        raise ValueError('Unexpected Hell plan')
+    expected = _hell_contract(plan.get('replay_slot'))
+    if plan != expected or json.dumps(plan, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('Unexpected Hell plan')
+    return expected
+
+
+def _hell_path(replay_path):
+    path = check_no_links(replay_path)
+    match = re.fullmatch(r'HellReplay([0-9]{3})\.dat', path.name)
+    if (not match or not 1 <= int(match[1]) <= 100 or not path.is_relative_to(PROJECT_ROOT / 'target')
+            or tuple(path.parent.parts[-4:]) != ('docs', 'GIGA', 'BALDRSKY_DIVEX', 'Save')):
+        raise ValueError('Hell output must be HellReplay001..100.dat in a private Save under repository target')
+    return path
+
+
+def make_hell_plan(save_root, replay_slot=3):
+    plan = _hell_contract(replay_slot)
+    path = _hell_path(Path(save_root) / ('HellReplay%03d.dat' % replay_slot))
+    if path.exists():
+        raise ValueError(f'Hell output {path.name} already exists; preserve it and choose an empty slot')
+    return plan
+
+
+def validate_hell_record(replay_path, plan):
+    """Parse only what the game saved; never generate, normalize or rewrite Hell inputs."""
+    plan = _checked_hell_plan(plan)
+    path = _hell_path(replay_path)
+    if path.name != 'HellReplay%03d.dat' % plan['replay_slot']:
+        raise ValueError('Hell output basename does not match the planned replay slot')
+    data = bounded_read(path, MAX_FILE_BYTES)
+    replay = parse_hell_replay(data)
+    seed = struct.unpack('<683I', replay.blocks[1].decoded)
+    equipment = list(struct.unpack_from('<14i', replay.blocks[1].decoded, 1260))
+    if seed[1] != plan['player_meka'] or seed[666] != plan['stage_row'] or equipment != plan['equipment_ids']:
+        raise ValueError('Game-written Hell actor, stage or complete equipment does not match the plan')
+    if not 1 <= replay.frames <= plan['max_record_frames']:
+        raise ValueError('Game-written Hell recording has no inputs or exceeds the bounded scene')
+    return {'path': str(path), 'header': [100, 3852], 'replay_slot': plan['replay_slot'],
+            'stage_row': seed[666], 'player_meka': seed[1], 'equipment_ids': equipment,
+            'frames': replay.frames,
+            'hell_flag_frames': sum(bool(edge & 0xFF000000) for edge, _ in struct.iter_unpack('<II', replay.blocks[2].decoded)),
+            'replay_sha256': hashlib.sha256(data).hexdigest(),
+            'input_sha256': hashlib.sha256(replay.blocks[2].decoded).hexdigest(),
+            'block_sha256': [hashlib.sha256(block.encoded).hexdigest() for block in replay.blocks]}
+
+
 def script_for_case(exe_path, replay_path, plan):
     template = plan.get('mode') == 'create_template'
     batch = plan.get('mode') == 'replay_batch'
+    hell = plan.get('mode') == 'hell_friendlies'
     replay_paths = []
-    if batch:
+    if hell:
+        requested = _checked_hell_plan(plan)
+        path = _hell_path(replay_path)
+        save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
+        if path != save / ('HellReplay%03d.dat' % requested['replay_slot']):
+            raise ValueError('Hell output must belong to the executable case private Save directory')
+        actual = make_hell_plan(save, requested['replay_slot'])
+    elif batch:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         replay_paths = [check_no_links(save / ('Replay%03d.dat' % item['replay_slot'])) for item in plan.get('rounds', [])]
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
@@ -155,7 +226,8 @@ def script_for_case(exe_path, replay_path, plan):
     sections, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
     table = pe + 24 + optional
     hooks = {}
-    for name, va in ADDRESSES.items():
+    addresses = {**ADDRESSES, **HELL_VOICE_ADDRESSES} if hell else ADDRESSES
+    for name, va in addresses.items():
         rva = va - 0x400000
         matches = []
         for i in range(sections):
@@ -171,4 +243,10 @@ def script_for_case(exe_path, replay_path, plan):
         config['replay_paths'] = [str(path) for path in replay_paths]
     if template:
         config['output_path'] = str(_template_path(replay_path))
-    return '(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n' + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n' + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n})();\n'
+    if hell:
+        config['output_path'] = str(_hell_path(replay_path))
+    return ('(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n'
+            + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n'
+            + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
+            + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n'
+               + (SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell else '') + '})();\n')

@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.jinki2bsdx.v2.exe;
 
+import com.giga.nexas.transfer.util.BattleVoiceEligibilityPatches;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -38,19 +39,24 @@ public class ExePatchProfile {
         profile.addImm8(0x30390A, 0x67, 0x68, "meka cap standalone prealloc: push 103 -> push 104");
         profile.addImm32(0x05498B, 0x00001688, 0x000016C0, "meka cap weapon-equip fill hard cap: 56*103 -> 56*104 (sub_454E60 cmp eax,0x1688)");
 
-        // ── 2. 战斗语音门禁旁路（支持移植机体战斗与 FC 发声）─────────────
+        // ── 2. 直接战斗语音兼容与本地语音表保护 ───────────────────────
         profile.addBytes(
                 0x20C1FD,
                 new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
                 "battle voice gate bypass: sub_60CDF0 ignores sub_60CC20 zero-return for direct AT/FC requests"
         );
+        // 修复旧版全局旁路；原生基线已经匹配安全目标字节。
         profile.addBytes(
                 0x20C2CD,
-                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
-                "battle voice gate bypass: sub_60CEC0 ignores sub_60CC20 zero-return for table-driven combat voice requests"
+                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
+                "battle voice gate bypass repair: sub_60CEC0 preserves native table eligibility for voiceless NPCs"
         );
+
+        for (var site : BattleVoiceEligibilityPatches.sites()) {
+            profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
+        }
 
         // 保留原生CRT错误处理入口；非法参数必须修复输入，不能用RET掩盖。
 

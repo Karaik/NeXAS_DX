@@ -76,3 +76,18 @@ batch observer按round绑定player、consumer及固定tick−counter锚，并逐
 本模式已完成限定离线计划、两轮隔离、末帧封存和宿主交付验证；仍须独立实机集成验收。未借模板case39或单轮case40/41结果宣称两轮模式已通过。
 
 `probe_callback_lifetime.py`为独立无窗口GC对照，不启动游戏：两组先实际原生调用，移除临时root并显式GC，再用`Script.bindWeak`观察局部数组持有的回调已回收；该地址不再调用。命名全局root对照仍未回收，GC后原生调用再次成功并保留返回值。所有自有子进程确认退出，仅在`target/bhe-background-tests`留小JSON；64位宿主结果证明GC保活边界，不代替32位游戏ABI或batch实机验收。case42的裸`Map object expected`错误发生于boot，尚未通过调用已释放地址去复现其具体表现；本次修复的是已由对照证实的生命周期缺陷。
+
+## 原生Hell共斗录制
+
+`prepare-hell`用于原版Hell554（选关row6／rank16／map39）。它从已结束的受管case继承私有Save，使用显式指定的新构建EXE／PAC创建新case；空的`HellReplay003.dat`为默认保存槽。正常菜单选择3／32出击，经真实关卡脚本部署玩家蒼与友军，不通过训练模式或写入team／位置制造共斗。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-hell --case <新frida-background-case> --from-case <已结束case> --exe <新构建EXE> --pac <新构建PAC> --replay 3
+python -B tools/bhe_background_test/run.py run --case <同一新case>
+```
+
+模式使用普通游戏输入，让原生录制器记录实际32位edge／held；工具只读解析游戏保存的100／3852头HellReplay，保留其高字节标志，不用训练录像生成器改写。观察器的`combat_record_input`与减热事件按实际counter关联；最终保存后还须逐帧比较观察span与文件，不能以计划输入代替游戏实际记录。
+
+只在确实观察玩家HP0后允许globalPlayer变NULL。此后停止攻击，继续追踪原生录制counter及结算保存，不解引用离场玩家，也不绑定其它机体。正常死亡、保存与退出是生命周期验证，不表示关卡胜利；只有原生record标志归零后才封存最终counter。非死亡NULL、换玩家或场景身份变化仍报告失败。
+
+case53有真实语音访问冲突；case54因工具的死亡处理失败，均保留失败记录，不可重开或追认为通过。语音补丁须经新构建和新case复验，旧41fb包不因源码修改自动变安全。被动`voice.js`仅记录原请求、门禁返回、表查询及NULL结果，不篡改返回或吞掉原生错误。完整范围仍包括54件新增、蒼153件及164个原有入口，单场共斗不能替代其验收。
