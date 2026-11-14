@@ -1,0 +1,391 @@
+{
+  "schema": "nexas.background-replay-batch/v1",
+  "date": "2026-11-14",
+  "scope": "One owned process, two distinct native replay lifecycles, independent epochs; full54/Sou153 remain open",
+  "case": 43,
+  "build": "run_20261114_052601_388_15e8e63b",
+  "exeSha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+  "pacSha256": "3a687256a329d1ceb50ea07e97cfc4a46a0092bf5bcaa2535ff859c5bc72ba49",
+  "rounds": [
+    {
+      "roundId": 1,
+      "replaySlot": 24,
+      "epoch": {
+        "startTick": 362,
+        "startCounter": 0,
+        "player": "0x31d6d010",
+        "consumer": "0x86f700"
+      },
+      "terminal": {
+        "tick": 722,
+        "counter": 360,
+        "active": 0,
+        "player": "0x31d6d010",
+        "consumer": "0x86f700"
+      },
+      "inputFrames": 360,
+      "eventCount": 31,
+      "startFramesAndWeapons": [
+        [
+          30,
+          0
+        ],
+        [
+          44,
+          20
+        ],
+        [
+          70,
+          1
+        ]
+      ],
+      "hits": [
+        {
+          "lastReplayFrame": 41,
+          "damage": 30,
+          "hpAfter": 5970,
+          "controlBeforeReaction": 0
+        },
+        {
+          "lastReplayFrame": 55,
+          "damage": 27,
+          "hpAfter": 5943,
+          "controlBeforeReaction": 3
+        },
+        {
+          "lastReplayFrame": 64,
+          "damage": 81,
+          "hpAfter": 5862,
+          "controlBeforeReaction": 13
+        },
+        {
+          "lastReplayFrame": 78,
+          "damage": 81,
+          "hpAfter": 5781,
+          "controlBeforeReaction": 13
+        }
+      ],
+      "damage": 219,
+      "initialState": {
+        "tick": 362,
+        "counter": 0,
+        "player": {
+          "meka": 109,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 116,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 0,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2302,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "target": {
+          "meka": 0,
+          "hp": 6000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 0,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "tama": 0,
+        "script": 0
+      },
+      "naturalEnd": {
+        "tick": 722,
+        "counter": 360,
+        "player": {
+          "meka": 109,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 116,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 89,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2552,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "target": {
+          "meka": 0,
+          "hp": 5781,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 70,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2616,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "tama": 0,
+        "script": 0
+      },
+      "naturallyClosed": true,
+      "lifecycleExited": true
+    },
+    {
+      "roundId": 2,
+      "replaySlot": 25,
+      "epoch": {
+        "startTick": 727,
+        "startCounter": 0,
+        "player": "0x31d6d010",
+        "consumer": "0x86f700"
+      },
+      "terminal": {
+        "tick": 1447,
+        "counter": 720,
+        "active": 0,
+        "player": "0x31d6d010",
+        "consumer": "0x86f700"
+      },
+      "inputFrames": 720,
+      "eventCount": 61,
+      "startFramesAndWeapons": [
+        [
+          30,
+          0
+        ],
+        [
+          44,
+          20
+        ],
+        [
+          70,
+          1
+        ],
+        [
+          330,
+          0
+        ],
+        [
+          344,
+          20
+        ],
+        [
+          370,
+          1
+        ]
+      ],
+      "hits": [
+        {
+          "lastReplayFrame": 41,
+          "damage": 30,
+          "hpAfter": 5970,
+          "controlBeforeReaction": 0
+        },
+        {
+          "lastReplayFrame": 55,
+          "damage": 27,
+          "hpAfter": 5943,
+          "controlBeforeReaction": 3
+        },
+        {
+          "lastReplayFrame": 64,
+          "damage": 81,
+          "hpAfter": 5862,
+          "controlBeforeReaction": 13
+        },
+        {
+          "lastReplayFrame": 78,
+          "damage": 81,
+          "hpAfter": 5781,
+          "controlBeforeReaction": 13
+        },
+        {
+          "lastReplayFrame": 341,
+          "damage": 30,
+          "hpAfter": 5751,
+          "controlBeforeReaction": 0
+        },
+        {
+          "lastReplayFrame": 355,
+          "damage": 27,
+          "hpAfter": 5724,
+          "controlBeforeReaction": 3
+        },
+        {
+          "lastReplayFrame": 364,
+          "damage": 81,
+          "hpAfter": 5643,
+          "controlBeforeReaction": 13
+        },
+        {
+          "lastReplayFrame": 378,
+          "damage": 81,
+          "hpAfter": 5562,
+          "controlBeforeReaction": 13
+        }
+      ],
+      "damage": 438,
+      "initialState": {
+        "tick": 727,
+        "counter": 0,
+        "player": {
+          "meka": 109,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 116,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 0,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2302,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "target": {
+          "meka": 0,
+          "hp": 6000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 0,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "tama": 0,
+        "script": 0
+      },
+      "naturalEnd": {
+        "tick": 1447,
+        "counter": 720,
+        "player": {
+          "meka": 109,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 116,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 147,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2766,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "target": {
+          "meka": 0,
+          "hp": 5562,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 37,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2830,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0
+        },
+        "tama": 0,
+        "script": 0
+      },
+      "naturallyClosed": true,
+      "lifecycleExited": true
+    }
+  ],
+  "offlineTests": {
+    "background": 13,
+    "observerConditionIsolation": 143,
+    "failures": 0
+  },
+  "callbackGcProbe": {
+    "checks": {
+      "local_callback_collected": true,
+      "released_callback_not_called": true,
+      "rooted_callback_survived_and_called": true,
+      "native_before_gc_succeeded": true,
+      "all_children_exited": true,
+      "no_probe_or_frida_errors": true
+    },
+    "runtime": "QJS",
+    "hostArch": "x64",
+    "limit": "GC lifetime control, not x86 ABI proof; case43 is actual x86 integration",
+    "rawReport": "D:\\Code\\NeXAS_DX\\target\\bhe-background-tests\\callback-lifetime-20261114T012228373047.json"
+  },
+  "stats": {
+    "plays": 105,
+    "mutedPlays": 105,
+    "successfulPlays": 105,
+    "foregroundSamples": 1451,
+    "ownForegroundSamples": 0
+  },
+  "exceptions": {
+    "system": 21
+  },
+  "exitCode": 0,
+  "guardEnded": true,
+  "externalWriteCount": 0,
+  "inputCopyBytesRecycled": 5805718259,
+  "originalsUnchanged": true,
+  "failedCase42": {
+    "reason": "Frida TypeError: Map object expected before combat",
+    "recycled": true,
+    "rawStateSha256": "2bf8b376eb274d264259eec717259fedad5e4dce6363bc2b073dcf97d7b17348"
+  },
+  "rawEvidence": {
+    "state.json": "e35decf7842614bb4f65d73383cd2ff33b794708426aee0cf9a2a36485ce40d6",
+    "events.jsonl": "23833db34845e43d04398d4027e938037ecde001a903fa76cf8d0ea0e05df609"
+  },
+  "wholePackageRuntimeValidated": false
+}

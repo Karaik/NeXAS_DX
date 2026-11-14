@@ -133,10 +133,12 @@ class ObserverTests(unittest.TestCase):
             options = {"observe_combat": True} if combat else {}
             return observer.profile_for_exe(Path("synthetic-in-memory.exe"), **options)
 
-    def run_node(self, body, *, before="", combat=False):
+    def run_node(self, body, *, before="", combat=False, batch=False):
         executable = shutil.which("node")
         self.assertIsNotNone(executable, "Node is required for the offline memory model")
         profile = self.profile(combat=combat)
+        if batch:
+            profile["replayBatch"] = True
         source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + before
         source += "\nconst SOURCE=" + json.dumps(observer._render(profile)) + ";\n"
         source += body
@@ -406,6 +408,67 @@ ready(); assert.equal(ofType('sou_menu_ready').length,1);
 put(replay+0x159D,1); put(replay+0x15A0,0); fire(0x0C2600,{ecx:replay});
 assert.equal(ofType('combat_replay_input').length,2); assert.equal(ofType('combat_replay_input').at(-1).frame,0);
 """, combat=True)
+
+    def test_batch_epochs_isolate_two_rounds_and_keep_last_frame_events_until_seal(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+const round=id=>({round_id:id,replay_slot:23+id,frames:120,player_meka:113,
+ replay_sha256:String(id).repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+const arm=id=>{api.prepare(round(id));return api.arm({roundId:id,consumer:ptr(replay).toString(),
+ replaySha256:String(id).repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});};
+arm(1);
+for(let f=0;f<120;f++){global(0x479A5C,100+f);put(replay+0x15A0,f);fire(0x0C2600,{ecx:replay});put(replay+0x15A0,f+1);}
+put(replay+0x159D,0);
+assert.equal(api.sealAfterFrame(),null,'consumption end still precedes last-frame simulation');
+fire(0x223308,{esi:enemy,ecx:81});
+global(0x479A5C,220);const one=api.sealAfterFrame();
+assert.equal(one.roundId,1);assert.equal(one.inputFrames,120);
+assert.equal(api.sealAfterFrame(),null);assert.equal(ofType('replay_round_sealed').length,1);
+assert.equal(ofType('combat_damage').at(-1).roundId,1);
+assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,119);
+assert.throws(()=>api.arm({}),/armed|sealed/);
+api.exited();api.prepare(round(2));
+fire(0x223308,{esi:enemy,ecx:5});
+assert.equal(ofType('combat_damage').at(-1).roundId,null);
+assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,null,'old cached frame must not label round two');
+global(0x479A5C,400);put(replay+0x15A0,0);put(replay+0x159D,1);
+api.arm({roundId:2,consumer:ptr(replay).toString(),replaySha256:'2'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+fire(0x0C2600,{ecx:replay});fire(0x223308,{esi:enemy,ecx:27});
+assert.equal(ofType('combat_damage').at(-1).roundId,2);assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,0);
+assert.equal(one.roundId,1);assert.equal(one.epoch.startTick,100);
+''',combat=True,batch=True)
+
+    def test_batch_counter_rollback_permanently_invalidates_the_round(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+fire(0x0C2600,{ecx:replay});global(0x479A5C,101);put(replay+0x15A0,1);fire(0x0C2600,{ecx:replay});
+global(0x479A5C,102);put(replay+0x15A0,0);fire(0x0C2600,{ecx:replay});
+assert.ok(api.state().failure);assert.throws(()=>api.prepare({round_id:2}),/invalid|failed/);
+assert.equal(api.state().sealed,null);
+''',combat=True,batch=True)
+
+    def test_batch_rejects_caught_up_counter_foreign_consumer_and_wrong_loaded_identity(self):
+        for mutation in ["global(0x479A5C,400);put(replay+0x15A0,1);fire(0x0C2600,{ecx:replay});",
+                         "fire(0x0C2600,{ecx:otherReplay});",
+                         "global(0x46CF88,foreignActor);fire(0x0C2600,{ecx:replay});"]:
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+fire(0x0C2600,{ecx:replay});
+'''+mutation+"assert.ok(api.state().failure);",combat=True,batch=True)
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'2'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)}),/identity/);
+''',combat=True,batch=True)
 
     def test_replay_active_byte_instruction_is_part_of_the_pinned_profile(self):
         data = bytearray(self.image)

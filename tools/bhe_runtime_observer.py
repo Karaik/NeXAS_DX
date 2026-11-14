@@ -73,9 +73,14 @@ def profile_for_exe(exe_path, *, observe_combat=False):
             "observeCombat": bool(observe_combat)}
 
 
-def observer_script(exe_path, *, observe_combat=False):
+def observer_script(exe_path, *, observe_combat=False, replay_batch=False):
     """Validate before creating a process, then emit its passive Frida script."""
-    return _render(profile_for_exe(exe_path, observe_combat=observe_combat))
+    profile = profile_for_exe(exe_path, observe_combat=observe_combat)
+    if replay_batch:
+        if not observe_combat:
+            raise ValueError("Replay batch requires combat observation")
+        profile["replayBatch"] = True
+    return _render(profile)
 
 
 def _render(profile):
@@ -117,21 +122,118 @@ function actor(address) {
   }); // Raw gates/budget are observations, not an assertion that SD is available.
   return result;
 }
+const batchEnabled=profile.replayBatch===true;
+let batchRound=null, batchFailure=null;
+function clearReplayCache() { replayFrame=null;replayConsumer=null;replayReadTick=null;previousInput=null; }
+function batchCopy(value) { return value===null?null:JSON.parse(JSON.stringify(value)); }
+function failBatch(reason) {
+  if(batchFailure===null) batchFailure=String(reason);
+  clearReplayCache();throw new Error('Replay batch invalid: '+batchFailure);
+}
+function batchSettings() {
+  const speed=base.add(0x474efc).readU32(),loop=base.add(0x474f04).readU32(),pending=base.add(0x470c9e).readU8();
+  if(speed!==1) failBatch('expected default 1x speed, observed '+speed);
+  if(loop!==0||pending!==0) failBatch('automatic loop/restart is enabled');
+}
+function batchMarker() {
+  const consumer=ptr(batchRound.epoch.consumer);
+  return {tick:tick(),counter:consumer.add(0x15a0).readU32(),active:consumer.add(0x159d).readU8(),
+    player:globalPointer(0x46cf88).toString(),consumer:consumer.toString()};
+}
+function validateBatch(consumer=null) {
+  if(batchFailure!==null) throw new Error('Replay batch invalid: '+batchFailure);
+  if(!batchRound||!batchRound.epoch||batchRound.sealed) return null;
+  batchSettings();
+  const marker=batchMarker(),epoch=batchRound.epoch,previous=batchRound.last;
+  if(consumer!==null&&consumer.toString()!==epoch.consumer) failBatch('replay consumer changed');
+  if(marker.player!==epoch.player||marker.tick<previous.tick||marker.counter<previous.counter||
+     marker.counter>batchRound.spec.frames||Math.abs((marker.tick-marker.counter)-(epoch.startTick-epoch.startCounter))>1||
+     (marker.active!==1&&!(marker.active===0&&marker.counter===batchRound.spec.frames)))
+    failBatch('player, replay counter/activity or fixed tick-counter anchor changed');
+  if(actor(ptr(marker.player)).meka!==batchRound.spec.player_meka) failBatch('player identity changed');
+  batchRound.last=marker;return marker;
+}
+if(batchEnabled) globalThis.bheReplayObserver={
+  prepare(spec) {
+    if(batchFailure!==null) throw new Error('Replay batch failed: '+batchFailure);
+    if(batchRound&&(!batchRound.sealed||!batchRound.exited)) throw new Error('Previous replay epoch is not sealed and exited');
+    const next=batchRound?batchRound.spec.round_id+1:1;
+    if(!spec||spec.round_id!==next||next>2||!Number.isInteger(spec.frames)||spec.frames<120||spec.frames>3600||
+       ![spec.replay_sha256,spec.input_sha256,spec.seed_sha256].every(value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)))
+      throw new Error('Invalid two-round replay identity');
+    batchSettings();clearReplayCache();request=null;
+    batchRound={spec:batchCopy(spec),epoch:null,last:null,nextFrame:0,inputFrames:0,eventCount:0,lastReadTick:null,sealed:null,exited:false};
+  },
+  arm(identity) {
+    if(batchFailure!==null) throw new Error('Replay batch failed: '+batchFailure);
+    if(!batchRound||batchRound.epoch||batchRound.sealed) throw new Error('Replay epoch missing, already armed or sealed');
+    const spec=batchRound.spec;
+    if(identity.roundId!==spec.round_id||identity.replaySha256!==spec.replay_sha256||
+       identity.inputSha256!==spec.input_sha256||identity.seedSha256!==spec.seed_sha256)
+      failBatch('loaded replay file/input/seed identity mismatch');
+    batchSettings();
+    const consumer=requireReadable(ptr(identity.consumer),0x15a8),player=globalPointer(0x46cf88);
+    if(consumer.add(0x159d).readU8()!==1||consumer.add(0x15a0).readU32()!==0||player.isNull()||actor(player).meka!==spec.player_meka)
+      failBatch('expected fresh replay active at counter zero with the requested player');
+    const now=tick();
+    batchRound.epoch={startTick:now,startCounter:0,player:player.toString(),consumer:consumer.toString()};
+    batchRound.last={tick:now,counter:0,active:1,player:player.toString(),consumer:consumer.toString()};
+    clearReplayCache();
+    send({type:'replay_round_armed',roundId:spec.round_id,replaySlot:spec.replay_slot,
+      replaySha256:spec.replay_sha256,inputSha256:spec.input_sha256,seedSha256:spec.seed_sha256,epoch:batchCopy(batchRound.epoch)});
+    return batchCopy(batchRound.epoch);
+  },
+  sealAfterFrame() {
+    if(batchFailure!==null) throw new Error('Replay batch failed: '+batchFailure);
+    if(!batchRound||!batchRound.epoch||batchRound.sealed) return null;
+    const marker=validateBatch();
+    if(marker.active!==0) return null;
+    // 4C2600 clears active before the last simulation finishes. The original
+    // frame increments global tick after simulation; do not seal inside it.
+    if(marker.tick===batchRound.lastReadTick) return null;
+    if(batchRound.inputFrames!==batchRound.spec.frames||batchRound.nextFrame!==batchRound.spec.frames||
+       marker.tick!==batchRound.lastReadTick+1) failBatch('last input/simulation frame was not fully observed');
+    const spec=batchRound.spec;
+    batchRound.sealed={roundId:spec.round_id,replaySlot:spec.replay_slot,
+      replaySha256:spec.replay_sha256,inputSha256:spec.input_sha256,seedSha256:spec.seed_sha256,
+      epoch:batchCopy(batchRound.epoch),terminal:marker,inputFrames:batchRound.inputFrames,eventCount:batchRound.eventCount,valid:true};
+    clearReplayCache();send({type:'replay_round_sealed',...batchCopy(batchRound.sealed)});
+    return batchCopy(batchRound.sealed);
+  },
+  exited() {
+    if(batchFailure!==null) throw new Error('Replay batch failed: '+batchFailure);
+    if(!batchRound||!batchRound.sealed||batchRound.exited) throw new Error('Replay epoch is not ready for exit acknowledgement');
+    if(base.add(0x46cd28).readU8()!==0||base.add(0x470c9c).readU8()!==0||base.add(0x470c9d).readU8()!==0||
+       ptr(batchRound.epoch.consumer).add(0x159d).readU8()!==0) failBatch('Replay lifecycle has not exited');
+    batchRound.exited=true;clearReplayCache();
+  },
+  state() {
+    if(batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null) validateBatch();
+    return {failure:batchFailure,armed:!!(batchRound&&batchRound.epoch),sealed:batchRound?batchCopy(batchRound.sealed):null};
+  }
+};
+
 function emit(type, fields) {
   const metadata = {type: type, tick: tick()};
   if (profile.observeCombat) Object.assign(metadata, {lastReplayFrame: replayFrame,
     lastReplayConsumer: replayConsumer, replayReadTick: replayReadTick});
+  if(batchEnabled) {
+    const current=batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null;
+    if(current) { validateBatch();metadata.roundId=batchRound.spec.round_id;metadata.roundEventSeq=++batchRound.eventCount; }
+    else { metadata.roundId=null;metadata.lastReplayFrame=null;metadata.lastReplayConsumer=null;metadata.replayReadTick=null; }
+  }
   send(Object.assign(metadata, fields));
 }
 function observe(name, callback) {
   const onHit = function () {
     try { callback(this.context); }
     catch (error) {
+      if(batchEnabled&&batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null) batchFailure=String(error);
       const invalidated = request === null ? null : request.sequence;
       request = null; // An observation gap must never close a stale request later.
       replayFrame = null; replayConsumer = null; replayReadTick = null; previousInput = null;
       try { send({type: 'gameplay_observer_error', hook: name,
-        invalidatedRequestSeq: invalidated, error: String(error)}); }
+        invalidatedRequestSeq: invalidated, ...(batchEnabled?{roundId:batchRound?batchRound.spec.round_id:null}:{}), error: String(error)}); }
       catch (_) { /* Diagnostics must not escape into the observed game. */ }
     }
   };
@@ -235,6 +337,13 @@ function combatManager(context, resetting) {
 }
 function combatReplay(context) {
   const consumer = requireReadable(context.ecx, 0x15a8);
+  if(batchEnabled) {
+    if(!batchRound||!batchRound.epoch||batchRound.sealed||batchFailure!==null) { clearReplayCache();return; }
+    const marker=validateBatch(consumer);
+    if(marker.active===0) return;
+    if(marker.counter!==batchRound.nextFrame) failBatch('replay input counter skipped or repeated');
+    batchRound.nextFrame++;batchRound.inputFrames++;batchRound.lastReadTick=marker.tick;
+  }
   if (consumer.add(0x159d).readU8() === 0) {
     replayFrame = null; replayConsumer = null; replayReadTick = null; previousInput = null;
     return; // 4C2600 consumes input only under this exact native active-byte guard.

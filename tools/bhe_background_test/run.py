@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import argparse
 import json
-from bhe_background_test.controller import make_plan, make_template_plan, validate_template
+from bhe_background_test.controller import make_plan, make_batch_plan, make_template_plan, validate_template
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
                                  launch_case, prepare_case, write_json)
 
@@ -21,7 +21,11 @@ def main():
     template = modes.add_parser('prepare-template', help='Prepare normal UI creation of Naoto Replay023')
     template.add_argument('--case', required=True)
     template.add_argument('--from-case', required=True)
-    for preparation in (prepare, template):
+    batch = modes.add_parser('prepare-batch', help='Prepare exactly two existing replays for one game launch')
+    batch.add_argument('--case', required=True)
+    batch.add_argument('--from-case', required=True)
+    batch.add_argument('--replay', type=int, nargs=2, required=True, metavar=('FIRST', 'SECOND'))
+    for preparation in (prepare, template, batch):
         preparation.add_argument('--exe', type=Path, help='Use this verified build EXE instead of the source case EXE')
         preparation.add_argument('--pac', type=Path, action='append', help='Use this build PAC; repeat for multiple PAC files')
     run = modes.add_parser('run')
@@ -30,12 +34,15 @@ def main():
     case = case_path(RUNTIME_ROOT, args.case)
     if not args.case.startswith('frida-background-'):
         raise ValueError('Dedicated cases must start with frida-background-')
-    if args.mode in ('prepare', 'prepare-template'):
+    if args.mode in ('prepare', 'prepare-template', 'prepare-batch'):
         source = case_path(RUNTIME_ROOT, args.from_case)
         manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
         save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
-        replay = save / ('Replay023.dat' if args.mode == 'prepare-template' else 'Replay%03d.dat' % args.replay)
-        plan = make_template_plan(replay) if args.mode == 'prepare-template' else make_plan(replay)
+        if args.mode == 'prepare-batch':
+            plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
+        else:
+            replay = save / ('Replay023.dat' if args.mode == 'prepare-template' else 'Replay%03d.dat' % args.replay)
+            plan = make_template_plan(replay) if args.mode == 'prepare-template' else make_plan(replay)
         exe = getattr(args, 'exe', None) or Path(manifest['exe_source'])
         pacs = getattr(args, 'pac', None) or [Path(p) for p in manifest['pac_sources']]
         case = prepare_case(base_dir=Path(manifest['base_dir']), exe_path=exe,
@@ -46,13 +53,14 @@ def main():
         print(json.dumps({'prepared': str(case), 'plan': plan}))
         return 0
     plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
-    launch_result = launch_case(case, timeout=180, observe_gameplay=True, observe_combat=True,
+    timeout = plan['timeout_ms'] / 1000 + 30 if plan.get('mode') == 'replay_batch' else 180
+    launch_result = launch_case(case, timeout=timeout, observe_gameplay=True, observe_combat=True,
                                 background_plan=plan)
     state = json.loads((check_no_links(case / 'state.json')).read_text(encoding='utf-8'))
     report_root = check_no_links(PROJECT_ROOT / 'target/bhe-background-tests')
     report_root.mkdir(parents=True, exist_ok=True)
     report = {k: state.get(k) for k in ['case', 'status', 'failure', 'exit_code', 'background',
-              'background_error', 'background_complete', 'background_controller_sha256', 'exception_count', 'external_write_count',
+              'background_error', 'background_complete', 'background_rounds', 'background_round_evidence', 'background_batch_error', 'background_controller_sha256', 'exception_count', 'external_write_count',
               'owned_process_exit_confirmed', 'guard_cleanup_complete', 'cleanup_pending',
               'input_copy_cleanup', 'original_save_check', 'original_base_check', 'source_files_check']}
     report['launcher_result'] = launch_result

@@ -32,5 +32,74 @@ function backgroundTemplateSaveConfirmAllowed(state) {
   return state.dialogMatches&&state.dialogState===2&&state.dialogKind===0&&state.selectedCommand===665&&
     state.slotIndex===22&&state.relative===state.expectedRelative&&state.confirmationEnabled;
 }
+function backgroundNaturalClosure(end) {
+  return !!end&&end.tama===0&&end.script===0&&
+    [end.player,end.target].every(actor=>actor&&actor.active===-1&&actor.control===0);
+}
+// Exactly two normal replay lifecycles; this class makes no game calls or writes.
+class BackgroundReplayBatch {
+  constructor(rounds,now) {
+    if(!Array.isArray(rounds)||rounds.length!==2||rounds[0].replay_slot===rounds[1].replay_slot)
+      throw new Error('Expected two distinct replay rounds');
+    this.rounds=rounds;this.index=0;this.results=[];this.lastFrame=-1;this.failure=null;this.pendingLoad=null;
+    this.transition('training',now,15000);
+  }
+  get round() { return this.rounds[this.index]; }
+  transition(stage,now,budget) { this.stage=stage;this.deadline=now+budget; }
+  loadEntered(slot,replaySha256) {
+    if(this.stage!=='loading'||this.pendingLoad!==null||slot!==this.round.replay_slot||replaySha256!==this.round.replay_sha256)
+      throw new Error('Planned replay load identity changed');
+    this.pendingLoad={roundId:this.round.round_id,replaySlot:slot,replaySha256,armed:false};
+  }
+  initializationReturned(observed,arm) {
+    const pending=this.pendingLoad;
+    if(this.stage!=='loading'||pending===null||pending.roundId!==this.round.round_id||pending.armed) return false;
+    if(observed.active!==1) return false;
+    if(observed.counter!==0) throw new Error('Replay initialization did not return at fresh counter zero');
+    arm(pending);pending.armed=true;return true;
+  }
+  step(s) {
+    if(this.failure) throw new Error(this.failure);
+    if(this.stage==='complete') return null;
+    if(s.speed!==1) throw new Error('Replay batch requires default 1x speed (874EFC=1), observed '+s.speed);
+    if(s.loop!==0||s.loopPending!==0) throw new Error('Replay batch requires loop off and no pending automatic restart');
+    if(s.observerFailure) throw new Error('Replay round invalid: '+s.observerFailure);
+    if(s.now>this.deadline) throw new Error('Replay batch stage timeout: '+this.stage);
+    if(s.nativeBusy||s.frame===this.lastFrame) return null;
+    this.lastFrame=s.frame;
+    if(this.stage==='training'&&s.flagsExited&&s.trainingReady&&s.canRecord) {
+      this.transition('recording',s.now,15000);return {kind:'command',command:155};
+    }
+    if(this.stage==='recording'&&s.recordingReady) {
+      this.transition('loading',s.now,15000);return {kind:'load',loadSlot:this.round.replay_slot,round:this.round};
+    }
+    if(this.stage==='loading'&&s.armed) {
+      this.transition('playing',s.now,this.round.play_timeout_ms);return {kind:'started',round:this.round};
+    }
+    if(this.stage==='playing'&&s.sealed) {
+      if(s.sealed.roundId!==this.round.round_id||!s.naturalEnd) throw new Error('Missing or mismatched sealed natural end');
+      const naturalEnd=JSON.parse(JSON.stringify(s.naturalEnd));
+      this.current={roundId:this.round.round_id,replaySlot:this.round.replay_slot,
+        observer:s.sealed,initialState:s.initialState?JSON.parse(JSON.stringify(s.initialState)):null,naturalEnd,naturallyClosed:backgroundNaturalClosure(naturalEnd),lifecycleExited:false};
+      this.transition('finishing',s.now,5000);return {kind:'terminal',result:this.current};
+    }
+    if(this.stage==='finishing'&&s.canExit) {
+      this.transition('verifying_exit',s.now,15000);return {kind:'command',command:167};
+    }
+    if(this.stage==='verifying_exit'&&s.flagsExited&&s.trainingReady&&s.exitClean) {
+      this.current.lifecycleExited=true;this.results.push(this.current);
+      if(!this.current.naturallyClosed) {
+        this.failure='Replay '+this.round.replay_slot+' natural end is unclosed; exit cleanup is not acceptance';
+        this.stage='failed';return {kind:'round_complete',result:this.current,final:false,failure:this.failure};
+      }
+      const final=this.index===1;
+      if(final) this.stage='complete';
+      else { this.index++;this.pendingLoad=null;this.transition('training',s.now,15000); }
+      return {kind:'round_complete',result:this.current,final};
+    }
+    return null;
+  }
+}
 if(typeof module!=='undefined') module.exports={backgroundBufferQueryAllowed,backgroundTitleConfirmAllowed,
-  backgroundAttachOnce,backgroundTemplateEquipmentAction,backgroundReplayRowAction,backgroundTemplateSaveConfirmAllowed};
+  backgroundAttachOnce,backgroundTemplateEquipmentAction,backgroundReplayRowAction,backgroundTemplateSaveConfirmAllowed,
+  backgroundNaturalClosure,BackgroundReplayBatch};

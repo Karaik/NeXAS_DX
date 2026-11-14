@@ -1,7 +1,11 @@
 'use strict';
 // Only this injected test process: audio/window policy and normal replay lifecycle.
 const bgBase = Process.mainModule.base;
+const bgBatchMode=backgroundPlan.mode==='replay_batch';
+let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
+// A machine-code address does not keep a NativeCallback alive after this IIFE.
+if(bgBatchMode) globalThis.__nexasBheBackgroundNativeCallbacks=bgReplacements;
 const bgStats = {stage:'boot', foregroundSamples:0, ownForegroundSamples:0,
   blockedWindowCalls:0, buffers:0, plays:0, mutedPlays:0, volumeWrites:0};
 let bgFailed=false, bgBusy=false, bgPractice=false, bgStable=0, bgLastStatus=0;
@@ -153,14 +157,123 @@ function bgLoad(sys,slot) { bgQueueNative('load',sys,slot); }
 function bgActorResult(actor) {
   return {meka:actor.add(0x158).readPointer().add(0x2C).readU32(),hp:actor.add(0x161C).readS32(),
     active:actor.add(0x18DC).readS32(),state:actor.add(0x188C).readU32(),control:actor.add(0x18EC).readS32(),
+    group:actor.add(0x15B8).readU32(),skill:actor.add(0x15BC).readU32(),block:actor.add(0x15C4).readU32(),
+    slot71Clock:actor.add(0x1480).readU32(),nextState:actor.add(0x1890).readS32(),sdBudgetRaw:actor.add(0x1928).readS32(),
     xRaw:actor.add(0xA0).readS32(),yRaw:actor.add(0xA4).readS32(),zRaw:actor.add(0xA8).readS32(),
     heatRaw:actor.add(0x1910).readS32(),normalGate:actor.add(0x1900).readS32(),sdGate:actor.add(0x1904).readS32()};
 }
+function bgBatchObserver() {
+  if(!globalThis.bheReplayObserver) throw new Error('Batch replay observer was not installed');
+  return globalThis.bheReplayObserver;
+}
+function bgCombatSnapshot() {
+  const player=bgPointer(0x86CF88),manager=bgPointer(0x86CE14);
+  if(player.isNull()||manager.isNull()) throw new Error('Replay terminal actors are unavailable');
+  const target=manager.add(0x144).readPointer();
+  if(target.isNull()) throw new Error('Replay terminal target is unavailable');
+  return {tick:bgU32(0x879A5C),counter:bgU32(0x870CA0),player:bgActorResult(player),target:bgActorResult(target),
+    tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
+}
+function bgBatchInitialized(pending) {
+  const round=bgBatch.round;
+  const start=bgPointer(0x86F718),end=bgPointer(0x86F71C),size=end.sub(start).toInt32();
+  if(size!==round.frames*8) throw new Error('Batch loaded input length mismatch');
+  const inputHash=Checksum.compute('sha256',start.readByteArray(size));
+  const seedHash=Checksum.compute('sha256',bgGlobal(0x86F72C).readByteArray(2732));
+  if(inputHash!==round.input_sha256||seedHash!==round.seed_sha256) throw new Error('Batch loaded input/seed identity mismatch');
+  bgBatchInitial=bgCombatSnapshot();
+  const equipment=Array.from({length:14},(_,i)=>bgGlobal(0x8757C4+i*4).readS32());
+  if(bgBatchInitial.player.meka!==round.player_meka||bgBatchInitial.target.meka!==round.enemy_meka||
+     bgU32(0x874EF4)!==round.map||bgU32(0x874EEC)!==0||equipment.some((value,i)=>value!==round.equipment_ids[i]))
+    throw new Error('Batch native replay actor, map, CPU or equipment mismatch');
+  bgBatchObserver().arm({roundId:round.round_id,consumer:bgGlobal(0x86F700).toString(),
+    replaySha256:pending.replaySha256,inputSha256:inputHash,seedSha256:seedHash});
+  bgEmit('background_batch_loaded',{roundId:round.round_id,replaySlot:round.replay_slot,inputSha256:inputHash,seedSha256:seedHash});
+}
+if(bgBatchMode) bgListeners.push(Interceptor.attach(bgAddr('load'),{
+  onEnter(args) {
+    this.batchLoad=bgBatch!==null&&bgBatch.stage==='loading'&&bgNativeRunning.readU32()!==0;
+    if(!this.batchLoad||bgFailed) return;
+    try {
+      const slot=args[0].toInt32()+1,round=bgBatch.round;
+      if(slot!==round.replay_slot) throw new Error('Unexpected batch replay load slot');
+      // Verify before the game's file open. Synchronous initialization can finish
+      // before the outer loader closes its handle, so init must not reopen it.
+      const path=backgroundPlan.replay_paths[bgBatch.index];
+      const hash=Checksum.compute('sha256',File.readAllBytes(path));
+      bgBatch.loadEntered(slot,hash);
+    } catch(error) { this.batchLoad=false;bgFail('Batch replay load: '+error.message);bgQuit(1); }
+  },
+  onLeave() {
+    if(!this.batchLoad||bgFailed) return;
+    bgEmit('background_batch_load_returned',{roundId:bgBatch.round.round_id,
+      awaitingInitialization:!bgBatch.pendingLoad.armed,active:bgU8(0x870C9D),counter:bgU32(0x870CA0)});
+  }
+}));
+// 4492D0 is the native final initialization for both immediate and changed-map
+// loads (stdcall, three arguments, ret 0xC). Observe its complete return only.
+if(bgBatchMode) bgListeners.push(Interceptor.attach(bgAddr('replay_init'),{
+  onEnter() {
+    this.batchRoundId=bgBatch!==null&&bgBatch.stage==='loading'&&bgBatch.pendingLoad!==null
+      &&!bgBatch.pendingLoad.armed?bgBatch.pendingLoad.roundId:null;
+  },
+  onLeave() {
+    if(this.batchRoundId===null||bgFailed||bgBatch===null||bgBatch.pendingLoad===null||
+       bgBatch.pendingLoad.roundId!==this.batchRoundId) return;
+    try {
+      bgBatch.initializationReturned({active:bgU8(0x870C9D),counter:bgU32(0x870CA0)},bgBatchInitialized);
+    } catch(error) { bgFail('Batch replay initialization: '+error.message);bgQuit(1); }
+  }
+}));
+function bgBatchTick(sys,now) {
+  if(bgBatch===null) bgBatch=new BackgroundReplayBatch(backgroundPlan.rounds,now);
+  const observer=bgBatchObserver(),observed=observer.state(),round=bgBatch.round;
+  const flagsExited=[0x86CD28,0x870C9C,0x870C9D].every(address=>bgU8(address)===0);
+  const trainingReady=bgTrainingReady();
+  const action=bgBatch.step({now,frame:bgFrameCount.readU32(),
+    nativeBusy:!bgTaskSlot.readPointer().isNull()||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0,
+    speed:bgU32(0x874EFC),loop:bgU32(0x874F04),loopPending:bgU8(0x870C9E),trainingReady,flagsExited,
+    canRecord:bgButtonAvailable(155),canExit:bgButtonAvailable(167),
+    recordingReady:bgU8(0x86CD28)===1&&bgU8(0x870C9C)===1&&bgU8(0x870C9D)===0,
+    armed:observed.armed,sealed:observed.sealed,observerFailure:observed.failure,naturalEnd:bgBatchNatural,
+    initialState:bgBatchInitial,exitClean:bgBatch.stage==='verifying_exit'&&flagsExited&&trainingReady&&backgroundNaturalClosure(bgCombatSnapshot())});
+  bgStats.stage='batch_'+bgBatch.stage;
+  if(action!==null) {
+    if(action.kind==='command') {
+      bgCommand(sys,action.command);bgEmit('background_command',{roundId:round.round_id,command:action.command});
+    } else if(action.kind==='load') {
+      observer.prepare(action.round);bgLoad(sys,action.loadSlot-1);
+      bgEmit('background_load',{roundId:round.round_id,slot:action.loadSlot});
+    } else if(action.kind==='started') {
+      bgEmit('background_playback_started',{roundId:round.round_id,replaySlot:round.replay_slot,
+        frames:round.frames,inputSha256:round.input_sha256,initial:bgBatchInitial});
+    } else if(action.kind==='terminal') {
+      bgEmit('background_round_natural_end',action.result);
+    } else if(action.kind==='round_complete') {
+      observer.exited();bgStats.rounds=bgBatch.results;
+      bgEmit('background_round_complete',action.result);
+      if(action.failure) { bgFail(action.failure);bgQuit(1);return; }
+      if(action.final) {
+        bgStats.stage='completed';bgStatus({replayLifecyclesExited:true});
+        bgEmit('background_complete',{...bgStats,rounds:bgBatch.results});bgQuit(0);return;
+      }
+      bgBatchNatural=null;bgBatchInitial=null;bgLastCombatSample=-1;
+    }
+  }
+  if(bgBatch.stage==='playing'&&bgU8(0x870C9D)!==0) {
+    const counter=bgU32(0x870CA0);
+    if(counter!==bgLastCombatSample&&counter%60===0) {
+      bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot()});
+    }
+  }
+}
+
 // Passive UI boundary diagnostics: these hooks never replace a result or issue an action.
 bgListeners.push(Interceptor.attach(bgAddr('command'),{
   onEnter(args) {
-    if(backgroundPlan.mode!=='create_template') return;
+    if(backgroundPlan.mode!=='create_template'&&!bgBatchMode) return;
     this.templateCommand=true; bgUiCommandDepth++;
+    if(bgBatchMode) return;
     try {
       bgEmit('background_native_ui_command',{command:args[1].toInt32(),stage:bgStats.stage,
         playerMeka:bgU32(0x86CD54),uiState:bgU32(0x879A10),menu:bgGlobal(0x876F58).readU64().toString()});
@@ -192,6 +305,9 @@ bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
 }}));
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
+    if(bgBatchMode&&bgU8(0x870C9D)===0) {
+      bgGlobal(0x876F78).writeU32(0);bgGlobal(0x876F74).writeU32(0);
+    }
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
     try {
       const manager=bgPointer(0xBF23B8);
@@ -504,9 +620,10 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(bgFailed) { bgStats.stage='failed'; bgQuit(1); return; }
       const now=Date.now(), sys=bgPointer(0x879A0C);
       if(now-bgLastStatus>=1000) { bgLastStatus=now; bgStatus(); }
-      if(now-bgStarted>120000) throw new Error('Background lifecycle timeout');
+      if(now-bgStarted>(bgBatchMode?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
+      if(bgBatchMode&&!['boot','entering_training'].includes(bgStats.stage)) { bgBatchTick(sys,now);return; }
       if(backgroundPlan.mode==='create_template'&&!['boot','entering_training'].includes(bgStats.stage)) {
         bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);
       }
@@ -564,10 +681,25 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
 // Native x86 wrapper: finish the real frame, then consume one queued ordinary
 // lifecycle call outside JS interception callbacks. Nested NativeFunction calls
 // suppress the file hooks in the measured runtime, so they cannot load replays.
+const bgBatchFrameObserver=bgBatchMode?new NativeCallback(function(){
+  if(bgFailed||bgBatch===null||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0||bgBusy) return;
+  const frame=bgFrameCount.readU32();
+  if(frame===bgBatchObservedFrame) return;
+  bgBatchObservedFrame=frame;
+  try {
+    const receipt=bgBatchObserver().sealAfterFrame();
+    if(receipt!==null) {
+      bgBatchNatural=bgCombatSnapshot();
+      bgEmit('background_batch_frame_sealed',{roundId:receipt.roundId,terminal:receipt.terminal,naturalEnd:bgBatchNatural});
+    }
+  } catch(error) { bgFail('Batch frame observation: '+error.message);bgQuit(1); }
+},'void',[],'stdcall'):null;
+if(bgBatchFrameObserver!==null) bgReplacements.push(bgBatchFrameObserver);
 const bgLoopCode=bgCode([
   0xA1,...bgLE(bgOriginalLoop),0xFF,0xD0, // call original ECX-only thiscall frame
   0x9C,0x60, // preserve the frame result, registers and flags
   0xFF,0x05,...bgLE(bgFrameCount), // count completed real frames in controller-owned storage
+  ...(bgBatchMode?[0xB8,...bgLE(bgBatchFrameObserver),0xFF,0xD0]:[]), // passive seal after the full real frame
   0xA1,...bgLE(bgTaskSlot),
   0xC7,0x05,...bgLE(bgTaskSlot),0,0,0,0,
   0x85,0xC0,0x74,0x16,

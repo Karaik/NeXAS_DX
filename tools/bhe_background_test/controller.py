@@ -15,7 +15,7 @@ ADDRESSES = {'loop': 0x6FDD00, 'command': 0x7A5320, 'load': 0x44B1F0,
              'dsound': 0x6DCF22, 'practice': 0x600010, 'input': 0x728290,
              'mci_play': 0x6DF7B0, 'dshow_play': 0x6DFB60, 'message_loop': 0x75BF00, 'focus': 0x798540,
              'actor_item_state': 0x54EE00, 'info_message': 0x71F1E0,
-             'ui_ready': 0x7207F0, 'ui_ready_return': 0x7AAC49}
+             'ui_ready': 0x7207F0, 'ui_ready_return': 0x7AAC49, 'replay_init': 0x4492D0}
 
 
 def make_plan(replay_path):
@@ -32,6 +32,31 @@ def make_plan(replay_path):
             'player_meka': seed[1], 'enemy_meka': seed[2], 'map': seed[3],
             'replay_sha256': hashlib.sha256(data).hexdigest(),
             'input_sha256': hashlib.sha256(replay.blocks[2].decoded).hexdigest(),
+            'mute': True, 'no_activate': True}
+
+
+def make_batch_plan(replay_paths):
+    paths = [check_no_links(path) for path in replay_paths]
+    if len(paths) != 2 or paths[0].parent != paths[1].parent or paths[0] == paths[1]:
+        raise ValueError('Replay batch requires exactly two distinct files in one private Save directory')
+    rounds = []
+    for index, path in enumerate(paths, 1):
+        item = make_plan(path)
+        replay = parse_replay(bounded_read(path, MAX_FILE_BYTES))
+        seed = struct.unpack('<683I', replay.blocks[1].decoded)
+        item = {key: value for key, value in item.items() if key not in ('schema', 'mute', 'no_activate')}
+        item.update(round_id=index, enemy_cpu=seed[6],
+                    equipment_ids=list(struct.unpack_from('<14i', replay.blocks[1].decoded, 1260)),
+                    seed_sha256=hashlib.sha256(replay.blocks[1].decoded).hexdigest(),
+                    play_timeout_ms=(item['frames'] * 1000 + 59) // 60 + 15000)
+        if item['enemy_cpu'] != 0:
+            raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
+        rounds.append(item)
+    identity = ('player_meka', 'enemy_meka', 'map', 'equipment_ids', 'enemy_cpu')
+    if any(rounds[0][key] != rounds[1][key] for key in identity):
+        raise ValueError('This two-replay batch requires the same actor, enemy, map and equipment')
+    return {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
+            'timeout_ms': 120000 + sum(item['play_timeout_ms'] + 65000 for item in rounds),
             'mute': True, 'no_activate': True}
 
 
@@ -81,7 +106,16 @@ def validate_template(replay_path, plan):
 
 def script_for_case(exe_path, replay_path, plan):
     template = plan.get('mode') == 'create_template'
-    actual = make_template_plan(replay_path) if template else make_plan(replay_path)
+    batch = plan.get('mode') == 'replay_batch'
+    replay_paths = []
+    if batch:
+        save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
+        replay_paths = [check_no_links(save / ('Replay%03d.dat' % item['replay_slot'])) for item in plan.get('rounds', [])]
+        if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
+            raise ValueError('Replay batch paths must belong to the executable case private Save directory')
+        actual = make_batch_plan(replay_paths)
+    else:
+        actual = make_template_plan(replay_path) if template else make_plan(replay_path)
     if template:
         expected = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save/Replay023.dat')
         if _template_path(replay_path) != expected:
@@ -106,6 +140,8 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Unmapped background hook: ' + name)
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
+    if batch:
+        config['replay_paths'] = [str(path) for path in replay_paths]
     if template:
         config['output_path'] = str(_template_path(replay_path))
     return '(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n' + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n' + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n})();\n'

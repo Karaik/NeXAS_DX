@@ -43,3 +43,24 @@ python -B tools/bhe_background_test/run.py run --case frida-background-naoto-tem
 运行结束后Python只读解析游戏实际写出的Replay，验证Naoto 109、完整14槽、至少30帧、全零普通输入及`seed[6]`敌方CPU为0（停止），报告实际敌机、地图和CPU值。若CPU未停止则失败报告，绝不改写种子修正。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
 
 case39已完整通过：游戏正常写出937B的Replay023，实际回读31中性帧、109/敌0/map68/CPU0及目标14槽，随后167退出、三Replay标志归零、game与guard正常退出。61次Play静音预检/成功、558个前台采样own0；21条未分类system异常、无访问违例。28份5805718259B运行副本已回收，原Save/base/源文件未变；此case不可重启。小证据`src/test/resources/bhe-background-evidence-20261114/normal-ui-template.json`约4.5KB；失败case32..38另有清楚记录，不计通过。8项离线通过。模板通过不代表战斗或完整目标验收通过。
+
+## 同一进程顺序验收两份已有 Replay
+
+`prepare-batch`只准备一个新case及一份游戏副本，在一次启动内依次执行两轮正常`155 → load → 播放 → seal → 167`，两轮都结束后才退出游戏并回收副本。只接受恰好两份不同slot的现有Replay；当前限定两份的角色、敌机、地图、14槽装备相同且敌方CPU均为0，不重写Replay种子或普通输入。已终态case仍不可重启或删锁复用。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-batch --case frida-background-naoto-pair-01 --from-case <含合法024与025的case> --replay 24 25 --exe <新构建EXE> --pac <新构建PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-naoto-pair-01
+```
+
+两份计划分别固定本次实际文件、输入和seed身份。每次明确计划的原生load入口先只读核对私有文件并登记本轮slot/文件身份；实际加载输入/seed、角色/敌机/地图/装备/CPU则在原生`4492D0`完整初始化返回后核对，确认counter0且active1才arm新round。同图初始化可能在load仍开着文件时同步完成，因此初始化处不重开文件；异图load只启动切图，等待之后正常初始化回调，不要求此时NativeRunning为1。未计划、重复或旧轮初始化不能arm，也不由JS主动调用初始化。`874EFC`必须为默认1x的1，`874F04`及`870C9E`必须无自动循环或待重播；不符合时明确报错，不改设置。每轮播放超时为声明帧数所需1x时间加15秒；训练、录制、载入和退出阶段也有独立有限超时，总超时包含两份声明时长。
+
+batch observer按round绑定player、consumer及固定tick−counter锚，并逐个核验真实输入消费counter。旧输入缓存不能归入新轮；计数回退、追平旧锚、actor/consumer替换、身份变化或观察缺口都会永久使本批失效。所有轮内事件带roundId及递增roundEventSeq，宿主核对完整序列和seal计数。普通单Replay及原Nagi条件观察器保持原流程，不能给旧条件epoch重新arm。
+
+最后输入消费清active时尚不seal。只读NativeCallback由注入script内命名全局`__nexasBheBackgroundNativeCallbacks`强引用保活，随script卸载释放；仅IIFE局部数组不足以保活手工机器码调用的回调。该回调位于私有wrapper的原frame返回后、寄存器/flags已保存处；只有global tick确认末帧模拟已完成、原生命令与UI重入均结束时才seal，每frame最多一次。封存立即读取自然末态，然后才允许167；下一轮必须等三项Replay标志归零、训练就绪、原生任务队列空及对象清理完成。两轮之外保持此测试进程普通输入中性，active Replay时不覆盖输入；不发送系统按键。
+
+自然闭合要求双方active=-1、control=0、tama/script=0，heat仅记录，不以heat==0强迫通过。自然末态含位置、HP、热量、group/skill/block、slot71Clock、nextState及SD门/预算。若自然末态未闭合，保留失败样本，正常167清理后停止本批；退出后的零对象不能替换之前的自然末态。第一轮只发round_complete，第二轮也有效封存、自然闭合并退出后才发全局complete。小报告包含独立background_rounds及事件/epoch核对信息；生命周期完成不自动证明目标连段或技能效果通过。
+
+本模式已完成限定离线计划、两轮隔离、末帧封存和宿主交付验证；仍须独立实机集成验收。未借模板case39或单轮case40/41结果宣称两轮模式已通过。
+
+`probe_callback_lifetime.py`为独立无窗口GC对照，不启动游戏：两组先实际原生调用，移除临时root并显式GC，再用`Script.bindWeak`观察局部数组持有的回调已回收；该地址不再调用。命名全局root对照仍未回收，GC后原生调用再次成功并保留返回值。所有自有子进程确认退出，仅在`target/bhe-background-tests`留小JSON；64位宿主结果证明GC保活边界，不代替32位游戏ABI或batch实机验收。case42的裸`Map object expected`错误发生于boot，尚未通过调用已释放地址去复现其具体表现；本次修复的是已由对照证实的生命周期缺陷。

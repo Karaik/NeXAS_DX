@@ -1224,6 +1224,73 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
 '''
 
 
+def apply_background_batch_event(state, payload, plan):
+    """Check delivery and lifecycle receipts for the two explicit replay rounds."""
+    if not plan or plan.get('mode') != 'replay_batch':
+        return
+    rounds = state.setdefault('background_rounds', [])
+    evidence = state.setdefault('background_round_evidence', {})
+    kind = payload.get('type')
+    if kind == 'gameplay_observer_error':
+        raise ValueError('Replay batch has an observer gap: ' + str(payload.get('error')))
+    if kind == 'background_complete':
+        if (len(rounds) != 2 or payload.get('rounds') != rounds
+                or not all(item.get('naturallyClosed') is True and item.get('lifecycleExited') is True for item in rounds)):
+            raise ValueError('Replay batch cannot complete before both independent rounds close')
+        state['background_complete'] = True
+        return
+    number = payload.get('roundId')
+    if number is None:
+        return
+    if type(number) is not int or number not in (1, 2):
+        raise ValueError('Unexpected replay round identity')
+    item = plan['rounds'][number - 1]
+    key = str(number)
+    identity = {'roundId': number, 'replaySlot': item['replay_slot'],
+                'replaySha256': item['replay_sha256'], 'inputSha256': item['input_sha256'],
+                'seedSha256': item['seed_sha256']}
+    if kind == 'replay_round_armed':
+        epoch = payload.get('epoch', {})
+        if (number != len(rounds) + 1 or key in evidence
+                or any(payload.get(name) != value for name, value in identity.items())
+                or epoch.get('startCounter') != 0 or epoch.get('player') in (None, '0x0')
+                or epoch.get('consumer') in (None, '0x0')):
+            raise ValueError('Replay arm receipt does not match the next planned round')
+        evidence[key] = {'armed': payload, 'events': 0, 'sealed': None}
+    elif 'roundEventSeq' in payload:
+        current = evidence.get(key)
+        if (current is None or current['sealed'] is not None
+                or type(payload['roundEventSeq']) is not int or payload['roundEventSeq'] != current['events'] + 1):
+            raise ValueError('Replay round events are missing, duplicated, stale or out of order')
+        current['events'] += 1
+    elif kind == 'replay_round_sealed':
+        current = evidence.get(key)
+        terminal = payload.get('terminal', {})
+        epoch = payload.get('epoch', {})
+        if (current is None or current['sealed'] is not None or payload.get('valid') is not True
+                or any(payload.get(name) != value for name, value in identity.items())
+                or epoch != current['armed']['epoch'] or payload.get('eventCount') != current['events']
+                or payload.get('inputFrames') != item['frames'] or terminal.get('counter') != item['frames']
+                or terminal.get('active') != 0 or terminal.get('player') != epoch.get('player')
+                or terminal.get('consumer') != epoch.get('consumer')
+                or abs((terminal.get('tick', -10000) - terminal.get('counter', 0))
+                       - (epoch.get('startTick', 0) - epoch.get('startCounter', 0))) > 1):
+            raise ValueError('Replay seal receipt does not match the delivered epoch')
+        current['sealed'] = {name: value for name, value in payload.items() if name != 'type'}
+    elif kind == 'background_round_complete':
+        current = evidence.get(key)
+        end = payload.get('naturalEnd', {})
+        closed = (end.get('tama') == 0 and end.get('script') == 0
+                  and all(end.get(role, {}).get('active') == -1 and end.get(role, {}).get('control') == 0
+                          for role in ('player', 'target')))
+        if (number != len(rounds) + 1 or current is None or current['sealed'] is None
+                or payload.get('replaySlot') != item['replay_slot']
+                or payload.get('observer') != current['sealed'] or payload.get('lifecycleExited') is not True
+                or payload.get('naturallyClosed') is not closed):
+            raise ValueError('Replay round completion does not preserve its sealed natural end')
+        rounds.append({name: value for name, value in payload.items() if name != 'type'})
+
+
 def launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_ROOT,
                 observe_gameplay=False, observe_combat=False, background_plan=None):
     if observe_combat and not observe_gameplay:
@@ -1256,14 +1323,19 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
     script_source = None
     if observe_gameplay:
         from bhe_runtime_observer import observer_script
-        script_source = (observer_script(case / "game" / manifest["exe_name"], observe_combat=observe_combat) + "\n" +
+        observer_options = {"observe_combat": observe_combat}
+        if background_plan is not None and background_plan.get("mode") == "replay_batch":
+            observer_options["replay_batch"] = True
+        script_source = (observer_script(case / "game" / manifest["exe_name"], **observer_options) + "\n" +
                          isolation_script(case, manifest))
     if background_plan is not None:
         if not observe_gameplay or not observe_combat:
             raise ValueError('Background replay requires gameplay and combat observation')
         from bhe_background_test.controller import script_for_case
         replay = case / 'docs' / SAVE_SUFFIX
-        replay = replay / ('Replay%03d.dat' % background_plan['replay_slot'])
+        replay_slot = (background_plan['rounds'][0]['replay_slot']
+                       if background_plan.get('mode') == 'replay_batch' else background_plan['replay_slot'])
+        replay = replay / ('Replay%03d.dat' % replay_slot)
         extension = script_for_case(case / 'game' / manifest['exe_name'], replay, background_plan)
         script_source += '\n' + extension
     import frida
@@ -1341,6 +1413,13 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             message = event.get("message", {})
             payload = message.get("payload", {}) if message.get("type") == "send" else {}
             kind = payload.get("type")
+            if background_plan is not None and background_plan.get('mode') == 'replay_batch':
+                try:
+                    apply_background_batch_event(state, payload, background_plan)
+                except (KeyError, TypeError, ValueError) as error:
+                    failure = 'background_batch_evidence_failed: ' + str(error)
+                    state['background_batch_error'] = str(error)
+                    continue
             if kind == "hook_ready":
                 state["hook_ready"] = True
                 state["hooks"] = payload

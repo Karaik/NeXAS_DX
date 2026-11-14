@@ -13,6 +13,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
 from bhe_runtime_session import PROJECT_ROOT
+import bhe_runtime_session as runtime_session
 
 
 class PlanTests(unittest.TestCase):
@@ -120,6 +121,169 @@ for(const change of [{dialogMatches:false},{dialogState:3},{dialogKind:2},{selec
 '''
         result = subprocess.run(['node', '-e', script, str(policy)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+
+    def test_two_replay_plan_keeps_distinct_inputs_and_rejects_mixed_or_duplicate_slots(self):
+        save = Path(self.directory.name) / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        first = save / 'Replay024.dat'
+        second = save / 'Replay025.dat'
+        first.write_bytes(self.path.read_bytes())
+        original = controller.parse_replay(first.read_bytes())
+        inputs = bytearray(original.blocks[2].decoded)
+        struct.pack_into('<II', inputs, 44 * 8, 0x100, 0x100)
+        def block(raw):
+            compressed = zlib.compress(raw)
+            return struct.pack('<II', len(raw), len(compressed)) + compressed
+        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + original.blocks[1].encoded + block(inputs))
+        before = [first.read_bytes(), second.read_bytes()]
+        plan = controller.make_batch_plan([first, second])
+        self.assertEqual([r['replay_slot'] for r in plan['rounds']], [24, 25])
+        self.assertNotEqual(plan['rounds'][0]['input_sha256'], plan['rounds'][1]['input_sha256'])
+        self.assertEqual([first.read_bytes(), second.read_bytes()], before)
+        self.assertGreaterEqual(plan['rounds'][0]['play_timeout_ms'], 720 * 1000 / 60)
+        with self.assertRaises(ValueError):
+            controller.make_batch_plan([first, first])
+        struct.pack_into('<II', inputs, 45 * 8, 0x400, 0x400)
+        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + original.blocks[1].encoded + block(inputs))
+        with self.assertRaisesRegex(ValueError, 'identity changed'):
+            controller.script_for_case(Path(self.directory.name) / 'game/not-launched.exe', first, plan)
+        seed = bytearray(original.blocks[1].decoded)
+        struct.pack_into('<I', seed, 4, 109)
+        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
+        with self.assertRaises(ValueError):
+            controller.make_batch_plan([first, second])
+        struct.pack_into('<I', seed, 4, 112)
+        struct.pack_into('<I', seed, 24, 3)
+        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
+        with self.assertRaisesRegex(ValueError, 'stopped enemy CPU'):
+            controller.make_batch_plan([first, second])
+
+    def test_batch_waits_for_seal_and_exit_and_only_completes_after_second_round(self):
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const rounds=[{round_id:1,replay_slot:24,frames:120,play_timeout_ms:17000},{round_id:2,replay_slot:25,frames:120,play_timeout_ms:17000}];
+const clean={player:{active:-1,control:0,heatRaw:12},target:{active:-1,control:0},tama:0,script:0};
+let frame=0;
+const batch=new Batch(rounds,0);
+const step=(extra={})=>batch.step({now:++frame*16,frame,nativeBusy:false,speed:1,loop:0,loopPending:0,
+  trainingReady:true,canRecord:true,canExit:true,flagsExited:false,recordingReady:false,armed:false,sealed:null,...extra});
+assert.equal(step({flagsExited:true}).command,155);
+assert.equal(step({recordingReady:true}).loadSlot,24);
+assert.equal(step({armed:true}).kind,'started');
+assert.equal(step({counter:120,active:0}),null,'STOP before final simulation seal cannot finish the round');
+assert.equal(step({sealed:{roundId:1},naturalEnd:clean}).kind,'terminal');
+assert.equal(step().command,167);
+assert.equal(step(),null,'the next replay must wait for real exit');
+const first=step({flagsExited:true,exitClean:true});
+assert.equal(first.kind,'round_complete');assert.equal(first.final,false);assert.equal(batch.results.length,1);
+assert.equal(step({flagsExited:true}).command,155);
+assert.equal(step({recordingReady:true}).loadSlot,25);
+step({armed:true});step({sealed:{roundId:2},naturalEnd:clean});assert.equal(step().command,167);
+const second=step({flagsExited:true,exitClean:true});
+assert.equal(second.final,true);assert.equal(batch.stage,'complete');assert.equal(batch.results.length,2);
+'''
+        result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr[-2500:])
+
+    def test_batch_keeps_unclosed_natural_state_even_when_exit_cleans_objects(self):
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const batch=new Batch([{round_id:1,replay_slot:24,frames:120,play_timeout_ms:17000},{round_id:2,replay_slot:25,frames:120,play_timeout_ms:17000}],0);
+let frame=0;const step=(extra={})=>batch.step({now:++frame*16,frame,nativeBusy:false,speed:1,loop:0,loopPending:0,
+ trainingReady:true,canRecord:true,canExit:true,flagsExited:false,...extra});
+step({flagsExited:true});step({recordingReady:true});step({armed:true});
+step({sealed:{roundId:1},naturalEnd:{player:{active:-1,control:0},target:{active:-1,control:0},tama:2,script:0}});
+assert.equal(step().command,167);
+const result=step({flagsExited:true,exitClean:true});
+assert.equal(result.final,false);assert.equal(result.result.naturallyClosed,false);
+assert.equal(result.result.naturalEnd.tama,2);assert.equal(batch.stage,'failed');
+assert.throws(()=>step({flagsExited:true}),/unclosed/);
+const other=new Batch(batch.rounds,0);
+assert.throws(()=>other.step({now:1,frame:1,speed:2,loop:0,loopPending:0}),/1x/);
+'''
+        result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr[-2500:])
+
+    def test_batch_arms_after_native_initialization_for_sync_and_async_map_loads(self):
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const rounds=[{round_id:1,replay_slot:24,replay_sha256:'1'.repeat(64),frames:120,play_timeout_ms:17000},
+ {round_id:2,replay_slot:25,replay_sha256:'2'.repeat(64),frames:120,play_timeout_ms:17000}];
+function loading() {
+ const batch=new Batch(rounds,0);let frame=0;
+ const step=(extra={})=>batch.step({now:++frame*16,frame,nativeBusy:false,speed:1,loop:0,loopPending:0,
+   trainingReady:true,canRecord:true,canExit:true,flagsExited:false,armed:false,...extra});
+ assert.equal(batch.initializationReturned({active:1,counter:0},()=>{throw Error('unplanned init armed');}),false);
+ step({flagsExited:true});step({recordingReady:true});
+ batch.loadEntered(24,'1'.repeat(64));return {batch,step};
+}
+const async=loading();let arms=0;
+// A different map returns from load with no active replay; no NativeRunning remains.
+assert.equal(async.step({active:0,counter:0}),null);
+assert.equal(async.batch.initializationReturned({active:0,counter:0,nativeRunning:0},()=>arms++),false);
+assert.equal(arms,0);assert.equal(async.batch.stage,'loading');
+assert.equal(async.batch.initializationReturned({active:1,counter:0,nativeRunning:0},pending=>{
+ assert.equal(pending.replaySha256,'1'.repeat(64));assert.equal(pending.roundId,1);arms++;
+}),true);
+assert.equal(async.step({armed:true}).kind,'started');
+assert.equal(async.batch.initializationReturned({active:1,counter:0},()=>arms++),false);assert.equal(arms,1);
+const sync=loading();let syncArms=0;
+// Same-map initialization returns while the file can still be open in the outer load.
+assert.equal(sync.batch.initializationReturned({active:1,counter:0,nativeRunning:1},pending=>{
+ assert.equal(pending.replaySlot,24);assert.equal(pending.replaySha256,'1'.repeat(64));syncArms++;
+}),true);
+assert.equal(sync.step({armed:true}).kind,'started');assert.equal(syncArms,1);
+const late=loading();
+assert.throws(()=>late.batch.initializationReturned({active:1,counter:1},()=>{throw Error('late arm executed');}),/counter zero/);
+const wrong=new Batch(rounds,0);wrong.stage='loading';
+assert.throws(()=>wrong.loadEntered(25,'1'.repeat(64)),/identity/);
+assert.throws(()=>wrong.loadEntered(24,'2'.repeat(64)),/identity/);
+'''
+        result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr[-2500:])
+
+    def test_host_requires_both_sealed_rounds_and_does_not_accept_missing_events(self):
+        rounds = [dict(round_id=i, replay_slot=23+i, frames=120, replay_sha256=str(i)*64,
+                       input_sha256='a'*64, seed_sha256='b'*64) for i in (1, 2)]
+        plan = {'mode': 'replay_batch', 'rounds': rounds}
+        state = {}
+        apply = lambda payload: runtime_session.apply_background_batch_event(state, payload, plan)
+        results = []
+        for item in rounds:
+            number = item['round_id']
+            epoch = {'startTick': number*200, 'startCounter': 0, 'player': '0x100', 'consumer': '0x200'}
+            identity = dict(roundId=number, replaySlot=item['replay_slot'], replaySha256=item['replay_sha256'],
+                            inputSha256=item['input_sha256'], seedSha256=item['seed_sha256'])
+            apply(dict(type='replay_round_armed', epoch=epoch, **identity))
+            apply(dict(type='combat_damage', roundId=number, roundEventSeq=1, damage=81))
+            sealed = dict(**identity, epoch=epoch, terminal=dict(tick=number*200+120, counter=120,
+                          player='0x100', consumer='0x200', active=0), inputFrames=120, eventCount=1, valid=True)
+            apply(dict(type='replay_round_sealed', **sealed))
+            result = dict(roundId=number, replaySlot=item['replay_slot'], observer=sealed,
+                          naturalEnd={'player': {'active': -1, 'control': 0}, 'target': {'active': -1, 'control': 0},
+                                      'tama': 0, 'script': 0}, naturallyClosed=True, lifecycleExited=True)
+            with self.assertRaises(ValueError):
+                apply(dict(type='background_round_complete', **{**result, 'replaySlot': 99}))
+            results.append(result)
+            apply(dict(type='background_round_complete', **result))
+            if number == 1:
+                self.assertFalse(state.get('background_complete', False))
+                with self.assertRaises(ValueError):
+                    apply(dict(type='background_complete', rounds=list(results)))
+        apply(dict(type='background_complete', rounds=results))
+        self.assertTrue(state['background_complete'])
+        broken = {}
+        runtime_session.apply_background_batch_event(broken, dict(type='replay_round_armed',
+            roundId=1, replaySlot=24, replaySha256='1'*64, inputSha256='a'*64, seedSha256='b'*64,
+            epoch={'startTick': 200, 'startCounter': 0, 'player': '0x100', 'consumer': '0x200'}), plan)
+        with self.assertRaises(ValueError):
+            runtime_session.apply_background_batch_event(broken, dict(type='combat_damage', roundId=1, roundEventSeq=2), plan)
 
     def test_com_alias_policy_rejects_notify_unknown_and_unregistered_objects(self):
         policy = Path(__file__).with_name('policy.js')
