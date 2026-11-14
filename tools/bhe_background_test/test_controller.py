@@ -241,7 +241,7 @@ for(const index of [0,23,99]) {
         result = subprocess.run(['node', '-e', script, str(policy)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
-    def test_native_input_isolates_all_background_modes_without_overwriting_active_replay(self):
+    def test_native_poll_isolates_physical_ui_in_every_mode_and_active_state(self):
         native = Path(__file__).with_name('native.js')
         policy = Path(__file__).with_name('policy.js')
         script = r'''
@@ -268,8 +268,10 @@ for(const mode of ['create_template','replay_batch','replay']) {
   for(const [address,value] of raw) assert.equal(value,[0x876F88,0x876F8C].includes(address)?-1:0,'raw UI input '+address.toString(16)+' must not follow the physical mouse/keyboard');
   objectId=80;hook.onLeave();assert.deepEqual([edge,held],[0x100,0x100],'planned ordinary title input survives neutralization');
   context.bgStats.stage='playing';active=1;edge=0x200;held=0x204;for(const address of raw.keys())raw.set(address,17);
-  hook.onLeave();assert.deepEqual([edge,held],[0x200,0x204],'active native replay input must be preserved');
-  assert.ok(Array.from(raw.values()).every(v=>v===17),'active replay polling is left untouched');
+  hook.onLeave();assert.deepEqual([edge,held],[0,0],'physical polling must remain isolated during playback');
+  for(const [address,value] of raw) assert.equal(value,[0x876F88,0x876F8C].includes(address)?-1:0);
+  // The real 4C2600 later replaces 876F78/74 from the immutable replay buffer.
+  // This actual polling callback is allowed to write only the UI addresses above.
 }
 '''
         result = subprocess.run(['node', '-e', script, str(native), str(policy)], capture_output=True, text=True)

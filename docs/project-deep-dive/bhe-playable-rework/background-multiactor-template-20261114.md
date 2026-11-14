@@ -13,3 +13,5 @@ case49用当前052601包实测：正常标题确认80→Hell789→训练14→系
 小文本证据为src/test/resources/bhe-background-evidence-20261114/multiactor-template.json，仅保留必要事件、回读和原始日志身份，不复制游戏、PAC、Save、Replay、截图、dump或编码二进制。准备／启动前仍拒绝覆盖已有Replay，保存后再核CPU；工具不会自动修正CPU种子或解锁配置。
 
 本轮证明多角色／非slot0锚及FC／初始化器正常配装保存可行，不证明这些武装已出招、有实际效果或形成连段。其余角色模板、54新增、Sou153、164原入口及关卡／近原效果的完整验收继续，runtimeValidated=false。batch慢墙钟预算的独立修复与Nagi22近远实测见nagi22-background-ground-20261114.md；完整21+42+30+75=168项离线检查亦已通过，随后原始鼠标隔离改动补跑21项及case49实机。
+
+随后case51把私有物理轮询隔离扩到active Replay期间；4C2600在轮询之后正常写录像输入，实际600／1200帧完整消费和出招已验证。当前工具行为与新包减热实测见sou-coolgain-victim-runtime-20261114.md，勿把本页较早的inactive限制继续套用。

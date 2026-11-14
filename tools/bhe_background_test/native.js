@@ -305,9 +305,8 @@ bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
 }}));
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
-    if(bgU8(0x870C9D)===0) {
-      bgNeutralUiInput();
-    }
+    // 5FA990/4C2600 later replace edge/held from Replay, after this device poll.
+    bgNeutralUiInput();
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
     try {
       const manager=bgPointer(0xBF23B8);

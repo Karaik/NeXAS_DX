@@ -1,0 +1,92 @@
+{
+  "schema": "nexas.sou-coolgain-victim-native-build/v1",
+  "date": "2026-11-14",
+  "sourceCommit": "a69c7b404",
+  "toolCommit": "bc2bc74a8",
+  "receipt": {
+    "buildRoot": "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_121809_614_39dba998",
+    "sourceExe": "D:\\Code\\NeXAS_DX\\src\\main\\resources\\ida-reverse\\BaldrSky.exe",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "assetRoot": "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_121809_614_39dba998\\sou\\sou_assets_20261114_122020_949",
+    "exe": "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_121809_614_39dba998\\sou\\BaldrSky_20261114_122052_192.exe",
+    "pac": "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_121809_614_39dba998\\sou\\Update3.pac",
+    "exeSha256": "41fb6a7c2acb32e5dc05c265676032916f8c036137e763d8bd345082cc186327",
+    "pacSha256": "dd8f74186243be3f9c9336687f8e688cc6ea0e9cfd5fa18b5bac9e58349507f3",
+    "includeSou": true,
+    "reworkedCharacters": [
+      "tsukuyomi",
+      "yuri",
+      "freja",
+      "nagi",
+      "misaki",
+      "naoto",
+      "katou",
+      "wilhelm",
+      "motoki"
+    ],
+    "preservedCharacters": [
+      "sou"
+    ],
+    "runtimeValidated": false,
+    "characters": [
+      "tsukuyomi",
+      "yuri",
+      "freja",
+      "nagi",
+      "misaki",
+      "naoto",
+      "katou",
+      "wilhelm",
+      "motoki",
+      "sou"
+    ]
+  },
+  "managedState": "COMPLETE",
+  "suite": {
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "402.259"
+  },
+  "reportSha256": "4177c0a263d02a53a49213a7195d9927c71895384213efad4d63100ae6bf476d",
+  "exeBytes": 4793856,
+  "previousExeReconstructedInMemorySha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+  "onlyExeDifferencesFromPreviousBuild": [
+    {
+      "fileOffset": "0x208",
+      "bytes": 4,
+      "purpose": "text VirtualSize"
+    },
+    {
+      "fileOffset": "0x3D9360",
+      "bytes": 130,
+      "purpose": "victim heat stub"
+    },
+    {
+      "fileOffset": "0x222CE6",
+      "bytes": 5,
+      "purpose": "source CMP detour"
+    }
+  ],
+  "nativeBinding": {
+    "group": 5,
+    "skill": 544,
+    "phase": 0,
+    "slot": 41,
+    "heatDelta": -100
+  },
+  "pacBytes": 1460560768,
+  "pacDeliveryVerifiedBy": "PackUpdatePacStep -> PacDeliveryVerifier.verify(sourceFolder,pacNew), mandatory isPacked in build receipt writer",
+  "finalDataAssetCount": 147,
+  "finalDataAssetManifestSha256": "2aa4184e086dee64f4729ceab243074c8cabe1962b9454170d67aa3a7a2bc827",
+  "sourceExeUnchanged": true,
+  "previousManagedBuildRetired": true,
+  "userValidationCase24Preserved": true,
+  "runtimeValidated": false,
+  "notes": [
+    "The previous EXE reconstruction exists only in memory, not as a second binary file",
+    "No EXE/PAC/Save/Replay or encoded binary payload in this evidence",
+    "Runtime collision/heat acceptance remains pending"
+  ]
+}

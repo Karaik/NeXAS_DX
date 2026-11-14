@@ -11,6 +11,7 @@ import struct
 
 
 KNOWN_EXE_SHA256 = "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae"
+COOL_GAIN_EXE_SHA256 = "41fb6a7c2acb32e5dc05c265676032916f8c036137e763d8bd345082cc186327"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -28,7 +29,7 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     """Read the exact known image and map hook RVAs through its PE sections."""
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if digest != KNOWN_EXE_SHA256:
+    if digest not in (KNOWN_EXE_SHA256, COOL_GAIN_EXE_SHA256):
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")
 
     def number(offset, fmt):
@@ -51,27 +52,53 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     table = optional + optional_size
     if table + sections * 40 > len(data):
         raise ValueError("Truncated gameplay observer PE sections")
-    hooks = []
-    for name, rva in HOOKS + (COMBAT_HOOKS if observe_combat else ()):
+    def mapped(name, rva, size):
         candidates = []
         for index in range(sections):
             entry = table + index * 40
             virtual_size, address, raw_size, raw = struct.unpack_from("<IIII", data, entry + 8)
             if address <= rva < address + max(virtual_size, raw_size):
                 delta = rva - address
-                if delta + 16 > raw_size or raw + delta + 16 > len(data):
+                if delta + size > raw_size or raw + delta + size > len(data):
                     raise ValueError(f"Unbacked gameplay observer hook: {name}")
                 candidates.append(raw + delta)
-        if len(candidates) != 1 or rva + 16 > image_size:
+        if len(candidates) != 1 or rva + size > image_size:
             raise ValueError(f"Ambiguous or unmapped gameplay observer hook: {name}")
-        expected = data[candidates[0]:candidates[0] + 16]
+        return data[candidates[0]:candidates[0] + size]
+
+    heat_enabled = observe_combat and digest == COOL_GAIN_EXE_SHA256
+    hooks = []
+    for name, rva in HOOKS + (COMBAT_HOOKS if observe_combat else ()) + ((("heat", 0x221780),) if heat_enabled else ()):
+        expected = mapped(name, rva, 16)
         if name == "start" and expected[:6] != bytes.fromhex("89be38180000"):
             raise ValueError("Historical START instruction signature mismatch")
         if name == "replay" and expected[:10] != bytes.fromhex("568bf180be9d15000000"):
             raise ValueError("Replay active-byte instruction signature mismatch")
+        if name == "heat" and expected != bytes.fromhex("8b442404568bf185c07e480186101900"):
+            raise ValueError("Native heat thiscall entry signature mismatch")
         hooks.append({"name": name, "rva": rva, "expected": expected.hex()})
-    return {"exeSha256": digest, "imageBase": IMAGE_BASE, "hooks": hooks,
-            "observeCombat": bool(observe_combat)}
+    profile = {"exeSha256": digest, "imageBase": IMAGE_BASE, "hooks": hooks,
+               "observeCombat": bool(observe_combat)}
+    if heat_enabled:
+        stub = bytearray(mapped("Cool Gain heat stub", 0x3D9F60, 130))
+        group_end, group_start, skill_end, skill_start, delta = (
+            struct.unpack_from("<i", stub, offset)[0] for offset in (24, 32, 54, 62, 108))
+        if (group_start < 0 or skill_start < 0 or group_start % 4 or skill_start % 4
+                or group_end != group_start + 4 or skill_end != skill_start + 4):
+            raise ValueError("Cool Gain heat group/skill binding mismatch")
+        for offset in (24, 32, 54, 62, 108):
+            stub[offset:offset + 4] = b"\0" * 4
+        protocol = bytes.fromhex(
+            "60a1f8cd860085c0746d8b48108b501439d1776329ca81fa0000000072598b8100000000"
+            "85c0744f8b48788b507c39d1774529ca81fa00000000723b8b810000000085c07431"
+            "8b48543b485873298b0185c074238b88080900008b900c09000029ca83fa0475103b19750c"
+            "680000000089f1e8a977e4ff61837c241000e90999e4ff")
+        jump = b"\xe9" + struct.pack("<i", 0x3D9F60 - (0x2238E6 + 5))
+        if bytes(stub) != protocol or mapped("Cool Gain heat callback", 0x2238E6, 5) != jump:
+            raise ValueError("Cool Gain heat callback/stub ABI mismatch")
+        profile["coolGainHeat"] = {"group": group_start // 4, "skill": skill_start // 4,
+                                  "delta": delta, "returnRva": 0x3D9FD7}
+    return profile
 
 
 def observer_script(exe_path, *, observe_combat=False, replay_batch=False):
@@ -91,6 +118,7 @@ if (Process.arch !== 'ia32' || Process.pointerSize !== 4)
 const base = Process.mainModule.base;
 const installed = [];
 let sequence = 0, startSequence = 0, cancelSequence = 0, cancelPending = 0, request = null;
+let heatSequence = 0, heatPending = 0;
 let replayFrame = null, replayConsumer = null, replayReadTick = null, previousInput = null;
 function globalPointer(rva) { return base.add(rva).readPointer(); }
 function mode() { return base.add(0x46cd23).readU8(); }
@@ -193,6 +221,7 @@ if(batchEnabled) globalThis.bheReplayObserver={
     // frame increments global tick after simulation; do not seal inside it.
     if(marker.tick===batchRound.lastReadTick) return null;
     if(cancelPending!==0) failBatch('cancel observation is still pending at the final frame');
+    if(heatPending!==0) failBatch('heat observation is still pending at the final frame');
     if(batchRound.inputFrames!==batchRound.spec.frames||batchRound.nextFrame!==batchRound.spec.frames||
        marker.tick!==batchRound.lastReadTick+1) failBatch('last input/simulation frame was not fully observed');
     const spec=batchRound.spec;
@@ -377,6 +406,96 @@ function observeCancel() {
     }
   };
 }
+function heatSnapshot(address) {
+  requireReadable(address,4);
+  if(!address.readPointer().equals(base.add(0x3f12ac))) throw new Error('Heat victim is not the known CMeka vtable');
+  requireReadable(address,0x1590);
+  if(address.add(0x158c).readS32()!==0) throw new Error('Heat victim is not a CMeka object type');
+  requireReadable(address,0x1924);
+  const unit=requireReadable(address.add(0x158).readPointer(),0x30),player=globalPointer(0x46cf88);
+  let role=address.equals(player)?'player':'other_meka';
+  if(role!=='player') {
+    const preview=globalPointer(0x46ce14);
+    if(!preview.isNull()&&address.equals(requireReadable(preview,0x148).add(0x144).readPointer())) role='enemy';
+  }
+  return {actor:address.toString(),unit:unit.toString(),meka:unit.add(0x2c).readU32(),role:role,
+    teamRaw:address.add(0x1594).readS32(),heatRaw:address.add(0x1910).readS32(),
+    reserveRaw:address.add(0x1920).readS32(),heatState:address.add(0x18e8).readS32(),
+    capacityRaw:address.add(0x1914).readS32()};
+}
+function heatVectorItem(object,beginOffset,endOffset,index,sole=false) {
+  requireReadable(object,endOffset+4);
+  const begin=object.add(beginOffset).readPointer(),end=object.add(endOffset).readPointer();
+  const length=end.toUInt32()-begin.toUInt32();
+  if(begin.isNull()||length<(index+1)*4||(sole&&length!==4)) throw new Error('Cool Gain heat resource vector is missing or ambiguous');
+  const value=requireReadable(begin.add(index*4),4).readPointer();
+  return requireReadable(value,4);
+}
+function liveCoolingHit() {
+  const binding=profile.coolGainHeat;
+  const waz=heatVectorItem(globalPointer(0x46cdf8),0x10,0x14,binding.group);
+  const skill=heatVectorItem(waz,0x78,0x7c,binding.skill);
+  const phase=heatVectorItem(skill,0x54,0x58,0);
+  return heatVectorItem(phase,0x908,0x90c,0,true);
+}
+function heatReplayMarker() {
+  if(replayFrame===null||replayConsumer===null||replayReadTick===null||tick()!==replayReadTick)
+    throw new Error('Heat observation requires a fresh replay input');
+  if(batchEnabled) validateBatch();
+  const consumer=requireReadable(ptr(replayConsumer),0x15a8);
+  const counter=consumer.add(0x15a0).readU32(),active=consumer.add(0x159d).readU8();
+  if(counter<replayFrame||counter>replayFrame+1||(active!==0&&active!==1)||(active===0&&counter!==replayFrame+1))
+    throw new Error('Heat observation crossed the replay input boundary');
+  return {counter:counter,replayActive:active};
+}
+function observeHeat() {
+  return {
+    onEnter() {
+      this.heatCall=null;
+      try {
+        if(batchEnabled&&(!batchRound||!batchRound.epoch||batchRound.sealed||batchFailure!==null)) return;
+        if(replayFrame===null&&!(batchEnabled&&batchRound&&batchRound.epoch)) return;
+        const player=globalPointer(0x46cf88);
+        if(player.isNull()||heatSnapshot(player).meka!==113) return;
+        const marker=heatReplayMarker(),address=this.context.ecx,snapshot=heatSnapshot(address);
+        const delta=requireReadable(this.context.esp,8).add(4).readS32();
+        const caller=this.returnAddress,callerRva=caller.sub(base).toUInt32(),event=this.context.ebx;
+        const fields={heatSeq:++heatSequence,delta:delta,returnAddress:caller.toString(),callerRva:callerRva,
+          ebxRaw:event.toString(),threadId:this.threadId};
+        if(callerRva===profile.coolGainHeat.returnRva) {
+          const expected=liveCoolingHit();
+          if(!event.equals(expected)||delta!==profile.coolGainHeat.delta)
+            throw new Error('Cool Gain heat source Hit or delta does not match the live binding');
+          Object.assign(fields,{sourceHit:event.toString(),sourceHitMatches:true,
+            sourceGroup:profile.coolGainHeat.group,sourceSkill:profile.coolGainHeat.skill});
+        }
+        this.heatCall={actor:address,unit:snapshot.unit,meka:snapshot.meka,player:player.toString(),fields:fields,
+          tick:tick(),frame:replayFrame,consumer:replayConsumer,
+          roundId:batchEnabled&&batchRound?batchRound.spec.round_id:null};
+        heatPending++;
+        emit('combat_heat',Object.assign({stage:'enter'},fields,snapshot,marker));
+      } catch(error) {
+        if(this.heatCall!==null) {this.heatCall=null;heatPending--;}
+        observationGap('heat.enter',error);
+      }
+    },
+    onLeave() {
+      const pending=this.heatCall;
+      if(pending===null) return;
+      try {
+        if(tick()!==pending.tick||replayFrame!==pending.frame||replayConsumer!==pending.consumer||
+           globalPointer(0x46cf88).toString()!==pending.player||
+           (batchEnabled&&(!batchRound||batchRound.spec.round_id!==pending.roundId||batchRound.sealed||batchFailure!==null)))
+          throw new Error('Heat observation crossed player, replay input or round boundary');
+        const marker=heatReplayMarker(),snapshot=heatSnapshot(pending.actor);
+        if(snapshot.unit!==pending.unit||snapshot.meka!==pending.meka) throw new Error('Heat victim identity changed within the native call');
+        // Native callees may clobber ECX. Read only this invocation's saved CMeka.
+        emit('combat_heat',Object.assign({stage:'leave'},pending.fields,snapshot,marker));
+      } catch(error) {observationGap('heat.leave',error);}
+      finally {this.heatCall=null;heatPending--;}
+    }
+  };
+}
 function combatReplay(context) {
   const consumer = requireReadable(context.ecx, 0x15a8);
   if(batchEnabled) {
@@ -431,7 +550,8 @@ for (const hook of profile.hooks) {
 }
 try {
   for (const hook of profile.hooks)
-    installed.push(Interceptor.attach(base.add(hook.rva), hook.name==='cancel'?observeCancel():observe(hook.name, callbacks[hook.name])));
+    installed.push(Interceptor.attach(base.add(hook.rva), hook.name==='cancel'?observeCancel():
+      hook.name==='heat'?observeHeat():observe(hook.name, callbacks[hook.name])));
   send({type: 'gameplay_observer_ready', exeSha256: profile.exeSha256,
     base: base.toString(), hooks: profile.hooks.map(hook => ({name: hook.name, rva: hook.rva})),
     policy: 'passive discrete observations only; no gameplay acceptance asserted'});

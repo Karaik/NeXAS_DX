@@ -117,6 +117,43 @@ reset();
 '''
 
 
+HEAT_MODEL = r'''
+const resource=0x10100000,groups=0x10110000,waz=0x10120000,skills=0x10130000;
+const skillObject=0x10140000,phases=0x10150000,phase=0x10160000,hits=0x10170000,hit=0x10180000;
+function resetHeat() {
+  for(const address of [player,enemy,foreignActor]) {
+    put(address,base+0x3F12AC);put(address+0x158C,0);put(address+0x158,unit);
+    put(address+0x1910,500);put(address+0x1920,250);put(address+0x1914,8000);
+    put(address+0x18E8,3);put(address+0x1594,address===enemy?2:1);
+  }
+  global(0x46CDF8,resource);put(resource+0x10,groups);put(resource+0x14,groups+24);put(groups+20,waz);
+  put(waz+0x78,skills);put(waz+0x7C,skills+2180);put(skills+2176,skillObject);
+  put(skillObject+0x54,phases);put(skillObject+0x58,phases+4);put(phases,phase);
+  put(phase+0x908,hits);put(phase+0x90C,hits+4);put(hits,hit);
+}
+function requireHeatHook() {
+  const hook=hooks.get(base+0x221780);
+  assert.ok(hook,'new-image combat profile requires the native heat hook');
+  assert.equal(typeof hook.onLeave,'function','heat calls require paired entry/leave observations');
+  return hook;
+}
+function heatCall(address=player,delta=-100,caller=base+0x3D9FD7,event=hit) {
+  put(stack+4,delta);
+  const call=context({ecx:address,esp:stack,ebx:event});call.returnAddress=ptr(caller);call.threadId=7;
+  return call;
+}
+function freshHeat() { put(replay+0x15A0,44);fire(0x0C2600,{ecx:replay}); }
+function armHeatBatch() {
+  const api=runtime.bheReplayObserver;
+  global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+  api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+  api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+  fire(0x0C2600,{ecx:replay});return api;
+}
+resetHeat();
+'''
+
+
 class ObserverTests(unittest.TestCase):
     def setUp(self):
         if observer is None:
@@ -133,13 +170,17 @@ class ObserverTests(unittest.TestCase):
             options = {"observe_combat": True} if combat else {}
             return observer.profile_for_exe(Path("synthetic-in-memory.exe"), **options)
 
-    def run_node(self, body, *, before="", combat=False, batch=False):
+    def run_node(self, body, *, before="", combat=False, batch=False, heat=False):
         executable = shutil.which("node")
         self.assertIsNotNone(executable, "Node is required for the offline memory model")
         profile = self.profile(combat=combat)
+        if heat:
+            profile["hooks"].append({"name": "heat", "rva": 0x221780,
+                                      "expected": "8b442404568bf185c07e480186101900"})
+            profile["coolGainHeat"] = {"group": 5, "skill": 544, "delta": -100, "returnRva": 0x3D9FD7}
         if batch:
             profile["replayBatch"] = True
-        source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + before
+        source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + (HEAT_MODEL if heat else "") + before
         source += "\nconst SOURCE=" + json.dumps(observer._render(profile)) + ";\n"
         source += body
         result = subprocess.run([executable, "-"], input=source, text=True, capture_output=True,
@@ -549,6 +590,165 @@ assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha25
         data[offset + 5] = 0x9E
         with self.assertRaisesRegex(ValueError, "Replay active"):
             self.profile(data, combat=True)
+
+    def heat_image(self):
+        # Keep the permanent tests independent of disposable target build artifacts.
+        data = bytearray(self.image)
+        data.extend(b"\0" * (0x3D9200 - len(data)))
+        struct.pack_into("<I", data, 0xD0, 0x3DA000)
+        struct.pack_into("<IIII", data, 0x180, 0x3D9000, 0x1000, 0x3D9000, 0x200)
+        native = 0x221780 - 0x1000 + 0x200
+        data[native:native + 16] = bytes.fromhex("8b442404568bf185c07e480186101900")
+        stub = bytes.fromhex(
+            "60a1f8cd860085c0746d8b48108b501439d1776329ca81fa1800000072598b8114000000"
+            "85c0744f8b48788b507c39d1774529ca81fa84080000723b8b818008000085c07431"
+            "8b48543b485873298b0185c074238b88080900008b900c09000029ca83fa0475103b19750c"
+            "689cffffff89f1e8a977e4ff61837c241000e90999e4ff")
+        offset = 0x3D9F60 - 0x1000 + 0x200
+        data[offset:offset + len(stub)] = stub
+        offset = 0x2238E6 - 0x1000 + 0x200
+        data[offset:offset + 5] = b"\xe9" + struct.pack("<i", 0x3D9F60 - (0x2238E6 + 5))
+        return bytes(data)
+
+    def new_image_profile(self, data, *, combat=True):
+        with patch.object(Path, "read_bytes", return_value=bytes(data)), patch.object(
+                observer, "COOL_GAIN_EXE_SHA256", hashlib.sha256(data).hexdigest(), create=True):
+            try:
+                return observer.profile_for_exe(Path("memory-only-new-image.exe"), observe_combat=combat)
+            except ValueError as error:
+                self.fail("The exact new heat image must have a supported profile: " + str(error))
+
+    def test_new_exact_image_adds_only_combat_heat_hook_and_preserves_legacy_profile(self):
+        data = self.heat_image()
+        self.assertEqual(observer.COOL_GAIN_EXE_SHA256, "41fb6a7c2acb32e5dc05c265676032916f8c036137e763d8bd345082cc186327")
+        profile = self.new_image_profile(data)
+        self.assertEqual([(h["name"], h["rva"]) for h in profile["hooks"]],
+                         list(observer.HOOKS + observer.COMBAT_HOOKS) + [("heat", 0x221780)])
+        self.assertEqual(profile["hooks"][-1]["expected"], "8b442404568bf185c07e480186101900")
+        self.assertEqual(profile["coolGainHeat"], {"group": 5, "skill": 544, "delta": -100, "returnRva": 0x3D9FD7})
+        self.assertEqual(len(self.new_image_profile(data, combat=False)["hooks"]), len(observer.HOOKS))
+        self.assertNotIn("coolGainHeat", self.profile(combat=True))
+
+    def test_heat_binding_uses_pe_mapping_and_current_stub_immediates(self):
+        data = bytearray(self.heat_image())
+        pe = struct.unpack_from("<I", data, 0x3C)[0]
+        section = pe + 24 + struct.unpack_from("<H", data, pe + 20)[0]
+        address, raw_size, raw = struct.unpack_from("<III", data, section + 12)
+        moved_raw = (len(data) + 511) & ~511
+        text = bytearray(data[raw:raw + raw_size])
+        stub = 0x3D9F60 - address
+        for offset, value in ((24, 72), (32, 68), (54, 80), (62, 76), (108, -37)):
+            struct.pack_into("<i", text, stub + offset, value)
+        data.extend(b"\0" * (moved_raw - len(data)) + text)
+        struct.pack_into("<I", data, section + 20, moved_raw)
+        profile = self.new_image_profile(data)
+        self.assertEqual(profile["coolGainHeat"], {"group": 17, "skill": 19, "delta": -37, "returnRva": 0x3D9FD7})
+
+    def test_known_heat_image_still_checks_native_abi_and_stub_binding(self):
+        original = self.heat_image()
+        for offset in (0x220980, 0x3D9160, 0x3D9160 + 24, 0x222AE6):
+            data = bytearray(original); data[offset] ^= 1
+            with self.subTest(offset=hex(offset)), patch.object(Path, "read_bytes", return_value=bytes(data)), patch.object(
+                    observer, "COOL_GAIN_EXE_SHA256", hashlib.sha256(data).hexdigest(), create=True):
+                with self.assertRaisesRegex(ValueError, "heat|Heat|Cool Gain"):
+                    observer.profile_for_exe(Path("memory-only-bad-abi.exe"), observe_combat=True)
+        self.run_node("assert.throws(()=>vm.runInNewContext(SOURCE,runtime),/signature/);assert.equal(hooks.size,0);",
+                      before="signatures.get(base+0x221780)[0]^=1;", combat=True, heat=True)
+
+    def test_heat_pairs_preserve_saved_victim_and_actual_before_after_values(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);freshHeat();const hook=requireHeatHook();
+for(const address of [player,enemy,foreignActor]) {
+  const call=heatCall(address);const before=new Map(memory);hook.onEnter.call(call);
+  assert.deepEqual(memory,before,'entry must not write game memory');
+  put(address+0x1910,17);put(address+0x1920,9);put(address+0x18E8,0);
+  const after=new Map(memory);call.context.ecx=ptr(0);call.context.ebx=ptr(0);
+  const result=Object.freeze({replace(){throw Error('native return changed');}});
+  hook.onLeave.call(call,result);assert.deepEqual(memory,after,'leave must not write game memory');
+}
+const rows=ofType('combat_heat');assert.equal(rows.length,6);
+for(let i=0;i<6;i+=2) {
+ const a=rows[i],b=rows[i+1];assert.equal(a.stage,'enter');assert.equal(b.stage,'leave');assert.equal(a.heatSeq,b.heatSeq);
+ assert.equal(a.actor,b.actor);assert.equal(a.heatRaw,500);assert.equal(b.heatRaw,17);
+ assert.equal(a.reserveRaw,250);assert.equal(b.reserveRaw,9);assert.equal(a.heatState,3);assert.equal(b.heatState,0);
+ assert.equal(a.capacityRaw,8000);assert.equal(a.delta,-100);assert.equal(a.sourceHit,ptr(hit).toString());assert.equal(a.sourceHitMatches,true);
+ assert.equal(a.callerRva,0x3D9FD7);assert.equal(a.lastReplayFrame,44);assert.equal(a.tick,a.replayReadTick);
+}
+assert.deepEqual(rows.filter(e=>e.stage==='enter').map(e=>e.role),['player','enemy','other_meka']);
+assert.deepEqual(rows.filter(e=>e.stage==='enter').map(e=>e.teamRaw),[1,2,1]);
+assert.equal(ofType('gameplay_observer_error').length,0);
+''', combat=True, heat=True)
+
+    def test_heat_nonstub_calls_keep_raw_ebx_and_zero_heat_calls_are_not_deduplicated(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);freshHeat();const hook=requireHeatHook();put(player+0x1910,0);put(player+0x1920,0);
+for(let i=0;i<3;i++){const call=heatCall(player,-100,base+0x61041B-0x400000,0xDEADBEEF);hook.onEnter.call(call);hook.onLeave.call(call);}
+const rows=ofType('combat_heat');assert.equal(rows.length,6);
+assert.equal(new Set(rows.filter(e=>e.stage==='enter').map(e=>e.heatSeq)).size,3);
+for(const row of rows){assert.equal(row.heatRaw,0);assert.equal(row.reserveRaw,0);assert.equal(row.ebxRaw,'0xdeadbeef');assert.equal('sourceHit' in row,false);}
+''', combat=True, heat=True)
+
+    def test_heat_gate_ignores_other_players_and_requires_fresh_replay(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const hook=requireHeatHook();
+const invoke=()=>{const call=heatCall();hook.onEnter.call(call);hook.onLeave.call(call);};
+invoke();assert.equal(ofType('combat_heat').length,0);
+unreadable=player+0x1910;invoke();unreadable=null;
+assert.equal(ofType('gameplay_observer_error').length,0,'outside replay scope must not inspect actor state during setup');
+freshHeat();put(unit+0x2C,109);invoke();assert.equal(ofType('combat_heat').length,0);assert.equal(ofType('gameplay_observer_error').length,0);
+put(unit+0x2C,113);global(0x479A5C,101);invoke();assert.equal(ofType('combat_heat').length,0);
+assert.equal(ofType('gameplay_observer_error').at(-1).hook,'heat.enter');
+''', combat=True, heat=True)
+
+    def test_heat_rejects_ctama_or_changed_live_source_before_reading_meka_heat(self):
+        for mutation in ("put(foreignActor,base+0x3F163C);put(foreignActor+0x158C,1);unreadable=foreignActor+0x1910;",
+                         "put(foreignActor+0x158C,1);unreadable=foreignActor+0x1910;",
+                         "put(hits,hit+4);", "put(phase+0x90C,hits+8);", "global(0x46CDF8,0);"):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);freshHeat();const hook=requireHeatHook();
+'''+mutation+r'''
+const call=heatCall(foreignActor);assert.doesNotThrow(()=>hook.onEnter.call(call));hook.onLeave.call(call);
+assert.equal(ofType('combat_heat').length,0);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'heat.enter');
+''', combat=True, heat=True)
+
+    def test_heat_pairs_are_invocation_local_and_leave_gaps_invalidate_batch(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=armHeatBatch(),hook=requireHeatHook();
+const first=heatCall(player),second=heatCall(foreignActor);hook.onEnter.call(first);hook.onEnter.call(second);
+second.context.ecx=ptr(0);hook.onLeave.call(second);first.context.ecx=ptr(0);hook.onLeave.call(first);
+const rows=ofType('combat_heat');assert.equal(rows.length,4);
+assert.deepEqual(rows.map(e=>e.heatSeq),[1,2,2,1]);assert.deepEqual(rows.map(e=>e.roundEventSeq),[2,3,4,5]);
+assert.equal(rows[2].actor,ptr(foreignActor).toString());assert.equal(rows[3].actor,ptr(player).toString());
+const broken=heatCall();hook.onEnter.call(broken);unreadable=player+0x1920;assert.doesNotThrow(()=>hook.onLeave.call(broken));
+unreadable=null;assert.ok(api.state().failure);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'heat.leave');
+''', combat=True, heat=True, batch=True)
+
+    def test_heat_send_failure_and_replay_boundary_crossing_cannot_complete_pair(self):
+        for mutation in ("sendFails=true;", "global(0x479A5C,101);", "put(player,base+0x3F163C);", "fire(0x0C2600,{ecx:otherReplay});"):
+            self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=armHeatBatch(),hook=requireHeatHook(),call=heatCall();hook.onEnter.call(call);
+'''+mutation+r'''
+assert.doesNotThrow(()=>hook.onLeave.call(call));sendFails=false;assert.ok(api.state().failure);
+assert.equal(ofType('combat_heat').filter(e=>e.stage==='leave').length,0);
+''', combat=True, heat=True, batch=True)
+
+    def test_final_frame_heat_pair_must_finish_before_round_seals(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=armHeatBatch(),hook=requireHeatHook();
+for(let frame=1;frame<120;frame++){global(0x479A5C,100+frame);put(replay+0x15A0,frame);fire(0x0C2600,{ecx:replay});}
+put(replay+0x15A0,120);put(replay+0x159D,0);const call=heatCall();hook.onEnter.call(call);
+assert.equal(api.sealAfterFrame(),null);hook.onLeave.call(call);global(0x479A5C,220);
+const sealed=api.sealAfterFrame();assert.equal(sealed.valid,true);
+const pair=ofType('combat_heat');assert.equal(pair.length,2);assert.equal(pair[0].roundId,1);assert.equal(pair[1].lastReplayFrame,119);
+''', combat=True, heat=True, batch=True)
+
+    def test_unfinished_heat_call_prevents_successful_round_seal(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=armHeatBatch(),hook=requireHeatHook();
+for(let frame=1;frame<120;frame++){global(0x479A5C,100+frame);put(replay+0x15A0,frame);fire(0x0C2600,{ecx:replay});}
+put(replay+0x15A0,120);put(replay+0x159D,0);hook.onEnter.call(heatCall());global(0x479A5C,220);
+assert.throws(()=>api.sealAfterFrame(),/heat|Heat/);assert.ok(api.state().failure);
+''', combat=True, heat=True, batch=True)
 
     def test_combat_launch_requires_gameplay_and_explicitly_forwards_both_options(self):
         self.assertIn("observe_combat", inspect.signature(harness.launch_case).parameters)

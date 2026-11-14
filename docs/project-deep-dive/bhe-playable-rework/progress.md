@@ -566,3 +566,8 @@ case45持续约18fps而被旧600f/25s误超时，失败保留且已回收。时�
 ## 2026-11-14：后台多角色正常模板通过及原始输入隔离
 
 源码原生减热已提交a69c7b404，不push，完整新包正在受管构建。后台template参数化支持104..113/14槽/空Replay1..100；21项合同检查及本轮168项总离线复核通过。47 boot超时失败、48用户STOP，均未有标题virtual pulse；48只读实证index80而selected为空并进入Config。补齐728290的原始键鼠轮询隔离（包括虚拟坐标，系统鼠标不动），反例先RED后21项GREEN，原active Replay不动。case49全程正常标题/Hell/训练/选机/装备/保存/退出：107、slot28，14槽前9空+22/20/19/16/17，942B/31中性帧/CPU0，包含非0普通锚及真实FC/init配装。84静音成功/580采样own0/21system无AV，原文件未变/外写0/正常退出和5805718259B回收。6039B小文本multiactor-template.json固定证据，无二进制；出招/效果及完整目标仍待。详background-multiactor-template-20261114.md。
+
+
+## 2026-11-14：蒼原生减热新包真实回放与自然收尾
+
+121809完整包COMPLETE/exit0/PAC真实解包校验，EXE41fb6a7c/PACdd8f7418，3site内存还原精确回旧1ac677，源713cf未变。新observer仅精确新image/combat/Sou/fresh Replay记CMeka热API，179项离线GREEN后root补pre-Replay读范围RED→53 GREEN；完整物理轮询隔离RED→21 GREEN，4C2600在其后原生写录像输入。50正常UI保存029，929B/31中性帧/113/敌0/map68/CPU0/Dash133,0,2，4次preview缺口单列。51一启动30(600f)/31(1200f)独立valid/340,680事件，380个热API调用全配对，其中159匹配G5/S544/7D9FD7且delta−100，首2300→2200；每次133有53调用/30实减/23零热，同场再用成功。实际仅单一玩家victim，不冒认实体/多友军数；普通0/133/2不称真连。两份均自然待机/heat/control/tama/script0后167，正常exit0及guard退出，109静音成功/2171采样own0/17system无AV/零observer错误/外写0/原文件未变，5805718259B输入回收。44218B runtime＋2742B template＋3048B build纯文本证据，无二进制。详sou-coolgain-victim-runtime-20261114.md；全部原目标、冰片/三维/三多锁/多友军等仍开放，runtimeValidated=false。
