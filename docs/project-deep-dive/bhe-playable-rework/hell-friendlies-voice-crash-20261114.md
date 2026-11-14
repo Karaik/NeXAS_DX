@@ -1,4 +1,4 @@
-# 共斗访问冲突：语音请求调查（2026-11-14，未结案）
+# 共斗语音访问冲突调查与新包复验（2026-11-14）
 
 case52已通过正常789→3→实际row6/id157进入原版Hell554，但控制器要求30帧前验证初始机体，实际约182帧才可操作，因此按工具失败结束。世界坐标getter42CE90／42CE80／42CDE0直接返回A0/A4/A8整数，接近阈值原多乘1024也已先RED后修正。之后输入时序改从真实可操作counter起算，既不重置原counter，也不修改actor／seed。
 
@@ -33,3 +33,17 @@ case53真实进入stage6/rank16/map39，原生部署7台不同CMeka：Sou113及5
 合法Sou113正例先实际失败（1项1失败／0错误，AL0且pending空），最小实现后root串行四类15项通过、exit0，包括三profile真实机器码、全部实际源ordinal、拒绝和旧角色偏好、减热补丁、机体加载及异常处理保护。Astra另在内存核验完整新旧ID范围和两段补丁双顺序叠加，没有发现阻断项。测试不固定整份Sou素材或其旧语音三元组。
 
 死亡／离场处理经root统一六模块225项工具回归通过、exit0。仅已提交的原生HP0授权随后NULL，离场后不读旧actor／unit、不绑定其它机体；普通零输入仍保留原场景与录制检查。最终counter在原生record标志归零时封存，保存结果明确记录死亡，不能计作胜利。以上均为源码／离线层结果；新包实机与HellReplay文件逐帧核对仍未完成，53的AV不能据此结案。
+
+## 新包与case55实测
+
+源码9ed86a824的真实新产物为`target/bhe-playable-builds/run_20261114_170006_377_beea1fda`，EXE`sou/BaldrSky_20261114_170251_571.exe`，SHA256为`bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9`。PAC仍为dd8f7418…；与旧41fb包相比EXE长度相同，仅三个计划位点的26个实际字节不同，130字节减热stub完整不变。真实新图像先被旧观察器白名单拒绝，登记后六项profile行为验证及真实PE／stub读取通过；删除了只复述旧hash的数值断言，没有新增一条锁定新hash的镜像测试。
+
+本次构建漏传原有专用BuildRoot，进入默认构建目录。构建器完成封包校验、封存COMPLETE owner／inventory／receipt并更新latest后，准备清理被case24保留的旧run时阻断。因此Maven仍是exit1／1 error，不写成全链exit0；新产物的receipt、inventory文件身份和EXE／PAC已独立重核。取得项目构建互斥锁，核准唯一待清理条目确为这次误排的旧手验包且partial字面false后，仅把待清理日志原子改名为cancelled证据，保留其原字节与SHA256（43a251cf…）；两包、case24及所有锁均未修改。后续构建须显式使用`-BuildRoot target/bhe-combat-builds`。
+
+case55正常菜单出击，原生脚本实际部署蒼、五友军和敌甲。实际3707条4C2820记录counter0..3706连续，逐条edge／held与正常保存的1161字节HellReplay003完全相同，包含死亡后的51条无玩家输入；本次高字节均为0，不冒称验证了非零Hell标志。玩家3348帧被控制器观察为HP0，3656帧起globalPlayer为NULL，继续原生结算，3707帧停止录制，再正常保存、退出。此项为死亡结算生命周期通过，不是关卡胜利。
+
+无声Meka27／29共39次门禁拒绝均返回NULL且pending前后不变；蒼19次有效门禁返回1，旧Meka4仍正常放行。实际15次表驱动dispatcher调用没有AV；本轮没有固定序号65B920调用，所以53的精确动态caller链仍未复现，不能声称覆盖了它的每一个触发条件。
+
+113个来源匹配的621780完整pair均指向实际G5／S544／P0 Hit：自身54次（28次实际减热、26次0→0），三个实际友军身份共59次。身份以actor／unit／meka区分，不能只认可能复用的地址。全部后值等于原生max(0,before−100)；本轮59次友军调用都在热量0时发生，只证明正确友军回调与钳零，正余热友军下降仍须另测。不要将正常冷却路径中恰好−100的调用计入此数。
+
+没有observer／controller缺口或AV；21条system异常仍保留为未分类。2514次Play均静音且原生成功，4410个前台采样own0，仅证明采样点。game及guard已退出，exit0，外写0，原Save／base／源EXE-PAC未变，5805718253字节运行副本已回收。小文本证据`sou-friendlies-voice-recording-runtime.json`为12238字节，不含游戏、录像或其它二进制副本。整包runtimeValidated=false。

@@ -648,7 +648,6 @@ assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha25
 
     def test_new_exact_image_adds_only_combat_heat_hook_and_preserves_legacy_profile(self):
         data = self.heat_image()
-        self.assertEqual(observer.COOL_GAIN_EXE_SHA256, "41fb6a7c2acb32e5dc05c265676032916f8c036137e763d8bd345082cc186327")
         profile = self.new_image_profile(data)
         self.assertEqual([(h["name"], h["rva"]) for h in profile["hooks"]],
                          list(observer.HOOKS + observer.COMBAT_HOOKS) + [("heat", 0x221780), ("record", 0xC2820)])

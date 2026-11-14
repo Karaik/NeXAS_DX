@@ -42,9 +42,12 @@ case31完整后台成功：从标题普通确认80，cmd789进Hell、14训练、
 
 19. root统一工具回归已exit0：后台controller／Hell／voice、runtime observer／condition／session共225项通过，日志`target/bhe-tmp/hell-voice-tools-regression-20261114.log`。合法死亡仅以已提交原生HP0授权NULL；离场不读旧actor/unit、不重新绑定，neutral分支仍核场景与录制身份；recordFlag0才封存counter。代码、离线结果和53／54小失败证据将先固定提交；完整新包及新case另验，不修改旧终态case或用户case24。
 
+20. 新实际构建为`target/bhe-playable-builds/run_20261114_170006_377_beea1fda`，EXE`sou/BaldrSky_20261114_170251_571.exe`=bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9，PAC仍dd8f7418…。root漏传原专用BuildRoot；owner/inventory/receipt/latest已真实COMPLETE发布，清理旧手验包被case24正确阻断，Maven最终exit1而非全绿。已独立核产物身份、源未变、26个计划内EXE字节及ColdGain stub保全。持项目build锁后仅原子改名唯一误排的pending日志为target/bhe-tmp/bhe-playable-retirement-cancelled-20261114-170006.json（原hash43a251cf…），取消本次清理意图，未改两包/case24/锁。之后构建明确传`-BuildRoot target/bhe-combat-builds`，不要再次从默认根触发旧手验包退休。
+21. 新case55已正常死亡结算→保存HellReplay003→exit0/guard退出/输入回收。3707条原生输入与1161B游戏保存逐帧32位完全一致；globalPlayer NULL后51帧仍记录，未重绑。无声27/29共39次AL0且pending不变，Sou19次AL1，15次实际dispatcher无AV；没有65B920固定序号调用，53精确caller仍未复现。来源匹配冷却113pair：自身54（28实降）、三个友军59均0→0，正余热友军下降未验。2514静音成功/4410采样own0/21system未分类/0AV与观察缺口/外写0/原件未变，5805718253B已回收。12238B小文本证据sou-friendlies-voice-recording-runtime.json，具体限制见hell-friendlies-voice-crash-20261114.md。旧case均不重开；当前无游戏进程。
+
 ## 构建与保留
 
-当前构建为`target/bhe-combat-builds/run_20261114_121809_614_39dba998`，EXE`sou/BaldrSky_20261114_122052_192.exe`、PAC`sou/Update3.pac`。EXE41fb6a7c…、PACdd8f7418…，源EXE只读ida-reverse/BaldrSky.exe SHA713cf…，禁止用bsdx_game旧宽屏EXE。旧052601包已退役；旧case manifest的exe_source路径可能不存在，prepare/prepare-template都支持显式新--exe/--pac覆盖，不能改旧manifest迎合漂移。新package不得自动继承所有旧实机通过结论。
+当前复验构建为`target/bhe-playable-builds/run_20261114_170006_377_beea1fda`，EXE`sou/BaldrSky_20261114_170251_571.exe`、PAC`sou/Update3.pac`。EXEbc7e33c9…、PACdd8f7418…；receipt为COMPLETE，但整条Maven因旧产物清理报错exit1，不能追认全链全绿。原121809包仍在combat-builds，尚未退役，不再用其41fb EXE实机。源EXE只读ida-reverse/BaldrSky.exe SHA713cf…，禁止用bsdx_game旧宽屏EXE。旧052601包已退役；旧case manifest的exe_source路径可能不存在，prepare/prepare-template都支持显式新--exe/--pac覆盖，不能改旧manifest迎合漂移。新package不得自动继承所有旧实机通过结论。
 
 完整目标active，runtimeValidated=false。用户`target/bhe-playable-runtime/user-validation-20261113-24/game`仍是旧18fdc37手验包，必须保留，不用一次性launcher启动或覆盖。其它已退出case的game为空且不可重开，只保留文字／Save种子。
 
