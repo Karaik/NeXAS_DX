@@ -190,6 +190,7 @@ public class FollowupGraftPipeline {
         // 专属定制可能追加武装/技能；最终素材容量和WazaGroup必须使用定制后的数量。
         padBaselineMekMaterialStep.padMaterialBlock(reboundMek, bsdxBaseline);
         syncMainWazaSkillCountAfterInitializer(bsdxBaseline, grpAppendPlan, reboundWaz);
+        var customExeSites = customizer.createExePatchSites(context);
 
         result.setBsdxBaseline(bsdxBaseline);
         result.setTsukuyomiPackage(selectedPackage);
@@ -237,7 +238,7 @@ public class FollowupGraftPipeline {
             applyMenuContextToResultAndAssetSet(menuContext, result, importedAssetSet);
         }
 
-        TsukuyomiExePatchPlan exePatchPlan = patchExeStep.patchExe(request, bsdxBaseline, grpAppendPlan, result);
+        TsukuyomiExePatchPlan exePatchPlan = patchExeStep.patchExe(request, bsdxBaseline, grpAppendPlan, result, customExeSites);
         result.setExePatchPlan(exePatchPlan);
         TsukuyomiPacPackPlan pacPackPlan = packUpdatePacStep.packUpdatePac(request, importedAssetSet);
         result.setPacPackPlan(pacPackPlan);

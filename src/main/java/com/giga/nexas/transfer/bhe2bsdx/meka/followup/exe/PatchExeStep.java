@@ -6,6 +6,9 @@ import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGrpAppendPlan;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class PatchExeStep {
 
     
@@ -37,6 +40,19 @@ public class PatchExeStep {
             TsukuyomiGrpAppendPlan grpAppendPlan,
             TsukuyomiGraftResult result
     ) {
+        return patchExe(request, baseline, grpAppendPlan, result, List.of());
+    }
+
+    public TsukuyomiExePatchPlan patchExe(
+            TsukuyomiGraftRequest request,
+            TsukuyomiBsdxBaselineBundle baseline,
+            TsukuyomiGrpAppendPlan grpAppendPlan,
+            TsukuyomiGraftResult result,
+            List<ExePatchSite> customSites
+    ) {
+        if (!customSites.isEmpty() && (request == null || !request.isPlanExeCapacityPatch())) {
+            throw new IllegalStateException("Required native resource adaptation cannot skip EXE patching");
+        }
         TsukuyomiExePatchPlan plan = buildTsukuyomiExePatchPlanStep.build(
                 request == null ? null : request.resolveTargetExePath(),
                 baseline,
@@ -46,7 +62,10 @@ public class PatchExeStep {
         ExePatchProfile patchProfile = profile == null
                 ? ExePatchProfile.forCapacities(plan.getRequiredMekaCapacity(), plan.getRequiredWeaponEquipRows())
                 : profile;
-        applyExePatchStep.apply(request, plan, patchProfile);
+        ExePatchProfile combined = new ExePatchProfile();
+        combined.setSites(new ArrayList<>(patchProfile.getSites()));
+        combined.getSites().addAll(customSites);
+        applyExePatchStep.apply(request, plan, combined);
         return plan;
     }
 }

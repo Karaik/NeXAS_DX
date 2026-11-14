@@ -1,0 +1,179 @@
+{
+  "schema": "nexas.sou-coolgain-victim-native-source/v1",
+  "date": "2026-11-14",
+  "scope": "Source and executed output machine-code tests; full build and game acceptance remain separate",
+  "red": {
+    "tests": 2,
+    "failures": 2,
+    "errors": 0,
+    "log": "target/bhe-tmp/sou-coolgain-victim-red-20261114.log",
+    "reasons": [
+      "Activation slot40 still existed",
+      "Disabled EXE patching did not reject incomplete resources"
+    ]
+  },
+  "repairsBeforeGreen": [
+    "Moved native-site collection after context creation and final customization",
+    "Required the Hit DTO type before generic test copy"
+  ],
+  "retiredContradictoryTest": {
+    "class": "ExePatchProfileTest",
+    "observedTests": 2,
+    "observedFailures": 1,
+    "obsoleteRequirement": "512-weapon expansion and native range-check bypass",
+    "replacement": "Apply actual meka profile to baseline bytes and preserve the original weapon capacity/range sites",
+    "productionProfileChanged": false
+  },
+  "green": [
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCoolGainReturnProtocolTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "2fb28c0c974c948353cdd18778d93a06ba5eca2a268686d83af48edfe32fe639",
+      "cases": [
+        "disabledExePatchingRejectsBeforeChangingSouResources",
+        "mainHostAndGroupSurviveTwoBinaryPassesAndParsedIdempotence",
+        "nativePatchExecutesEachVictimAndKeepsNonmatchingCallbacksAndZeroDamageBranch",
+        "coolingWaitsForVictimHitInsteadOfHeatingItsRootOnActivation",
+        "nativeBindingRejectsAmbiguousHitsAndLegacyActivationPulse",
+        "nativePatchUsesCurrentHostMappingAndSourceHeatWithoutFreezingGameplayValues",
+        "dynamicTailAndVerifiedRepeatPreserveInstalledObjectsAndLaterPrivateAppends"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouBoostProcterDashContinuationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "af3264e9cfaa0a7003c84224a4a7e15b2ea2437b577e378341239de6a9f72796",
+      "cases": [
+        "publicPrefixChildrenOtherRepairsAndMutableNodeIsolationArePreserved",
+        "mainHostAndGroupSurviveTwoBinaryPassesAndParsedIdempotence",
+        "dynamicTailAndVerifiedRepeatPreserveAllThreeInstalledObjectsAndLaterAppends"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCursedBladeSingleTargetTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "3ea39deed66a88a16d99b1770c2f289f29f69efda5656e85f322d676e95b12d4",
+      "cases": [
+        "verifiedSecondApplicationKeepsTheSameListsSkillsPhasesAndEvents",
+        "sameNamedButUnpairedSkillsRemainCompletelyUnchanged",
+        "completeBinaryGraphSurvivesTwoGenerateParsePassesAndAParsedRepeat"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouFlareSeekerSingleTargetTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "b0671c8198edcf118a701f145db5e586220dd197f1cc4a1524dc860bd88e4f21",
+      "cases": [
+        "firstInstallUsesTheDynamicTailAndVerifiedRepeatAllowsLaterPrivateAppends",
+        "completeMainHostAndGroupSurviveTwoBinaryPassesAndParsedIdentityRepeat"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouHumanCannonCounterTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "d8167d2eb97d67bb40ddb1b61f5022a6195ffa24035fa9117edd3a05f300137e",
+      "cases": [
+        "secondApplicationKeepsTheSameControllerCallerAndHostObjects",
+        "completeBinaryGenerationAndReadbackKeepThePairedProtocolAndCounts"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouSnowMoonSingleTargetTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "45e1878d5071357485b04019d06c14e9547131bd6ff28f7c8450a92f437f2280",
+      "cases": [
+        "repeatPreservesTheSameMainHostPrivateSkillAndNestedObjectsWithoutAnotherAppend",
+        "privateCloneUsesTheActualTailEvenAfterAnotherUnrelatedPrivateSkillWasAppended",
+        "completeMainAndHostSurviveTwoRealBinaryPassesAndParsedIdempotence"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCustomizerTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "e77f45bc35bd9f01121a05d530a91331e0960433d910838d45447d16e08d5c23",
+      "cases": [
+        "selectsLv3MaterialBeforeFilteringSparseWeaponSlots",
+        "actualSouSelectsUpperLv3AndSurvivesBinaryRoundTrip",
+        "refusesAmbiguousMaterialLayoutBeforeChangingWeaponSlots",
+        "testParseSouMekRetainsFcWeapons",
+        "refusesAiReferenceToMissingWeapon",
+        "refusesAiReferenceToRemovedWeaponInsteadOfRetargetingItsNewSlot",
+        "testUpgradeSouSkillsToMaxLevel",
+        "selectsEachDtoMaterialInItsOwnResourceIndexSpaceWithoutSharingArrays",
+        "nativeMenuCandidatesFitPlayerBankWithoutDroppingSouWeaponResources",
+        "keepsSingleMaterialLayoutInsteadOfSelectingEveryThirdEntry",
+        "nineOtherOriginalCharactersRetainSingleMaterialLayout"
+      ]
+    },
+    {
+      "class": "com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfileTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "reportSha256": "4d46454fd91288ac7e8f4e0ceac8277330b841dacb7f959bd69f9e9d422cb970",
+      "cases": [
+        "testExePatchProfileSitesMatchBaselineExe",
+        "mekaCapacityExpansionPreservesWeaponBankAndNativeBoundsChecks"
+      ]
+    }
+  ],
+  "totalTests": 33,
+  "nativeExecution": {
+    "source": "EXE emitted through existing PatchExeStep and Apply audit",
+    "executor": "installed Python pefile/Capstone/Unicorn; no installation",
+    "stubBytes": 130,
+    "paddingAvailable": 160,
+    "matchedVictims": "multiple victim arguments observed in instruction execution",
+    "nonmatchingAndMissingResources": "no heat call",
+    "statePreserved": [
+      "GPR",
+      "ESP",
+      "original caller stack",
+      "CMP arithmetic flags and zero-damage JLE"
+    ],
+    "gameValidated": false
+  },
+  "sourceFiles": {
+    "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java": "b65afb43e03c099018a639567ef4077eeb7e06206740bb7ee103fdc256c4dce3",
+    "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCustomizer.java": "83a85c5a95cbe6eac7c6fda9576a27d99efdcf35577976f7e66a0e431ff3cf89",
+    "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/customize/FollowupMekaCustomizer.java": "c3fd59720d8d408e2f293660c15c25c454512a39876ddeccb014877014e64212",
+    "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/FollowupGraftPipeline.java": "ac474b5ed682aa182e511fd265171e5355e9ba85580c992a3e6752c9defcfd36",
+    "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/exe/PatchExeStep.java": "ffbfca19f339d98d630a5ac3803d116a65999eb4750b55b1952d5048513c430a",
+    "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolTest.java": "de679f2187209d5ea4eea366a35ac69056fda6174e9165108212515663d02ca0",
+    "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/exe/ExePatchProfileTest.java": "921d72cfb66473578ffc23ca3215a1c5d894cb97550467d2dc47120da46be3b5"
+  },
+  "fullBuildValidated": false,
+  "runtimeValidated": false,
+  "openFidelity": [
+    "CoolGain ice parent/channel return",
+    "Sou34 three-dimensional limited turning",
+    "Three multi-target downgrade cases"
+  ],
+  "notes": [
+    "No binary data or encoded binary copy included",
+    "Other seven user WIP files preserved",
+    "Independent review read native pointers and final serialization; root ran tests"
+  ]
+}

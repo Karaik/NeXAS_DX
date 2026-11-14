@@ -1,5 +1,9 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchSite;
+
+import java.util.List;
+
 /**
  * follow-up 单机体在“落盘前”保留的唯一客制化扩展点。
  *
@@ -12,4 +16,9 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize;
 public interface FollowupMekaCustomizer {
 
     void customizeBeforeWrite(FollowupMekaContext context);
+
+    /** Resolve any native adaptation from the final resources before either resource or EXE delivery. */
+    default List<ExePatchSite> createExePatchSites(FollowupMekaContext context) {
+        return List.of();
+    }
 }

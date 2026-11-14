@@ -17,6 +17,9 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheInfoCollectionObj
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchSite;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchExeStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.resolve.BheResourceIndexResolver;
 import com.giga.nexas.transfer.bhe2bsdx.model.followup.FollowupGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.*;
@@ -32,8 +35,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,6 +51,212 @@ class SouCoolGainReturnProtocolTest {
     private static final Path BHE = Path.of("src/main/resources/game/bhe"), DX = Path.of("src/main/resources/game/bsdx");
     private static final String CHARSET = "windows-31j";
     @TempDir Path output;
+
+    @Test void coolingWaitsForVictimHitInsteadOfHeatingItsRootOnActivation() throws Exception {
+        Fixture f = fixture();
+        Waz.Skill publicCooling = skill(f.host(), "0346");
+        JsonNode sourceBefore = payload(publicCooling);
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill privateCooling = skill(f.host(), COOLING);
+        assertTrue(privateCooling.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                        .noneMatch(unit -> Integer.valueOf(40).equals(unit.getUnitQuantity())),
+                "Cooling must not apply a root heat pulse before an actual victim callback");
+        assertEquals(sourceBefore, payload(publicCooling), "The public cooling source remains unchanged");
+        Waz.Skill originalShape = copy(privateCooling, Waz.Skill.class);
+        originalShape.setSkillNameJapanese(publicCooling.getSkillNameJapanese());
+        originalShape.setSkillNameEnglish(publicCooling.getSkillNameEnglish());
+        assertEquals(sourceBefore, payload(originalShape), "Only private identity changes; Hit and its schedule survive");
+    }
+
+    @Test void disabledExePatchingRejectsBeforeChangingSouResources() throws Exception {
+        Fixture f = fixture();
+        f.context().getRequest().setPlanExeCapacityPatch(false);
+        String before = snapshot(f);
+        assertThrows(IllegalStateException.class, () -> SouCustomizer.INSTANCE.customizeBeforeWrite(f.context()),
+                "Victim heat requires the native adaptation; disabled EXE patching cannot silently omit it");
+        assertEquals(before, snapshot(f), "Reject the incomplete delivery before publishing resource changes");
+    }
+
+    @Test void nativePatchExecutesEachVictimAndKeepsNonmatchingCallbacksAndZeroDamageBranch() throws Exception {
+        Fixture f = fixture();
+        appendUnrelated(f, "BEFORE_NATIVE_COOLING");
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        appendUnrelated(f, "AFTER_NATIVE_COOLING");
+        String before = snapshot(f);
+        List<ExePatchSite> sites = SouCustomizer.INSTANCE.createExePatchSites(f.context());
+        Path patched = applyNativeSites(f, sites, output.resolve("native"));
+        executeNativeCases(patched, f.hostGroup(), index(f.host(), COOLING), sourceCoolingHit(f).getInt10());
+        assertEquals(before, snapshot(f), "Generating native sites does not mutate the final resource graph");
+        assertSourceFiles(f);
+    }
+
+    @Test void nativePatchUsesCurrentHostMappingAndSourceHeatWithoutFreezingGameplayValues() throws Exception {
+        Fixture f = fixture();
+        appendUnrelated(f, "DYNAMIC_TAIL_ONE");
+        appendUnrelated(f, "DYNAMIC_TAIL_TWO");
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        // The native adapter consumes the registered final host identity, not a historical fixed group.
+        var groups = f.context().getBaseline().getWazaGroupGrp().getWazaList();
+        int newGroup = groups.size();
+        groups.add(copy(groups.get(f.hostGroup()), WazaGroupGrp.WazaGroupEntry.class));
+        var common = f.context().getConvertedBundle().getCommonProjectileAppendPlan();
+        common.getSourceWazIndexToTargetIndex().put(BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama05.waz"), newGroup);
+        sourceCoolingHit(f).setInt10(-37);
+        List<ExePatchSite> sites = SouCustomizer.INSTANCE.createExePatchSites(f.context());
+        Path patched = applyNativeSites(f, sites, output.resolve("relocated"));
+        executeNativeCases(patched, newGroup, index(f.host(), COOLING), -37);
+    }
+
+    @Test void nativeBindingRejectsAmbiguousHitsAndLegacyActivationPulse() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        var units = skill(f.host(), COOLING).getPhasesInfo().get(0).getSkillUnitCollection();
+        var hitUnit = units.stream().filter(u -> Integer.valueOf(41).equals(u.getUnitQuantity())).findFirst().orElseThrow();
+        hitUnit.getSkillInfoObjectList().add(copy(assertInstanceOf(CEventHit.class,
+                hitUnit.getSkillInfoObjectList().get(0)), CEventHit.class));
+        assertThrows(IllegalStateException.class, () -> SouCustomizer.INSTANCE.createExePatchSites(f.context()));
+        hitUnit.getSkillInfoObjectList().remove(1);
+        var heat = new com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit(40, "legacy activation heat");
+        heat.getSkillInfoObjectList().add(new CEventVal(0));
+        units.add(heat);
+        assertThrows(IllegalStateException.class, () -> SouCustomizer.INSTANCE.createExePatchSites(f.context()));
+        assertThrows(IllegalStateException.class, () -> SouCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
+    }
+
+    private static com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventHit sourceCoolingHit(Fixture f) {
+        var source = f.raw().getCommonProjectileWazByFileName().entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase("tama05.waz")).findFirst().orElseThrow().getValue();
+        return source.getSkillList().stream().filter(s -> "0346".equals(s.getSkillNameEnglish())).findFirst().orElseThrow()
+                .getPhasesInfo().get(0).getSkillUnitCollection().stream().filter(u -> Integer.valueOf(46).equals(u.getUnitQuantity()))
+                .flatMap(u -> u.getSkillInfoObjectList().stream())
+                .map(o -> assertInstanceOf(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventHit.class, o))
+                .findFirst().orElseThrow();
+    }
+
+    private static Path applyNativeSites(Fixture f, List<ExePatchSite> sites, Path directory) throws Exception {
+        Path original = Path.of("src/main/resources/ida-reverse/BaldrSky.exe").toAbsolutePath();
+        byte[] source = Files.readAllBytes(original);
+        var request = f.context().getRequest();
+        request.setTargetExePath(original); request.setExeOutputDir(directory);
+        ExePatchProfile baseProfile = new ExePatchProfile();
+        PatchExeStep step = new PatchExeStep(null, null, baseProfile);
+        var plan = step.patchExe(request, f.context().getBaseline(), f.context().getGrpAppendPlan(), new TsukuyomiGraftResult(), sites);
+        byte[] patched = Files.readAllBytes(plan.getOutputExePath());
+        assertTrue(plan.isPatched());
+        assertEquals(sites.size(), plan.getTargetOffsets().size(), "All native sites go through the existing patch audit");
+        assertTrue(baseProfile.getSites().isEmpty(), "Do not mutate a caller-supplied reusable profile");
+        assertEquals(source.length, patched.length, "Native adaptation stays within the existing PE file");
+        BitSet allowed = new BitSet(source.length);
+        for (ExePatchSite site : sites) allowed.set(site.getOffset(), site.getOffset() + site.getTargetBytes().length);
+        for (int i = 0; i < source.length; i++) if (!allowed.get(i)) assertEquals(source[i], patched[i], "Unrelated EXE byte " + i);
+        assertArrayEquals(source, Files.readAllBytes(original), "The original EXE is read-only");
+        request.setTargetExePath(plan.getOutputExePath()); request.setExeOutputDir(directory.resolve("repeat"));
+        var repeated = step.patchExe(request, f.context().getBaseline(), f.context().getGrpAppendPlan(), new TsukuyomiGraftResult(), sites);
+        assertArrayEquals(patched, Files.readAllBytes(repeated.getOutputExePath()), "Repeated application is byte-idempotent");
+        request.setPlanExeCapacityPatch(false);
+        assertThrows(IllegalStateException.class, () -> step.patchExe(request, f.context().getBaseline(),
+                f.context().getGrpAppendPlan(), new TsukuyomiGraftResult(), sites), "Explicit native sites cannot be silently skipped");
+        request.setPlanExeCapacityPatch(true);
+        return plan.getOutputExePath();
+    }
+
+    private static void executeNativeCases(Path exe, int group, int skill, int heat) throws Exception {
+        ProcessBuilder builder = new ProcessBuilder(System.getProperty("bhe.nativeTestPython", "python"), "-B", "-c",
+                NATIVE_CASES, exe.toAbsolutePath().toString(), Integer.toString(group), Integer.toString(skill), Integer.toString(heat));
+        builder.redirectErrorStream(true);
+        builder.environment().put("PYTHONDONTWRITEBYTECODE", "1");
+        Process process = builder.start();
+        boolean exited = process.waitFor(30, TimeUnit.SECONDS);
+        if (!exited) process.destroyForcibly().waitFor();
+        String result = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertTrue(exited, "Native instruction cases timed out: " + result);
+        assertEquals(0, process.exitValue(), result);
+        assertTrue(result.contains("native victim callback cases passed"), result);
+    }
+
+    // Executes the emitted machine code, with only the existing heat API replaced by an ABI observer.
+    // Synthetic resource pointers isolate event selection and callback preservation; this is not game validation.
+    private static final String NATIVE_CASES = """
+            import pathlib, struct, sys
+            import pefile
+            from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+            from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
+            from unicorn.x86_const import *
+
+            exe, group, skill, heat = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+            data = pathlib.Path(exe).read_bytes()
+            pe = pefile.PE(data=data)
+            text = pe.sections[0]
+            assert pe.OPTIONAL_HEADER.ImageBase == 0x400000
+            assert text.VirtualAddress + text.Misc_VirtualSize <= pe.sections[1].VirtualAddress
+            assert text.Misc_VirtualSize <= text.SizeOfRawData
+            code = data[0x3d9360:0x3d9360+130]
+            instructions = list(Cs(CS_ARCH_X86, CS_MODE_32).disasm(code, 0x7d9f60))
+            assert sum(i.size for i in instructions) == len(code) <= 160
+            assert instructions[-1].mnemonic == 'jmp' and instructions[-1].op_str == '0x6238eb'
+            u = Uc(UC_ARCH_X86, UC_MODE_32)
+            u.mem_map(0x400000, 0x900000)
+            for section in pe.sections:
+                u.mem_write(0x400000+section.VirtualAddress, section.get_data())
+            u.mem_map(0x10000000, 0x1000000)
+            u.mem_map(0x20000000, 0x10000)
+            R, GV, W, SV, S, PV, P, HV, H, OTHER, V1, V2 = [0x10000000+i*0x10000 for i in range(12)]
+            SP = 0x20008000
+            def put(address, value): u.mem_write(address, struct.pack('<I', value & 0xffffffff))
+            def get(address): return struct.unpack('<I', u.mem_read(address, 4))[0]
+            def reset_graph():
+                put(0x86cdf8, R)
+                put(R+0x10, GV); put(R+0x14, GV+4*(group+1)); put(GV+4*group, W)
+                put(W+0x78, SV); put(W+0x7c, SV+4*(skill+1)); put(SV+4*skill, S)
+                put(S+0x54, PV); put(S+0x58, PV+4); put(PV, P)
+                put(P+0x908, HV); put(P+0x90c, HV+4); put(HV, H)
+            reset_graph()
+            regs = [UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_EDX,
+                    UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP]
+            calls, exits = [], []
+            def observe(uc, address, size, _):
+                if address == 0x621780:
+                    esp = uc.reg_read(UC_X86_REG_ESP)
+                    calls.append((uc.reg_read(UC_X86_REG_ECX), struct.unpack('<i', uc.mem_read(esp+4, 4))[0]))
+                    ret = get(esp)
+                    for index, reg in enumerate(regs): uc.reg_write(reg, 0xbad000+index)
+                    uc.reg_write(UC_X86_REG_ESP, esp+8)
+                    uc.reg_write(UC_X86_REG_EIP, ret)
+                elif address in (0x6238f1, 0x623f01):
+                    exits.append(address)
+                    uc.emu_stop()
+            u.hook_add(UC_HOOK_CODE, observe)
+            def run(event=H, victim=V1, damage=0, matched=True):
+                calls.clear(); exits.clear()
+                initial = [0x10203040, event, 0x20304050, 0x30405060, victim, 0x40506070, 0x50607080]
+                for reg, value in zip(regs, initial): u.reg_write(reg, value)
+                u.mem_write(SP, b'Z'*0x200); put(SP+0x10, damage)
+                stack = bytes(u.mem_read(SP, 0x200))
+                u.reg_write(UC_X86_REG_ESP, SP); u.reg_write(UC_X86_REG_EFLAGS, 0x202)
+                u.emu_start(0x6238e6, 0, count=200)
+                assert calls == ([(victim, heat)] if matched else []), calls
+                assert exits == [0x623f01 if damage <= 0 else 0x6238f1], exits
+                assert [u.reg_read(r) for r in regs] == initial
+                assert u.reg_read(UC_X86_REG_ESP) == SP
+                assert bytes(u.mem_read(SP, 0x200)) == stack
+                flags = (0x40 if damage == 0 else 0) | (0x80 if damage < 0 else 0)
+                flags |= 4 if (damage & 255).bit_count() % 2 == 0 else 0
+                assert u.reg_read(UC_X86_REG_EFLAGS) & 0x8d5 == flags
+
+            for victim in (V1, V2, V1): run(victim=victim)
+            for damage in (-5, 0, 5):
+                run(damage=damage)
+                run(event=OTHER, damage=damage, matched=False)
+            mutations = [(0x86cdf8, 0), (R+0x14, GV+4*group), (R+0x14, GV-4),
+                         (GV+4*group, 0), (W+0x7c, SV+4*skill), (W+0x7c, SV-4),
+                         (SV+4*skill, 0), (S+0x58, PV), (PV, 0),
+                         (P+0x90c, HV), (P+0x90c, HV+8), (HV, OTHER)]
+            for address, value in mutations:
+                reset_graph(); put(address, value); run(matched=False)
+            reset_graph(); put(HV, OTHER)
+            run(event=OTHER); run(event=H, matched=False)
+            print('native victim callback cases passed; emitted stub decoded completely within 160 bytes')
+            """;
 
     @Test void dynamicTailAndVerifiedRepeatPreserveInstalledObjectsAndLaterPrivateAppends() throws Exception {
         Fixture f = fixture(); appendUnrelated(f, "BEFORE_COOL_GAIN"); int tail = f.host().getSkillList().size();

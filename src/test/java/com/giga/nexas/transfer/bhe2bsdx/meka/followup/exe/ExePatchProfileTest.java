@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,7 +15,7 @@ class ExePatchProfileTest {
     private final PatchBytesVerifier verifier = new PatchBytesVerifier();
 
     @Test
-    @DisplayName("验证 ExePatchProfile 中的所有位点在原始 BaldrSky.exe 与 BaldrSky_add.exe 上均能准确匹配")
+    @DisplayName("验证 ExePatchProfile 的所有位点匹配实际 BaldrSky.exe 基线")
     void testExePatchProfileSitesMatchBaselineExe() throws Exception {
         Path exePath = Paths.get("src/main/resources/ida-reverse/BaldrSky.exe");
         assertTrue(Files.exists(exePath), "BaldrSky.exe baseline must exist");
@@ -38,32 +39,25 @@ class ExePatchProfileTest {
     }
 
     @Test
-    @DisplayName("验证 ExePatchProfile 包含武装列表 512 扩容与 STL 异常安全旁路位点")
-    void testExePatchProfileContainsWeaponCapacitySites() {
+    @DisplayName("扩展机体容量时保留153格玩家武装及原生范围检查")
+    void mekaCapacityExpansionPreservesWeaponBankAndNativeBoundsChecks() throws Exception {
         ExePatchProfile profile = ExePatchProfile.forCapacities(104, 104);
-
-        boolean has0x056CBB = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x056CBB);
-        boolean has0x056F51 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x056F51);
-        boolean has0x056FD1 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x056FD1);
-        boolean has0x05BC09 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x05BC09);
-        boolean has0x057081 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x057081);
-        boolean has0x0570E1 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x0570E1);
-        boolean has0x053DF1 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x053DF1);
-        boolean has0x055129 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x055129);
-        boolean has0x0559D1 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x0559D1);
-        boolean has0x052AF0 = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x052AF0);
-        boolean has0x215D6B = profile.getSites().stream().anyMatch(s -> s.getOffset() == 0x215D6B);
-
-        assertTrue(has0x056CBB, "Missing 0x056CBB (weapon UI list capacity 512)");
-        assertTrue(has0x056F51, "Missing 0x056F51 (weapon index table capacity 512)");
-        assertTrue(has0x056FD1, "Missing 0x056FD1 (weapon 208-byte table capacity 512)");
-        assertTrue(has0x05BC09, "Missing 0x05BC09 (weapon 16-byte item accessor bypass)");
-        assertTrue(has0x057081, "Missing 0x057081 (weapon 208-byte table accessor bypass)");
-        assertTrue(has0x0570E1, "Missing 0x0570E1 (weapon table iterator bypass)");
-        assertTrue(has0x053DF1, "Missing 0x053DF1 (weapon status save loader loop bound)");
-        assertTrue(has0x055129, "Missing 0x055129 (weapon status copy upper bound)");
-        assertTrue(has0x0559D1, "Missing 0x0559D1 (weapon status reset count)");
-        assertTrue(has0x052AF0, "Missing 0x052AF0 (weapon unlock gate)");
-        assertTrue(has0x215D6B, "Missing 0x215D6B (weapon lookup range bypass)");
+        byte[] original = Files.readAllBytes(Path.of("src/main/resources/ida-reverse/BaldrSky.exe"));
+        byte[] expanded = original.clone();
+        for (ExePatchSite site : profile.getSites()) {
+            verifier.verifySiteInRange(expanded, site);
+            assertTrue(verifier.matches(expanded, site.getOffset(), site.getExpectedBytes())
+                    || verifier.matches(expanded, site.getOffset(), site.getTargetBytes()));
+            System.arraycopy(site.getTargetBytes(), 0, expanded, site.getOffset(), site.getTargetBytes().length);
+        }
+        assertFalse(Arrays.equals(original, expanded), "The real meka-capacity profile must perform its edits");
+        // These are native weapon-bank/lookup sites from the retired 512-weapon patch,
+        // independent of the dynamically sized meka table. Keep their original code.
+        for (int offset : new int[]{0x056CBB, 0x056F51, 0x056FD1, 0x05BC09, 0x057081,
+                0x0570E1, 0x053DF1, 0x055129, 0x0559D1, 0x052AF0, 0x215D6B}) {
+            assertArrayEquals(Arrays.copyOfRange(original, offset, offset + 8),
+                    Arrays.copyOfRange(expanded, offset, offset + 8),
+                    String.format("Preserve native weapon capacity/range check at 0x%06X", offset));
+        }
     }
 }

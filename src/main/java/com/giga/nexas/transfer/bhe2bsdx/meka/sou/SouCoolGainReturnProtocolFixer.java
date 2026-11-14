@@ -7,22 +7,26 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVal;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventHit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectileResources;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchSite;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiRawSourceBundle;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Sou Cool Gain preserves charge/return and gives each private cooling entity one raw-heat pulse. */
+/** Sou Cool Gain preserves charge/return and adapts its private Hit's heat on each actual victim. */
 final class SouCoolGainReturnProtocolFixer {
     private static final String BODY_JP = "★蒼：クールゲイン：本体・回収", BODY_EN = "DX_SOU_COOL_GAIN_BODY";
     private static final String ICE_JP = "★蒼：クールゲイン：氷・回収", ICE_EN = "DX_SOU_COOL_GAIN_ICE";
@@ -73,7 +77,7 @@ final class SouCoolGainReturnProtocolFixer {
             validateTargetShape(body.skill(), new SourceSignature(BODY_JP, BODY_EN));
             validateTargetShape(ice.skill(), new SourceSignature(ICE_JP, ICE_EN));
             validateTargetShape(cooling.skill(), new SourceSignature(COOLING_JP, COOLING_EN));
-
+            requireVictimHeatShape(cooling.skill());
         }
         List<LocatedSkill> callers = new ArrayList<>();
         List<Waz.Skill> candidates = new ArrayList<>();
@@ -238,20 +242,72 @@ final class SouCoolGainReturnProtocolFixer {
     private static Waz.Skill buildCooling(Waz.Skill prototype) {
         Waz.Skill cooling = copy(prototype, Waz.Skill.class);
         cooling.setSkillNameJapanese(COOLING_JP); cooling.setSkillNameEnglish(COOLING_EN);
-        var units = cooling.getPhasesInfo().get(0).getSkillUnitCollection();
-        if (units.stream().anyMatch(unit -> Integer.valueOf(40).equals(unit.getUnitQuantity())))
-            throw invalid("Public cooling unexpectedly has a heat slot");
-        CEventVal heat = new CEventVal(0);
-        heat.setStartFrame(0); heat.setEndFrame(0);
-        heat.setInt1(0); heat.setInt2(0); heat.setInt3(0); heat.setInt4(-100);
-        SkillUnit heatUnit = new SkillUnit(40, "Cool Gain raw heat pulse");
-        heatUnit.getSkillInfoObjectList().add(heat);
-        units.add(heatUnit);
-        units.sort(java.util.Comparator.comparingInt(SkillUnit::getUnitQuantity));
-        // DX slot40 routes a projectile's current-minus-previous heat contribution to its root before the 0f exit.
-        // BHE int10=-100 acts after a confirmed self Hit; this local adaptation instead acts on entity activation.
-        // Preserve the original Hit, effects and exit, and do not add a repeating heat FF.
+        requireVictimHeatShape(cooling);
         return cooling;
+    }
+
+    private static void requireVictimHeatShape(Waz.Skill cooling) {
+        if (cooling.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
+                .anyMatch(u -> Integer.valueOf(40).equals(u.getUnitQuantity()))) {
+            throw invalid("Cooling has an activation heat slot; rebuild from its public source before native victim heat");
+        }
+        var hits = slot(cooling, 0, 41).getSkillInfoObjectList();
+        if (hits.size() != 1 || !(hits.get(0) instanceof CEventHit))
+            throw invalid("Private cooling P0 requires one native Hit event");
+    }
+
+    static List<ExePatchSite> createExePatchSites(FollowupMekaContext context) {
+        if (context == null || context.getReboundWaz() == null) return List.of();
+        if (context.getRequest() == null || !context.getRequest().isPlanExeCapacityPatch())
+            throw invalid("Victim heat requires EXE patching");
+        Location location = resolve(context);
+        LocatedSkill cooling = findPrivate(location, COOLING_JP, COOLING_EN);
+        if (cooling == null) throw invalid("Private cooling is not installed");
+        requireVictimHeatShape(cooling.skill());
+        var source = requireSource(location.rawTama(), PUBLIC.get(2)).skill();
+        if (source.getPhasesInfo() == null || source.getPhasesInfo().isEmpty())
+            throw invalid("Source cooling P0 is missing");
+        var units = source.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .filter(u -> Integer.valueOf(46).equals(u.getUnitQuantity())).toList();
+        if (units.size() != 1 || units.get(0).getSkillInfoObjectList().size() != 1
+                || !(units.get(0).getSkillInfoObjectList().get(0)
+                instanceof com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventHit hit)
+                || hit.getInt10() == null) throw invalid("Source cooling P0 requires one Hit with victim heat");
+
+        byte[] stub = victimHeatStub(location.hostGroup(), cooling.index(), hit.getInt10());
+        byte[] jump = ByteBuffer.allocate(5).order(ByteOrder.LITTLE_ENDIAN)
+                .put((byte) 0xE9).putInt(0x7D9F60 - (0x6238E6 + 5)).array();
+        return List.of(
+                new ExePatchSite(0x208, littleEndian(0x3D8F52), littleEndian(0x3D9000),
+                        "Sou Cool Gain: include existing text padding in VirtualSize"),
+                new ExePatchSite(0x3D9360, new byte[stub.length], stub,
+                        "Sou Cool Gain: victim heat G=" + location.hostGroup() + " S=" + cooling.index()
+                                + " P0 Hit0 heat=" + hit.getInt10()),
+                new ExePatchSite(0x222CE6, HexFormat.of().parseHex("837c241000"), jump,
+                        "Sou Cool Gain: victim callback before the original zero-damage branch"));
+    }
+
+    private static byte[] victimHeatStub(int group, int skill, int heat) {
+        // Assembled x86 at VA 7D9F60, 130 bytes. PUSHAD/POPAD preserve the callback's GPRs/ESP.
+        // Resolve loaded group -> skill -> P0 -> sole slot41 event; EBX is the callback's source event.
+        // Only a pointer match calls 621780(ECX=ESI victim, heat). No actor/root or once-per-entity flag.
+        // The final CMP recreates the overwritten flags before JMP 6238EB to the original JLE.
+        byte[] code = HexFormat.of().parseHex(
+                "60a1f8cd860085c0746d8b48108b501439d1776329ca81fa0000000072598b8100000000"
+                + "85c0744f8b48788b507c39d1774529ca81fa00000000723b8b810000000085c07431"
+                + "8b48543b485873298b0185c074238b88080900008b900c09000029ca83fa0475103b19750c"
+                + "680000000089f1e8a977e4ff61837c241000e90999e4ff");
+        ByteBuffer bytes = ByteBuffer.wrap(code).order(ByteOrder.LITTLE_ENDIAN);
+        bytes.putInt(24, Math.multiplyExact(Math.addExact(group, 1), 4));
+        bytes.putInt(32, Math.multiplyExact(group, 4));
+        bytes.putInt(54, Math.multiplyExact(Math.addExact(skill, 1), 4));
+        bytes.putInt(62, Math.multiplyExact(skill, 4));
+        bytes.putInt(108, heat);
+        return code;
+    }
+
+    private static byte[] littleEndian(int value) {
+        return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array();
     }
 
     private static Waz.Skill buildIce(Waz.Skill prototype) {
