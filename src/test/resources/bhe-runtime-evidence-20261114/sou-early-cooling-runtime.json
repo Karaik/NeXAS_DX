@@ -1,0 +1,318 @@
+{
+  "schema": "nexas.sou-early-cooling-recording/v1",
+  "date": "2026-11-14",
+  "case": 57,
+  "status": "PASSED_LIFECYCLE_WITH_UNCOVERED_FRIENDLY_POSITIVE_HEAT",
+  "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+  "opening": "relative0..23 ordinary approach;30..74 holdA133;75..599 neutral;later original cycle",
+  "recording": {
+    "frames": 4113,
+    "savedFrames": 4113,
+    "all32BitInputsEqualSavedFile": true,
+    "savedFileBytes": 1137,
+    "savedFileSha256": "2ece61d5c0e22a7fe3c6c793e4577aaf0d78f16903ef5e6121193f490ee8aed0",
+    "inputSha256": "132f51da3f0a541d7b4e1f2176b93816916b258f6b1b94e7bed5279f3e5e4a4d",
+    "firstAbsentPlayerFrame": 4062
+  },
+  "openingActualEvents": [
+    {
+      "recordingFrame": 211,
+      "type": "gameplay_start",
+      "weapon": 133,
+      "control": 0,
+      "pendingReaction": 0,
+      "active": 133,
+      "group": 120,
+      "skill": 4294967295,
+      "block": 4294967295,
+      "slot71Clock": 25,
+      "tama": 0,
+      "script": 0,
+      "state": 2,
+      "heatRaw": 0
+    },
+    {
+      "recordingFrame": 219,
+      "type": "combat_damage",
+      "role": "player",
+      "damage": 120,
+      "control": 0,
+      "pendingReaction": 0,
+      "active": 133,
+      "group": 120,
+      "skill": 449,
+      "block": 0,
+      "slot71Clock": 8,
+      "state": 0,
+      "heatRaw": 2000
+    },
+    {
+      "recordingFrame": 219,
+      "type": "combat_reaction_applied",
+      "role": "player",
+      "control": 16,
+      "pendingReaction": 1,
+      "active": 133,
+      "group": 120,
+      "skill": 449,
+      "block": 0,
+      "slot71Clock": 8,
+      "state": 0,
+      "heatRaw": 2000
+    },
+    {
+      "recordingFrame": 220,
+      "type": "gameplay_release_or_cancel",
+      "control": 16,
+      "pendingReaction": 1,
+      "active": 133,
+      "group": 120,
+      "skill": 449,
+      "block": 0,
+      "slot71Clock": 8,
+      "tama": 0,
+      "script": 0,
+      "state": 0,
+      "heatRaw": 2000
+    }
+  ],
+  "sourceMatchedCooling": {
+    "calls": 325,
+    "firstRecordedFrame": 916,
+    "friendlyCalls": 180,
+    "friendlyActualHeatDecreases": 0,
+    "allAfterValuesMatchNativeClampedDelta": true,
+    "victims": [
+      {
+        "actor": "0x25a3c868",
+        "unit": "0x32197e60",
+        "meka": 113,
+        "team": 1,
+        "role": "player",
+        "calls": 145,
+        "actualHeatDecrease": 84,
+        "clampedAtZero": 61
+      },
+      {
+        "actor": "0x3241e9f8",
+        "unit": "0x3219fcd8",
+        "meka": 29,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 43,
+        "clampedAtZero": 43
+      },
+      {
+        "actor": "0x323fd050",
+        "unit": "0x321a1368",
+        "meka": 27,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 15,
+        "clampedAtZero": 15
+      },
+      {
+        "actor": "0x325b8200",
+        "unit": "0x321a18c0",
+        "meka": 4,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 105,
+        "clampedAtZero": 105
+      },
+      {
+        "actor": "0x322e5050",
+        "unit": "0x321a3cf8",
+        "meka": 27,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 8,
+        "clampedAtZero": 8
+      },
+      {
+        "actor": "0x325be218",
+        "unit": "0x321a6b48",
+        "meka": 27,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 6,
+        "clampedAtZero": 6
+      },
+      {
+        "actor": "0x323fd050",
+        "unit": "0x321a5ed0",
+        "meka": 29,
+        "team": 1,
+        "role": "other_meka",
+        "calls": 3,
+        "clampedAtZero": 3
+      }
+    ]
+  },
+  "outcome": {
+    "stageRow": 6,
+    "stageRank": 16,
+    "initial": {
+      "stageRow": 6,
+      "stageRank": 16,
+      "map": 39,
+      "player": "0x25a3c868",
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        133,
+        0,
+        2,
+        -1,
+        -1
+      ],
+      "actors": [
+        {
+          "actor": "0x25a3c868",
+          "slot": 0,
+          "team": 1,
+          "meka": 113,
+          "hp": 2000,
+          "xRaw": 840,
+          "yRaw": 1530,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x322e5050",
+          "slot": 1,
+          "team": 1,
+          "meka": 27,
+          "hp": 150,
+          "xRaw": 740,
+          "yRaw": 1380,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x25ef9878",
+          "slot": 2,
+          "team": 1,
+          "meka": 29,
+          "hp": 150,
+          "xRaw": 790,
+          "yRaw": 1430,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x25efb200",
+          "slot": 3,
+          "team": 1,
+          "meka": 4,
+          "hp": 150,
+          "xRaw": 840,
+          "yRaw": 1380,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x323fd050",
+          "slot": 4,
+          "team": 1,
+          "meka": 29,
+          "hp": 150,
+          "xRaw": 890,
+          "yRaw": 1430,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x25efcb88",
+          "slot": 5,
+          "team": 1,
+          "meka": 27,
+          "hp": 150,
+          "xRaw": 940,
+          "yRaw": 1380,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        },
+        {
+          "actor": "0x1db482c8",
+          "slot": 6,
+          "team": 2,
+          "meka": 0,
+          "hp": 2500,
+          "xRaw": 840,
+          "yRaw": 1130,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "active": -1
+        }
+      ],
+      "counter": 181,
+      "inputStartCounter": 181
+    },
+    "recordCounter": 4113,
+    "lastPlannedCounter": 4113,
+    "playerDeathObserved": true,
+    "playerDeathCounter": 3461,
+    "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-57\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\HellReplay003.dat",
+    "observedFile": {
+      "bytes": 1137,
+      "sha256": "2ece61d5c0e22a7fe3c6c793e4577aaf0d78f16903ef5e6121193f490ee8aed0"
+    },
+    "readbackRequired": true
+  },
+  "audio": {
+    "plays": 2288,
+    "mutedAndSuccessful": 2288,
+    "foregroundSamples": 4816,
+    "ownForegroundSamples": 0
+  },
+  "exceptions": {
+    "unclassifiedSystem": 21,
+    "accessViolations": 0,
+    "observerOrControllerGaps": 0
+  },
+  "isolation": {
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "cleanup_pending": false,
+    "external_write_count": 0,
+    "original_save_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "original_base_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "source_files_check": {
+      "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261114_170006_377_beea1fda\\sou\\BaldrSky_20261114_170251_571.exe": true,
+      "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261114_170006_377_beea1fda\\sou\\Update3.pac": true
+    }
+  },
+  "recycledInputBytes": 5805718253,
+  "rawEvidenceSha256": {
+    "state.json": "2904ac0c11b436f62950183161fc78581c37e389e769fa2809efaa3b9da2e666",
+    "events.jsonl": "2cb5714f02a3d2ff95248f933ccfaf39f3fc1eae70ec5dff4bb73a533aa346fb",
+    "manifest.json": "127df933fff9e9de336edb7bb7052922418056538becc63b318896109f8382ef",
+    "background-plan.json": "ec58a97ef9dc3a75fc8b6615fe7dede09e63eff485c0daadf22cf7b6daca08ee"
+  },
+  "wholePackageRuntimeValidated": false,
+  "limitation": "Earlier W133 starts do not prove cooling emission or positive-heat friendly coverage; the first cast was naturally interrupted before its body emission event."
+}

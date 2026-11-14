@@ -183,18 +183,39 @@ for(const unlockState of [1,2]) a.throws(()=>h.hellStageChoice([
 a.throws(()=>h.hellStageChoice([{command:674,row:6,unlockId:163,unlockState:0,available:true}],0),/identity/);
 ''')
 
+    def test_first_cycle_only_approaches_then_uses_one_early_cool_gain_hold(self):
+        self.node(r'''
+const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
+const own={actor:'0x100',team:1,hp:2000,xRaw:840,yRaw:1530,zRaw:0};
+const friend={actor:'0x200',team:1,hp:150,xRaw:840,yRaw:1380,zRaw:0};
+const actors=[own,friend],before=JSON.stringify(actors),s=new S(),observed=[];
+for(let counter=0;counter<600;counter++) {
+  const value=s.forCounter(counter,actors,own.actor);observed.push(value);
+  a.deepEqual(s.forCounter(counter,actors,own.actor),value,'a repeated counter keeps its input edge');
+}
+a.deepEqual(observed[0],{edge:1,held:1});
+for(let counter=1;counter<24;counter++) a.deepEqual(observed[counter],{edge:0,held:1});
+for(let counter=24;counter<30;counter++) a.deepEqual(observed[counter],{edge:0,held:0});
+a.deepEqual(observed[30],{edge:0x100,held:0x100},'Cool Gain starts without the B0 warmup');
+for(let counter=31;counter<=74;counter++) a.deepEqual(observed[counter],{edge:0,held:0x100});
+for(let counter=75;counter<600;counter++)
+  a.deepEqual(observed[counter],{edge:0,held:0},'do not replace Cool Gain or resume approach during its first window');
+a.equal(JSON.stringify(actors),before,'the schedule only chooses ordinary input');
+''')
+
     def test_ordinary_input_caches_edge_and_held_for_each_actual_counter(self):
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
 const s=new S(),observed=new Map();
-for(let counter=0;counter<=630;counter++) {
+for(let counter=0;counter<=754;counter++) {
   const value=s.forCounter(counter,[],'0x100');observed.set(counter,value);
-  if(counter===30) a.deepEqual(s.forCounter(counter,[],'0x100'),{edge:0x200,held:0x200});
+  if(counter===30) a.deepEqual(s.forCounter(counter,[],'0x100'),{edge:0x100,held:0x100});
 }
-for(const [counter,edge,held] of [[30,0x200,0x200],[31,0,0x200],[34,0,0],[90,0x100,0x100],
- [134,0,0x100],[135,0,0],[150,0x400,0x400],[153,0,0x400],[630,0x200,0x200]])
+for(const [counter,edge,held] of [[30,0x100,0x100],[31,0,0x100],[74,0,0x100],[75,0,0],
+ [90,0,0],[150,0,0],[630,0x200,0x200],[631,0,0x200],[634,0,0],[690,0x100,0x100],
+ [734,0,0x100],[735,0,0],[750,0x400,0x400],[753,0,0x400],[754,0,0]])
   a.deepEqual(observed.get(counter),{edge,held});
-a.throws(()=>s.forCounter(629,[],'0x100'),/backward/);
+a.throws(()=>s.forCounter(753,[],'0x100'),/backward/);
 const skipped=new S();skipped.forCounter(0,[],'0x100');
 a.throws(()=>skipped.forCounter(2,[],'0x100'),/skipped/);
 ''')
@@ -203,11 +224,14 @@ a.throws(()=>skipped.forCounter(2,[],'0x100'),/skipped/);
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
 const start=182,s=new S(start),observed=new Map();
-for(let counter=start;counter<=start+154;counter++) observed.set(counter,s.forCounter(counter,[],'0x100'));
-a.deepEqual(observed.get(start+30),{edge:0x200,held:0x200});
-a.deepEqual(observed.get(start+90),{edge:0x100,held:0x100});
-a.deepEqual(observed.get(start+150),{edge:0x400,held:0x400});
-a.deepEqual(s.forCounter(start+154,[],'0x100'),{edge:0,held:0});
+for(let counter=start;counter<=start+754;counter++) observed.set(counter,s.forCounter(counter,[],'0x100'));
+a.deepEqual(observed.get(start+30),{edge:0x100,held:0x100});
+a.deepEqual(observed.get(start+90),{edge:0,held:0});
+a.deepEqual(observed.get(start+150),{edge:0,held:0});
+a.deepEqual(observed.get(start+630),{edge:0x200,held:0x200});
+a.deepEqual(observed.get(start+690),{edge:0x100,held:0x100});
+a.deepEqual(observed.get(start+750),{edge:0x400,held:0x400});
+a.deepEqual(s.forCounter(start+754,[],'0x100'),{edge:0,held:0});
 a.throws(()=>new S(start).forCounter(start-1,[],'0x100'),/before|start|backward/);
 ''')
 

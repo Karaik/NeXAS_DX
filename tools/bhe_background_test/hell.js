@@ -73,8 +73,10 @@ class HellInputSchedule {
     if(this.counter>=0&&counter>this.counter+1) throw new Error('Native recording counter skipped an input decision');
     if(counter===this.counter) return {...this.cached};
     const relative=counter-this.startCounter,phase=relative%600;
-    let held=phase>=30&&phase<=33?0x200:phase>=90&&phase<=134?0x100:phase>=150&&phase<=153?0x400:0;
-    if(held===0&&(phase<24||phase>=180&&phase<270)) held=hellApproachFriend(actors,player);
+    // The first pass leaves early Cool Gain free of B/C followups and later approach input.
+    let held=relative<600?(phase>=30&&phase<=74?0x100:0):
+      phase>=30&&phase<=33?0x200:phase>=90&&phase<=134?0x100:phase>=150&&phase<=153?0x400:0;
+    if(held===0&&(phase<24||relative>=600&&phase>=180&&phase<270)) held=hellApproachFriend(actors,player);
     if(relative>=3600&&(phase>=300&&phase<=303||phase>=420&&phase<=423)) held=0x400;
     this.cached={edge:(held&~this.previousHeld)>>>0,held};
     this.previousHeld=held;this.counter=counter;
