@@ -18,9 +18,13 @@ def main():
     prepare.add_argument('--case', required=True)
     prepare.add_argument('--from-case', required=True)
     prepare.add_argument('--replay', required=True, type=int)
-    template = modes.add_parser('prepare-template', help='Prepare normal UI creation of Naoto Replay023')
+    template = modes.add_parser('prepare-template', help='Prepare normal UI creation of one actor/loadout replay')
     template.add_argument('--case', required=True)
     template.add_argument('--from-case', required=True)
+    template.add_argument('--actor', type=int, default=109, help='Actor ID 104..113 (default: Naoto 109)')
+    template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
+    template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
+                          help='All 14 equipment IDs (-1..152); required for actors other than 109')
     batch = modes.add_parser('prepare-batch', help='Prepare exactly two existing replays for one game launch')
     batch.add_argument('--case', required=True)
     batch.add_argument('--from-case', required=True)
@@ -41,8 +45,9 @@ def main():
         if args.mode == 'prepare-batch':
             plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
         else:
-            replay = save / ('Replay023.dat' if args.mode == 'prepare-template' else 'Replay%03d.dat' % args.replay)
-            plan = make_template_plan(replay) if args.mode == 'prepare-template' else make_plan(replay)
+            replay = save / ('Replay%03d.dat' % args.replay)
+            plan = (make_template_plan(replay, player_meka=args.actor, equipment_ids=args.equipment)
+                    if args.mode == 'prepare-template' else make_plan(replay))
         exe = getattr(args, 'exe', None) or Path(manifest['exe_source'])
         pacs = getattr(args, 'pac', None) or [Path(p) for p in manifest['pac_sources']]
         case = prepare_case(base_dir=Path(manifest['base_dir']), exe_path=exe,
@@ -69,7 +74,8 @@ def main():
         template_valid = False
         if state.get('background_complete') and state.get('exit_code') == 0 and state.get('failure') is None:
             try:
-                report['template_readback'] = validate_template(case / 'docs/GIGA/BALDRSKY_DIVEX/Save/Replay023.dat', plan)
+                replay = case / 'docs/GIGA/BALDRSKY_DIVEX/Save' / ('Replay%03d.dat' % plan['replay_slot'])
+                report['template_readback'] = validate_template(replay, plan)
                 template_valid = True
             except (OSError, ValueError) as error:
                 report['template_error'] = str(error)

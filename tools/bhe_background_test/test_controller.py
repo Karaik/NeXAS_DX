@@ -65,8 +65,97 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             controller.make_template_plan(output)
         self.assertEqual(output.read_bytes(), b'existing private replay')
+        for basename in ('Replay000.dat', 'Replay101.dat', 'HellReplay024.dat'):
+            with self.assertRaises(ValueError):
+                controller.make_template_plan(output.with_name(basename))
+
+    def requested_template_plan(self, output, actor, equipment):
+        try:
+            return controller.make_template_plan(output, player_meka=actor, equipment_ids=equipment)
+        except TypeError as error:
+            self.fail('Template request parameters are unsupported: ' + str(error))
+
+    def test_template_request_uses_basename_slot_and_requires_explicit_non_naoto_equipment(self):
+        equipment = [-1] * 9 + [22, -1, -1, 5, 6]
+        for slot, actor in ((1, 104), (24, 107), (100, 113)):
+            with self.subTest(slot=slot, actor=actor):
+                output = self.path.with_name('Replay%03d.dat' % slot)
+                plan = self.requested_template_plan(output, actor, equipment)
+                self.assertEqual((plan['replay_slot'], plan['player_meka'], plan['equipment_ids']),
+                                 (slot, actor, equipment))
+                self.assertEqual((plan['neutral_frames'], plan['enemy_cpu'], plan['mute'], plan['no_activate']),
+                                 (30, 0, True, True))
+                self.assertFalse(output.exists())
+        equipment[9] = 152
+        self.assertEqual(plan['equipment_ids'][9], 22, 'Plan must not alias the caller equipment list')
+        boundary = self.requested_template_plan(self.path.with_name('Replay024.dat'), 113, equipment)
+        self.assertEqual(boundary['equipment_ids'][9], 152)
+        for actor in (104, 113):
+            with self.subTest(missing_equipment_actor=actor), self.assertRaises(ValueError):
+                self.requested_template_plan(self.path.with_name('Replay024.dat'), actor, None)
+
+    def test_template_request_rejects_invalid_actor_and_equipment_without_writing(self):
+        output = self.path.with_name('Replay024.dat')
+        good = [0] + [-1] * 13
+        for actor in (103, 114, True, 109.0, '109'):
+            with self.subTest(actor=actor), self.assertRaises(ValueError):
+                self.requested_template_plan(output, actor, good)
+        invalid = [good[:-1], good + [-1], [-1] * 14, [-1] * 12 + [5, 6],
+                   [153] + [-1] * 13, [-2] + [-1] * 13,
+                   [True] + [-1] * 13, [0.0] + [-1] * 13, ['0'] + [-1] * 13]
+        for equipment in invalid:
+            with self.subTest(equipment=equipment), self.assertRaises(ValueError):
+                self.requested_template_plan(output, 107, equipment)
+        self.assertFalse(output.exists())
+
+    def test_requested_template_readback_requires_the_planned_file_and_complete_contract(self):
+        output = self.path.with_name('Replay001.dat')
+        equipment = [-1] * 9 + [22, -1, -1, 5, 6]
+        plan = self.requested_template_plan(output, 107, equipment)
+        replay = controller.parse_replay(self.path.read_bytes())
+        seed = bytearray(replay.blocks[1].decoded)
+        struct.pack_into('<I', seed, 4, 107)
+        struct.pack_into('<14i', seed, 1260, *equipment)
+        def block(raw):
+            encoded = zlib.compress(raw)
+            return struct.pack('<II', len(raw), len(encoded)) + encoded
+        output.write_bytes(self.path.read_bytes()[:8] + replay.blocks[0].encoded + block(seed) + block(bytes(30 * 8)))
+        before = output.read_bytes()
+        result = controller.validate_template(output, plan)
+        self.assertEqual((result['replay_slot'], result['player_meka'], result['equipment_ids']),
+                         (1, 107, equipment))
+        self.assertEqual(output.read_bytes(), before)
+        other = output.with_name('Replay024.dat')
+        other.write_bytes(before)
         with self.assertRaises(ValueError):
-            controller.make_template_plan(output.with_name('Replay024.dat'))
+            controller.validate_template(other, plan)
+        for change in ({'replay_slot': 24}, {'replay_slot': True}, {'replay_slot': 1.0},
+                       {'player_meka': 107.0}, {'equipment_ids': [0] + [-1] * 13},
+                       {'enemy_cpu': 1}, {'enemy_cpu': False}, {'neutral_frames': 0}, {'neutral_frames': 30.0},
+                       {'mute': False}, {'mute': 1}, {'no_activate': False}, {'no_activate': 1}, {'extra': 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                controller.validate_template(output, {**plan, **change})
+        incomplete = dict(plan)
+        del incomplete['equipment_ids']
+        with self.assertRaises(ValueError):
+            controller.validate_template(output, incomplete)
+
+    def test_requested_template_launch_rechecks_slot_types_contract_and_existing_output(self):
+        save = Path(self.directory.name) / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        output = save / 'Replay001.dat'
+        equipment = [-1] * 9 + [22] + [-1] * 4
+        plan = self.requested_template_plan(output, 107, equipment)
+        exe = Path(self.directory.name) / 'game/not-launched.exe'
+        for change in ({'replay_slot': True}, {'replay_slot': 1.0}, {'player_meka': 107.0},
+                       {'neutral_frames': 1}, {'neutral_frames': 30.0}, {'enemy_cpu': 1},
+                       {'enemy_cpu': False}, {'mute': 1}, {'no_activate': 1}, {'extra': 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                controller.script_for_case(exe, output, {**plan, **change})
+        output.write_bytes(b'preserve the existing replay')
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            controller.script_for_case(exe, output, plan)
+        self.assertEqual(output.read_bytes(), b'preserve the existing replay')
 
     def test_template_readback_requires_the_actual_actor_loadout_and_neutral_frames(self):
         output = self.path.with_name('Replay023.dat')
@@ -114,13 +203,107 @@ assert.deepEqual(row(20,22),{kind:'row',command:78,index:22,relative:2});
 assert.deepEqual(row(12,22),{kind:'next'});
 assert.deepEqual(row(13,22),{kind:'row',command:85,index:22,relative:9});
 assert.throws(()=>row(95,22));
-const good={dialogMatches:true,dialogState:2,dialogKind:0,selectedCommand:665,slotIndex:22,relative:2,expectedRelative:2,confirmationEnabled:true};
+const good={dialogMatches:true,dialogState:2,dialogKind:0,selectedCommand:665,slotIndex:22,expectedSlotIndex:22,relative:2,expectedRelative:2,confirmationEnabled:true};
 assert.equal(confirm(good),true);
-for(const change of [{dialogMatches:false},{dialogState:3},{dialogKind:2},{selectedCommand:666},{slotIndex:21},{relative:3},{confirmationEnabled:false}])
+for(const change of [{dialogMatches:false},{dialogState:3},{dialogKind:2},{selectedCommand:666},{slotIndex:21},{expectedSlotIndex:21},{relative:3},{confirmationEnabled:false}])
   assert.equal(confirm({...good,...change}),false,JSON.stringify(change));
 '''
         result = subprocess.run(['node', '-e', script, str(policy)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+
+    def test_template_policy_protects_first_nonempty_ordinary_slot_before_clearing(self):
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {backgroundTemplateEquipmentAction:equipment,backgroundTemplateSaveConfirmAllowed:confirm}=require(process.argv[1]);
+const target=[...Array(9).fill(-1),22,-1,-1,5,6];
+const current=[0,...Array(13).fill(-1)];
+assert.deepEqual(equipment(current,target,false),{kind:'equip',slot:9,weapon:22});
+assert.deepEqual(equipment(current,target,false),{kind:'equip',slot:9,weapon:22},'no clearing before actual anchor readback');
+current[9]=22;
+assert.deepEqual(equipment(current,target,false),{kind:'clear',slot:0});
+current[0]=-1;
+assert.deepEqual(equipment(current,target,false),{kind:'cleared'});
+assert.deepEqual(equipment(current,target,true),{kind:'equip',slot:12,weapon:5});
+current[12]=5;
+assert.deepEqual(equipment(current,target,true),{kind:'equip',slot:13,weapon:6});
+current[13]=6;
+assert.equal(equipment(current,target,true),null);
+for(const invalid of [Array(14).fill(-1),[...Array(12).fill(-1),5,6],[153,...Array(13).fill(-1)],[true,...Array(13).fill(-1)]])
+  assert.throws(()=>equipment(current,invalid,false));
+for(const index of [0,23,99]) {
+  const good={dialogMatches:true,dialogState:2,dialogKind:0,selectedCommand:665,slotIndex:index,expectedSlotIndex:index,relative:9,expectedRelative:9,confirmationEnabled:true};
+  assert.equal(confirm(good),true);
+  assert.equal(confirm({...good,slotIndex:index===0?1:0}),false);
+  for(const expected of [-1,100,true,1.5]) assert.equal(confirm({...good,expectedSlotIndex:expected}),false);
+}
+'''
+        result = subprocess.run(['node', '-e', script, str(policy)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-3000:])
+
+    def test_native_input_isolates_all_background_modes_without_overwriting_active_replay(self):
+        native = Path(__file__).with_name('native.js')
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const start=source.indexOf("bgListeners.push(Interceptor.attach(bgAddr('input'),"),end=source.indexOf('\nfunction bgButtonAvailable(',start);
+assert.ok(start>=0&&end>start);
+for(const mode of ['create_template','replay_batch','replay']) {
+  let hook,edge=0x40,held=0x40,active=0,objectId=81;
+  const raw=new Map([0x876F6C,0x876F70,0x876F7C,0x876F80,0x876F84,0x876F88,0x876F8C,0x876F90,0x877090].map(address=>[address,17]));
+  const table={equals:()=>true},selected={isNull:()=>false,add:()=>({readU8:()=>1})};
+  const manager={isNull:()=>false,readPointer:()=>table,add:offset=>
+    offset===0x100?{readPointer:()=>selected}:{readS32:()=>objectId}};
+  const context={bgBatchMode:mode==='replay_batch',bgU8:()=>active,bgU32:()=>1,
+    bgGlobal:address=>({writeU32:value=>{if(address===0x876F78)edge=value;else if(address===0x876F74)held=value;else {assert.ok(raw.has(address));raw.set(address,value);}},
+      writeS32:value=>{assert.ok(raw.has(address));raw.set(address,value);},
+      writeByteArray:value=>{assert.ok(address===0x876F90||address===0x877090);const bytes=new Uint8Array(value);assert.equal(bytes.length,256);assert.ok(Array.from(bytes).every(v=>v===0));raw.set(address,0);}}),
+    bgFailed:false,bgStats:{stage:'boot'},bgTitleConfirmed:false,bgPointer:()=>manager,bgBase:{add:()=>table},
+    bgAddr:()=>0,bgListeners:[],Interceptor:{attach:(_address,callbacks)=>{hook=callbacks;return {}; }},
+    backgroundTitleConfirmAllowed:require(process.argv[2]).backgroundTitleConfirmAllowed,
+    bgEmit:()=>{},bgFail:message=>{throw Error(message);}};
+  vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+  hook.onLeave();assert.deepEqual([edge,held],[0,0],mode+' must discard real input while no replay is active');
+  for(const [address,value] of raw) assert.equal(value,[0x876F88,0x876F8C].includes(address)?-1:0,'raw UI input '+address.toString(16)+' must not follow the physical mouse/keyboard');
+  objectId=80;hook.onLeave();assert.deepEqual([edge,held],[0x100,0x100],'planned ordinary title input survives neutralization');
+  context.bgStats.stage='playing';active=1;edge=0x200;held=0x204;for(const address of raw.keys())raw.set(address,17);
+  hook.onLeave();assert.deepEqual([edge,held],[0x200,0x204],'active native replay input must be preserved');
+  assert.ok(Array.from(raw.values()).every(v=>v===17),'active replay polling is left untouched');
+}
+'''
+        result = subprocess.run(['node', '-e', script, str(native), str(policy)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2500:])
+
+    def test_native_template_save_wait_uses_the_planned_absolute_slot_and_confirmation(self):
+        native = Path(__file__).with_name('native.js')
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const start=source.indexOf('function bgTemplateTick('),end=source.indexOf("\nbgListeners.push(Interceptor.attach(bgAddr('practice')",start);
+assert.ok(start>=0&&end>start);
+const nil={isNull:()=>true},table={};
+for(const slot of [1,24,100]) {
+  const selected={isNull:()=>false,add:()=>({readS32:()=>665})};
+  const dialog={isNull:()=>false,readPointer:()=>({equals:value=>value===table}),add:offset=>
+    offset===0x100?{readPointer:()=>selected}:{readS32:()=>offset===0x90?2:0}};
+  let observedIndex=slot-1,pulses=0;
+  const context={backgroundPlan:{replay_slot:slot},bgTaskSlot:{readPointer:()=>nil},bgNativeRunning:{readU32:()=>0},
+    bgFrameCount:{readU32:()=>1},bgTemplateDecisionFrame:-1,bgInputSlot:{readU32:()=>0},
+    bgU32:address=>address===0x87954C?1:64,bgPointer:address=>address===0xBF2478?dialog:nil,
+    bgStats:{stage:'template_save_wait'},bgTemplateRow:{relative:9},bgTemplateConfirmed:false,
+    bgGlobal:()=>table,backgroundTemplateSaveConfirmAllowed:require(process.argv[2]).backgroundTemplateSaveConfirmAllowed,
+    bgTemplatePulse:(mask,check)=>{assert.equal(mask,0x100);assert.equal(check(),true);pulses++;}};
+  vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+  const sys={add:offset=>({readS32:()=>offset===0x150?observedIndex:9})};
+  context.bgTemplateTick(sys,0);assert.equal(pulses,1);
+  context.bgTemplateDecisionFrame=-1;context.bgTemplateConfirmed=false;observedIndex=slot===23?23:22;
+  assert.throws(()=>context.bgTemplateTick(sys,1),/save selector/);
+}
+'''
+        result = subprocess.run(['node', '-e', script, str(native), str(policy)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
     def test_two_replay_plan_keeps_distinct_inputs_and_rejects_mixed_or_duplicate_slots(self):
         save = Path(self.directory.name) / 'docs/GIGA/BALDRSKY_DIVEX/Save'
@@ -157,6 +340,40 @@ for(const change of [{dialogMatches:false},{dialogState:3},{dialogKind:2},{selec
         second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
         with self.assertRaisesRegex(ValueError, 'stopped enemy CPU'):
             controller.make_batch_plan([first, second])
+
+    def test_batch_wall_budget_accepts_slow_native_frames_and_still_expires(self):
+        second = self.path.with_name('Replay023.dat')
+        second.write_bytes(self.path.read_bytes())
+        plan = controller.make_batch_plan([self.path, second])
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const plan=JSON.parse(process.argv[2]);
+function playback() {
+  const batch=new Batch(plan.rounds,0);let frame=0,now=0;
+  const step=(extra={})=>batch.step({now,frame:++frame,nativeBusy:false,speed:1,loop:0,loopPending:0,
+    flagsExited:false,trainingReady:true,canRecord:true,...extra});
+  step({flagsExited:true});now+=16;step({recordingReady:true});now+=16;step({armed:true});
+  return {batch,step,advance:ms=>{now+=ms;}};
+}
+const slow=playback();
+// Case45 advanced continuously at about 18 native frames/s despite 1x mode.
+// A slower host must still finish every real frame before sealing acceptance.
+for(let counter=1;counter<=plan.rounds[0].frames;counter++) {
+  slow.advance(60);assert.equal(slow.step({counter,active:1}),null);
+}
+assert.equal(slow.batch.results.length,0);
+const clean={player:{active:-1,control:0},target:{active:-1,control:0},tama:0,script:0};
+assert.equal(slow.step({sealed:{roundId:1},naturalEnd:clean}).kind,'terminal');
+const stalled=playback();stalled.advance(plan.rounds[0].play_timeout_ms+1);
+assert.throws(()=>stalled.step({counter:0,active:1}),/stage timeout: playing/);
+assert.equal(stalled.batch.results.length,0);
+assert.ok(Number.isFinite(plan.timeout_ms));
+assert.ok(plan.timeout_ms>plan.rounds.reduce((total,round)=>total+round.play_timeout_ms,0));
+'''
+        result = subprocess.run(['node', '-e', script, str(policy), json.dumps(plan)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
     def test_batch_waits_for_seal_and_exit_and_only_completes_after_second_round(self):
         policy = Path(__file__).with_name('policy.js')

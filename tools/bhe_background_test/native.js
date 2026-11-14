@@ -305,8 +305,8 @@ bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
 }}));
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
-    if(bgBatchMode&&bgU8(0x870C9D)===0) {
-      bgGlobal(0x876F78).writeU32(0);bgGlobal(0x876F74).writeU32(0);
+    if(bgU8(0x870C9D)===0) {
+      bgNeutralUiInput();
     }
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
     try {
@@ -322,6 +322,15 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
     } catch(e) { bgFail('Title input: '+e.message); }
   }
 }));
+function bgNeutralUiInput() {
+  // 728290's ordinary UI polling buffers, including raw keys and mouse buttons/wheel.
+  // Keep the private virtual pointer outside the canvas; never move the system cursor.
+  for(const address of [0x876F6C,0x876F70,0x876F74,0x876F78,0x876F7C,0x876F80,0x876F84])
+    bgGlobal(address).writeU32(0);
+  bgGlobal(0x876F88).writeS32(-1);bgGlobal(0x876F8C).writeS32(-1);
+  const keys=new ArrayBuffer(256);
+  bgGlobal(0x876F90).writeByteArray(keys);bgGlobal(0x877090).writeByteArray(keys);
+}
 function bgButtonAvailable(command) {
   const begin=bgPointer(0xBF228C), end=bgPointer(0xBF2290);
   if(begin.isNull()||end.sub(begin).toInt32()<12*(command+1)) return false;
@@ -565,13 +574,13 @@ function bgTemplateTick(sys,now) {
     if(bgTemplateSaveMenu()&&bgTemplateSelected(sys,command))
       bgTemplatePulse(0x100,()=>bgTemplateSaveMenu()&&bgTemplateSelected(sys,command),'template_save_wait');
   } else if(stage==='template_save_wait') {
-    if(sys.add(0x150).readS32()!==22||sys.add(0x154).readS32()!==bgTemplateRow.relative)
-      throw new Error('Normal save selector did not choose Replay023');
+    if(sys.add(0x150).readS32()!==backgroundPlan.replay_slot-1||sys.add(0x154).readS32()!==bgTemplateRow.relative)
+      throw new Error('Normal save selector did not choose planned replay slot '+backgroundPlan.replay_slot);
     const dialog=bgPointer(0xBF2478);
     if(!dialog.isNull()&&!bgTemplateConfirmed&&bgU32(0x87954C)!==0) {
       // CCheckWindow +0x90 is animation state; +0x9C is the logical kind (0=save).
       if(!dialog.readPointer().equals(bgGlobal(0x7DE0A4))||dialog.add(0x9C).readS32()!==0)
-        throw new Error('Unexpected confirmation while saving Replay023');
+        throw new Error('Unexpected confirmation while saving replay slot '+backgroundPlan.replay_slot);
       if(dialog.add(0x90).readS32()!==2) return;
       const selected=dialog.add(0x100).readPointer(); if(selected.isNull()) return;
       const command=selected.add(0x9C).readS32();
@@ -590,7 +599,8 @@ function bgTemplateTick(sys,now) {
         const selected=current.add(0x100).readPointer();
         return backgroundTemplateSaveConfirmAllowed({dialogMatches:current.readPointer().equals(bgGlobal(0x7DE0A4)),
           dialogState:current.add(0x90).readS32(),dialogKind:current.add(0x9C).readS32(),selectedCommand:selected.isNull()?-1:selected.add(0x9C).readS32(),
-          slotIndex:sys.add(0x150).readS32(),relative:sys.add(0x154).readS32(),expectedRelative:bgTemplateRow.relative,
+          slotIndex:sys.add(0x150).readS32(),expectedSlotIndex:backgroundPlan.replay_slot-1,
+          relative:sys.add(0x154).readS32(),expectedRelative:bgTemplateRow.relative,
           confirmationEnabled:bgU32(0x87954C)!==0});
       };
       if(!check()) throw new Error('Save confirmation is not the expected selected Yes button');
@@ -608,8 +618,16 @@ function bgTemplateTick(sys,now) {
 }
 
 bgListeners.push(Interceptor.attach(bgAddr('practice'),{onLeave(){bgPractice=true;bgEmit('background_practice_created');}}));
+function bgTitleSelection() {
+  try {
+    const manager=bgPointer(0xBF23B8);if(manager.isNull()) return null;
+    const selected=manager.add(0x100).readPointer();
+    return {table:manager.readPointer().toString(),objectId:manager.add(0x10C).readS32(),selected:selected.toString(),
+      visible:!selected.isNull()&&selected.add(0xE0).readU8()!==0,enabled:!selected.isNull()&&selected.add(0x672).readU8()!==0};
+  } catch(error) { return {diagnosticError:String(error)}; }
+}
 function bgStatus(extra={}) {
-  bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString()});
+  bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString(),titleSelection:bgTitleSelection()});
 }
 bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {

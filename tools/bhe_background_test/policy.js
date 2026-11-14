@@ -12,9 +12,12 @@ function backgroundAttachOnce(registry,listeners,key,install) {
 // The template keeps one ordinary weapon installed throughout the normal UI route.
 function backgroundTemplateEquipmentAction(current,target,cleared) {
   if(current.length!==14||target.length!==14) throw new Error('Expected fourteen equipment slots');
-  if(current[0]!==target[0]) return {kind:'equip',slot:0,weapon:target[0]};
+  if(target.some(weapon=>!Number.isInteger(weapon)||weapon< -1||weapon>152)) throw new Error('Invalid template equipment ID');
+  const anchor=target.findIndex((weapon,index)=>index<12&&weapon>=0);
+  if(anchor<0) throw new Error('Template requires an ordinary weapon');
+  if(current[anchor]!==target[anchor]) return {kind:'equip',slot:anchor,weapon:target[anchor]};
   if(!cleared) {
-    const slot=current.findIndex((weapon,index)=>index>0&&weapon!==-1);
+    const slot=current.findIndex((weapon,index)=>index!==anchor&&weapon!==-1);
     return slot<0?{kind:'cleared'}:{kind:'clear',slot};
   }
   const slot=current.findIndex((weapon,index)=>weapon!==target[index]);
@@ -29,8 +32,9 @@ function backgroundReplayRowAction(pageStart,index) {
   return {kind:'row',command:76+index-pageStart,index,relative:index-pageStart};
 }
 function backgroundTemplateSaveConfirmAllowed(state) {
-  return state.dialogMatches&&state.dialogState===2&&state.dialogKind===0&&state.selectedCommand===665&&
-    state.slotIndex===22&&state.relative===state.expectedRelative&&state.confirmationEnabled;
+  return Number.isInteger(state.expectedSlotIndex)&&state.expectedSlotIndex>=0&&state.expectedSlotIndex<100&&
+    state.dialogMatches&&state.dialogState===2&&state.dialogKind===0&&state.selectedCommand===665&&
+    state.slotIndex===state.expectedSlotIndex&&state.relative===state.expectedRelative&&state.confirmationEnabled;
 }
 function backgroundNaturalClosure(end) {
   return !!end&&end.tama===0&&end.script===0&&

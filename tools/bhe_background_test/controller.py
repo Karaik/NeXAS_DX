@@ -48,7 +48,9 @@ def make_batch_plan(replay_paths):
         item.update(round_id=index, enemy_cpu=seed[6],
                     equipment_ids=list(struct.unpack_from('<14i', replay.blocks[1].decoded, 1260)),
                     seed_sha256=hashlib.sha256(replay.blocks[1].decoded).hexdigest(),
-                    play_timeout_ms=(item['frames'] * 1000 + 59) // 60 + 15000)
+                    # 1x controls simulation speed, not the host's wall-clock FPS.
+                    # Allow 10 native frames/s plus 30s slack; the deadline stays finite.
+                    play_timeout_ms=item['frames'] * 100 + 30000)
         if item['enemy_cpu'] != 0:
             raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
         rounds.append(item)
@@ -60,31 +62,49 @@ def make_batch_plan(replay_paths):
             'mute': True, 'no_activate': True}
 
 
-def _template_contract():
-    return {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': 23,
-            'player_meka': 109, 'equipment_ids': [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, 1, -1, -1],
+def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None):
+    if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
+        raise ValueError('Template replay slot must be an integer in 1..100')
+    if type(player_meka) is not int or not 104 <= player_meka <= 113:
+        raise ValueError('Template actor must be an integer in 104..113')
+    if equipment_ids is None:
+        if player_meka != 109:
+            raise ValueError('Non-Naoto templates require fourteen explicit equipment slots')
+        equipment_ids = [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, 1, -1, -1]
+    if not isinstance(equipment_ids, (list, tuple)) or len(equipment_ids) != 14:
+        raise ValueError('Template equipment must contain fourteen slots')
+    if any(type(weapon) is not int or not -1 <= weapon <= 152 for weapon in equipment_ids):
+        raise ValueError('Template equipment IDs must be integers in -1..152')
+    if not any(weapon >= 0 for weapon in equipment_ids[:12]):
+        raise ValueError('Template requires at least one ordinary weapon in the first twelve slots')
+    return {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': replay_slot,
+            'player_meka': player_meka, 'equipment_ids': list(equipment_ids),
             'neutral_frames': 30, 'enemy_cpu': 0, 'mute': True, 'no_activate': True}
 
 
 def _template_path(replay_path):
     path = check_no_links(replay_path)
-    if path.name != 'Replay023.dat' or not path.is_relative_to(PROJECT_ROOT / 'target'):
-        raise ValueError('Template output must be Replay023.dat under repository target')
+    match = re.fullmatch(r'Replay([0-9]{3})\.dat', path.name)
+    if not match or not 1 <= int(match[1]) <= 100 or not path.is_relative_to(PROJECT_ROOT / 'target'):
+        raise ValueError('Template output must be Replay001..100.dat under repository target')
     return path
 
 
-def make_template_plan(replay_path):
+def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None):
     path = _template_path(replay_path)
     if path.exists():
-        raise ValueError('Template Replay023.dat already exists; preserve it and choose a fresh case seed')
-    return _template_contract()
+        raise ValueError(f'Template {path.name} already exists; preserve it and choose an empty slot')
+    return _template_contract(int(path.stem[6:]), player_meka, equipment_ids)
 
 
 def validate_template(replay_path, plan):
     """Read the game-written result; this function never creates or edits a replay."""
-    if plan != _template_contract():
+    expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
+    if plan != expected or any(type(plan[key]) is not type(value) for key, value in expected.items()):
         raise ValueError('Unexpected template plan')
     path = _template_path(replay_path)
+    if int(path.stem[6:]) != plan['replay_slot']:
+        raise ValueError('Template output basename does not match the planned replay slot')
     data = bounded_read(path, MAX_FILE_BYTES)
     replay = parse_replay(data)
     seed = struct.unpack('<683I', replay.blocks[1].decoded)
@@ -96,7 +116,7 @@ def validate_template(replay_path, plan):
         raise ValueError(f'Game-written template enemy CPU must be stopped: observed CPU={enemy_cpu}, enemy={enemy}, map={map_id}')
     if not plan['neutral_frames'] <= replay.frames <= 3600 or any(replay.blocks[2].decoded):
         raise ValueError('Game-written template must contain at least 30 neutral frames and no pressed input')
-    return {'path': str(path), 'replay_slot': 23, 'player_meka': actor,
+    return {'path': str(path), 'replay_slot': int(path.stem[6:]), 'player_meka': actor,
             'enemy_meka': enemy, 'map': map_id, 'enemy_cpu': enemy_cpu,
             'equipment_ids': equipment, 'frames': replay.frames,
             'replay_sha256': hashlib.sha256(data).hexdigest(),
@@ -114,10 +134,17 @@ def script_for_case(exe_path, replay_path, plan):
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
             raise ValueError('Replay batch paths must belong to the executable case private Save directory')
         actual = make_batch_plan(replay_paths)
+    elif template:
+        requested = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
+        if plan != requested or any(type(plan[key]) is not type(value) for key, value in requested.items()):
+            raise ValueError('Unexpected template plan')
+        actual = make_template_plan(replay_path, player_meka=requested['player_meka'],
+                                    equipment_ids=requested['equipment_ids'])
     else:
-        actual = make_template_plan(replay_path) if template else make_plan(replay_path)
+        actual = make_plan(replay_path)
     if template:
-        expected = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save/Replay023.dat')
+        expected = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save' /
+                                  ('Replay%03d.dat' % plan['replay_slot']))
         if _template_path(replay_path) != expected:
             raise ValueError('Template output must belong to the executable case private Save directory')
     if plan != actual:

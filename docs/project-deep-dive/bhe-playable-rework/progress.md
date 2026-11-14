@@ -551,3 +551,18 @@ RED43项7失败0错误，第一GREEN43全过。Astra复核发现公共源power60
 ## 2026-11-14：直人落空与起手专用取消实测固定
 
 case44已退出且game/guard确认结束，不重新launch。052601包的026先移动后B90，实际START20且无伤/受击反应，W31/clock37自然结束无误派生；027 C30→D34在W12/clock3走6206E0，active1→−1、SD预算4→3、位置不变，证明专用取消而非移动搜索冲刺。两个360帧round独立valid/自然闭合，28次静音成功、1091采样own0，21system无AV，原文件未变/外写0/5805718259B回收。当前166项离线复核通过，原始state/events身份与11604B小文本证据一致；详naoto-miss-and-startup-cancel-20261114.md。保留54新增、Sou153及164原入口完整范围，不将局部通过标为整包完成；runtimeValidated=false。下一步新case45复用Nagi合法002/004和当前EXE/PAC验证命中/落空，后台静音，不抢屏。
+
+
+## 2026-11-14：Nagi当前包近远后台复验
+
+case45持续约18fps而被旧600f/25s误超时，失败保留且已回收。时间预算反例先RED后20项GREEN，后续有限预算按10fps+30s，全部逐帧/epoch/seal/自然末态与真实退出要求保持。case46当前052601包实际完成002近距/004远距：600f/18事件/630伤、800f/12事件/零伤，命中到内部W30、落空W18收盾，独立valid及自然闭合后正常167/exit0/guard结束。110次静音成功、4038采样own0、21system无AV、原文件未变/外写0，5805718259B输入回收。17835B小文本nagi22-background-ground.json固定实际来源和旧失败，不复制二进制。详nagi22-background-ground-20261114.md；最后Hit帧、空中、跨武装和完整目标未关闭。
+
+
+## 2026-11-14：蒼逐victim减热源码与机器码执行检查
+
+沿现有5生产文件入口完成CoolGain私有Hit适配，3个现有ExePatchSite/130B stub，不新节/不扩文件/不新架构；去slot40激活root脉冲，动态最终G/S/源int10，经6238E6在真实victim调用621780并恢复原CMP/JLE。两项行为RED后，修暂停残留context声明顺序和test泛型问题，7类Sou31项GREEN；补修旧512/范围旁路测试为实际原位点保护，生产profile未改，ExePatchProfileTest2项GREEN，共33。Unicorn实际执行生成EXE，验证匹配/非匹配/缺失图/多victim/寄存器栈flags/原分支，独立只读审查无确定阻断。8043B小文本sou-coolgain-victim-native-source.json固定源与报告，不包含二进制。当前仍未完整新包构建/真实碰撞，冰片/34三维/三多目标差异及整包验收保留，runtimeValidated=false。
+
+
+## 2026-11-14：后台多角色正常模板通过及原始输入隔离
+
+源码原生减热已提交a69c7b404，不push，完整新包正在受管构建。后台template参数化支持104..113/14槽/空Replay1..100；21项合同检查及本轮168项总离线复核通过。47 boot超时失败、48用户STOP，均未有标题virtual pulse；48只读实证index80而selected为空并进入Config。补齐728290的原始键鼠轮询隔离（包括虚拟坐标，系统鼠标不动），反例先RED后21项GREEN，原active Replay不动。case49全程正常标题/Hell/训练/选机/装备/保存/退出：107、slot28，14槽前9空+22/20/19/16/17，942B/31中性帧/CPU0，包含非0普通锚及真实FC/init配装。84静音成功/580采样own0/21system无AV，原文件未变/外写0/正常退出和5805718259B回收。6039B小文本multiactor-template.json固定证据，无二进制；出招/效果及完整目标仍待。详background-multiactor-template-20261114.md。

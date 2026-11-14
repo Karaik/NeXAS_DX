@@ -4,6 +4,8 @@
 
 默认对测试进程静音，创建窗口时加NOACTIVATE；不发送系统鼠标或键盘输入，不更改OBS或系统音量，不抢前台、不限制或隐藏用户光标。Frida在主线程恢复前安装。所有次级音频Play必须先SetVolume(-10000)且GetVolume核实，否则不播放并报告失败。专用测试进程的窗口激活与光标修改调用被隔离。
 
+Replay非active时，三种后台模式均在728290普通轮询后中性化游戏私有的edge／held、原始键盘、鼠标按键／滚轮，虚拟鼠标坐标放在画布之外；不改系统鼠标或原生鼠标模式。合法标题和模板按键随后由正常输入边界消费。active Replay的轮询缓冲保持原样，仍以逐帧Replay消费验证战斗输入。case49证明这一修复后可全程正常选机、配装和保存，旧47失败／48暂停不追认成功。
+
 静音覆盖引擎BGM／SE／Voice；训练专用模式若走到CMCI或DirectShow电影Play，会在播放入口拒绝并中止测试，不播放未覆盖音轨。原生错误框请求也会记录失败并中止。前台采样只能证明采样点未激活，不能冒充连续系统事件监测。
 
 游戏必须由私有配置允许窗口后台更新；工具只读核验，不伪造active，不改原frame代码或后台更新门。主消息泵初始化后，验证App虚表frame入口，再以该表的私有副本接入帧后调度；原frame返回后才执行排队的正常命令，保留原返回值、寄存器和标志。通过原生命令进入训练、开启录像生命周期，按原生加载函数读取正常UI种子及普通输入；不会直接改角色坐标、热量、伤害、取消门或战斗返回值。载入返回值不是通过证据，仍看真实输入消费、START、命中、控制与回收。
@@ -25,24 +27,34 @@ python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 
 单份Replay测试在退出167之前保存实际末态：角色/敌人HP、位置、active/state/control、热量与门、弹体及脚本数；另每60个Replay counter作稀疏只读采样。它用于区分技能自然收尾与退出场景后的清理，不作为连续热峰或每帧轨迹证明。`prepare`和`prepare-template`都可显式覆盖新EXE/PAC，私有Save仍继承指定源case。
 
-## 正常 UI 创建 Naoto 109 模板
+## 正常 UI 创建角色与14槽模板
 
-`prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。种子Save中必须没有`Replay023.dat`，已有文件会在复制游戏前被拒绝覆盖。此模式仅创建Naoto 109的正常训练模板，14槽目标为`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`。
+`prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。`--replay`指定1～100的空训练录像槽，默认23，文件名唯一决定plan中的槽号；准备复制之前和启动之前都会拒绝覆盖已有目标Replay。
+
+`--actor`支持Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-template --case frida-background-naoto-template-01 --from-case <已验证的受管case> --exe <新构建EXE> --pac <新构建PAC>
 python -B tools/bhe_background_test/run.py run --case frida-background-naoto-template-01
+
+# Nagi：仅普通冲刺A装备22；使用源Save中的空024槽。
+python -B tools/bhe_background_test/run.py prepare-template --case frida-background-nagi-template-01 --from-case <已验证的受管case> --actor 107 --replay 24 --equipment -1 -1 -1 -1 -1 -1 -1 -1 -1 22 -1 -1 -1 -1 --exe <新构建EXE> --pac <新构建PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-nagi-template-01
 ```
 
-流程沿用正常标题、Hell、训练入口及74系统菜单。选机由697..766按钮的实际actor字段寻找109；装备先确保A0，再以普通C输入逐槽卸下其余装备，按武装按钮确认→槽按钮确认安装20/1。命令及focus只排入既有帧后原生队列；模板步骤及普通按键在原生7207F0返回到7AAB80且AL表示不忙之后执行，每真实帧最多推进一步。原生命令内部重入与UI32过渡期间等待，不改原生忙碌门或返回值，不发送OS输入。当前actor `86CD54`与14槽 `8757C4`仅读取，武装record/pending只用于观察正常UI执行结果。
+流程沿用正常标题、Hell、训练入口及74系统菜单。选机由697..766按钮的实际actor字段寻找请求角色；装备以目标前12槽中的首个非空普通槽作为保护锚，先正常装备并回读该锚，再以普通C输入逐槽卸下其它装备，最后按武装按钮确认→槽按钮确认安装剩余目标。原Naoto布局仍先确保A0，再安装20/1。命令及focus只排入既有帧后原生队列；模板步骤及普通按键在原生7207F0返回到7AAB80且AL表示不忙之后执行，每真实帧最多推进一步。原生命令内部重入与UI32过渡期间等待，不改原生忙碌门或返回值，不发送OS输入。当前actor `86CD54`与14槽 `8757C4`仅读取，武装record/pending只用于观察正常UI执行结果。
 
 武装列表按实际record-index向量定位；当前窗口只有20行及1～3列，目标不在窗口时走正常上下滚动。Replay列表按实际起点计算十个可见槽，允许12这样的非整十起点。保存确认框区分动画状态与逻辑种类：等state2/kind0，再以普通方向选择Yes、普通A确认；不直接调用665或写确认标志。
 
-录制155后等待至少30个实际原生帧，输入保持中性，再走165保存。以当前`877500`页首计算Replay023的行，普通确认后检查sys的实际绝对/相对槽索引；确认框必须是保存类型且已选中Yes才发普通确认。若游戏设置`87954C=0`自动确认，则只等待文件，不调用665命令、不写确认结果。保存路径由Python限制到当前case私有Save；两次相同文件内容读值仅用于等待写入结束，不作为素材版本锁。随后正常167退出，三项Replay标志归零后退出进程。
+录制155后等待至少30个实际原生帧，输入保持中性，再走165保存。以当前`877500`页首计算请求Replay的行，普通确认后检查sys的绝对索引等于`plan.replay_slot-1`、相对索引等于实际行；确认框必须是保存类型kind0、动画state2且已选中Yes才发普通确认。若游戏设置`87954C=0`自动确认，则只等待文件，不调用665命令、不写确认结果。保存路径由Python限制到当前case私有Save；两次相同文件内容读值仅用于等待写入结束，不作为素材版本锁。随后正常167退出，三项Replay标志归零后退出进程。
 
-运行结束后Python只读解析游戏实际写出的Replay，验证Naoto 109、完整14槽、至少30帧、全零普通输入及`seed[6]`敌方CPU为0（停止），报告实际敌机、地图和CPU值。若CPU未停止则失败报告，绝不改写种子修正。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
+运行结束后Python只读解析游戏实际写出的计划文件，严格核对文件名槽号、请求角色、完整14槽、至少30帧、全零普通输入及`seed[6]`敌方CPU为0（停止），报告实际敌机、地图和CPU值。若CPU未停止则失败报告，绝不改写种子修正。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、pending、取消门、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
+
+此扩展每次仍只生成一个正常UI模板，不增加并发UI或改变batch。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
 
 case39已完整通过：游戏正常写出937B的Replay023，实际回读31中性帧、109/敌0/map68/CPU0及目标14槽，随后167退出、三Replay标志归零、game与guard正常退出。61次Play静音预检/成功、558个前台采样own0；21条未分类system异常、无访问违例。28份5805718259B运行副本已回收，原Save/base/源文件未变；此case不可重启。小证据`src/test/resources/bhe-background-evidence-20261114/normal-ui-template.json`约4.5KB；失败case32..38另有清楚记录，不计通过。8项离线通过。模板通过不代表战斗或完整目标验收通过。
+
+case49亦已完整通过非Naoto、非slot0锚及FC／初始化器安装：107／Replay028／14槽`[-1,-1,-1,-1,-1,-1,-1,-1,-1,22,20,19,16,17]`，942B、31中性帧、敌0/map68/CPU0。84次Play静音成功、580个前台采样own0，21system未分类无AV，正常退出与输入回收确认。小文本`multiactor-template.json`为6039B，详`docs/project-deep-dive/bhe-playable-rework/background-multiactor-template-20261114.md`。这些是实际普通UI配装保存证据，FC／初始化器和三件普通武装的出招／效果仍独立验收。
 
 ## 同一进程顺序验收两份已有 Replay
 
@@ -53,7 +65,7 @@ python -B tools/bhe_background_test/run.py prepare-batch --case frida-background
 python -B tools/bhe_background_test/run.py run --case frida-background-naoto-pair-01
 ```
 
-两份计划分别固定本次实际文件、输入和seed身份。每次明确计划的原生load入口先只读核对私有文件并登记本轮slot/文件身份；实际加载输入/seed、角色/敌机/地图/装备/CPU则在原生`4492D0`完整初始化返回后核对，确认counter0且active1才arm新round。同图初始化可能在load仍开着文件时同步完成，因此初始化处不重开文件；异图load只启动切图，等待之后正常初始化回调，不要求此时NativeRunning为1。未计划、重复或旧轮初始化不能arm，也不由JS主动调用初始化。`874EFC`必须为默认1x的1，`874F04`及`870C9E`必须无自动循环或待重播；不符合时明确报错，不改设置。每轮播放超时为声明帧数所需1x时间加15秒；训练、录制、载入和退出阶段也有独立有限超时，总超时包含两份声明时长。
+两份计划分别固定本次实际文件、输入和seed身份。每次明确计划的原生load入口先只读核对私有文件并登记本轮slot/文件身份；实际加载输入/seed、角色/敌机/地图/装备/CPU则在原生`4492D0`完整初始化返回后核对，确认counter0且active1才arm新round。同图初始化可能在load仍开着文件时同步完成，因此初始化处不重开文件；异图load只启动切图，等待之后正常初始化回调，不要求此时NativeRunning为1。未计划、重复或旧轮初始化不能arm，也不由JS主动调用初始化。`874EFC`必须为默认1x的1，`874F04`及`870C9E`必须无自动循环或待重播；不符合时明确报错，不改设置。1x不保证墙钟每秒60帧：case45持续约18帧／秒而被旧25秒预算误终止。每轮现按10帧／秒加30秒安排有限墙钟预算，仍须消费全部真实帧并封存自然末态；训练、录制、载入和退出阶段也有独立有限超时，总预算及宿主等待同步包含两份时长。旧失败case不重启或修改计划追认通过。
 
 batch observer按round绑定player、consumer及固定tick−counter锚，并逐个核验真实输入消费counter。旧输入缓存不能归入新轮；计数回退、追平旧锚、actor/consumer替换、身份变化或观察缺口都会永久使本批失效。所有轮内事件带roundId及递增roundEventSeq，宿主核对完整序列和seal计数。普通单Replay及原Nagi条件观察器保持原流程，不能给旧条件epoch重新arm。
 

@@ -1,0 +1,276 @@
+{
+  "schema": "nexas.background-multiactor-template/v1",
+  "date": "2026-11-14",
+  "case": 49,
+  "build": "run_20261114_052601_388_15e8e63b",
+  "templateReadback": {
+    "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-49\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay028.dat",
+    "replay_slot": 28,
+    "player_meka": 107,
+    "enemy_meka": 0,
+    "map": 68,
+    "enemy_cpu": 0,
+    "equipment_ids": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      22,
+      20,
+      19,
+      16,
+      17
+    ],
+    "frames": 31,
+    "replay_sha256": "88234433e1985bb28762772781f44f54c1d51ae2a9cd0487ac893f3b39823fc8",
+    "input_sha256": "b3ab6982980fddf460a2f47adb428475ce9afa89092fd034499d017a35993f05",
+    "block_sha256": [
+      "35234b33f97a579bd6e8f57aefde8c16828f6c327cb4ef9302d1c30e023e38ad",
+      "e11c31f5d56797844f57f007a31eff3ffe3729407941c5f81594ff1f203edbed",
+      "31ce044d4f2ee6a9e28681cf7ebe0dea9492b8633eea1d81b17e305588d9703b"
+    ]
+  },
+  "events": [
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "clear",
+        "slot": 10
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        -1,
+        19,
+        -1,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "clear",
+        "slot": 11
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment_cleared",
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "equip",
+        "slot": 10,
+        "weapon": 20
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        20,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "equip",
+        "slot": 11,
+        "weapon": 19
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        20,
+        19,
+        -1,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "equip",
+        "slot": 12,
+        "weapon": 16
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        20,
+        19,
+        16,
+        -1
+      ]
+    },
+    {
+      "type": "background_template_equipment",
+      "action": {
+        "kind": "equip",
+        "slot": 13,
+        "weapon": 17
+      },
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        22,
+        20,
+        19,
+        16,
+        17
+      ]
+    },
+    {
+      "type": "background_template_file_saved",
+      "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-49\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay028.dat",
+      "bytes": 942,
+      "sha256": "88234433e1985bb28762772781f44f54c1d51ae2a9cd0487ac893f3b39823fc8"
+    }
+  ],
+  "stats": {
+    "plays": 84,
+    "mutedPlays": 84,
+    "successfulPlays": 84,
+    "foregroundSamples": 580,
+    "ownForegroundSamples": 0
+  },
+  "exceptions": {
+    "system": 21
+  },
+  "unclassifiedExceptionCount": 21,
+  "exitCode": 0,
+  "externalWriteCount": 0,
+  "ownedExit": true,
+  "guardEnded": true,
+  "originalsUnchanged": true,
+  "inputCopyBytesRecycled": 5805718259,
+  "rawHashes": {
+    "state.json": "2d66017280213c158a14ece05c0e0443f0141e4f00fec56b400e9f9badfe78bb",
+    "events.jsonl": "50fbaf4a764aace7ff42e5e51445b16ad096e17e23d65e358997e484a761c450"
+  },
+  "priorFailedOrStopped": [
+    {
+      "case": 47,
+      "status": "failed",
+      "stopReason": null,
+      "failure": "background_controller_failed",
+      "error": {
+        "type": "background_error",
+        "message": "Background lifecycle timeout",
+        "stats": {
+          "stage": "boot",
+          "foregroundSamples": 6916,
+          "ownForegroundSamples": 0,
+          "blockedWindowCalls": 28,
+          "buffers": 48,
+          "plays": 29,
+          "mutedPlays": 29,
+          "volumeWrites": 43,
+          "successfulPlays": 29
+        }
+      },
+      "ownedExit": true,
+      "guardEnded": true,
+      "rawHashes": {
+        "state.json": "25701647edfb8a646e22912ee208de7cc90c5eaedfcf11b2e55c6de779577374",
+        "events.jsonl": "1ebef65e7273d2ee1afa303c84474033b680329f8dce6dbb4a541e0ed798a2c3"
+      }
+    },
+    {
+      "case": 48,
+      "status": "stopped",
+      "stopReason": "STOP_file",
+      "failure": null,
+      "error": null,
+      "ownedExit": true,
+      "guardEnded": true,
+      "rawHashes": {
+        "state.json": "3e2b719e9396c1303c52146e4233dce91b4291862b904b816687dde35b1b312d",
+        "events.jsonl": "c50db6f17db80880cc82f95c41b3c24e80fd7515441a3e7040ebe746ba36d414"
+      }
+    }
+  ],
+  "validationLimits": [
+    "A genuine UI-generated neutral template, not proof of the equipped skills effects or combos",
+    "No continuous OS foreground-event monitoring",
+    "No fake seed, actor, equipment or battle state writes"
+  ],
+  "wholePackageRuntimeValidated": false
+}
