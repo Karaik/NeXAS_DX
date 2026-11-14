@@ -16,9 +16,10 @@ HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
 COMBAT_HOOKS = (("damage", 0x223308), ("use", 0x209090), ("reset", 0x2097D0),
                 ("replay", 0x0C2600), ("reaction", 0x22389C),
-                ("recovery", 0x21E760), ("motion", 0x21B540))
+                ("recovery", 0x21E760), ("motion", 0x21B540), ("cancel", 0x2206E0))
 # Combat sources: combo-yuri-follow-20261029-04, decoded log lines 154..159;
 # motion: motoki-flight-suffix-20261029-02, decoded line 266.
+# cancel: verified 6206E0 thiscall entry, no stack arguments; native return is not acceptance.
 # Source: preserved case09 runtime.cdb.log.json, decoded text lines 176..179.
 # START bytes also appear in input-resume combo.cdb.log.json, text line 179.
 
@@ -89,7 +90,7 @@ if (Process.arch !== 'ia32' || Process.pointerSize !== 4)
   throw new Error('Gameplay observer requires the known x86 runtime');
 const base = Process.mainModule.base;
 const installed = [];
-let sequence = 0, startSequence = 0, request = null;
+let sequence = 0, startSequence = 0, cancelSequence = 0, cancelPending = 0, request = null;
 let replayFrame = null, replayConsumer = null, replayReadTick = null, previousInput = null;
 function globalPointer(rva) { return base.add(rva).readPointer(); }
 function mode() { return base.add(0x46cd23).readU8(); }
@@ -191,6 +192,7 @@ if(batchEnabled) globalThis.bheReplayObserver={
     // 4C2600 clears active before the last simulation finishes. The original
     // frame increments global tick after simulation; do not seal inside it.
     if(marker.tick===batchRound.lastReadTick) return null;
+    if(cancelPending!==0) failBatch('cancel observation is still pending at the final frame');
     if(batchRound.inputFrames!==batchRound.spec.frames||batchRound.nextFrame!==batchRound.spec.frames||
        marker.tick!==batchRound.lastReadTick+1) failBatch('last input/simulation frame was not fully observed');
     const spec=batchRound.spec;
@@ -224,18 +226,19 @@ function emit(type, fields) {
   }
   send(Object.assign(metadata, fields));
 }
+function observationGap(name, error) {
+  if(batchEnabled&&batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null) batchFailure=String(error);
+  const invalidated = request === null ? null : request.sequence;
+  request = null; // An observation gap must never close a stale request later.
+  clearReplayCache();
+  try { send({type: 'gameplay_observer_error', hook: name,
+    invalidatedRequestSeq: invalidated, ...(batchEnabled?{roundId:batchRound?batchRound.spec.round_id:null}:{}), error: String(error)}); }
+  catch (_) { /* Diagnostics must not escape into the observed game. */ }
+}
 function observe(name, callback) {
   const onHit = function () {
     try { callback(this.context); }
-    catch (error) {
-      if(batchEnabled&&batchRound&&batchRound.epoch&&!batchRound.sealed&&batchFailure===null) batchFailure=String(error);
-      const invalidated = request === null ? null : request.sequence;
-      request = null; // An observation gap must never close a stale request later.
-      replayFrame = null; replayConsumer = null; replayReadTick = null; previousInput = null;
-      try { send({type: 'gameplay_observer_error', hook: name,
-        invalidatedRequestSeq: invalidated, ...(batchEnabled?{roundId:batchRound?batchRound.spec.round_id:null}:{}), error: String(error)}); }
-      catch (_) { /* Diagnostics must not escape into the observed game. */ }
-    }
+    catch (error) { observationGap(name, error); }
   };
   // Frida's instruction-probe form avoids function return-address/leave handling
   // at these four sites, where the native prologue has already changed the stack.
@@ -335,6 +338,45 @@ function combatManager(context, resetting) {
   if (!resetting) fields.slotRaw = requireReadable(context.esp, 8).add(4).readU32();
   emit(resetting ? 'combat_reset' : 'combat_use', fields);
 }
+function cancelSnapshot(address) {
+  const consumer=requireReadable(ptr(replayConsumer),0x15a8);
+  return Object.assign({role:'player',counter:consumer.add(0x15a0).readU32(),replayActive:consumer.add(0x159d).readU8(),
+    actorEdge:address.add(0x15ac).readU32(),actorHeld:address.add(0x15b0).readU32(),
+    xRaw:address.add(0xa0).readS32(),yRaw:address.add(0xa4).readS32()},actor(address));
+}
+function observeCancel() {
+  return {
+    onEnter() {
+      this.cancelCall=null;
+      try {
+        const address=this.context.ecx;
+        if(!address.equals(globalPointer(0x46cf88))||replayFrame===null||replayConsumer===null||
+           replayReadTick===null||tick()!==replayReadTick) return;
+        const snapshot=cancelSnapshot(address);
+        this.cancelCall={actor:address,cancelSeq:++cancelSequence,tick:tick(),frame:replayFrame,consumer:replayConsumer,
+          roundId:batchEnabled&&batchRound?batchRound.spec.round_id:null};
+        cancelPending++;
+        emit('combat_cancel',Object.assign({stage:'enter',cancelSeq:this.cancelCall.cancelSeq},snapshot));
+      } catch(error) {
+        if(this.cancelCall!==null) { this.cancelCall=null;cancelPending--; }
+        observationGap('cancel.enter',error);
+      }
+    },
+    onLeave() {
+      const pending=this.cancelCall;
+      if(pending===null) return;
+      try {
+        if(!pending.actor.equals(globalPointer(0x46cf88))||tick()!==pending.tick||replayReadTick!==pending.tick||
+           replayFrame!==pending.frame||replayConsumer!==pending.consumer||
+           (batchEnabled&&(!batchRound||batchRound.spec.round_id!==pending.roundId||batchRound.sealed||batchFailure!==null)))
+          throw new Error('Cancel observation crossed player, replay input or round boundary');
+        // ECX may be clobbered by native callees. Use this invocation's saved actor.
+        emit('combat_cancel',Object.assign({stage:'leave',cancelSeq:pending.cancelSeq},cancelSnapshot(pending.actor)));
+      } catch(error) { observationGap('cancel.leave',error); }
+      finally { this.cancelCall=null;cancelPending--; }
+    }
+  };
+}
 function combatReplay(context) {
   const consumer = requireReadable(context.ecx, 0x15a8);
   if(batchEnabled) {
@@ -389,7 +431,7 @@ for (const hook of profile.hooks) {
 }
 try {
   for (const hook of profile.hooks)
-    installed.push(Interceptor.attach(base.add(hook.rva), observe(hook.name, callbacks[hook.name])));
+    installed.push(Interceptor.attach(base.add(hook.rva), hook.name==='cancel'?observeCancel():observe(hook.name, callbacks[hook.name])));
   send({type: 'gameplay_observer_ready', exeSha256: profile.exeSha256,
     base: base.toString(), hooks: profile.hooks.map(hook => ({name: hook.name, rva: hook.rva})),
     policy: 'passive discrete observations only; no gameplay acceptance asserted'});

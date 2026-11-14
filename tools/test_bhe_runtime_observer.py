@@ -263,13 +263,13 @@ class ObserverTests(unittest.TestCase):
         self.run_node("assert.throws(()=>vm.runInNewContext(SOURCE+\"\\nsend({type:'hook_ready'});\",runtime)); assert.equal(ofType('hook_ready').length,0);",
                       before="signatures.get(base+0x1FE030)[0]^=1;\n")
 
-    def test_combat_adds_only_the_seven_explicit_hooks_when_enabled(self):
+    def test_combat_adds_only_the_eight_explicit_hooks_when_enabled(self):
         self.assertEqual(len(self.profile()["hooks"]), 4)
         profile = self.profile(combat=True)
         self.assertEqual([hook["rva"] for hook in profile["hooks"]][4:],
-                         [0x223308, 0x209090, 0x2097D0, 0x0C2600, 0x22389C, 0x21E760, 0x21B540])
+                         [0x223308, 0x209090, 0x2097D0, 0x0C2600, 0x22389C, 0x21E760, 0x21B540, 0x2206E0])
         self.assertTrue(all(len(hook["expected"]) == 32 for hook in profile["hooks"]))
-        self.run_node("vm.runInNewContext(SOURCE,runtime); assert.equal(hooks.size,11); assert.equal(ofType('gameplay_observer_ready').length,1);",
+        self.run_node("vm.runInNewContext(SOURCE,runtime); assert.equal(hooks.size,12); assert.equal(ofType('gameplay_observer_ready').length,1);",
                       combat=True)
 
     def test_mid_instruction_probes_are_functions_and_true_entries_keep_on_enter_objects(self):
@@ -277,7 +277,7 @@ class ObserverTests(unittest.TestCase):
 vm.runInNewContext(SOURCE,runtime);
 for(const rva of [0x220A6C,0x1FF58F,0x223308,0x22389C])
   assert.equal(typeof hooks.get(base+rva),'function');
-for(const rva of [0x1FE030,0x21CC30,0x209090,0x2097D0,0x0C2600,0x21E760,0x21B540]) {
+for(const rva of [0x1FE030,0x21CC30,0x209090,0x2097D0,0x0C2600,0x21E760,0x21B540,0x2206E0]) {
   const callback=hooks.get(base+rva);
   assert.equal(typeof callback,'object'); assert.equal(typeof callback.onEnter,'function');
 }
@@ -286,7 +286,7 @@ fire(0x223308,{esi:enemy,ecx:17}); assert.equal(ofType('combat_damage')[0].damag
 """, combat=True)
 
     def test_each_added_signature_is_checked_before_any_install_or_isolation_ready(self):
-        for rva in (0x223308, 0x209090, 0x2097D0, 0x0C2600, 0x22389C, 0x21E760, 0x21B540):
+        for rva in (0x223308, 0x209090, 0x2097D0, 0x0C2600, 0x22389C, 0x21E760, 0x21B540, 0x2206E0):
             with self.subTest(rva=hex(rva)):
                 self.run_node("assert.throws(()=>vm.runInNewContext(SOURCE+\"\\nsend({type:'hook_ready'});\",runtime),/signature/); assert.equal(hooks.size,0); assert.equal(ofType('hook_ready').length,0);",
                               before=f"signatures.get(base+{rva})[0]^=1;\n", combat=True)
@@ -321,6 +321,79 @@ const use=ofType('combat_use')[0]; assert.equal(use.manager,ptr(manager).toStrin
 assert.equal(use.actor,ptr(player).toString()); assert.equal(use.usedBefore,2); assert.equal(use.chainBefore,3); assert.equal(use.slotRaw,7);
 assert.equal(ofType('combat_recovery_entry').length,0); assert.equal(ofType('sou_menu_ready').length,0);
 """, combat=True)
+
+    def test_cancel_entry_leave_use_saved_actor_and_preserve_native_return(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);put(replay+0x15A0,44);fire(0x0C2600,{ecx:replay});put(replay+0x15A0,45);
+put(player+0x15B8,114);put(player+0x15BC,33);put(player+0x15C4,2);put(player+0x1480,9);
+put(player+0x188C,7);put(player+0x1890,11);put(player+0x1900,2);put(player+0x1904,3);put(player+0x1928,91);
+put(player+0x15AC,0x800);put(player+0x15B0,0x804);put(player+0xA0,-230);put(player+0xA4,415);put(player+0xA8,28);
+const hook=hooks.get(base+0x2206E0),call=context({ecx:player,esp:stack});
+hook.onEnter.call(call);
+put(player+0x18DC,-1);put(player+0x188C,12);put(player+0x1890,4);put(player+0x1928,77);put(player+0xA0,-195);
+call.context.ecx=ptr(foreignActor);
+const nativeReturn=Object.freeze({value:0x12345678,replace(){throw Error('native return was modified');}});
+assert.equal(hook.onLeave.call(call,nativeReturn),undefined);assert.equal(nativeReturn.value,0x12345678);
+let eventsForCall=ofType('combat_cancel');assert.equal(eventsForCall.length,2);
+const before=eventsForCall[0],after=eventsForCall[1];
+assert.equal(before.stage,'enter');assert.equal(after.stage,'leave');assert.equal(before.cancelSeq,after.cancelSeq);
+for(const e of eventsForCall) {assert.equal(e.actor,ptr(player).toString());assert.equal(e.role,'player');assert.equal(e.tick,100);assert.equal(e.counter,45);}
+assert.equal(before.active,30);assert.equal(after.active,-1);assert.equal(before.sdBudgetRaw,91);assert.equal(after.sdBudgetRaw,77);
+assert.equal(before.group,114);assert.equal(before.skill,33);assert.equal(before.block,2);assert.equal(before.slot71Clock,9);
+assert.equal(before.state,7);assert.equal(after.state,12);assert.equal(before.nextState,11);assert.equal(after.nextState,4);
+assert.equal(before.normalGate,2);assert.equal(before.sdGate,3);assert.equal(before.actorEdge,0x800);assert.equal(before.actorHeld,0x804);
+assert.deepEqual([before.xRaw,before.yRaw,before.zRaw],[-230,415,28]);assert.equal(after.xRaw,-195);
+assert.equal('nativeReturn' in after,false);assert.equal(ofType('gameplay_observer_error').length,0);
+const next=context({ecx:player,esp:stack});hook.onEnter.call(next);hook.onLeave.call(next,nativeReturn);
+assert.notEqual(ofType('combat_cancel')[2].cancelSeq,before.cancelSeq);
+''',combat=True)
+
+    def test_cancel_requires_current_player_and_fresh_read_but_accepts_final_active_zero_frame(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const hook=hooks.get(base+0x2206E0);
+const invoke=address=>{const call=context({ecx:address,esp:stack});hook.onEnter.call(call);hook.onLeave.call(call);};
+invoke(player);assert.equal(ofType('combat_cancel').length,0,'no replay read is not fresh');
+put(replay+0x15A0,119);fire(0x0C2600,{ecx:replay});invoke(enemy);invoke(foreignActor);
+assert.equal(ofType('combat_cancel').length,0);
+global(0x479A5C,101);invoke(player);assert.equal(ofType('combat_cancel').length,0,'historical cached frame must not qualify');
+global(0x479A5C,102);fire(0x0C2600,{ecx:replay});put(replay+0x15A0,120);put(replay+0x159D,0);
+invoke(player);const pair=ofType('combat_cancel');assert.equal(pair.length,2);
+for(const e of pair){assert.equal(e.lastReplayFrame,119);assert.equal(e.replayActive,0);assert.equal(e.counter,120);assert.equal(e.tick,e.replayReadTick);}
+assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True)
+
+    def test_cancel_pairs_follow_batch_sequence_and_observation_gap_invalidates_epoch(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+fire(0x0C2600,{ecx:replay});const hook=hooks.get(base+0x2206E0),first=context({ecx:player,esp:stack});
+hook.onEnter.call(first);first.context.ecx=ptr(enemy);hook.onLeave.call(first);
+const pair=ofType('combat_cancel');assert.equal(pair.length,2);assert.equal(pair[0].roundId,1);assert.equal(pair[1].roundId,1);
+assert.equal(pair[1].roundEventSeq,pair[0].roundEventSeq+1);
+const broken=context({ecx:player,esp:stack});hook.onEnter.call(broken);unreadable=player+0x1928;
+assert.doesNotThrow(()=>hook.onLeave.call(broken));unreadable=null;
+assert.ok(api.state().failure);assert.equal(ofType('gameplay_observer_error').at(-1).hook,'cancel.leave');
+assert.equal(ofType('combat_cancel').filter(e=>e.stage==='leave').length,1);
+''',combat=True,batch=True)
+
+    def test_last_input_frame_cancel_pair_finishes_before_batch_terminal_seal(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+for(let frame=0;frame<120;frame++){global(0x479A5C,100+frame);put(replay+0x15A0,frame);fire(0x0C2600,{ecx:replay});put(replay+0x15A0,frame+1);}
+put(replay+0x159D,0);const hook=hooks.get(base+0x2206E0),call=context({ecx:player,esp:stack});
+hook.onEnter.call(call);assert.equal(api.sealAfterFrame(),null);
+call.context.ecx=ptr(foreignActor);hook.onLeave.call(call);
+global(0x479A5C,220);const sealed=api.sealAfterFrame();
+assert.equal(sealed.valid,true);assert.equal(sealed.inputFrames,120);
+const pair=ofType('combat_cancel');assert.equal(pair.length,2);
+for(const e of pair){assert.equal(e.roundId,1);assert.equal(e.counter,120);assert.equal(e.replayActive,0);assert.equal(e.tick,219);}
+assert.equal(pair[0].cancelSeq,pair[1].cancelSeq);assert.equal(ofType('gameplay_observer_error').length,0);
+''',combat=True,batch=True)
 
     def test_replay_frame_comes_only_from_consumer_and_unchanged_input_does_not_accumulate(self):
         self.run_node("""
