@@ -35,6 +35,7 @@ def main():
     templates.add_argument('--plan', type=Path, required=True, help='Repository JSON array of actor/equipment/replay requests')
     batch = modes.add_parser('prepare-batch', help='Prepare 2 to 100 existing replay slots for one game launch')
     batch.add_argument('--case', required=True)
+    batch.add_argument('--collect-all', action='store_true', help='Continue after verified exit cleanup when natural state remains open')
     batch.add_argument('--from-case', required=True)
     batch.add_argument('--replay', type=int, nargs='+', required=True, metavar='SLOT')
     hell = modes.add_parser('prepare-hell', help='Prepare normal Hell554 friendly recording and native save')
@@ -71,7 +72,7 @@ def main():
                 raise ValueError('Template batch input must be a file in this repository')
             plan = make_templates_plan(save, json.loads(spec.read_text(encoding='utf-8')))
         elif args.mode == 'prepare-batch':
-            plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
+            plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay], collect_all=args.collect_all)
         else:
             replay = save / ('Replay%03d.dat' % args.replay)
             plan = (make_template_plan(replay, player_meka=args.actor, equipment_ids=args.equipment,
@@ -138,8 +139,21 @@ def main():
                 template_valid = True
             except (OSError, ValueError) as error:
                 report['hell_error'] = str(error)
+    if plan.get('mode') == 'replay_batch' and plan.get('collect_all') is True:
+        rounds = state.get('background_rounds', [])
+        complete = (launch_result == 0 and state.get('status') == 'exited' and state.get('exit_code') == 0
+                    and state.get('background_complete') is True and state.get('failure') is None
+                    and not state.get('background_batch_error') and len(rounds) == len(plan['rounds'])
+                    and type(state.get('all_rounds_naturally_closed')) is bool)
+        report['collection_complete'] = complete
+        report['all_rounds_naturally_closed'] = state.get('all_rounds_naturally_closed') if complete else None
+        report['unclosed_replay_slots'] = [item['replaySlot'] for item in rounds if item['naturallyClosed'] is False]
     write_json(report_root / (args.case + '.json'), report)
     print(json.dumps(report, ensure_ascii=True))
+    if 'collection_complete' in report:
+        if not report['collection_complete']:
+            return 1
+        return 0 if report['all_rounds_naturally_closed'] else 2
     return 0 if state.get('exit_code') == 0 and state.get('background_complete') and state.get('failure') is None and template_valid else 1
 
 

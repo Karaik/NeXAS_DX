@@ -727,6 +727,131 @@ assert.throws(()=>new Batch([allRounds[0],allRounds[1],{...allRounds[2],replay_s
         result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
+    def test_collect_all_continues_after_an_unclosed_middle_round_only_after_clean_exit(self):
+        policy = Path(__file__).with_name('policy.js')
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const clean={player:{active:-1,control:0},target:{active:-1,control:0},tama:0,script:0};
+const residual={...clean,tama:4};
+const rounds=[24,26,30].map((slot,i)=>({round_id:i+1,replay_slot:slot,frames:120,play_timeout_ms:17000}));
+function run(collect) {
+  const batch=new Batch(rounds,0,collect);let frame=0;
+  const step=(change={})=>batch.step({now:++frame*16,frame,speed:1,loop:0,loopPending:0,
+    nativeBusy:false,flagsExited:false,trainingReady:true,canRecord:true,canExit:true,...change});
+  for(let i=0;i<3;i++) {
+    assert.equal(step({flagsExited:true}).command,155);
+    assert.equal(step({recordingReady:true}).loadSlot,rounds[i].replay_slot);
+    assert.equal(step({armed:true}).kind,'started');
+    assert.equal(step({sealed:{roundId:i+1},naturalEnd:i===1?residual:clean}).kind,'terminal');
+    assert.equal(step().command,167);
+    assert.equal(step({flagsExited:true,exitClean:false,exitState:residual}),null);
+    assert.equal(step({flagsExited:true,exitClean:true,exitState:clean,trainingReady:false}),null);
+    const result=step({flagsExited:true,exitClean:true,exitState:clean});
+    assert.equal(result.result.naturallyClosed,i!==1);
+    if(i===1&&!collect){assert.equal(batch.stage,'failed');assert.equal(result.final,false);return;}
+    if(collect){assert.equal(result.result.exitState.tama,0);assert.equal(result.result.naturalEnd.tama,i===1?4:0);}
+    assert.equal(result.final,i===2);
+  }
+  assert.deepEqual(batch.results.map(r=>r.naturallyClosed),[true,false,true]);
+}
+run(false);run(true);
+'''
+        result = subprocess.run(['node', '-e', script, str(policy)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-1700:])
+
+    def test_collection_rejects_an_incomplete_snapshot_before_leaving_its_round(self):
+        script = r'''
+const assert=require('node:assert/strict');
+const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
+const specs=[1,2].map(i=>({round_id:i,replay_slot:i,frames:120,play_timeout_ms:15000}));
+const batch=new Batch(specs,0,true);
+let frame=0;const step=s=>batch.step({frame:++frame,now:frame,speed:1,loop:0,loopPending:0,...s});
+step({flagsExited:true,trainingReady:true,canRecord:true});step({recordingReady:true});step({armed:true});
+assert.throws(()=>step({sealed:{roundId:1},naturalEnd:{tama:4,script:0}}),/snapshot/);
+assert.equal(batch.index,0);assert.equal(batch.results.length,0);
+'''
+        result = subprocess.run(['node', '-e', script, str(Path(__file__).with_name('policy.js'))], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-1400:])
+
+    def test_collection_cli_preserves_strict_plans_and_reports_distinct_exit_statuses(self):
+        root = Path(self.directory.name)
+        runtime = root / 'target/bhe-playable-runtime'
+        source, case = runtime / 'seed', runtime / 'frida-background-collection'
+        save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        case.mkdir()
+        slots = [19, 25, 41]
+        files = [save / f'Replay{i:03d}.dat' for i in slots]
+        for path in files:
+            path.write_bytes(self.path.read_bytes())
+        (source / 'manifest.json').write_text(json.dumps({
+            'exe_source':'source.exe','pac_sources':['source.pac'],'base_dir':'base','original_save':'save'
+        }), encoding='utf-8')
+        argv = ['run.py','prepare-batch','--case',case.name,'--from-case',source.name,'--collect-all','--replay',*map(str, slots)]
+        with (patch.object(runtime_session, 'PROJECT_ROOT', root), patch.object(background_cli, 'PROJECT_ROOT', root),
+              patch.object(background_cli, 'RUNTIME_ROOT', runtime), patch.object(background_cli, 'prepare_case', return_value=case),
+              patch.object(background_cli, 'launch_case', return_value=0), patch.object(sys, 'argv', argv),
+              patch('sys.stdout', new_callable=io.StringIO)):
+            self.assertEqual(background_cli.main(), 0)
+            plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+            self.assertTrue(plan.pop('collect_all'))
+            self.assertEqual(plan, controller.make_batch_plan(files))
+            rounds = [dict(replaySlot=i,naturallyClosed=True,lifecycleExited=True) for i in slots]
+            state = dict(status='exited',exit_code=0,failure=None,background_rounds=rounds,
+                         background_complete=True,all_rounds_naturally_closed=True)
+            with patch.object(sys, 'argv', ['run.py','run','--case',case.name]):
+                for code in (0,2,1):
+                    if code==2:
+                        rounds[1]['naturallyClosed']=False
+                        state['all_rounds_naturally_closed']=False
+                    if code==1:
+                        state['failure']='background_batch_evidence_failed: observer gap'
+                    (case / 'state.json').write_text(json.dumps(state), encoding='utf-8')
+                    self.assertEqual(background_cli.main(),code)
+                    report=json.loads((root/'target/bhe-background-tests'/f'{case.name}.json').read_text(encoding='utf-8'))
+                    self.assertEqual(report['collection_complete'],code!=1)
+                    self.assertEqual(report['all_rounds_naturally_closed'],{0:True,2:False,1:None}[code])
+                    self.assertEqual(report['unclosed_replay_slots'],[] if code==0 else [25])
+
+    def test_collection_receipt_separates_natural_end_from_exit_and_rejects_missing_evidence(self):
+        numbers = (1, 2, 3)
+        items = [dict(round_id=i, replay_slot=30+i, frames=120, replay_sha256=str(i)*64,
+                      input_sha256='a'*64, seed_sha256='b'*64) for i in numbers]
+        plan = {'mode':'replay_batch','collect_all':True,'rounds':items}
+        clean = {'player':{'active':-1,'control':0},'target':{'active':-1,'control':0},'tama':0,'script':0}
+        state = {}
+        def apply(kind, **fields):
+            runtime_session.apply_background_batch_event(state, dict(type=kind, **fields), plan)
+        for item in items:
+            i = item['round_id']
+            identity = dict(roundId=i,replaySlot=30+i,replaySha256=str(i)*64,inputSha256='a'*64,seedSha256='b'*64)
+            epoch = dict(startTick=200*i,startCounter=0,player='0x100',consumer='0x200')
+            apply('replay_round_armed',epoch=epoch,**identity)
+            sealed = {**identity,'epoch':epoch,'terminal':{'tick':200*i+120,'counter':120,'player':'0x100',
+                      'consumer':'0x200','active':0},'valid':True,'inputFrames':120,'eventCount':0}
+            apply('replay_round_sealed',**sealed)
+            end = {**clean,'tama':4 if i==2 else 0}
+            result = dict(roundId=i,replaySlot=30+i,observer=sealed,naturalEnd=end,naturallyClosed=i!=2)
+            apply('background_round_natural_end',lifecycleExited=False,**result)
+            for changed in ({'lifecycleExited':False,'exitState':clean},
+                            {'lifecycleExited':True,'exitState':{**clean,'flagsExited':True,'trainingReady':True,'script':1}},
+                            {'lifecycleExited':True,'exitState':{**clean,'flagsExited':False,'trainingReady':True}},
+                            {'lifecycleExited':True,'exitState':{**clean,'flagsExited':True,'trainingReady':False}},
+                            {'lifecycleExited':True,'exitState':clean,'naturalEnd':{'tama':4},'naturallyClosed':False},
+                            {'lifecycleExited':True,'exitState':clean,'naturalEnd':{**end,'tick':777}}):
+                with self.assertRaises(ValueError):
+                    apply('background_round_complete',**{**result,**changed})
+            apply('background_round_complete',lifecycleExited=True,exitState={**clean,'flagsExited':True,'trainingReady':True},**result)
+        apply('background_complete',rounds=state['background_rounds'])
+        self.assertTrue(state['background_complete'])
+        self.assertEqual([r['naturalEnd']['tama'] for r in state['background_rounds']], [0,4,0])
+        self.assertFalse(state['all_rounds_naturally_closed'])
+        with self.assertRaisesRegex(ValueError, 'access.violation'):
+            apply('exception',exceptionType='access-violation')
+        with self.assertRaisesRegex(ValueError, 'observer gap'):
+            apply('gameplay_observer_error',error='input frame missing')
+
     def test_batch_keeps_unclosed_natural_state_even_when_exit_cleans_objects(self):
         policy = Path(__file__).with_name('policy.js')
         script = r'''

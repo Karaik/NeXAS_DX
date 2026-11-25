@@ -42,7 +42,9 @@ def make_plan(replay_path):
     return {'schema': SCHEMA, **item, 'mute': True, 'no_activate': True}
 
 
-def make_batch_plan(replay_paths):
+def make_batch_plan(replay_paths, *, collect_all=False):
+    if type(collect_all) is not bool:
+        raise ValueError('Replay collect_all must be a boolean')
     paths = [check_no_links(path) for path in replay_paths]
     if (not 2 <= len(paths) <= 100 or len(set(paths)) != len(paths)
             or len({path.parent for path in paths}) != 1):
@@ -59,9 +61,12 @@ def make_batch_plan(replay_paths):
         if item['enemy_cpu'] != 0:
             raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
         rounds.append(item)
-    return {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
+    plan = {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
             'timeout_ms': 120000 + sum(item['play_timeout_ms'] + 65000 for item in rounds),
             'mute': True, 'no_activate': True}
+    if collect_all:
+        plan['collect_all'] = True
+    return plan
 
 
 def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, enemy_meka=None, enemy_cpu=None):
@@ -274,7 +279,7 @@ def script_for_case(exe_path, replay_path, plan):
         replay_paths = [check_no_links(save / ('Replay%03d.dat' % item['replay_slot'])) for item in plan.get('rounds', [])]
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
             raise ValueError('Replay batch paths must belong to the executable case private Save directory')
-        actual = make_batch_plan(replay_paths)
+        actual = make_batch_plan(replay_paths, collect_all=plan.get('collect_all', False))
     elif templates:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         requests = [{'actor': item['player_meka'], 'equipment': item['equipment_ids'], 'replay': item['replay_slot']}

@@ -106,7 +106,11 @@ batch observer按round绑定player、consumer及固定tick−counter锚，并逐
 
 最后输入消费清active时尚不seal。只读NativeCallback由注入script内命名全局`__nexasBheBackgroundNativeCallbacks`强引用保活，随script卸载释放；仅IIFE局部数组不足以保活手工机器码调用的回调。该回调位于私有wrapper的原frame返回后、寄存器/flags已保存处；只有global tick确认末帧模拟已完成、原生命令与UI重入均结束时才seal，每frame最多一次。封存立即读取自然末态，然后才允许167；下一轮必须等三项Replay标志归零、训练就绪、原生任务队列空及对象清理完成。轮次之间保持此测试进程普通输入中性，active Replay时不覆盖输入；不发送系统按键。
 
-自然闭合要求双方active=-1、control=0、tama/script=0，heat仅记录，不以heat==0强迫通过。自然末态含位置、HP、热量、group/skill/block、slot71Clock、nextState及SD门/预算。若自然末态未闭合，保留失败样本，正常167清理后停止本批；退出后的零对象不能替换之前的自然末态。每轮均发round_complete，全部计划轮次有效封存、自然闭合并退出后才发全局complete。小报告包含独立background_rounds及事件/epoch核对信息；生命周期完成不自动证明目标连段或技能效果通过。
+自然闭合要求双方active=-1、control=0、tama/script=0，heat仅记录，不以heat==0强迫通过。自然末态含位置、HP、热量、group/skill/block、slot71Clock、nextState及SD门/预算。默认严格模式在自然末态未闭合时保留该轮快照，正常167退出并清理后停止本批。每轮均发round_complete，严格模式在全部计划轮次有效封存、自然闭合并退出后才发全局complete。小报告包含独立background_rounds及事件/epoch核对信息；生命周期完成不自动证明目标连段或技能效果通过。
+
+要收集部署类武装的驻留结果，可在 `prepare-batch` 命令上加 `--collect-all`。每轮完整播放并封存后，`naturalEnd` 保留退出前的真实末态。若该轮仍有对象或角色未恢复，`naturallyClosed` 为 false。167 正常退出、录像标志清零、训练恢复且角色和对象清理完成后，控制器才允许下一轮，`exitState` 记录这次清理读数。访问违例、异常退出、录像身份错误、观测缺口或清理失败会终止采集。
+
+收集模式的 `run` 在所有录像采集完成且自然闭合时返回0，全部采集完成但有未闭合项时返回2，运行或证据失败时返回1。报告包含 `collection_complete`、`all_rounds_naturally_closed` 和 `unclosed_replay_slots`。若提前终止，则已完成轮次仍可查，整批自然闭合字段为 null。
 
 历史case43已在同一进程完成两份直人录像，详见[双录像实测](../../docs/project-deep-dive/bhe-playable-rework/background-batch-replay-20261114.md)。多轮离线测试覆盖跨配装及角色、逐轮事件与最后一轮完成判定。
 

@@ -1224,19 +1224,39 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
 '''
 
 
+def _collected_combat_closed(snapshot):
+    if not isinstance(snapshot, dict):
+        raise ValueError('Missing replay combat snapshot')
+    counters = (snapshot.get('tama'), snapshot.get('script'))
+    actors = (snapshot.get('player'), snapshot.get('target'))
+    if (any(type(value) is not int or value < 0 for value in counters)
+            or any(not isinstance(actor, dict) or type(actor.get('active')) is not int
+                   or type(actor.get('control')) is not int for actor in actors)):
+        raise ValueError('Missing replay combat snapshot fields')
+    return counters == (0, 0) and all(actor['active'] == -1 and actor['control'] == 0 for actor in actors)
+
+
 def apply_background_batch_event(state, payload, plan):
     """Check delivery and lifecycle receipts for each planned replay round."""
     if not plan or plan.get('mode') != 'replay_batch':
         return
     planned_rounds = plan['rounds']
+    collect_all = plan.get('collect_all') is True
     rounds = state.setdefault('background_rounds', [])
     evidence = state.setdefault('background_round_evidence', {})
     kind = payload.get('type')
+    if collect_all and kind == 'exception' and payload.get('exceptionType') == 'access-violation':
+        raise ValueError('Replay collection stopped on access-violation')
     if kind == 'gameplay_observer_error':
         raise ValueError('Replay batch has an observer gap: ' + str(payload.get('error')))
     if kind == 'background_complete':
         if (not rounds or len(rounds) != len(planned_rounds) or payload.get('rounds') != rounds
-                or not all(item.get('naturallyClosed') is True and item.get('lifecycleExited') is True for item in rounds)):
+                or state.get('background_batch_error') or not all(item.get('lifecycleExited') is True for item in rounds)):
+            raise ValueError('Replay batch cannot complete before all planned rounds exit')
+        all_closed = all(item.get('naturallyClosed') is True for item in rounds)
+        if collect_all:
+            state['all_rounds_naturally_closed'] = all_closed
+        elif not all_closed:
             raise ValueError('Replay batch cannot complete before all planned rounds close')
         state['background_complete'] = True
         return
@@ -1278,6 +1298,15 @@ def apply_background_batch_event(state, payload, plan):
                        - (epoch.get('startTick', 0) - epoch.get('startCounter', 0))) > 1):
             raise ValueError('Replay seal receipt does not match the delivered epoch')
         current['sealed'] = {name: value for name, value in payload.items() if name != 'type'}
+    elif collect_all and kind == 'background_round_natural_end':
+        current = evidence.get(key)
+        natural_end = payload.get('naturalEnd')
+        if (current is None or current['sealed'] is None or 'naturalEnd' in current
+                or number != len(rounds) + 1 or payload.get('replaySlot') != item['replay_slot']
+                or payload.get('observer') != current['sealed'] or payload.get('lifecycleExited') is not False
+                or not isinstance(natural_end, dict) or payload.get('naturallyClosed') is not _collected_combat_closed(natural_end)):
+            raise ValueError('Natural end does not match the sealed replay round')
+        current['naturalEnd'] = natural_end
     elif kind == 'background_round_complete':
         current = evidence.get(key)
         end = payload.get('naturalEnd', {})
@@ -1289,6 +1318,11 @@ def apply_background_batch_event(state, payload, plan):
                 or payload.get('observer') != current['sealed'] or payload.get('lifecycleExited') is not True
                 or payload.get('naturallyClosed') is not closed):
             raise ValueError('Replay round completion does not preserve its sealed natural end')
+        if collect_all:
+            exit_state = payload.get('exitState')
+            if (current.get('naturalEnd') != end or not _collected_combat_closed(exit_state)
+                    or exit_state.get('flagsExited') is not True or exit_state.get('trainingReady') is not True):
+                raise ValueError('Replay exit cleanup or pre-exit natural-end evidence is missing or changed')
         rounds.append({name: value for name, value in payload.items() if name != 'type'})
 
 
@@ -1451,7 +1485,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 except (KeyError, TypeError, ValueError) as error:
                     failure = 'background_batch_evidence_failed: ' + str(error)
                     state['background_batch_error'] = str(error)
-                    continue
+                    if kind != 'exception':
+                        continue  # Exception counters and the original AV are recorded below.
             if kind == "hook_ready":
                 state["hook_ready"] = True
                 state["hooks"] = payload

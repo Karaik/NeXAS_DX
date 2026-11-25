@@ -234,17 +234,18 @@ if(bgBatchMode) bgListeners.push(Interceptor.attach(bgAddr('replay_init'),{
   }
 }));
 function bgBatchTick(sys,now) {
-  if(bgBatch===null) bgBatch=new BackgroundReplayBatch(backgroundPlan.rounds,now);
+  if(bgBatch===null) bgBatch=new BackgroundReplayBatch(backgroundPlan.rounds,now,backgroundPlan.collect_all);
   const observer=bgBatchObserver(),observed=observer.state(),round=bgBatch.round;
   const flagsExited=[0x86CD28,0x870C9C,0x870C9D].every(address=>bgU8(address)===0);
   const trainingReady=bgTrainingReady();
+  const exitState=bgBatch.stage==='verifying_exit'&&flagsExited&&trainingReady?bgCombatSnapshot():null;
   const action=bgBatch.step({now,frame:bgFrameCount.readU32(),
     nativeBusy:!bgTaskSlot.readPointer().isNull()||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0,
     speed:bgU32(0x874EFC),loop:bgU32(0x874F04),loopPending:bgU8(0x870C9E),trainingReady,flagsExited,
     canRecord:bgButtonAvailable(155),canExit:bgButtonAvailable(167),
     recordingReady:bgU8(0x86CD28)===1&&bgU8(0x870C9C)===1&&bgU8(0x870C9D)===0,
     armed:observed.armed,sealed:observed.sealed,observerFailure:observed.failure,naturalEnd:bgBatchNatural,
-    initialState:bgBatchInitial,exitClean:bgBatch.stage==='verifying_exit'&&flagsExited&&trainingReady&&backgroundNaturalClosure(bgCombatSnapshot())});
+    initialState:bgBatchInitial,exitState,exitClean:backgroundNaturalClosure(exitState)});
   bgStats.stage='batch_'+bgBatch.stage;
   if(action!==null) {
     if(action.kind==='command') {

@@ -42,7 +42,8 @@ function backgroundNaturalClosure(end) {
 }
 // Each planned replay has its own normal lifecycle.
 class BackgroundReplayBatch {
-  constructor(rounds,now) {
+  constructor(rounds,now,collectAll=false) {
+    this.collectAll=collectAll===true;
     if(!Array.isArray(rounds)||rounds.length<2||rounds.length>100||
        new Set(rounds.map(round=>round.replay_slot)).size!==rounds.length)
       throw new Error('Expected 2 to 100 distinct replay slots');
@@ -84,6 +85,9 @@ class BackgroundReplayBatch {
     if(this.stage==='playing'&&s.sealed) {
       if(s.sealed.roundId!==this.round.round_id||!s.naturalEnd) throw new Error('Missing or mismatched sealed natural end');
       const naturalEnd=JSON.parse(JSON.stringify(s.naturalEnd));
+      if(this.collectAll&&(![naturalEnd.tama,naturalEnd.script].every(n=>Number.isInteger(n)&&n>=0)||
+         ![naturalEnd.player,naturalEnd.target].every(a=>a&&Number.isInteger(a.active)&&Number.isInteger(a.control))))
+        throw new Error('Incomplete pre-exit combat snapshot');
       this.current={roundId:this.round.round_id,replaySlot:this.round.replay_slot,
         observer:s.sealed,initialState:s.initialState?JSON.parse(JSON.stringify(s.initialState)):null,naturalEnd,naturallyClosed:backgroundNaturalClosure(naturalEnd),lifecycleExited:false};
       this.transition('finishing',s.now,5000);return {kind:'terminal',result:this.current};
@@ -92,8 +96,15 @@ class BackgroundReplayBatch {
       this.transition('verifying_exit',s.now,15000);return {kind:'command',command:167};
     }
     if(this.stage==='verifying_exit'&&s.flagsExited&&s.trainingReady&&s.exitClean) {
+      if(this.collectAll) {
+        if(!backgroundNaturalClosure(s.exitState)) throw new Error('Missing clean post-exit snapshot');
+        const {tick,counter,player,target,tama,script}=s.exitState;
+        const actor=a=>({meka:a.meka,active:a.active,control:a.control});
+        this.current.exitState={tick,counter,tama,script,player:actor(player),target:actor(target),
+          flagsExited:s.flagsExited,trainingReady:s.trainingReady};
+      }
       this.current.lifecycleExited=true;this.results.push(this.current);
-      if(!this.current.naturallyClosed) {
+      if(!this.current.naturallyClosed&&!this.collectAll) {
         this.failure='Replay '+this.round.replay_slot+' natural end is unclosed; exit cleanup is not acceptance';
         this.stage='failed';return {kind:'round_complete',result:this.current,final:false,failure:this.failure};
       }
