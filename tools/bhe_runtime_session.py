@@ -1225,26 +1225,27 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
 
 
 def apply_background_batch_event(state, payload, plan):
-    """Check delivery and lifecycle receipts for the two explicit replay rounds."""
+    """Check delivery and lifecycle receipts for each planned replay round."""
     if not plan or plan.get('mode') != 'replay_batch':
         return
+    planned_rounds = plan['rounds']
     rounds = state.setdefault('background_rounds', [])
     evidence = state.setdefault('background_round_evidence', {})
     kind = payload.get('type')
     if kind == 'gameplay_observer_error':
         raise ValueError('Replay batch has an observer gap: ' + str(payload.get('error')))
     if kind == 'background_complete':
-        if (len(rounds) != 2 or payload.get('rounds') != rounds
+        if (not rounds or len(rounds) != len(planned_rounds) or payload.get('rounds') != rounds
                 or not all(item.get('naturallyClosed') is True and item.get('lifecycleExited') is True for item in rounds)):
-            raise ValueError('Replay batch cannot complete before both independent rounds close')
+            raise ValueError('Replay batch cannot complete before all planned rounds close')
         state['background_complete'] = True
         return
     number = payload.get('roundId')
     if number is None:
         return
-    if type(number) is not int or number not in (1, 2):
+    if type(number) is not int or not 1 <= number <= len(planned_rounds):
         raise ValueError('Unexpected replay round identity')
-    item = plan['rounds'][number - 1]
+    item = planned_rounds[number - 1]
     key = str(number)
     identity = {'roundId': number, 'replaySlot': item['replay_slot'],
                 'replaySha256': item['replay_sha256'], 'inputSha256': item['input_sha256'],

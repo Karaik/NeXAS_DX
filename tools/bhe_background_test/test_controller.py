@@ -1,17 +1,19 @@
 """Offline contracts; native game behavior is accepted separately."""
 import hashlib
+import io
 import json
 from pathlib import Path
 import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zlib
 import subprocess
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from bhe_background_test import controller
+from bhe_background_test import controller, run as background_cli
 from bhe_runtime_session import PROJECT_ROOT
 import bhe_runtime_session as runtime_session
 
@@ -307,7 +309,7 @@ for(const slot of [1,24,100]) {
         result = subprocess.run(['node', '-e', script, str(native), str(policy)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
-    def test_two_replay_plan_keeps_distinct_inputs_and_rejects_mixed_or_duplicate_slots(self):
+    def test_batch_plan_preserves_each_replay_identity_and_rejects_changed_inputs(self):
         save = Path(self.directory.name) / 'docs/GIGA/BALDRSKY_DIVEX/Save'
         save.mkdir(parents=True)
         first = save / 'Replay024.dat'
@@ -333,15 +335,71 @@ for(const slot of [1,24,100]) {
         with self.assertRaisesRegex(ValueError, 'identity changed'):
             controller.script_for_case(Path(self.directory.name) / 'game/not-launched.exe', first, plan)
         seed = bytearray(original.blocks[1].decoded)
-        struct.pack_into('<I', seed, 4, 109)
-        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
+        third = save / 'Replay100.dat'
+        struct.pack_into('<3I', seed, 4, 109, 3, 72)
+        equipment = [1] + [-1] * 13
+        struct.pack_into('<14i', seed, 1260, *equipment)
+        third.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
+        try:
+            mixed = controller.make_batch_plan([first, second, third])
+        except ValueError as error:
+            self.fail(f'Three valid replay slots with independent seeds were rejected: {error}')
+        self.assertEqual([r['replay_slot'] for r in mixed['rounds']], [24, 25, 100])
+        self.assertEqual([r['round_id'] for r in mixed['rounds']], [1, 2, 3])
+        final = mixed['rounds'][2]
+        self.assertEqual((final['player_meka'], final['enemy_meka'], final['map'], final['equipment_ids']),
+                         (109, 3, 72, equipment))
+        self.assertEqual(final['seed_sha256'], hashlib.sha256(seed).hexdigest())
+        self.assertEqual(final['replay_sha256'], hashlib.sha256(third.read_bytes()).hexdigest())
         with self.assertRaises(ValueError):
-            controller.make_batch_plan([first, second])
-        struct.pack_into('<I', seed, 4, 112)
+            controller.make_batch_plan([first, second, first])
+        with self.assertRaises(ValueError):
+            controller.make_batch_plan([first, second, self.path])
         struct.pack_into('<I', seed, 24, 3)
-        second.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
+        third.write_bytes(first.read_bytes()[:8] + original.blocks[0].encoded + block(seed) + block(inputs))
         with self.assertRaisesRegex(ValueError, 'stopped enemy CPU'):
-            controller.make_batch_plan([first, second])
+            controller.make_batch_plan([first, second, third])
+
+    def test_batch_accepts_every_replay_slot_in_the_requested_order(self):
+        data = self.path.read_bytes()
+        paths = [self.path.with_name(f'Replay{slot:03d}.dat') for slot in range(100, 0, -1)]
+        for path in paths:
+            path.write_bytes(data)
+        try:
+            rounds = controller.make_batch_plan(paths)['rounds']
+        except ValueError as error:
+            self.fail(f'Batch of all 100 valid replay slots was rejected: {error}')
+        self.assertEqual([r['replay_slot'] for r in rounds], list(range(100, 0, -1)))
+        for invalid in ([], paths[:1], paths + [paths[0]]):
+            with self.assertRaises(ValueError):
+                controller.make_batch_plan(invalid)
+
+    def test_prepare_batch_cli_preserves_all_requested_slots_with_one_preparation(self):
+        root = Path(self.directory.name)
+        runtime = root / 'target/bhe-playable-runtime'
+        source = runtime / 'old-fixture'
+        save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        case = runtime / 'frida-background-mixed'
+        case.mkdir()
+        (source / 'manifest.json').write_text(json.dumps({
+            'exe_source': 'source.exe', 'pac_sources': ['source.pac'], 'base_dir': 'base', 'original_save': 'save'
+        }), encoding='utf-8')
+        for slot in (22, 24, 25):
+            (save / f'Replay{slot:03d}.dat').write_bytes(self.path.read_bytes())
+        argv = ['run.py', 'prepare-batch', '--case', case.name, '--from-case', source.name,
+                '--replay', '24', '25', '22']
+        with (patch.object(runtime_session, 'PROJECT_ROOT', root), patch.object(background_cli, 'RUNTIME_ROOT', runtime),
+              patch.object(background_cli, 'prepare_case', return_value=case) as prepare,
+              patch.object(sys, 'argv', argv), patch('sys.stdout', new_callable=io.StringIO),
+              patch('sys.stderr', new_callable=io.StringIO) as errors):
+            try:
+                self.assertEqual(background_cli.main(), 0)
+            except SystemExit as error:
+                self.fail(f'Three-slot command exited {error.code}: {errors.getvalue()}')
+        prepare.assert_called_once()
+        plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+        self.assertEqual([item['replay_slot'] for item in plan['rounds']], [24, 25, 22])
 
     def test_batch_wall_budget_accepts_slow_native_frames_and_still_expires(self):
         second = self.path.with_name('Replay023.dat')
@@ -377,13 +435,14 @@ assert.ok(plan.timeout_ms>plan.rounds.reduce((total,round)=>total+round.play_tim
         result = subprocess.run(['node', '-e', script, str(policy), json.dumps(plan)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
-    def test_batch_waits_for_seal_and_exit_and_only_completes_after_second_round(self):
+    def test_batch_waits_for_seal_and_exit_and_only_completes_after_the_planned_last_round(self):
         policy = Path(__file__).with_name('policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
-const rounds=[{round_id:1,replay_slot:24,frames:120,play_timeout_ms:17000},{round_id:2,replay_slot:25,frames:120,play_timeout_ms:17000}];
+const allRounds=[24,25,100].map((slot,index)=>({round_id:index+1,replay_slot:slot,frames:120,play_timeout_ms:17000}));
 const clean={player:{active:-1,control:0,heatRaw:12},target:{active:-1,control:0},tama:0,script:0};
+function play(rounds) {
 let frame=0;
 const batch=new Batch(rounds,0);
 const step=(extra={})=>batch.step({now:++frame*16,frame,nativeBusy:false,speed:1,loop:0,loopPending:0,
@@ -401,7 +460,23 @@ assert.equal(step({flagsExited:true}).command,155);
 assert.equal(step({recordingReady:true}).loadSlot,25);
 step({armed:true});step({sealed:{roundId:2},naturalEnd:clean});assert.equal(step().command,167);
 const second=step({flagsExited:true,exitClean:true});
-assert.equal(second.final,true);assert.equal(batch.stage,'complete');assert.equal(batch.results.length,2);
+assert.equal(second.final,rounds.length===2);
+if(rounds.length===3) {
+  assert.equal(batch.stage,'training');
+  assert.equal(step({flagsExited:true}).command,155);
+  assert.equal(step({recordingReady:true}).loadSlot,100);
+  assert.equal(step({armed:true}).kind,'started');
+  assert.equal(step({sealed:{roundId:3},naturalEnd:clean}).kind,'terminal');
+  assert.equal(step().command,167);
+  assert.equal(step({flagsExited:true,exitClean:false}),null);
+  assert.equal(step({flagsExited:true,exitClean:true}).final,true);
+}
+assert.equal(batch.stage,'complete');
+assert.deepEqual(batch.results.map(r=>r.replaySlot),rounds.map(r=>r.replay_slot));
+}
+play(allRounds.slice(0,2));
+play(allRounds);
+assert.throws(()=>new Batch([allRounds[0],allRounds[1],{...allRounds[2],replay_slot:24}],0));
 '''
         result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
@@ -503,9 +578,9 @@ assert.throws(()=>wrong.loadEntered(24,'2'.repeat(64)),/identity/);
         result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
-    def test_host_requires_both_sealed_rounds_and_does_not_accept_missing_events(self):
+    def test_host_requires_every_planned_round_and_rejects_missing_events(self):
         rounds = [dict(round_id=i, replay_slot=23+i, frames=120, replay_sha256=str(i)*64,
-                       input_sha256='a'*64, seed_sha256='b'*64) for i in (1, 2)]
+                       input_sha256='a'*64, seed_sha256='b'*64) for i in (1, 2, 3)]
         plan = {'mode': 'replay_batch', 'rounds': rounds}
         state = {}
         apply = lambda payload: runtime_session.apply_background_batch_event(state, payload, plan)
@@ -527,12 +602,16 @@ assert.throws(()=>wrong.loadEntered(24,'2'.repeat(64)),/identity/);
                 apply(dict(type='background_round_complete', **{**result, 'replaySlot': 99}))
             results.append(result)
             apply(dict(type='background_round_complete', **result))
-            if number == 1:
+            if number < len(rounds):
                 self.assertFalse(state.get('background_complete', False))
                 with self.assertRaises(ValueError):
                     apply(dict(type='background_complete', rounds=list(results)))
         apply(dict(type='background_complete', rounds=results))
         self.assertTrue(state['background_complete'])
+        self.assertEqual([r['roundId'] for r in state['background_rounds']], [1, 2, 3])
+        self.assertEqual([state['background_round_evidence'][str(i)]['events'] for i in (1, 2, 3)], [1, 1, 1])
+        with self.assertRaises(ValueError):
+            apply(dict(type='replay_round_armed', roundId=4))
         broken = {}
         runtime_session.apply_background_batch_event(broken, dict(type='replay_round_armed',
             roundId=1, replaySlot=24, replaySha256='1'*64, inputSha256='a'*64, seedSha256='b'*64,

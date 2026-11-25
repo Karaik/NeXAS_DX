@@ -20,8 +20,7 @@ HELL_VOICE_ADDRESSES = {'voice_request': 0x60CEC0, 'voice_gate': 0x60CC20,
                         'voice_dispatch': 0x65C020, 'voice_lookup': 0x65B920}
 
 
-def make_plan(replay_path):
-    path = check_no_links(replay_path)
+def _read_replay_plan(path):
     match = re.fullmatch(r'Replay([0-9]{3})\.dat', path.name)
     if not match or not 1 <= int(match[1]) <= 100:
         raise ValueError('Expected a training Replay001..100.dat basename')
@@ -29,36 +28,36 @@ def make_plan(replay_path):
     replay = parse_replay(data)
     if not 120 <= replay.frames <= 3600:
         raise ValueError('Background replay must contain120..3600 frames')
-    seed = struct.unpack('<683I', replay.blocks[1].decoded)
-    return {'schema': SCHEMA, 'replay_slot': int(match[1]), 'frames': replay.frames,
-            'player_meka': seed[1], 'enemy_meka': seed[2], 'map': seed[3],
+    seed = replay.blocks[1].decoded
+    player, enemy, map_id = struct.unpack_from('<3I', seed, 4)
+    return {'replay_slot': int(match[1]), 'frames': replay.frames,
+            'player_meka': player, 'enemy_meka': enemy, 'map': map_id,
             'replay_sha256': hashlib.sha256(data).hexdigest(),
-            'input_sha256': hashlib.sha256(replay.blocks[2].decoded).hexdigest(),
-            'mute': True, 'no_activate': True}
+            'input_sha256': hashlib.sha256(replay.blocks[2].decoded).hexdigest()}, seed
+
+
+def make_plan(replay_path):
+    item, _ = _read_replay_plan(check_no_links(replay_path))
+    return {'schema': SCHEMA, **item, 'mute': True, 'no_activate': True}
 
 
 def make_batch_plan(replay_paths):
     paths = [check_no_links(path) for path in replay_paths]
-    if len(paths) != 2 or paths[0].parent != paths[1].parent or paths[0] == paths[1]:
-        raise ValueError('Replay batch requires exactly two distinct files in one private Save directory')
+    if (not 2 <= len(paths) <= 100 or len(set(paths)) != len(paths)
+            or len({path.parent for path in paths}) != 1):
+        raise ValueError('Replay batch requires 2 to 100 distinct slots in one private Save directory')
     rounds = []
     for index, path in enumerate(paths, 1):
-        item = make_plan(path)
-        replay = parse_replay(bounded_read(path, MAX_FILE_BYTES))
-        seed = struct.unpack('<683I', replay.blocks[1].decoded)
-        item = {key: value for key, value in item.items() if key not in ('schema', 'mute', 'no_activate')}
-        item.update(round_id=index, enemy_cpu=seed[6],
-                    equipment_ids=list(struct.unpack_from('<14i', replay.blocks[1].decoded, 1260)),
-                    seed_sha256=hashlib.sha256(replay.blocks[1].decoded).hexdigest(),
+        item, seed = _read_replay_plan(path)
+        item.update(round_id=index, enemy_cpu=struct.unpack_from('<I', seed, 24)[0],
+                    equipment_ids=list(struct.unpack_from('<14i', seed, 1260)),
+                    seed_sha256=hashlib.sha256(seed).hexdigest(),
                     # 1x controls simulation speed, not the host's wall-clock FPS.
                     # Allow 10 native frames/s plus 30s slack; the deadline stays finite.
                     play_timeout_ms=item['frames'] * 100 + 30000)
         if item['enemy_cpu'] != 0:
             raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
         rounds.append(item)
-    identity = ('player_meka', 'enemy_meka', 'map', 'equipment_ids', 'enemy_cpu')
-    if any(rounds[0][key] != rounds[1][key] for key in identity):
-        raise ValueError('This two-replay batch requires the same actor, enemy, map and equipment')
     return {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
             'timeout_ms': 120000 + sum(item['play_timeout_ms'] + 65000 for item in rounds),
             'mute': True, 'no_activate': True}

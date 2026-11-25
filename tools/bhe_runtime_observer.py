@@ -192,9 +192,9 @@ if(batchEnabled) globalThis.bheReplayObserver={
     if(batchFailure!==null) throw new Error('Replay batch failed: '+batchFailure);
     if(batchRound&&(!batchRound.sealed||!batchRound.exited)) throw new Error('Previous replay epoch is not sealed and exited');
     const next=batchRound?batchRound.spec.round_id+1:1;
-    if(!spec||spec.round_id!==next||next>2||!Number.isInteger(spec.frames)||spec.frames<120||spec.frames>3600||
+    if(!spec||spec.round_id!==next||next>100||!Number.isInteger(spec.frames)||spec.frames<120||spec.frames>3600||
        ![spec.replay_sha256,spec.input_sha256,spec.seed_sha256].every(value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)))
-      throw new Error('Invalid two-round replay identity');
+      throw new Error('Invalid replay round identity');
     batchSettings();clearReplayCache();request=null;
     batchRound={spec:batchCopy(spec),epoch:null,last:null,nextFrame:0,inputFrames:0,eventCount:0,lastReadTick:null,sealed:null,exited:false};
   },

@@ -26,10 +26,10 @@ def main():
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
                           help='All 14 equipment IDs (-1..152); required for actors other than 109')
-    batch = modes.add_parser('prepare-batch', help='Prepare exactly two existing replays for one game launch')
+    batch = modes.add_parser('prepare-batch', help='Prepare 2 to 100 existing replay slots for one game launch')
     batch.add_argument('--case', required=True)
     batch.add_argument('--from-case', required=True)
-    batch.add_argument('--replay', type=int, nargs=2, required=True, metavar=('FIRST', 'SECOND'))
+    batch.add_argument('--replay', type=int, nargs='+', required=True, metavar='SLOT')
     hell = modes.add_parser('prepare-hell', help='Prepare normal Hell554 friendly recording and native save')
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)

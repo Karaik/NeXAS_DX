@@ -567,7 +567,7 @@ put(replay+0x159D,1); put(replay+0x15A0,0); fire(0x0C2600,{ecx:replay});
 assert.equal(ofType('combat_replay_input').length,2); assert.equal(ofType('combat_replay_input').at(-1).frame,0);
 """, combat=True)
 
-    def test_batch_epochs_isolate_two_rounds_and_keep_last_frame_events_until_seal(self):
+    def test_batch_epochs_isolate_three_rounds_and_keep_last_frame_events_until_seal(self):
         self.run_node(r'''
 vm.runInNewContext(SOURCE,runtime);
 const api=runtime.bheReplayObserver;
@@ -596,6 +596,15 @@ api.arm({roundId:2,consumer:ptr(replay).toString(),replaySha256:'2'.repeat(64),i
 fire(0x0C2600,{ecx:replay});fire(0x223308,{esi:enemy,ecx:27});
 assert.equal(ofType('combat_damage').at(-1).roundId,2);assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,0);
 assert.equal(one.roundId,1);assert.equal(one.epoch.startTick,100);
+for(let f=1;f<120;f++){global(0x479A5C,400+f);put(replay+0x15A0,f);fire(0x0C2600,{ecx:replay});}
+put(replay+0x15A0,120);put(replay+0x159D,0);global(0x479A5C,520);
+assert.equal(api.sealAfterFrame().roundId,2);
+assert.throws(()=>api.prepare(round(3)),/sealed and exited/);
+api.exited();global(0x479A5C,600);put(replay+0x15A0,0);put(replay+0x159D,1);
+const third=arm(3);assert.equal(third.startTick,600);
+fire(0x0C2600,{ecx:replay});fire(0x223308,{esi:enemy,ecx:30});
+assert.equal(ofType('combat_damage').at(-1).roundId,3);
+assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,0);
 ''',combat=True,batch=True)
 
     def test_batch_counter_rollback_permanently_invalidates_the_round(self):

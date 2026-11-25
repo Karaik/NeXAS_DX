@@ -40,11 +40,12 @@ function backgroundNaturalClosure(end) {
   return !!end&&end.tama===0&&end.script===0&&
     [end.player,end.target].every(actor=>actor&&actor.active===-1&&actor.control===0);
 }
-// Exactly two normal replay lifecycles; this class makes no game calls or writes.
+// Each planned replay has its own normal lifecycle.
 class BackgroundReplayBatch {
   constructor(rounds,now) {
-    if(!Array.isArray(rounds)||rounds.length!==2||rounds[0].replay_slot===rounds[1].replay_slot)
-      throw new Error('Expected two distinct replay rounds');
+    if(!Array.isArray(rounds)||rounds.length<2||rounds.length>100||
+       new Set(rounds.map(round=>round.replay_slot)).size!==rounds.length)
+      throw new Error('Expected 2 to 100 distinct replay slots');
     this.rounds=rounds;this.index=0;this.results=[];this.lastFrame=-1;this.failure=null;this.pendingLoad=null;
     this.transition('training',now,15000);
   }
@@ -96,7 +97,7 @@ class BackgroundReplayBatch {
         this.failure='Replay '+this.round.replay_slot+' natural end is unclosed; exit cleanup is not acceptance';
         this.stage='failed';return {kind:'round_complete',result:this.current,final:false,failure:this.failure};
       }
-      const final=this.index===1;
+      const final=this.index===this.rounds.length-1;
       if(final) this.stage='complete';
       else { this.index++;this.pendingLoad=null;this.transition('training',s.now,15000); }
       return {kind:'round_complete',result:this.current,final};
