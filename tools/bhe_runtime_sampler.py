@@ -29,6 +29,7 @@ MAX_ROWS = 10000
 MAX_ERRORS = 2000
 MAX_BYTES = 32 * 1024 * 1024
 COOL_GAIN_MAX_BYTES = 4 * 1024 * 1024
+ACTOR_GEOMETRY_MAX_BYTES = 4 * 1024 * 1024
 COOL_GAIN_COLUMNS = ('actor', 'directParent', 'root', 'entry', 'block', 'clock', 'lifetimeClock', 'scalar', 'parentEntrySnapshot')
 POLL_SECONDS = .005
 WATCHED = {(1, 105), (1, 215), (1, 216), (1, 217), (7, 323)}
@@ -106,7 +107,7 @@ def require_running_state(state, case):
         raise CaseStateError("Case identity mismatch or non-running/terminal case")
 
 
-def load_case(case_arg, *, cool_gain=False):
+def load_case(case_arg, *, cool_gain=False, actor_geometry=False):
     raw = str(case_arg)
     if re.fullmatch(r"[A-Za-z0-9_-]+", raw):
         case = case_path(RUNTIME_ROOT, raw)
@@ -125,7 +126,7 @@ def load_case(case_arg, *, cool_gain=False):
     image = check_no_links(identity.get("image", ""))
     if image != check_no_links(case / "game/BaldrSky.exe") or not image.is_file():
         raise ValueError("Unexpected case executable path")
-    if file_record(image)["sha256"] != (COOL_GAIN_EXE_SHA256 if cool_gain else EXPECTED_SHA):
+    if file_record(image)["sha256"] != (COOL_GAIN_EXE_SHA256 if cool_gain or actor_geometry else EXPECTED_SHA):
         raise ValueError("Unexpected executable SHA256")
     return case, identity
 
@@ -245,7 +246,16 @@ ACTOR_FIELDS = {
 }
 
 
-def actor_row(r, address):
+# 60CA70: actor+0x1608 is the current body height, not Z or a fixed MEK size.
+# 6111E0 increments +15F0/+15F4; 60E130 resets +15F4 on block entry.
+# WorkList slot15 clock = 0x168 + 15*0x44 + 0x3C; existing "clock" is slot71.
+GEOMETRY_FIELDS = {
+    "bodyHeight": (0x1608, "i"), "wazaClock": (0x15F0, "I"),
+    "blockClock": (0x15F4, "I"), "slot15Clock": (0x5A0, "I"),
+}
+
+
+def actor_row(r, address, *, actor_geometry=False):
     address = pointer(address)
     data = r.read(address, 0x1940)
     row = {name: struct.unpack_from("<" + fmt, data, offset)[0]
@@ -253,7 +263,7 @@ def actor_row(r, address):
     at = lambda offset: struct.unpack_from("<I", data, offset)[0]
     row.update(actor=hex(address), meka=r.u32(pointer(at(0x158)) + 0x2C))
     manager = pointer(at(0x14A4))
-    vector = r.read(manager, 0x24)
+    vector = r.read(manager, 0x28 if actor_geometry else 0x24)
     gravity = pointer(struct.unpack_from("<I", vector, 0x14)[0])
     row.update(positionXRaw=struct.unpack_from("<i", vector, 0x1C)[0],
                positionYRaw=struct.unpack_from("<i", vector, 0x20)[0],
@@ -265,7 +275,31 @@ def actor_row(r, address):
                    bounceSpeed=r.i32(motion + 0x24))
     else:
         row.update(downTime=None, bounceLevel=None, bounceSpeed=None)
+    if actor_geometry:
+        row.update({name: struct.unpack_from("<" + fmt, data, offset)[0]
+                    for name, (offset, fmt) in GEOMETRY_FIELDS.items()})
+        row.update(rock=hex(at(0x14B8)), positionZRaw=struct.unpack_from("<i", vector, 0x24)[0])
     return row, at(0x14B8)
+
+
+def _verify_actor_geometry(r, row):
+    # A stable global tick alone does not establish that ROCK/phase/geometry stayed unchanged.
+    data = r.read(pointer(int(row['actor'], 16)), 0x1940)
+    fields = {name: ACTOR_FIELDS[name] for name in
+              ('group', 'skill', 'entry', 'block', 'clock', 'x', 'y', 'z',
+               'state', 'control', 'pendingReaction', 'reaction')}
+    fields.update(GEOMETRY_FIELDS)
+    if any(struct.unpack_from('<' + fmt, data, offset)[0] != row[name]
+           for name, (offset, fmt) in fields.items()):
+        raise SampleRejected('Actor phase/geometry changed during sample')
+    if hex(struct.unpack_from('<I', data, 0x14B8)[0]) != row['rock']:
+        raise SampleRejected('Actor ROCK changed during sample')
+    metadata = pointer(struct.unpack_from('<I', data, 0x158)[0])
+    manager = pointer(struct.unpack_from('<I', data, 0x14A4)[0])
+    if (r.u32(metadata + 0x2C) != row['meka'] or
+            struct.unpack('<3i', r.read(manager + 0x1C, 12)) !=
+            (row['positionXRaw'], row['positionYRaw'], row['positionZRaw'])):
+        raise SampleRejected('Actor identity/raw position changed during sample')
 
 
 def _cool_gain_projectile(r, actor):
@@ -349,33 +383,42 @@ def _cool_gain_snapshot(r, before, family):
             "tama": sum(groups.values()), "bodies": bodies, "linkedIce": linked, "unlinkedIce": unlinked}
 
 
-def snapshot(r, meka, *, cool_gain=None):
+def snapshot(r, meka, *, cool_gain=None, actor_geometry=False):
+    if cool_gain is not None and actor_geometry:
+        raise ValueError('Select one capture mode')
     before = markers(r)
     if cool_gain is not None:
         return _cool_gain_snapshot(r, before, cool_gain)
     tick, counter, player, active = before
-    row, target = actor_row(r, player)
+    row, target = actor_row(r, player, actor_geometry=actor_geometry)
     if row["meka"] != meka:
         raise SampleRejected(f"Unexpected player meka: {row['meka']} expected {meka}")
     row.update(tick=tick, counter=counter, replayActive=active, player=hex(player))
-    row["target"] = actor_row(r, target)[0] if target else None
+    row["target"] = actor_row(r, target, actor_geometry=actor_geometry)[0] if target else None
     row["tama"], row["script"] = r.u32(0x86CE8C), r.u32(0x86CEA8)
     row["tamaGroups"], row["watchedTama"] = read_tama(r)
     row["globalFlagsRaw"] = {hex(a): r.u32(a) for a in (0x8750E8, 0x8750F4, 0x8750F8)}
     if row["tama"] != sum(row["tamaGroups"].values()) or row["script"] != r.u32(0x86CEA8):
         raise SampleRejected("TAMA/SCRIPT counts changed during sample")
+    if actor_geometry:
+        _verify_actor_geometry(r, row)
+        if row['target'] is not None:
+            _verify_actor_geometry(r, row['target'])
     if markers(r) != before:
         raise SampleRejected("tick/counter/player/replayActive changed during sample")
     return row
 
 
-def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, cool_gain=None,
+def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, cool_gain=None, actor_geometry=False,
            clock=time.monotonic, sleep=time.sleep, guard=lambda: None,
            max_rows=MAX_ROWS, max_errors=MAX_ERRORS, max_bytes=MAX_BYTES - 65536):
     if (not 0 <= meka <= 0xFFFFFFFF or not 1 <= end_counter <= 100000 or
             not 0 < wait_seconds <= 3600 or not 0 < play_seconds <= 600 or
             not 1 <= max_rows <= MAX_ROWS or not 1 <= max_errors <= MAX_ERRORS or not 0 < max_bytes <= MAX_BYTES - 65536):
         raise ValueError("Sampler arguments exceed bounds")
+    if cool_gain is not None and actor_geometry:
+        raise ValueError('Select one capture mode')
+    prepared_capture = cool_gain is not None or actor_geometry
     result = {"schema": "nexas.bhe-rpm-sampler/v1", "source":
               "identity-checked read-only RPM; latest accepted row per observed replay counter; non-atomic guarded reads",
               "at": utc_now(), "started": False, "complete": False, "status": "waiting",
@@ -383,6 +426,13 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, c
               "units": {"x_y_z": "integer map coordinates", "positionXRaw_positionYRaw_vzRaw_gravityRaw": "fixed point /1024",
                         "skillSpeedRaw": "skill speed /1024; not whole actor velocity", "skillDirectionRaw": "degrees times1024",
                         "modifiers": "integer percent", "globalFlagsRaw": "uninterpreted raw bits"}}
+    if actor_geometry:
+        result['profile'] = 'actor-geometry'
+        result['units'].update(bodyHeight='integer map units; center offset uses integer height/2',
+                               positionZRaw='fixed point /1024', clock='slot71 work clock',
+                               wazaClock='native WAZ clock', blockClock='native block clock',
+                               slot15Clock='direction work clock; do not substitute replay counter')
+        max_bytes = min(max_bytes, ACTOR_GEOMETRY_MAX_BYTES - 65536)
     if cool_gain is not None:
         if (meka != 113 or len(cool_gain) != 3 or cool_gain[1] == cool_gain[2]
                 or any(type(n) is not int or not 0 <= n < 0x80000000 for n in cool_gain)):
@@ -407,7 +457,7 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, c
         try:
             _, counter, _, active = markers(r)
             if not result["started"]:
-                if active != 1 or (cool_gain is None and counter > 5):
+                if active != 1 or (not prepared_capture and counter > 5):
                     sleep(POLL_SECONDS)
                     continue
                 result["started"] = True
@@ -417,9 +467,12 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, c
                               replayReset={"stage": "probe", "previousCounter": last_counter, "counter": counter})
                 break
             last_counter = counter
-            row = snapshot(r, meka, cool_gain=cool_gain) if cool_gain is not None else snapshot(r, meka)
+            if actor_geometry:
+                row = snapshot(r, meka, actor_geometry=True)
+            else:
+                row = snapshot(r, meka, cool_gain=cool_gain) if cool_gain is not None else snapshot(r, meka)
             counter = row["counter"]
-            if cool_gain is not None and counter > end_counter:
+            if prepared_capture and counter > end_counter:
                 result.update(status="counter_out_of_range", failure=f"Observed {counter} beyond the prepared {end_counter} frames")
                 break
             if counter < last_counter:
@@ -430,7 +483,7 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, c
                 result["status"] = "limit_exceeded"
                 break
             # Conservative serialization budget also bounds retained Python observations.
-            if cool_gain is None:
+            if not prepared_capture:
                 row_size = 2 * len(json.dumps(row, ensure_ascii=False, indent=2).encode("utf-8")) + 1024
             else:
                 row_size = len(json.dumps(row, separators=(',', ':')).encode("utf-8")) + 64
@@ -461,7 +514,7 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, c
         sleep(POLL_SECONDS)
     result["rows"] = [rows[key] for key in sorted(rows)]
     result["acceptedRows"] = len(rows)
-    if cool_gain is not None:
+    if prepared_capture:
         missing = []
         last = -1
         for counter in sorted(rows):
@@ -481,30 +534,42 @@ def main(argv=None):
     parser.add_argument("--output", required=True, help="Exclusive JSON basename within case")
     parser.add_argument("--meka", type=int)
     parser.add_argument("--end-counter", type=int)
-    parser.add_argument("--cool-gain", type=int, nargs=3, metavar=("GROUP", "BODY", "ICE"),
-                        help="Observe the two private skills of a single prepared Sou training replay")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cool-gain", type=int, nargs=3, metavar=("GROUP", "BODY", "ICE"),
+                      help="Observe the two private skills of a single prepared Sou training replay")
+    mode.add_argument("--actor-geometry", action="store_true",
+                      help="Add guarded actor/ROCK height and clocks for one prepared replay on the current verified EXE")
     parser.add_argument("--wait-seconds", type=float, default=600)
     parser.add_argument("--play-seconds", type=float, default=60)
     args = parser.parse_args(argv)
     family = args.cool_gain
+    actor_geometry = args.actor_geometry
+    prepared_capture = family is not None or actor_geometry
     meka = args.meka if args.meka is not None else (113 if family is not None else 109)
     end_counter = args.end_counter if args.end_counter is not None else 480
     path = None
     try:
-        case, identity = load_case(args.case, cool_gain=True) if family is not None else load_case(args.case)
+        if actor_geometry:
+            case, identity = load_case(args.case, actor_geometry=True)
+        else:
+            case, identity = load_case(args.case, cool_gain=True) if family is not None else load_case(args.case)
         path = output_path(case, args.output)
         if path.exists():
             raise FileExistsError(path)
         replay_source = None
-        if family is not None:
+        if prepared_capture:
             from bhe_background_test.controller import make_plan
             plan = json.loads(check_no_links(case / "background-plan.json").read_text(encoding="utf-8"))
             slot = plan.get("replay_slot")
             if plan.get("mode") is not None or type(slot) is not int or not 1 <= slot <= 100:
-                raise ValueError("Cool Gain capture requires one prepared training replay")
+                raise ValueError("Capture requires one prepared training replay")
             replay = case / "docs/GIGA/BALDRSKY_DIVEX/Save" / f"Replay{slot:03d}.dat"
-            if make_plan(replay) != plan or plan["player_meka"] != 113:
-                raise ValueError("Private Sou replay file does not match its playback plan")
+            if make_plan(replay) != plan or family is not None and plan["player_meka"] != 113:
+                raise ValueError("Replay file does not match its playback plan")
+            if actor_geometry:
+                if args.meka is not None and args.meka != plan['player_meka']:
+                    raise ValueError("Requested meka must match the prepared replay")
+                meka = plan['player_meka']
             if args.end_counter is not None and args.end_counter != plan["frames"]:
                 raise ValueError("End counter must match the prepared replay length")
             end_counter = plan["frames"]
@@ -512,8 +577,10 @@ def main(argv=None):
             source_names = [Path(p).name for p in manifest["pac_sources"]]
             replay_source = {"plan": plan, "manifestPacs": {name: manifest["game_files"][name] for name in source_names}}
         with NativeProcess(identity) as process:
+            capture_options = {'actor_geometry': True} if actor_geometry else {}
             result = sample(Reader(process.read), meka=meka, end_counter=end_counter, cool_gain=family,
-                            wait_seconds=args.wait_seconds, play_seconds=args.play_seconds, guard=process.require_live_identity)
+                            wait_seconds=args.wait_seconds, play_seconds=args.play_seconds, guard=process.require_live_identity,
+                            **capture_options)
             # Completion requires the original process/case still to be verifiable.
             try:
                 process.require_live_identity()
@@ -527,12 +594,12 @@ def main(argv=None):
             except Exception as exc:
                 result.update(status="case_state_error" if isinstance(exc, CaseStateError) else "process_error",
                               complete=False, failure=str(exc)[:1000])
-        result.update(process=identity, case=str(case), expectedExeSha256=COOL_GAIN_EXE_SHA256 if family is not None else EXPECTED_SHA,
+        result.update(process=identity, case=str(case), expectedExeSha256=COOL_GAIN_EXE_SHA256 if prepared_capture else EXPECTED_SHA,
                       requested={"meka": meka, "endCounter": end_counter,
                                  "waitSeconds": args.wait_seconds, "playSeconds": args.play_seconds})
         if replay_source is not None:
             result["replaySource"] = replay_source
-            write_exclusive(path, result, COOL_GAIN_MAX_BYTES, compact=True)
+            write_exclusive(path, result, ACTOR_GEOMETRY_MAX_BYTES if actor_geometry else COOL_GAIN_MAX_BYTES, compact=True)
         else:
             write_exclusive(path, result)
         print(json.dumps({"status": result["status"], "complete": result["complete"], "output": str(path)}))

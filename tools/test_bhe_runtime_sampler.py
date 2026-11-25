@@ -138,6 +138,56 @@ class SamplerTests(unittest.TestCase):
         self.assertEqual(row["target"]["actor"], "0x20000")
         self.assertEqual(row["globalFlagsRaw"], {"0x8750e8": 0, "0x8750f4": 0, "0x8750f8": 0})
 
+    def test_actor_geometry_reads_actual_rock_height_and_separate_native_clocks(self):
+        m = fixture()
+        for offset, value in ((0x1608, 41), (0x15f0, 91), (0x15f4, 15), (0x5a0, 15),
+                              (0x1480, 16), (0x15bc, 143), (0x15c0, 1), (0x15c4, 1), (0xa8, 28)):
+            m.put(0x10000 + offset, value)
+        m.put(0x21608, 67)
+        m.put(0x200a8, 7)
+        m.put(0x40024, -5120, '<i')
+        try:
+            row = s.snapshot(s.Reader(m.read), 109, actor_geometry=True)
+        except TypeError as exc:
+            self.fail(f'Actor geometry snapshot unavailable: {exc}')
+        self.assertEqual((row['rock'], row['target']['actor']), ('0x20000', '0x20000'))
+        self.assertEqual((row['bodyHeight'], row['z'], row['target']['bodyHeight'], row['target']['z']),
+                         (41, 28, 67, 7))
+        self.assertEqual((row['wazaClock'], row['blockClock'], row['slot15Clock'], row['clock']), (91, 15, 15, 16))
+        self.assertEqual(row['positionZRaw'], -5120)
+        legacy = s.snapshot(s.Reader(m.read), 109)
+        self.assertNotIn('bodyHeight', legacy)
+        self.assertNotIn('blockClock', legacy)
+        m.put(0x114b8, 0)
+        row = s.snapshot(s.Reader(m.read), 109, actor_geometry=True)
+        self.assertEqual(row['rock'], '0x0')
+        self.assertIsNone(row['target'])
+
+    def test_actor_geometry_rejects_changed_rock_geometry_and_phase_with_stable_tick(self):
+        for address, value in ((0x114b8, 0), (0x11608, 50), (0x115f4, 16), (0x105a0, 16), (0x100a8, 29)):
+            with self.subTest(address=address):
+                m = fixture()
+                m.after = lambda a, n: m.put(address, value) if a == 0x20000 else None
+                try:
+                    with self.assertRaises(s.SampleRejected):
+                        s.snapshot(s.Reader(m.read), 109, actor_geometry=True)
+                except TypeError as exc:
+                    self.fail(f'Guarded actor geometry unavailable: {exc}')
+
+    def test_actor_geometry_late_attach_retains_rows_and_reports_missed_counters(self):
+        m = fixture(); m.put(0x870ca0, 7)
+        clock = FakeClock(m, [(9, 1), (10, 0)])
+        try:
+            result = s.sample(s.Reader(m.read), meka=109, actor_geometry=True, end_counter=10,
+                              wait_seconds=1, play_seconds=1, clock=clock.time, sleep=clock.sleep)
+        except TypeError as exc:
+            self.fail(f'Actor geometry capture unavailable: {exc}')
+        self.assertEqual([r['counter'] for r in result['rows']], [7, 9, 10])
+        self.assertEqual(result['missingCounterRanges'], [[0, 6], [8, 8]])
+        self.assertTrue(result['complete'])
+        self.assertFalse(result['allCountersObserved'])
+        self.assertIn('bodyHeight', result['rows'][0]['target'])
+
     def test_zero_heat_keeps_cooling_and_actor_input_diagnostics_distinct(self):
         m = fixture()
         # Native 61E310 reads cooling state independently of heat, and consumes
@@ -472,6 +522,57 @@ class CaseTests(unittest.TestCase):
             (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
             self.assertEqual(s.main(args + ['--output', 'changed.json']), 1)
             process.assert_called_once()
+
+    def test_actor_geometry_cli_reuses_prepared_replay_identity_without_relaxing_default(self):
+        import io
+        import zlib
+        from contextlib import redirect_stdout, redirect_stderr
+        from bhe_background_test.controller import make_plan
+        save = self.case / 'docs/GIGA/BALDRSKY_DIVEX/Save'; save.mkdir(parents=True)
+        seed = bytearray(2732); struct.pack_into('<3I', seed, 4, 113, 0, 68)
+        def block(raw):
+            compressed = zlib.compress(raw)
+            return struct.pack('<II', len(raw), len(compressed)) + compressed
+        replay = save / 'Replay032.dat'
+        replay.write_bytes(struct.pack('<II', 104, 3852) + block(bytes(1112)) + block(seed) + block(bytes(120 * 8)))
+        plan = make_plan(replay)
+        (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        pac = {'size': 14, 'sha256': '1' * 64}
+        (self.case / 'manifest.json').write_text(json.dumps({
+            'pac_sources': ['Update3.pac'], 'game_files': {'Update3.pac': pac}}), encoding='utf-8')
+        m = fixture(); m.put(0x3002c, 113); m.put(0x11608, 41)
+        clock = FakeClock(m, [(119, 1), (120, 0)])
+        real_sample = s.sample
+        def timed_sample(reader, **kwargs):
+            return real_sample(reader, **kwargs, clock=clock.time, sleep=clock.sleep)
+        with (patch.object(s, 'file_record', return_value={'sha256': s.COOL_GAIN_EXE_SHA256}),
+              patch.object(s, 'NativeProcess') as process, patch.object(s, 'sample', side_effect=timed_sample),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+            process.return_value.__enter__.return_value.read = m.read
+            args = ['--case', str(self.case), '--actor-geometry']
+            try:
+                code = s.main(args + ['--output', 'geometry.json'])
+            except SystemExit as exc:
+                self.fail(f'Actor geometry CLI unavailable: {exc}')
+            self.assertEqual(code, 0)
+            capture = json.loads((self.case / 'geometry.json').read_text(encoding='utf-8'))
+            self.assertEqual(capture['replaySource']['plan'], plan)
+            self.assertEqual(capture['expectedExeSha256'], s.COOL_GAIN_EXE_SHA256)
+            self.assertEqual(capture['requested']['meka'], 113)
+            self.assertEqual(capture['rows'][0]['bodyHeight'], 41)
+            self.assertEqual(capture['missingCounterRanges'], [[1, 118]])
+            self.assertLess((self.case / 'geometry.json').stat().st_size, 30000)
+            with self.assertRaises(ValueError):
+                s.load_case(self.case)
+            self.assertEqual(s.main(args + ['--meka', '109', '--output', 'wrong-meka.json']), 1)
+            self.assertEqual(s.main(args + ['--end-counter', '121', '--output', 'wrong-length.json']), 1)
+            plan['input_sha256'] = '2' * 64
+            (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
+            self.assertEqual(s.main(args + ['--output', 'changed-input.json']), 1)
+            process.assert_called_once()
+        with patch.object(s, 'NativeProcess') as process, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(s.main(args + ['--output', 'old-exe.json']), 1)
+            process.assert_not_called()
 
     def test_output_exclusive_safe_basename_and_byte_bound(self):
         for name in ("../a.json", "a/b.json", "C:a.json", "CON.json", "state.json", "a.json:stream"):
