@@ -35,10 +35,10 @@ def main():
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
-    preview = modes.add_parser('prepare-preview', help='Visit Sou weapon previews in one normal equipment menu')
+    preview = modes.add_parser('prepare-preview', help="Visit one actor's weapon previews in the normal equipment menu")
     preview.add_argument('--case', required=True)
     preview.add_argument('--from-case', required=True)
-    preview.add_argument('--actor', type=int, required=True, help='Sou 113')
+    preview.add_argument('--actor', type=int, required=True, help='Actor ID 104..113')
     preview.add_argument('--weapons', type=int, nargs='+', required=True, metavar='ID')
     preview.add_argument('--item-timeout', type=int, default=240, metavar='SECONDS',
                          help='Maximum wall time per menu item (default: 240 seconds)')

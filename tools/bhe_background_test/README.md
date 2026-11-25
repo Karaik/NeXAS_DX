@@ -17,7 +17,7 @@ python -B tools/bhe_background_test/run.py prepare --case frida-background-check
 python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 ```
 
-蒼的武装预览可在一次启动中按指定 ID 遍历。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对蒼113、variant 0、对象身份与自然收尾，随后才切到下一项。
+武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受104至113。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。104至112的菜单记录使用 `actor_` 前缀，蒼113沿用 `sou_`，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2

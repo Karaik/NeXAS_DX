@@ -104,9 +104,13 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     return profile
 
 
-def observer_script(exe_path, *, observe_combat=False, replay_batch=False):
+def observer_script(exe_path, *, observe_combat=False, replay_batch=False, menu_actor=None):
     """Validate before creating a process, then emit its passive Frida script."""
     profile = profile_for_exe(exe_path, observe_combat=observe_combat)
+    if menu_actor is not None:
+        if type(menu_actor) is not int or not 104 <= menu_actor <= 113:
+            raise ValueError("Menu preview requires a planned actor in 104..113")
+        profile["menuActor"] = menu_actor
     if replay_batch:
         if not observe_combat:
             raise ValueError("Replay batch requires combat observation")
@@ -121,6 +125,8 @@ if (Process.arch !== 'ia32' || Process.pointerSize !== 4)
 const base = Process.mainModule.base;
 const installed = [];
 let sequence = 0, startSequence = 0, cancelSequence = 0, cancelPending = 0, request = null;
+const menuActor = profile.menuActor === undefined ? 113 : profile.menuActor;
+const menuEventPrefix = menuActor === 113 ? 'sou_' : 'actor_';
 let heatSequence = 0, heatPending = 0;
 let replayFrame = null, replayConsumer = null, replayReadTick = null, previousInput = null;
 let recordingSequence = 0, recordingState = null, recordingCache = null;
@@ -288,51 +294,68 @@ function descriptorMatches(current) {
   return current.equals(request.descriptor) && current.readS32() === request.weapon &&
     current.add(4).readS32() === request.variant;
 }
+function invalidateForeignMenuRequest(actualMeka) {
+  if (profile.menuActor === undefined || request === null || request.meka === actualMeka) return;
+  const previous = request;
+  request = null;
+  if (!previous.ready) emit(menuEventPrefix + 'menu_superseded', {requestSeq: previous.sequence,
+    meka: previous.meka, weapon: previous.weapon, acceptedStarts: previous.acceptedStarts, nextMeka: actualMeka});
+}
 function menuRequest(context) {
-  if (mode() !== 1 || base.add(0x46cd54).readU32() !== 113 ||
-      !context.ecx.equals(globalPointer(0x46ce14))) return;
+  if (mode() !== 1 || !context.ecx.equals(globalPointer(0x46ce14))) return;
+  const meka = base.add(0x46cd54).readU32();
+  if (meka !== menuActor) { invalidateForeignMenuRequest(meka); return; }
   const preview = requireReadable(context.ecx, 0x154);
   const descriptor = requireReadable(requireReadable(context.esp, 8).add(4).readPointer(), 8);
   const weapon = descriptor.readS32(), variant = descriptor.add(4).readS32();
   if (weapon < 0 || weapon > 152) {
     const invalidated = request === null ? null : request.sequence;
     request = null;
-    emit('sou_menu_range_alert', {weapon: weapon, invalidatedRequestSeq: invalidated}); return;
+    emit(menuEventPrefix + 'menu_range_alert', {meka, weapon: weapon, invalidatedRequestSeq: invalidated}); return;
   }
   if (request !== null && !request.ready)
-    emit('sou_menu_superseded', {requestSeq: request.sequence, weapon: request.weapon,
+    emit(menuEventPrefix + 'menu_superseded', {meka: request.meka, requestSeq: request.sequence, weapon: request.weapon,
       acceptedStarts: request.acceptedStarts});
   request = {sequence: ++sequence, preview: preview, descriptor: descriptor,
-    weapon: weapon, variant: variant, acceptedActor: null, acceptedStarts: 0,
+    meka, weapon: weapon, variant: variant, acceptedActor: null, acceptedStarts: 0,
     acceptedStartSeq: null, ready: false};
-  emit('sou_menu_request', Object.assign({requestSeq: request.sequence, weapon: weapon,
+  emit(menuEventPrefix + 'menu_request', Object.assign({meka, requestSeq: request.sequence, weapon: weapon,
     variant: variant, preview: preview.toString(), descriptor: descriptor.toString(),
     oldPlayer: globalPointer(0x46cf88).toString()}, counts()));
 }
 function weaponStart(context) {
   if (!context.esi.equals(globalPointer(0x46cf88))) return;
   const current = actor(context.esi), weapon = context.ebx.toInt32(), currentMode = mode();
+  if (profile.menuActor !== undefined && currentMode === 1 && request !== null) {
+    invalidateForeignMenuRequest(base.add(0x46cd54).readU32());
+    invalidateForeignMenuRequest(current.meka);
+  }
   const startSeq = ++startSequence;
   emit('gameplay_start', Object.assign({startSeq: startSeq, weapon: weapon,
     previewMode: currentMode, requestSeq: request === null ? null : request.sequence}, current, counts()));
-  if (current.meka !== 113 || currentMode !== 1 || request === null || request.ready ||
+  if (currentMode !== 1 || request === null || current.meka !== request.meka || request.ready ||
       weapon !== request.weapon || !request.preview.equals(globalPointer(0x46ce14))) return;
   requireReadable(request.preview, 0x154);
   if (!descriptorMatches(request.preview.add(0x150).readPointer())) return;
   request.acceptedActor = context.esi;
   request.acceptedStarts++;
   request.acceptedStartSeq = startSeq;
-  emit('sou_menu_matched_start', {requestSeq: request.sequence, startSeq: startSeq,
+  emit(menuEventPrefix + 'menu_matched_start', {meka: current.meka, requestSeq: request.sequence, startSeq: startSeq,
     weapon: weapon, variant: request.variant, actor: current.actor});
 }
 function menuReady(context) {
   if (mode() !== 1 || !context.esi.equals(globalPointer(0x46ce14))) return;
+  if (profile.menuActor !== undefined) {
+    const selectedMeka = base.add(0x46cd54).readU32();
+    if (selectedMeka !== menuActor) { invalidateForeignMenuRequest(selectedMeka); return; }
+  }
   const preview = requireReadable(context.esi, 0x154);
   const player = globalPointer(0x46cf88), enemy = preview.add(0x144).readPointer();
   const descriptor = requireReadable(preview.add(0x150).readPointer(), 8);
-  const current = actor(player), other = actor(enemy), objects = counts();
-  if (current.meka !== 113) return;
-  emit('sou_ready_candidate', Object.assign({requestSeq: request === null ? null : request.sequence,
+  const current = actor(player);
+  if (current.meka !== menuActor) { invalidateForeignMenuRequest(current.meka); return; }
+  const other = actor(enemy), objects = counts();
+  emit(menuEventPrefix + 'ready_candidate', Object.assign({meka: current.meka, requestSeq: request === null ? null : request.sequence,
     requestedWeapon: request === null ? null : request.weapon, actualWeapon: descriptor.readS32(),
     actor: current.actor, enemy: other.actor, playerActive: current.active,
     enemyActive: other.active}, objects));
@@ -341,7 +364,7 @@ function menuReady(context) {
       !descriptorMatches(descriptor) || preview.add(0x108).readU32() !== 1 ||
       current.active !== -1 || other.active !== -1 || objects.tama !== 0 || objects.script !== 0) return;
   request.ready = true;
-  emit('sou_menu_ready', Object.assign({requestSeq: request.sequence, startSeq: request.acceptedStartSeq,
+  emit(menuEventPrefix + 'menu_ready', Object.assign({requestSeq: request.sequence, startSeq: request.acceptedStartSeq,
     weapon: request.weapon, variant: request.variant, enemy: other.actor,
     enemyActive: other.active, enemyHp: other.hp, enemyMaxHp: other.maxHp}, current, objects));
 }

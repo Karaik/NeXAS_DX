@@ -1,14 +1,14 @@
-"""Correlate the normal Sou equipment menu with the existing passive observer."""
+"""Correlate the planned actor's equipment menu with the existing passive observer."""
 from time import monotonic
 
 
 def make_preview_plan(actor, weapons, item_timeout_seconds=240):
-    if type(actor) is not int or actor != 113:
-        raise ValueError('The native menu request and READY observer currently covers Sou 113')
+    if type(actor) is not int or not 104 <= actor <= 113:
+        raise ValueError('Menu preview requires a planned actor in 104..113')
     if (not isinstance(weapons, (list, tuple)) or not 1 <= len(weapons) <= 153
             or any(type(weapon) is not int or not 0 <= weapon <= 152 for weapon in weapons)
             or len(set(weapons)) != len(weapons)):
-        raise ValueError('Expected distinct Sou weapon IDs in 0..152')
+        raise ValueError('Expected distinct menu weapon IDs in 0..152')
     if type(item_timeout_seconds) is not int or item_timeout_seconds <= 0:
         raise ValueError('Item timeout must be a positive whole number of seconds')
     duration = item_timeout_seconds * 1000
@@ -29,6 +29,7 @@ class PreviewEvidence:
 
     def __init__(self, plan):
         self.actor = plan['player_meka']
+        self.menu_prefix = 'sou_' if self.actor == 113 else 'actor_'
         self.item_seconds = plan['item_timeout_ms'] / 1000
         self.deadline = None
         self.menu_exited = False
@@ -68,6 +69,12 @@ class PreviewEvidence:
 
     def consume(self, event):
         kind = event.get('type')
+        if isinstance(kind, str) and kind.startswith(('sou_', 'actor_')):
+            # Historical Sou request/match/candidate records carried actor 113
+            # in the observer gate. All other characters require explicit IDs.
+            actual_meka = event.get('meka', 113 if self.actor == 113 else None)
+            if not kind.startswith(self.menu_prefix) or actual_meka != self.actor:
+                return None
         if kind == 'exception' and event.get('exceptionType') in (
                 'access-violation', 'illegal-instruction', 'stack-overflow', 'abort'):
             reason = 'Native exception during menu preview: ' + event['exceptionType']
@@ -89,7 +96,7 @@ class PreviewEvidence:
             return None
         row = self.current
         request_is_new = False
-        if kind == 'sou_menu_request' and type(event.get('requestSeq')) is int:
+        if kind == self.menu_prefix + 'menu_request' and type(event.get('requestSeq')) is int:
             request_is_new = event['requestSeq'] > self.latest_request
             self.latest_request = max(event['requestSeq'], self.latest_request)
         if row is None:
@@ -119,11 +126,11 @@ class PreviewEvidence:
         if row['status'] != 'waiting':
             return None
         chain, weapon, focus = row['chain'], row['weapon'], row['focus']
-        if kind == 'gameplay_observer_error' or kind == 'sou_menu_range_alert':
+        if kind in ('gameplay_observer_error', self.menu_prefix + 'menu_range_alert'):
             return self._finish('failed', kind + ': ' + str(event.get('error', event.get('weapon'))))
         if kind == 'exception':
             row['exceptionCount'] = row.get('exceptionCount', 0) + 1
-        if kind == 'sou_menu_request' and request_is_new:
+        if kind == self.menu_prefix + 'menu_request' and request_is_new:
             if 'request' in chain and 'ready' not in chain:
                 return self._finish('failed', 'Native request replaced before READY')
             if (not chain and event.get('weapon') == weapon and event.get('variant') == 0
@@ -131,7 +138,7 @@ class PreviewEvidence:
                 chain['request'] = event
         request = chain.get('request')
         if request and event.get('requestSeq') == request['requestSeq']:
-            if kind == 'sou_menu_superseded' and 'ready' not in chain:
+            if kind == self.menu_prefix + 'menu_superseded' and 'ready' not in chain:
                 return self._finish('failed', kind)
             if type(event.get('tick')) is int and event['tick'] >= request['tick']:
                 self._observe(chain, kind, event, weapon)
@@ -143,19 +150,19 @@ class PreviewEvidence:
         if kind == 'gameplay_start' and (event.get('meka'), event.get('weapon'), event.get('previewMode')) == (
                 self.actor, weapon, 1) and _pointer(event.get('actor')) and type(event.get('startSeq')) is int:
             self.last_start = event
-        elif kind == 'sou_menu_matched_start' and self.last_start:
+        elif kind == self.menu_prefix + 'menu_matched_start' and self.last_start:
             start = self.last_start
             if (event.get('weapon'), event.get('variant'), event.get('actor'), event.get('startSeq'),
                     event['tick']) == (weapon, 0, start['actor'], start['startSeq'], start['tick']):
                 chain.update(start=start, match=event)
                 chain.pop('candidate', None)
-        elif kind == 'sou_ready_candidate' and 'match' in chain:
+        elif kind == self.menu_prefix + 'ready_candidate' and 'match' in chain:
             if (event.get('requestedWeapon'), event.get('actualWeapon'), event.get('actor'),
                     event.get('playerActive'), event.get('enemyActive'), event.get('tama'), event.get('script')) == (
                     weapon, weapon, chain['match']['actor'], -1, -1, 0, 0) and _pointer(event.get('enemy')):
                 if event['tick'] >= chain['match']['tick']:
                     chain['candidate'] = event
-        elif kind == 'sou_menu_ready' and 'candidate' in chain:
+        elif kind == self.menu_prefix + 'menu_ready' and 'candidate' in chain:
             candidate = chain['candidate']
             if (event.get('weapon'), event.get('variant'), event.get('meka'), event.get('startSeq'),
                     event.get('actor'), event.get('enemy'), event.get('active'), event.get('enemyActive'),

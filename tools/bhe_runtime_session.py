@@ -1327,6 +1327,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         observer_options = {"observe_combat": observe_combat}
         if background_plan is not None and background_plan.get("mode") == "replay_batch":
             observer_options["replay_batch"] = True
+        if background_plan is not None and background_plan.get("mode") == "menu_preview":
+            observer_options["menu_actor"] = background_plan['player_meka']
         script_source = (observer_script(case / "game" / manifest["exe_name"], **observer_options) + "\n" +
                          isolation_script(case, manifest))
     preview_evidence = None

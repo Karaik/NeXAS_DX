@@ -193,7 +193,7 @@ class ObserverTests(unittest.TestCase):
             options = {"observe_combat": True} if combat else {}
             return observer.profile_for_exe(Path("synthetic-in-memory.exe"), **options)
 
-    def run_node(self, body, *, before="", combat=False, batch=False, heat=False, record=False):
+    def run_node(self, body, *, before="", combat=False, batch=False, heat=False, record=False, menu_actor=None):
         executable = shutil.which("node")
         self.assertIsNotNone(executable, "Node is required for the offline memory model")
         profile = self.profile(combat=combat)
@@ -206,6 +206,8 @@ class ObserverTests(unittest.TestCase):
                                       "expected": "83ec08568bf180be9c1500000074238b"})
         if batch:
             profile["replayBatch"] = True
+        if menu_actor is not None:
+            profile["menuActor"] = menu_actor
         source = "const PROFILE=" + json.dumps(profile) + ";\n" + NODE_MODEL + (HEAT_MODEL if heat else "") + (RECORD_MODEL if record else "") + before
         source += "\nconst SOURCE=" + json.dumps(observer._render(profile)) + ";\n"
         source += body
@@ -264,6 +266,46 @@ class ObserverTests(unittest.TestCase):
 
     def test_same_request_start_and_native_ready_form_one_closed_chain(self):
         self.run_node("vm.runInNewContext(SOURCE,runtime); request(); start(); ready(); ready(); assert.equal(ofType('sou_menu_request').length,1); assert.equal(ofType('sou_menu_matched_start').length,1); const e=ofType('sou_menu_ready'); assert.equal(e.length,1); assert.equal(e[0].requestSeq,1); assert.equal(e[0].startSeq,1); assert.equal(e[0].weapon,30); assert.equal(e[0].tama,0); assert.equal(e[0].script,0);")
+
+    def test_planned_actor_owns_request_start_and_ready_despite_identical_weapon_and_addresses(self):
+        self.run_node("""
+vm.runInNewContext(SOURCE,runtime);
+function switchActor(id){global(0x46CD54,id);put(unit+0x2C,id);}
+switchActor(104);request();start();ready();
+assert.equal(ofType('actor_menu_request').length,0);
+switchActor(105);request();start();
+switchActor(104);ready();switchActor(105);ready();
+assert.equal(ofType('actor_menu_ready').length,0,'actor switch may not close an earlier request');
+request();start();ready();
+const types=['actor_menu_request','gameplay_start','actor_menu_matched_start','actor_ready_candidate','actor_menu_ready'];
+for(const type of types){
+  const event=ofType(type).at(-1);assert.ok(event,type);assert.equal(event.meka,105,type);
+  assert.equal(event.requestSeq,2,type);
+}
+assert.equal(ofType('sou_menu_request').length,0);
+assert.equal(hooks.size,4);
+""", menu_actor=105)
+
+    def test_unconfigured_observer_still_records_only_sou_menu_previews(self):
+        self.run_node("""
+vm.runInNewContext(SOURCE,runtime);
+global(0x46CD54,105);put(unit+0x2C,105);request();start();ready();
+assert.equal(ofType('actor_menu_request').length+ofType('sou_menu_request').length,0);
+global(0x46CD54,113);put(unit+0x2C,113);request();start();ready();
+assert.equal(ofType('sou_menu_ready').length,1);
+""")
+
+    def test_menu_preparation_explicitly_supplies_actor_to_generated_observer(self):
+        plan = {'mode': 'menu_preview', 'player_meka': 105}
+        with patch.object(observer, 'observer_script', side_effect=ValueError('captured profile')) as source:
+            with self.assertRaisesRegex(ValueError, 'captured profile'):
+                harness._launch_case(Path(__file__).resolve().parent, observe_gameplay=True,
+                                     prepared_manifest={'exe_name': 'never-opened.exe'}, background_plan=plan)
+        self.assertEqual(source.call_args.kwargs, {'observe_combat': False, 'menu_actor': 105})
+        self.assertIn('menu_actor', inspect.signature(observer.observer_script).parameters)
+        with patch.object(observer, 'profile_for_exe', return_value=self.profile()):
+            generated = observer.observer_script(Path('never-opened.exe'), menu_actor=105)
+        self.assertIn('"menuActor": 105', generated)
 
     def test_ready_without_accepted_start_never_closes(self):
         self.run_node("vm.runInNewContext(SOURCE,runtime); request(); ready(); assert.equal(ofType('sou_menu_ready').length,0);")

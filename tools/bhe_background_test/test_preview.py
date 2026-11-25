@@ -23,14 +23,17 @@ class MenuPreviewTests(unittest.TestCase):
         from bhe_background_test import preview
         return preview
 
-    def test_plan_accepts_ordered_sou_weapons_without_reserving_any_replay(self):
+    def test_plan_accepts_ordered_weapons_for_each_playable_actor_without_reserving_a_replay(self):
         make = self.module().make_preview_plan
         plan = make(113, [152, 0, 2])
         self.assertEqual(plan['weapon_ids'], [152, 0, 2])
         self.assertEqual(plan['mode'], 'menu_preview')
         self.assertNotIn('replay_slot', plan)
         self.assertGreater(plan['timeout_ms'], 3 * plan['item_timeout_ms'])
-        for actor, weapons in [(104, [0]), (True, [0]), (113, []), (113, [0, 0]),
+        for actor in range(104, 114):
+            with self.subTest(actor=actor):
+                self.assertEqual(make(actor, [0])['player_meka'], actor)
+        for actor, weapons in [(103, [0]), (114, [0]), (True, [0]), (113, []), (113, [0, 0]),
                                (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
             with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
                 make(actor, weapons)
@@ -42,12 +45,12 @@ class MenuPreviewTests(unittest.TestCase):
         return [copy.deepcopy(self.fixture['sourceEventObjectsByLine'][str(line)]['event']['message']['payload'])
                 for line in lines]
 
-    def tracker(self, weapons):
+    def tracker(self, weapons, actor=113):
         preview = self.module()
-        return preview.PreviewEvidence(preview.make_preview_plan(113, weapons))
+        return preview.PreviewEvidence(preview.make_preview_plan(actor, weapons))
 
     def begin(self, tracker, weapon, index=0):
-        identity = {'index': index, 'weapon': weapon, 'meka': 113}
+        identity = {'index': index, 'weapon': weapon, 'meka': tracker.actor}
         source = self.chain(weapon)[0]
         tracker.consume({'type': 'background_preview_begin', **identity})
         focus = {**identity, 'command': 374, 'descriptor': source['descriptor'],
@@ -77,8 +80,9 @@ class MenuPreviewTests(unittest.TestCase):
                                          'weapon': 0, 'meka': 113, 'reason': 'item timeout'})['status'], 'failed')
 
     def test_foreign_actor_descriptor_variant_missing_start_and_unclean_ready_do_not_pass(self):
-        mutations = [(0, 'descriptor', '0xdead'), (0, 'variant', 1), (1, 'meka', 107),
-                     (1, 'previewMode', 0), (2, 'startSeq', 999), (3, 'enemy', '0xdead'),
+        mutations = [(0, 'descriptor', '0xdead'), (0, 'variant', 1), (0, 'meka', 105), (1, 'meka', 107),
+                     (1, 'previewMode', 0), (2, 'startSeq', 999), (2, 'meka', 105),
+                     (3, 'enemy', '0xdead'), (3, 'meka', 105),
                      (4, 'active', 1), (4, 'script', 1), (4, 'tick', 0)]
         for entry, key, value in mutations:
             with self.subTest(entry=entry, key=key):
@@ -89,6 +93,31 @@ class MenuPreviewTests(unittest.TestCase):
                 for event in chain:
                     tracker.consume(event)
                 self.assertNotEqual(tracker.results[0]['status'], 'passed')
+
+    def test_same_weapon_number_cannot_join_two_mekas_or_a_legacy_sou_request(self):
+        # Both characters have weapon zero. Pointers, ticks, request and START
+        # sequences deliberately coincide, leaving only actor identity to check.
+        fixture = self.chain(0)
+        expected = [('actor_' + e['type'][4:]) if e['type'].startswith('sou_') else e['type'] for e in fixture]
+        for changed_stage in (None, 0, 1, 2, 3, 4, 'missing', 'sou', 'unscoped'):
+            with self.subTest(changed_stage=changed_stage):
+                tracker = self.tracker([0], actor=105)
+                tracker.consume(self.begin(tracker, 0))
+                chain = [dict(e, type=kind, meka=105) for e, kind in zip(fixture, expected)]
+                if isinstance(changed_stage, int):
+                    chain[changed_stage]['meka'] = 104
+                elif changed_stage == 'missing':
+                    del chain[0]['meka']
+                elif changed_stage == 'sou':
+                    chain[0] = fixture[0]
+                elif changed_stage == 'unscoped':
+                    chain[0]['type'] = 'menu_request'
+                    del chain[0]['meka']
+                for event in chain:
+                    tracker.consume(event)
+                self.assertEqual(tracker.results[0]['status'] == 'passed', changed_stage is None)
+                if changed_stage is None:
+                    self.assertTrue(all(e['meka'] == 105 for e in tracker.results[0]['chain'].values()))
 
     def test_closed_gap_or_supersession_cannot_be_repaired_by_late_ready(self):
         for kind in ('sou_menu_superseded', 'gameplay_observer_error'):
