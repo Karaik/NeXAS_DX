@@ -1,0 +1,324 @@
+{
+  "sourceCases": "target/bhe-playable-runtime/frida-background-20261114-{case}",
+  "build": "run_20261114_170006_377_beea1fda",
+  "sha256": {
+    "exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+    "pac": "dd8f74186243be3f9c9336687f8e688cc6ea0e9cfd5fa18b5bac9e58349507f3"
+  },
+  "player": 107,
+  "target": 0,
+  "map": 68,
+  "enemyCpu": 0,
+  "equipment": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 22, 20, 19, 16, 17],
+  "uiTemplate": {
+    "case": 49,
+    "slot": 28,
+    "sha256": "88234433e1985bb28762772781f44f54c1d51ae2a9cd0487ac893f3b39823fc8"
+  },
+  "columns": {
+    "ordinaryInput": [
+      "firstFrame",
+      "endExclusive",
+      "buttons"
+    ],
+    "start": [
+      "frame",
+      "weapon"
+    ],
+    "use": [
+      "frame",
+      "weapon",
+      "usedBefore",
+      "chainBefore",
+      "fcRaw"
+    ],
+    "release": [
+      "frame",
+      "weapon",
+      "normalGate"
+    ],
+    "hits": [
+      "frame",
+      "damage",
+      "targetControlBeforeReaction",
+      "hpAfter"
+    ],
+    "reset": [
+      "frame",
+      "usedBefore",
+      "chainBefore"
+    ]
+  },
+  "cases": [
+    {
+      "case": 58,
+      "stateSha256": "343b8ddcce81556d20967d47157708f6ead8010caaa9c498385fa44086a847e5",
+      "eventsSha256": "35830bb0e90eaa1206e823e25ecd99a164c11ab838ce3184409bb3047b4ad3af",
+      "exitCode": 0,
+      "unclassifiedSystemExceptions": 21,
+      "mutedSuccessfulPlays": 121,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 1871,
+      "externalWriteCount": 0,
+      "removedInputBytes": 5805718253,
+      "rounds": [
+        {
+          "replaySlot": 31,
+          "replaySha256": "cb36eb84c936853aa8de1a16478a45c9ed5b96f71d84dcee83ece8b7b8c0daf2",
+          "frames": 900,
+          "eventCount": 64,
+          "ordinaryInput": [
+            [30, 34, "A"],
+            [90, 94, "B"],
+            [320, 326, "right"],
+            [360, 364, "A"],
+            [420, 424, "B"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 22],
+            [90, 20],
+            [360, 22],
+            [420, 20]
+          ],
+          "use": [
+            [30, 22, 0, 0, 20000],
+            [90, 20, 1, 1, 20000],
+            [360, 22, 0, 0, 20000],
+            [420, 20, 1, 1, 20000]
+          ],
+          "release": [
+            [90, 22, 1],
+            [126, 20, 1],
+            [420, 22, 1],
+            [456, 20, 1]
+          ],
+          "hits": [
+            [50, 450, 0, 5550],
+            [70, 180, 49, 5370],
+            [96, 35, 35, 5335],
+            [99, 32, 32, 5303],
+            [102, 29, 29, 5274],
+            [380, 450, 0, 4824],
+            [400, 180, 49, 4644],
+            [426, 35, 35, 4609],
+            [429, 32, 32, 4577],
+            [432, 29, 29, 4548]
+          ],
+          "enemyRecovery": [224, 554],
+          "reset": [
+            [225, 2, 2],
+            [555, 2, 2]
+          ],
+          "naturalEndTargetHp": 4548,
+          "naturallyClosed": true
+        },
+        {
+          "replaySlot": 32,
+          "replaySha256": "63eec64d12b369c370ce3c825e7b1b11b5d7420fc8df5d3f31f6700b9f2b5335",
+          "frames": 600,
+          "eventCount": 17,
+          "ordinaryInput": [
+            [30, 330, "B"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 20]
+          ],
+          "use": [
+            [30, 20, 0, 0, 20000]
+          ],
+          "release": [
+            [66, 20, 1]
+          ],
+          "hits": [
+            [36, 30, 0, 5970],
+            [39, 27, 1, 5943],
+            [42, 24, 1, 5919]
+          ],
+          "enemyRecovery": [47],
+          "reset": [
+            [96, 1, 1]
+          ],
+          "naturalEndTargetHp": 5919,
+          "naturallyClosed": true
+        }
+      ]
+    },
+    {
+      "case": 59,
+      "stateSha256": "4515cf63355507bc711703cf07ee71a0621bdbeac5fd2aeac69f70170da168c4",
+      "eventsSha256": "e7c9b647c001628df3ffa8d28fd320d2634865860610f9bc37d51f18cc1f9a43",
+      "exitCode": 0,
+      "unclassifiedSystemExceptions": 21,
+      "mutedSuccessfulPlays": 124,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 2171,
+      "externalWriteCount": 0,
+      "removedInputBytes": 5805718253,
+      "rounds": [
+        {
+          "replaySlot": 33,
+          "replaySha256": "f03485187889b6e6978bf201b667f7e594e57a25cc73350f4073f7f12f664dba",
+          "frames": 900,
+          "eventCount": 34,
+          "ordinaryInput": [
+            [30, 34, "A+B"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 16]
+          ],
+          "use": [
+            [30, 16, 0, 0, 10000]
+          ],
+          "release": [
+            [174, 16, 2]
+          ],
+          "hits": [
+            [77, 60, 0, 5940],
+            [81, 60, 996, 5880],
+            [85, 60, 996, 5820],
+            [93, 60, 992, 5760],
+            [105, 61, 988, 5699],
+            [109, 61, 996, 5638],
+            [113, 61, 996, 5577],
+            [125, 61, 988, 5516],
+            [129, 61, 996, 5455],
+            [137, 62, 992, 5393],
+            [150, 157, 987, 5236]
+          ],
+          "enemyRecovery": [290],
+          "reset": [
+            [291, 1, 1]
+          ],
+          "naturalEndTargetHp": 5236,
+          "naturallyClosed": true
+        },
+        {
+          "replaySlot": 34,
+          "replaySha256": "3c7ea6f2afa40dacb1b8616829efa9a0699c92444715bdd544fbb74c4dce0ade",
+          "frames": 900,
+          "eventCount": 8,
+          "ordinaryInput": [
+            [30, 34, "B+C"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 17]
+          ],
+          "use": [
+            [30, 17, 0, 0, 10000]
+          ],
+          "release": [
+            [80, 17, 1]
+          ],
+          "hits": [],
+          "enemyRecovery": [],
+          "reset": [
+            [180, 1, 1]
+          ],
+          "naturalEndTargetHp": 6000,
+          "naturallyClosed": true
+        }
+      ]
+    },
+    {
+      "case": 60,
+      "stateSha256": "edf690b9680636832dd24119c8ef1ec2cc8f7ab083bd79cde564376cb029e230",
+      "eventsSha256": "411e191cd905b94c3a9ffcfd3da0b76025c748d88fd18f6a3f859fe724382601",
+      "exitCode": 0,
+      "unclassifiedSystemExceptions": 17,
+      "mutedSuccessfulPlays": 123,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 2171,
+      "externalWriteCount": 0,
+      "removedInputBytes": 5805718253,
+      "rounds": [
+        {
+          "replaySlot": 35,
+          "replaySha256": "9160a580419e412e2a30aedd6a4945b338801111fa926e8f78e2bf0e2cafca9d",
+          "frames": 900,
+          "eventCount": 33,
+          "ordinaryInput": [
+            [30, 34, "A"],
+            [90, 94, "B"],
+            [130, 134, "B"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 22],
+            [90, 20]
+          ],
+          "use": [
+            [30, 22, 0, 0, 20000],
+            [90, 20, 1, 1, 20000]
+          ],
+          "release": [
+            [90, 22, 1],
+            [126, 20, 1]
+          ],
+          "hits": [
+            [50, 450, 0, 5550],
+            [70, 180, 49, 5370],
+            [96, 35, 35, 5335],
+            [99, 32, 32, 5303],
+            [102, 29, 29, 5274]
+          ],
+          "enemyRecovery": [224],
+          "reset": [
+            [225, 2, 2]
+          ],
+          "naturalEndTargetHp": 5274,
+          "naturallyClosed": true
+        },
+        {
+          "replaySlot": 36,
+          "replaySha256": "06588d1398f7be98cc9fcd62b477aaff195acb89176db2e77822010cc8a8024a",
+          "frames": 900,
+          "eventCount": 46,
+          "ordinaryInput": [
+            [30, 34, "A"],
+            [90, 94, "B"],
+            [110, 114, "B+C"],
+            [130, 134, "B"]
+          ],
+          "initialFcRaw": 20000,
+          "start": [
+            [30, 22],
+            [90, 20],
+            [110, 17],
+            [130, 20]
+          ],
+          "use": [
+            [30, 22, 0, 0, 20000],
+            [90, 20, 1, 1, 20000],
+            [110, 17, 2, 0, 10000],
+            [130, 20, 3, 1, 10145]
+          ],
+          "release": [
+            [90, 22, 1],
+            [110, 20, 1],
+            [130, 17, 1],
+            [166, 20, 1]
+          ],
+          "hits": [
+            [50, 450, 0, 5550],
+            [70, 180, 49, 5370],
+            [96, 35, 35, 5335],
+            [99, 32, 32, 5303],
+            [102, 29, 29, 5274],
+            [139, 18, 12, 5256],
+            [142, 15, 9, 5241]
+          ],
+          "enemyRecovery": [300],
+          "reset": [
+            [301, 4, 2]
+          ],
+          "naturalEndTargetHp": 5241,
+          "naturallyClosed": true
+        }
+      ]
+    }
+  ]
+}
