@@ -185,22 +185,24 @@ class MenuPreviewTests(unittest.TestCase):
         self.assertTrue(source.is_file(), 'Normal preview UI is missing')
         script = r'''
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const commands=[],events=[];let selected=-1,reply,weapon=0,now=100,pageNeeded=true;
+const commands=[],events=[];let selected=-1,reply,weapon=0,now=100,pageNeeded=true,menuOpen=true,lastCheck;
 const desc={isNull:()=>false,toString:()=>'0x1010',readS32:()=>weapon,add:()=>({readS32:()=>0})};
 const button={add:n=>n===0x3C0?{readS32:()=>weapon}:{readPointer:()=>desc}};
-const menu={isNull:()=>false,add:()=>({readS32:()=>-1})};
+const menu={isNull:()=>!menuOpen,toString:()=>'0x3030',add:()=>({readS32:()=>-1})};
 const ctx={backgroundPlan:{player_meka:113,weapon_ids:[0,2],item_timeout_ms:10000},
-  bgStats:{stage:'template_equipment_menu'},bgU32:a=>a===0x86CD54?113:1,bgU8:()=>1,
-  bgPointer:()=>({isNull:()=>false,toString:()=>'0x2020'}),bgTemplateCommandId:-1,
+  bgStats:{stage:'template_equipment_menu'},bgU32:a=>a===0x86CD54?113:a===0x879A10?64:1,bgU8:()=>1,
+  bgGlobal:()=>({readU64:()=>32n}),
+  bgPointer:a=>({isNull:()=>a!==0x86CE14,toString:()=>'0x2020'}),bgTemplateCommandId:-1,
   bgTemplateEquipmentMenu:()=>menu,bgTemplateSelected:(_,cmd)=>selected===cmd,
   bgTemplateFindButton:(_a,_b,check)=>!pageNeeded&&check(button)?374+weapon:null,
   bgTemplateButton:()=>button,bgButtonAvailable:()=>true,bgTemplateScrollFrom:0,
   bgTemplateScrollWeapon:(_,id,stage)=>{pageNeeded=false;ctx.bgStats.stage=stage;return true;},
   bgTemplateFocus:(_,cmd,stage)=>{commands.push(cmd);selected=cmd;ctx.bgStats.stage=stage;},
-  bgTemplatePulse:(mask,check,stage)=>{assert.ok(check());commands.push(mask);ctx.bgStats.stage=stage;},
+  bgTemplatePulse:(mask,check,stage)=>{assert.ok(check());lastCheck=check;commands.push(mask);ctx.bgStats.stage=stage;},
   bgEmit:(type,data)=>events.push({type,...data}),recv:(_,cb)=>{reply=cb;},bgFail:m=>{throw Error(m);}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);
-function step(){ctx.bgPreviewTick({},++now);}
+const sys={add:()=>({readPointer:()=>({isNull:()=>selected<0,add:()=>({readS32:()=>selected})})})};
+function step(){ctx.bgPreviewTick(sys,++now);}
 for(let i=0;i<10;i++)step();
 assert.deepEqual(commands,[374]);assert.equal(events.filter(e=>e.type==='background_preview_selected').length,1);
 reply({payload:{index:0,weapon:0,status:'passed'}});weapon=2;
@@ -209,8 +211,16 @@ assert.deepEqual(commands,[374,376]);
 now+=11000;step();step();
 assert.equal(events.filter(e=>e.type==='background_preview_missed').length,1);
 reply({payload:{index:1,weapon:2,status:'failed'}});
-for(let i=0;i<4&&ctx.bgStats.stage!=='template_equipment_exit';i++)step();
-assert.deepEqual(commands,[374,376,0x200]);assert.equal(ctx.bgStats.stage,'template_equipment_exit');
+for(let i=0;i<4&&commands.length===2;i++)step();
+assert.deepEqual(commands,[374,376,0x200]);
+assert.ok(ctx.bgStats.stage.startsWith('preview_'),'keep managing the still-open equipment menu after first B');
+for(let i=0;i<20;i++)step();
+assert.deepEqual(commands,[374,376,0x200],'no repeated B every frame');
+now+=1000;step();
+assert.deepEqual(commands,[374,376,0x200,0x200],'case76 lost first B and stayed on UI64/menu32');
+assert.deepEqual(events.filter(e=>e.type==='background_preview_exit_input').map(e=>e.selectedCommand),[376,376]);
+menuOpen=false;assert.equal(lastCheck(),false,'a queued second B may never act on another scene');
+step();assert.equal(ctx.bgStats.stage,'template_equipment_exit');
 '''
         result = subprocess.run(['node', '-e', script, str(source)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])

@@ -2,6 +2,24 @@
   "build": "run_20261125_165656_934_49d9f8a7",
   "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
   "pacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+  "motokiExitRetest": {
+    "case": "frida-background-20261125-79",
+    "actor": 112,
+    "weapons": [
+      21,
+      22
+    ],
+    "passedRequests": [
+      1,
+      2
+    ],
+    "exitInputs": [
+      1
+    ],
+    "menuExited": true,
+    "exitCode": 0,
+    "eventsSha256": "fa57965ff535d7d497e8ab91e691b7b6f70514da928390f73ac4288eb0f88ae5"
+  },
   "columns": [
     "weapon",
     "status",
