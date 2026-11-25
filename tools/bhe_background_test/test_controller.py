@@ -159,6 +159,125 @@ class PlanTests(unittest.TestCase):
             controller.script_for_case(exe, output, plan)
         self.assertEqual(output.read_bytes(), b'preserve the existing replay')
 
+    def test_template_batch_keeps_multiple_actor_and_loadout_plans_and_refuses_occupied_slots(self):
+        save = Path(self.directory.name)
+        gear = [[0] + [-1] * 13, [-1] * 9 + [22, 20, 19, 16, 17], [3] + [-1] * 13]
+        requests = [dict(replay=n, actor=actor, equipment=e) for n, actor, e in zip((53, 54, 55), (109, 107, 107), gear)]
+        try:
+            plan = controller.make_templates_plan(save, requests)
+        except AttributeError as error:
+            self.fail(f'Missing batch of normal UI templates: {error}')
+        for item, request in zip(plan['templates'], requests, strict=True):
+            self.assertEqual(item, controller.make_template_plan(save / f"Replay{request['replay']:03d}.dat",
+                             player_meka=request['actor'], equipment_ids=request['equipment']))
+        for bad in ([], [requests[0], requests[0]], [{**requests[1], 'equipment': [-1] * 14}],
+                    [{**requests[1], 'replay': True}], [{**requests[0], 'equipment': None}]):
+            with self.assertRaises(ValueError):
+                controller.make_templates_plan(save, bad)
+        (save / 'Replay054.dat').write_bytes(b'prior')
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            controller.make_templates_plan(save, requests)
+        self.assertEqual((save / 'Replay054.dat').read_bytes(), b'prior')
+
+    def test_prepare_templates_cli_prepares_one_copy_after_all_slots_are_valid(self):
+        root = Path(self.directory.name)
+        runtime = root / 'target/bhe-playable-runtime'
+        source, case = runtime / 'seed', runtime / 'frida-background-templates'
+        save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        case.mkdir()
+        (source / 'manifest.json').write_text(json.dumps({
+            'exe_source': 'source.exe', 'pac_sources': ['Update3.pac'], 'base_dir': 'base', 'original_save': 'save'
+        }), encoding='utf-8')
+        spec = root / 'plan.json'
+        spec.write_text(json.dumps([dict(replay=53, actor=105, equipment=[0] + [-1] * 13),
+                                    dict(replay=54, actor=112, equipment=[17] + [-1] * 13)]), encoding='utf-8')
+        argv = ['run.py', 'prepare-templates', '--case', case.name, '--from-case', source.name, '--plan', str(spec)]
+        with (patch.object(runtime_session, 'PROJECT_ROOT', root), patch.object(background_cli, 'RUNTIME_ROOT', runtime),
+              patch.object(background_cli, 'prepare_case', return_value=case) as prepare,
+              patch.object(sys, 'argv', argv), patch('sys.stdout', new_callable=io.StringIO)):
+            self.assertEqual(background_cli.main(), 0)
+            plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+            self.assertEqual([(t['player_meka'], t['replay_slot']) for t in plan['templates']], [(105, 53), (112, 54)])
+            (save / 'Replay054.dat').write_bytes(b'keep')
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                background_cli.main()
+        prepare.assert_called_once()
+
+    def test_template_batch_readback_preserves_only_completed_valid_earlier_items(self):
+        save = Path(self.directory.name)
+        a, b = [0] + [-1] * 13, [17] + [-1] * 13
+        requests = [dict(replay=53, actor=105, equipment=a), dict(replay=54, actor=105, equipment=b)]
+        try:
+            plan = controller.make_templates_plan(save, requests)
+        except AttributeError as error:
+            self.fail(f'Missing batch readback: {error}')
+        accepted = []
+        def record(slot, actor, gear, cpu=0):
+            seed = bytearray(2732)
+            struct.pack_into('<3I', seed, 4, actor, 0, 68)
+            struct.pack_into('<I', seed, 24, cpu)
+            struct.pack_into('<14i', seed, 1260, *gear)
+            def block(data):
+                encoded = zlib.compress(data)
+                return struct.pack('<II', len(data), len(encoded)) + encoded
+            data = struct.pack('<II', 104, 3852) + block(bytes(1112)) + block(seed) + block(bytes(31 * 8))
+            (save / f'Replay{slot:03d}.dat').write_bytes(data)
+            return {'index': slot - 52, 'replaySlot': slot, 'lifecycleExited': True,
+                    'observedFile': {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}}
+        first = record(53, 105, a)
+        for bad in ({**first, 'index': 2}, {**first, 'lifecycleExited': False},
+                    {**first, 'observedFile': {'bytes': 10, 'sha256': 'a' * 64}}):
+            with self.assertRaises(ValueError):
+                controller.accept_template_output(save, plan, accepted, bad)
+        controller.accept_template_output(save, plan, accepted, first)
+        with self.assertRaises(ValueError):
+            controller.accept_template_output(save, plan, accepted, first)
+        second = record(54, 105, b, cpu=3)
+        with self.assertRaisesRegex(ValueError, 'CPU'):
+            controller.accept_template_output(save, plan, accepted, second)
+        self.assertEqual([v['replay_slot'] for v in accepted], [53])
+        second = record(54, 105, b)
+        controller.accept_template_output(save, plan, accepted, second)
+        self.assertEqual([v['equipment_ids'] for v in accepted], [a, b])
+
+    def test_native_template_batch_waits_for_readback_and_reopens_normal_training(self):
+        native = Path(__file__).with_name('native.js')
+        script = r'''
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const start=source.indexOf('function bgTemplateBatchAfterExit('),end=source.indexOf('function bgTemplateTick(',start);
+assert.ok(start>=0&&end>start,'missing native template batch handoff');
+const items=[{player_meka:105,replay_slot:53},{player_meka:112,replay_slot:54},{player_meka:112,replay_slot:55}];
+let receiver=null,ready=false;
+const rows=[], ctx={backgroundPlan:{templates:items}, bgCurrentTemplate:items[0],bgTemplateIndex:0,
+  bgTemplateReadback:null,bgTemplateTrainingReady:()=>ready,bgTaskSlot:{readPointer:()=>({isNull:()=>true})},
+  bgInputSlot:{readU32:()=>0},bgStats:{stage:'verifying_exit'},bgTemplateInputCheck:null,
+  bgTemplateFile:{bytes:900,sha256:'a'.repeat(64)},bgTemplateFileStable:2,bgTemplateCleared:true,
+  bgTemplateRecordFrame:23,bgTemplateConfirmed:true,bgTemplatePage:2,bgTemplateRow:{relative:3},
+  bgNativeRunning:{readU32:()=>0},bgEmit:(type,payload)=>rows.push({type,...payload}),
+  recv:(_,cb)=>{receiver=cb;}};
+vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
+const step=()=>ctx.bgTemplateBatchAfterExit(100);
+assert.equal(step(),false);assert.equal(receiver,null);
+ready=true;
+for(const [index,item] of items.entries()) {
+  ctx.bgStats.stage='verifying_exit';ctx.bgTemplateFile={bytes:900,sha256:'a'.repeat(64)};ctx.bgTemplateFileStable=2;
+  assert.equal(step(),false);assert.equal(rows.at(-1).replaySlot,item.replay_slot);
+  assert.equal(ctx.bgTemplateIndex,index);
+  assert.equal(step(),false);assert.equal(rows.length,index+1);
+  receiver({payload:{index:index+1,replaySlot:item.replay_slot,ok:true}});
+  assert.equal(step(),index===2);
+  if(index<2){assert.equal(ctx.bgCurrentTemplate,items[index+1]);assert.equal(ctx.bgStats.stage,'training');
+    assert.equal(ctx.bgTemplateRecordFrame,null);assert.equal(ctx.bgTemplateConfirmed,false);assert.equal(ctx.bgTemplateCleared,false);}
+}
+ctx.bgTemplateReadback=null;ctx.bgTemplateIndex=0;ctx.bgCurrentTemplate=items[0];ctx.bgTemplateFileStable=2;
+assert.equal(step(),false);receiver({payload:{index:1,replaySlot:53,ok:false,error:'invalid CPU'}});
+assert.throws(step,/invalid CPU/);assert.equal(ctx.bgTemplateIndex,0);
+'''
+        result = subprocess.run(['node', '-e', script, str(native)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2200:])
+
     def test_template_readback_requires_the_actual_actor_loadout_and_neutral_frames(self):
         output = self.path.with_name('Replay023.dat')
         plan = controller.make_template_plan(output)
@@ -293,7 +412,7 @@ for(const slot of [1,24,100]) {
   const dialog={isNull:()=>false,readPointer:()=>({equals:value=>value===table}),add:offset=>
     offset===0x100?{readPointer:()=>selected}:{readS32:()=>offset===0x90?2:0}};
   let observedIndex=slot-1,pulses=0;
-  const context={backgroundPlan:{replay_slot:slot},bgTaskSlot:{readPointer:()=>nil},bgNativeRunning:{readU32:()=>0},
+  const context={backgroundPlan:{mode:'create_template'},bgCurrentTemplate:{replay_slot:slot},bgTaskSlot:{readPointer:()=>nil},bgNativeRunning:{readU32:()=>0},
     bgFrameCount:{readU32:()=>1},bgTemplateDecisionFrame:-1,bgInputSlot:{readU32:()=>0},
     bgU32:address=>address===0x87954C?1:64,bgPointer:address=>address===0xBF2478?dialog:nil,
     bgStats:{stage:'template_save_wait'},bgTemplateRow:{relative:9},bgTemplateConfirmed:false,

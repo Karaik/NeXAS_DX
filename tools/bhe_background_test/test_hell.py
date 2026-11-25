@@ -293,7 +293,7 @@ const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const src=fs.readFileSync(process.argv[1],'utf8');
 let hook,calls=0;
 const nil={isNull:()=>false};
-const ctx={backgroundPlan:{mode:'hell_friendlies',timeout_ms:900000},bgHellMode:true,bgBatchMode:false,
+const ctx={backgroundPlan:{mode:'hell_friendlies',timeout_ms:900000},bgHellMode:true,bgBatchMode:false,bgTemplateBatchMode:false,
  bgListeners:{push:()=>{}},Interceptor:{attach:(_,h)=>{hook=h;}},bgAddr:()=>0,
  bgBusy:false,bgNativeRunning:{readU32:()=>0},bgUiCommandDepth:0,bgFailed:false,
  bgStats:{stage:'boot'},bgCheckForeground:()=>{},bgLastStatus:100,bgStarted:0,

@@ -99,6 +99,25 @@ def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None):
     return _template_contract(int(path.stem[6:]), player_meka, equipment_ids)
 
 
+def make_templates_plan(save_root, requests):
+    if not isinstance(requests, list) or not 1 <= len(requests) <= 100:
+        raise ValueError('Provide 1 to 100 normal UI template requests')
+    items = []
+    slots = set()
+    for request in requests:
+        if (not isinstance(request, dict) or set(request) != {'actor', 'equipment', 'replay'}
+                or type(request['replay']) is not int or not isinstance(request['equipment'], list)):
+            raise ValueError('Every template requires actor, equipment and a replay slot')
+        slot = request['replay']
+        if slot in slots:
+            raise ValueError(f'Duplicate template replay slot {slot}')
+        slots.add(slot)
+        path = save_root / f'Replay{slot:03d}.dat'
+        items.append(make_template_plan(path, player_meka=request['actor'], equipment_ids=request['equipment']))
+    return {'schema': SCHEMA, 'mode': 'create_templates', 'templates': items, 'timeout_ms': 120000 * len(items),
+            'mute': True, 'no_activate': True}
+
+
 def validate_template(replay_path, plan):
     """Read the game-written result; this function never creates or edits a replay."""
     expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
@@ -124,6 +143,27 @@ def validate_template(replay_path, plan):
             'replay_sha256': hashlib.sha256(data).hexdigest(),
             'input_sha256': hashlib.sha256(replay.blocks[2].decoded).hexdigest(),
             'block_sha256': [hashlib.sha256(block.encoded).hexdigest() for block in replay.blocks]}
+
+
+def accept_template_output(save_root, plan, readbacks, payload):
+    index = len(readbacks)
+    if (index >= len(plan['templates']) or type(payload.get('index')) is not int
+            or payload['index'] != index + 1 or payload.get('lifecycleExited') is not True):
+        raise ValueError('Unexpected template completion or unconfirmed recording exit')
+    item = plan['templates'][index]
+    slot = item['replay_slot']
+    if type(payload.get('replaySlot')) is not int or payload['replaySlot'] != slot:
+        raise ValueError('Template completion belongs to a different replay slot')
+    path = save_root / f'Replay{slot:03d}.dat'
+    result = validate_template(path, item)
+    observed = payload.get('observedFile')
+    if not isinstance(observed, dict) or observed.get('sha256') != result['replay_sha256'] or observed.get('bytes') != path.stat().st_size:
+        raise ValueError('Stable file observed in the game differs from the private replay readback')
+    readbacks.append(result)
+    if index + 1 < len(plan['templates']):
+        following = plan['templates'][index + 1]
+        make_template_plan(save_root / ('Replay%03d.dat' % following['replay_slot']),
+                           player_meka=following['player_meka'], equipment_ids=following['equipment_ids'])
 
 
 def _hell_contract(replay_slot):
@@ -189,6 +229,7 @@ def validate_hell_record(replay_path, plan):
 
 def script_for_case(exe_path, replay_path, plan):
     template = plan.get('mode') == 'create_template'
+    templates = plan.get('mode') == 'create_templates'
     batch = plan.get('mode') == 'replay_batch'
     hell = plan.get('mode') == 'hell_friendlies'
     preview = plan.get('mode') == 'menu_preview'
@@ -213,6 +254,13 @@ def script_for_case(exe_path, replay_path, plan):
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
             raise ValueError('Replay batch paths must belong to the executable case private Save directory')
         actual = make_batch_plan(replay_paths)
+    elif templates:
+        save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
+        requests = [{'actor': item['player_meka'], 'equipment': item['equipment_ids'], 'replay': item['replay_slot']}
+                    for item in plan['templates']]
+        actual = make_templates_plan(save, requests)
+        if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
+            raise ValueError('Unexpected normal UI template batch plan')
     elif template:
         requested = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
         if plan != requested or any(type(plan[key]) is not type(value) for key, value in requested.items()):
@@ -251,6 +299,9 @@ def script_for_case(exe_path, replay_path, plan):
         config['replay_paths'] = [str(path) for path in replay_paths]
     if template:
         config['output_path'] = str(_template_path(replay_path))
+    if templates:
+        config['templates'] = [{**item, 'output_path': str(save / ('Replay%03d.dat' % item['replay_slot']))}
+                               for item in actual['templates']]
     if hell:
         config['output_path'] = str(_hell_path(replay_path))
     return ('(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n'

@@ -4,7 +4,10 @@ const bgBase = Process.mainModule.base;
 const bgBatchMode=backgroundPlan.mode==='replay_batch';
 const bgHellMode=backgroundPlan.mode==='hell_friendlies';
 const bgPreviewMode=backgroundPlan.mode==='menu_preview';
-const bgUsesTemplateUi=backgroundPlan.mode==='create_template'||bgPreviewMode;
+const bgTemplateBatchMode=backgroundPlan.mode==='create_templates';
+const bgUsesTemplateUi=backgroundPlan.mode==='create_template'||bgTemplateBatchMode||bgPreviewMode;
+let bgTemplateIndex=0,bgTemplateReadback=null;
+let bgCurrentTemplate=bgTemplateBatchMode?backgroundPlan.templates[0]:backgroundPlan;
 let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
 // A machine-code address does not keep a NativeCallback alive after this IIFE.
@@ -16,6 +19,7 @@ let bgUiCommandDepth=0;
 let bgLastCombatSample=-1;
 let bgTitleConfirmed=false, bgHellSelected=false, bgExitStarted=0;
 const bgStarted=Date.now();
+let bgTemplateStarted=bgStarted;
 function bgEmit(type, fields={}) { send({type,...fields}); }
 function bgFail(message) { if(!bgFailed) { bgFailed=true; bgEmit('background_error',{message,stats:bgStats}); } }
 function bgAddr(name) { return bgBase.add(backgroundPlan.hooks[name].rva); }
@@ -287,7 +291,7 @@ bgListeners.push(Interceptor.attach(bgAddr('command'),{
 }));
 bgListeners.push(Interceptor.attach(bgAddr('actor_item_state'),{
   onEnter(args) {
-    if(backgroundPlan.mode!=='create_template') return;
+    if(backgroundPlan.mode!=='create_template'&&!bgTemplateBatchMode) return;
     try {
       const button=args[0].readPointer();
       this.item={command:button.add(0x9C).readS32(),actor:button.add(0x1A0).readS32(),item:button.add(0x1A4).readS32()};
@@ -298,7 +302,7 @@ bgListeners.push(Interceptor.attach(bgAddr('actor_item_state'),{
 const bgDecode932=new NativeFunction(bgExport('kernel32.dll','MultiByteToWideChar'),'int',
   ['uint32','uint32','pointer','int','pointer','int'],'stdcall');
 bgListeners.push(Interceptor.attach(bgAddr('info_message'),{onEnter(args) {
-  if(backgroundPlan.mode!=='create_template'&&!bgHellMode) return;
+  if(backgroundPlan.mode!=='create_template'&&!bgTemplateBatchMode&&!bgHellMode) return;
   try {
     const value=args[0],length=value.add(20).readU32(),capacity=value.add(24).readU32();
     if(length>1024) throw new Error('UI message exceeds diagnostic text bound');
@@ -409,8 +413,8 @@ function bgTemplateScrollWeapon(sys,weapon,pageStage='template_weapon_page') {
   bgTemplateOpen(sys,commands,pageStage);
 }
 function bgTemplateRequireLoadout() {
-  if(bgU32(0x86CD54)!==backgroundPlan.player_meka||
-      bgTemplateEquipment().some((value,i)=>value!==backgroundPlan.equipment_ids[i]))
+  if(bgU32(0x86CD54)!==bgCurrentTemplate.player_meka||
+      bgTemplateEquipment().some((value,i)=>value!==bgCurrentTemplate.equipment_ids[i]))
     throw new Error('Normal UI actor/equipment has not reached the template request');
 }
 function bgTemplateFocus(sys,command,nextStage) {
@@ -459,7 +463,7 @@ function bgTemplateOpen(sys,candidates,nextStage) {
 function bgTemplateSaveMenu() { return (bgU32(0x876F58)&0x800)!==0; }
 function bgTemplateReadSavedFile() {
   let bytes;
-  try { bytes=File.readAllBytes(backgroundPlan.output_path); } catch(_) { return false; }
+  try { bytes=File.readAllBytes(bgCurrentTemplate.output_path); } catch(_) { return false; }
   if(bytes.byteLength<8) return false;
   if(bytes.byteLength>8*1024*1024) throw new Error('Template file exceeds replay format limit');
   const actual={bytes:bytes.byteLength,sha256:Checksum.compute('sha256',bytes)};
@@ -468,11 +472,48 @@ function bgTemplateReadSavedFile() {
   if(bgTemplateFileStable<2) return false;
   // This comparison only waits for the game writer; host-side parsing decides validity.
   if(bgTemplateFileStable===2) {
-    bgEmit('background_template_file_saved',{path:backgroundPlan.output_path,...actual});
-    bgStats.result={templatePath:backgroundPlan.output_path,observedFile:actual,readbackRequired:true};
+    bgEmit('background_template_file_saved',{path:bgCurrentTemplate.output_path,...actual});
+    bgStats.result={templatePath:bgCurrentTemplate.output_path,observedFile:actual,readbackRequired:true};
   }
   return true;
 }
+function bgTemplateBatchAfterExit(now) {
+  if(!bgTemplateTrainingReady()||!bgTaskSlot.readPointer().isNull()||bgInputSlot.readU32()!==0||bgTemplateInputCheck!==null)
+    return false;
+  const index=bgTemplateIndex+1,slot=bgCurrentTemplate.replay_slot;
+  if(bgTemplateReadback===null) {
+    if(bgTemplateFileStable<2||!bgTemplateFile) throw new Error('Recording exited before its file was stable');
+    bgExitStarted=0;
+    bgTemplateReadback={reply:null};
+    recv('template-readback',message=>{bgTemplateReadback.reply=message.payload;});
+    bgEmit('background_template_exited',{index,replaySlot:slot,lifecycleExited:true,observedFile:bgTemplateFile});
+    return false;
+  }
+  const reply=bgTemplateReadback.reply;
+  if(reply===null) return false;
+  if(reply.index!==index||reply.replaySlot!==slot||reply.ok!==true)
+    throw new Error(reply.error||'Invalid template readback acknowledgement');
+  if(index===backgroundPlan.templates.length) return true;
+  bgTemplateIndex=index;
+  bgCurrentTemplate=backgroundPlan.templates[index];
+  bgTemplateReadback=null;
+  bgTemplateCleared=false;
+  bgTemplateAction=null;
+  bgTemplateCommandId=-1;
+  bgTemplateRecordFrame=null;
+  bgTemplatePage=-1;
+  bgTemplateRow=null;
+  bgTemplateConfirmed=false;
+  bgTemplateFile=null;
+  bgTemplateFileStable=0;
+  bgTemplateMissingWeapon=-1;
+  bgTemplateScrollFrom=-1;
+  bgTemplateStarted=now;
+  delete bgStats.result;
+  bgStats.stage='training';
+  return false;
+}
+
 function bgTemplateTick(sys,now) {
   if(!bgTaskSlot.readPointer().isNull()||bgNativeRunning.readU32()!==0) return;
   const frame=bgFrameCount.readU32();
@@ -492,7 +533,7 @@ function bgTemplateTick(sys,now) {
     else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'training');
   } else if(stage==='template_actor_menu') {
     if(bgTemplateActorMenu().isNull()) return;
-    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&button.add(0x1A0).readS32()===backgroundPlan.player_meka);
+    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&button.add(0x1A0).readS32()===bgCurrentTemplate.player_meka);
     if(command===null) return;
     bgTemplateFocus(sys,command,'template_actor_focus');
   } else if(stage==='template_actor_focus') {
@@ -500,14 +541,14 @@ function bgTemplateTick(sys,now) {
     if(!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command))
       bgTemplatePulse(0x100,()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command),'template_actor_wait');
   } else if(stage==='template_actor_wait') {
-    if(bgU32(0x86CD54)===backgroundPlan.player_meka&&bgTemplateActorMenu().isNull()) {
+    if(bgU32(0x86CD54)===bgCurrentTemplate.player_meka&&bgTemplateActorMenu().isNull()) {
       if(bgButtonAvailable(9)||bgButtonAvailable(38)) bgTemplateOpen(sys,[9,38],'template_equipment_menu');
       else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'template_actor_wait');
     }
   } else if(stage==='template_equipment_menu') {
     const menu=bgTemplateEquipmentMenu(); if(menu.isNull()) return;
     if(menu.add(0x180).readS32()>=0) throw new Error('Unexpected pending equipment selection');
-    const action=backgroundTemplateEquipmentAction(bgTemplateEquipment(),backgroundPlan.equipment_ids,bgTemplateCleared);
+    const action=backgroundTemplateEquipmentAction(bgTemplateEquipment(),bgCurrentTemplate.equipment_ids,bgTemplateCleared);
     if(action===null) {
       bgTemplateRequireLoadout();
       bgTemplatePulse(0x200,()=>!bgTemplateEquipmentMenu().isNull(),'template_equipment_exit');
@@ -572,11 +613,11 @@ function bgTemplateTick(sys,now) {
     if(bgU8(0x86CD28)!==1||bgU8(0x870C9C)!==1||bgU8(0x870C9D)!==0) return;
     bgTemplateRequireLoadout();
     if(bgTemplateRecordFrame===null) bgTemplateRecordFrame=bgFrameCount.readU32();
-    if(((bgFrameCount.readU32()-bgTemplateRecordFrame)>>>0)>=backgroundPlan.neutral_frames)
+    if(((bgFrameCount.readU32()-bgTemplateRecordFrame)>>>0)>=bgCurrentTemplate.neutral_frames)
       bgTemplateOpen(sys,[165],'template_save_menu');
   } else if(stage==='template_save_menu') {
     if(!bgTemplateSaveMenu()) return;
-    const action=backgroundReplayRowAction(bgU32(0x877500),backgroundPlan.replay_slot-1);
+    const action=backgroundReplayRowAction(bgU32(0x877500),bgCurrentTemplate.replay_slot-1);
     if(action.kind==='row') {
       bgTemplateRow=action; bgTemplateFocus(sys,action.command,'template_save_focus');
     } else {
@@ -590,13 +631,13 @@ function bgTemplateTick(sys,now) {
     if(bgTemplateSaveMenu()&&bgTemplateSelected(sys,command))
       bgTemplatePulse(0x100,()=>bgTemplateSaveMenu()&&bgTemplateSelected(sys,command),'template_save_wait');
   } else if(stage==='template_save_wait') {
-    if(sys.add(0x150).readS32()!==backgroundPlan.replay_slot-1||sys.add(0x154).readS32()!==bgTemplateRow.relative)
-      throw new Error('Normal save selector did not choose planned replay slot '+backgroundPlan.replay_slot);
+    if(sys.add(0x150).readS32()!==bgCurrentTemplate.replay_slot-1||sys.add(0x154).readS32()!==bgTemplateRow.relative)
+      throw new Error('Normal save selector did not choose planned replay slot '+bgCurrentTemplate.replay_slot);
     const dialog=bgPointer(0xBF2478);
     if(!dialog.isNull()&&!bgTemplateConfirmed&&bgU32(0x87954C)!==0) {
       // CCheckWindow +0x90 is animation state; +0x9C is the logical kind (0=save).
       if(!dialog.readPointer().equals(bgGlobal(0x7DE0A4))||dialog.add(0x9C).readS32()!==0)
-        throw new Error('Unexpected confirmation while saving replay slot '+backgroundPlan.replay_slot);
+        throw new Error('Unexpected confirmation while saving replay slot '+bgCurrentTemplate.replay_slot);
       if(dialog.add(0x90).readS32()!==2) return;
       const selected=dialog.add(0x100).readPointer(); if(selected.isNull()) return;
       const command=selected.add(0x9C).readS32();
@@ -615,7 +656,7 @@ function bgTemplateTick(sys,now) {
         const selected=current.add(0x100).readPointer();
         return backgroundTemplateSaveConfirmAllowed({dialogMatches:current.readPointer().equals(bgGlobal(0x7DE0A4)),
           dialogState:current.add(0x90).readS32(),dialogKind:current.add(0x9C).readS32(),selectedCommand:selected.isNull()?-1:selected.add(0x9C).readS32(),
-          slotIndex:sys.add(0x150).readS32(),expectedSlotIndex:backgroundPlan.replay_slot-1,
+          slotIndex:sys.add(0x150).readS32(),expectedSlotIndex:bgCurrentTemplate.replay_slot-1,
           relative:sys.add(0x154).readS32(),expectedRelative:bgTemplateRow.relative,
           confirmationEnabled:bgU32(0x87954C)!==0});
       };
@@ -654,7 +695,8 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(bgFailed) { bgStats.stage='failed'; bgQuit(1); return; }
       const now=Date.now(), sys=bgPointer(0x879A0C);
       if(now-bgLastStatus>=1000) { bgLastStatus=now; bgStatus(); }
-      if(now-bgStarted>((bgBatchMode||bgHellMode||bgPreviewMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
+      if(bgTemplateBatchMode&&now-bgTemplateStarted>120000) throw new Error('Normal UI template timed out: '+bgCurrentTemplate.replay_slot);
+      if(now-bgStarted>((bgBatchMode||bgHellMode||bgPreviewMode||bgTemplateBatchMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
       if(bgHellMode) { bgHellPoll(sys,now); return; }
@@ -691,6 +733,7 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       } else if(bgStats.stage==='finishing' && bgButtonAvailable(167)) {
         bgCommand(sys,167); bgEmit('background_command',{command:167}); bgStats.stage='verifying_exit';
       } else if(bgStats.stage==='verifying_exit' && bgU8(0x86CD28)===0 && bgU8(0x870C9C)===0 && bgU8(0x870C9D)===0) {
+        if(bgTemplateBatchMode&&!bgTemplateBatchAfterExit(now)) return;
         bgStats.stage='completed';
         bgStatus({replayLifecycleExited:true,initialForeground:bgInitialForeground,finalForeground:bgForeground().toString()});
         bgEmit('background_complete',{...bgStats,frames:backgroundPlan.frames});

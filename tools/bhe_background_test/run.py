@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import argparse
 import json
-from bhe_background_test.controller import (make_plan, make_batch_plan, make_template_plan,
+from bhe_background_test.controller import (make_plan, make_batch_plan, make_template_plan, make_templates_plan,
                                             make_hell_plan, validate_template, validate_hell_record)
 from bhe_background_test.preview import make_preview_plan
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
@@ -27,6 +27,10 @@ def main():
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
                           help='All 14 equipment IDs (-1..152); required for actors other than 109')
+    templates = modes.add_parser('prepare-templates', help='Create several normal UI templates in one game launch')
+    templates.add_argument('--case', required=True)
+    templates.add_argument('--from-case', required=True)
+    templates.add_argument('--plan', type=Path, required=True, help='Repository JSON array of actor/equipment/replay requests')
     batch = modes.add_parser('prepare-batch', help='Prepare 2 to 100 existing replay slots for one game launch')
     batch.add_argument('--case', required=True)
     batch.add_argument('--from-case', required=True)
@@ -42,7 +46,7 @@ def main():
     preview.add_argument('--weapons', type=int, nargs='+', required=True, metavar='ID')
     preview.add_argument('--item-timeout', type=int, default=240, metavar='SECONDS',
                          help='Maximum wall time per menu item (default: 240 seconds)')
-    for preparation in (prepare, template, batch, hell, preview):
+    for preparation in (prepare, template, templates, batch, hell, preview):
         preparation.add_argument('--exe', type=Path, help='Use this verified build EXE instead of the source case EXE')
         preparation.add_argument('--pac', type=Path, action='append', help='Use this build PAC; repeat for multiple PAC files')
     run = modes.add_parser('run')
@@ -51,7 +55,7 @@ def main():
     case = case_path(RUNTIME_ROOT, args.case)
     if not args.case.startswith('frida-background-'):
         raise ValueError('Dedicated cases must start with frida-background-')
-    if args.mode in ('prepare', 'prepare-template', 'prepare-batch', 'prepare-hell', 'prepare-preview'):
+    if args.mode in ('prepare', 'prepare-template', 'prepare-templates', 'prepare-batch', 'prepare-hell', 'prepare-preview'):
         source = case_path(RUNTIME_ROOT, args.from_case)
         manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
         save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
@@ -59,6 +63,11 @@ def main():
             plan = make_preview_plan(args.actor, args.weapons, args.item_timeout)
         elif args.mode == 'prepare-hell':
             plan = make_hell_plan(save, args.replay)
+        elif args.mode == 'prepare-templates':
+            spec = check_no_links(args.plan)
+            if not spec.is_relative_to(PROJECT_ROOT):
+                raise ValueError('Template batch input must be a file in this repository')
+            plan = make_templates_plan(save, json.loads(spec.read_text(encoding='utf-8')))
         elif args.mode == 'prepare-batch':
             plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
         else:
@@ -95,6 +104,12 @@ def main():
                           and state.get('preview_menu_exited') is True
                           and len(rows) == len(plan['weapon_ids'])
                           and all(row['status'] == 'passed' for row in rows))
+    elif plan.get('mode') == 'create_templates':
+        readbacks = state.get('template_readbacks', [])
+        report['template_readbacks'] = readbacks
+        report['template_error'] = state.get('template_error')
+        template_valid = (launch_result == 0 and state.get('status') == 'exited'
+                          and len(readbacks) == len(plan['templates']) and not report['template_error'])
     elif plan.get('mode') == 'create_template':
         template_valid = False
         if state.get('background_complete') and state.get('exit_code') == 0 and state.get('failure') is None:

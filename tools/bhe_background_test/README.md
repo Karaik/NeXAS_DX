@@ -59,11 +59,29 @@ python -B tools/bhe_background_test/run.py run --case frida-background-nagi-temp
 
 运行结束后Python只读解析游戏实际写出的计划文件，严格核对文件名槽号、请求角色、完整14槽、至少30帧、全零普通输入及`seed[6]`敌方CPU为0（停止），报告实际敌机、地图和CPU值。若CPU未停止则失败报告，绝不改写种子修正。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、pending、取消门、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
 
-此扩展每次仍只生成一个正常UI模板，不增加并发UI或改变batch。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
+`prepare-template`每次生成一个正常UI模板。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
 
 case39已完整通过：游戏正常写出937B的Replay023，实际回读31中性帧、109/敌0/map68/CPU0及目标14槽，随后167退出、三Replay标志归零、game与guard正常退出。61次Play静音预检/成功、558个前台采样own0；21条未分类system异常、无访问违例。28份5805718259B运行副本已回收，原Save/base/源文件未变；此case不可重启。小证据`src/test/resources/bhe-background-evidence-20261114/normal-ui-template.json`约4.5KB；失败case32..38另有清楚记录，不计通过。8项离线通过。模板通过不代表战斗或完整目标验收通过。
 
 case49亦已完整通过非Naoto、非slot0锚及FC／初始化器安装：107／Replay028／14槽`[-1,-1,-1,-1,-1,-1,-1,-1,-1,22,20,19,16,17]`，942B、31中性帧、敌0/map68/CPU0。84次Play静音成功、580个前台采样own0，21system未分类无AV，正常退出与输入回收确认。小文本`multiactor-template.json`为6039B，详`docs/project-deep-dive/bhe-playable-rework/background-multiactor-template-20261114.md`。这些是实际普通UI配装保存证据，FC／初始化器和三件普通武装的出招／效果仍独立验收。
+
+## 一次启动保存多套正常 UI 模板
+
+`prepare-templates`接受仓库内的 JSON 文件。数组按保存顺序列出角色、完整14槽和一个尚未占用的录像槽号，允许同一角色连续换装。槽号可选1～100，每个槽只能出现一次。以下示例将两套 Yuri 装备依次保存到两个空槽。
+
+```json
+[
+  {"actor": 105, "equipment": [-1,-1,-1,-1,-1,-1,-1,-1,-1,15,16,17,-1,-1], "replay": 53},
+  {"actor": 105, "equipment": [-1,-1,-1,-1,-1,-1,-1,-1,-1,18,19,20,-1,-1], "replay": 54}
+]
+```
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-templates --case frida-background-templates-01 --from-case <已结束的源case> --plan target/bhe-tmp/templates.json
+python -B tools/bhe_background_test/run.py run --case frida-background-templates-01
+```
+
+一份游戏副本依次执行每项的正常选机、配装、录制、保存和167退出。每次等录像标志归零、训练菜单恢复，宿主再读取实际文件，核对稳定文件哈希、角色、14槽、CPU0和中性输入。收到回读结果后才开始下一项。终态报告的 `template_readbacks` 按顺序保留通过的模板，失败原因记入 `template_error` 或 `background_error`。录像保存在该 case 的私有 Save 中。
 
 ## 同一进程按顺序验收多份已有 Replay
 
