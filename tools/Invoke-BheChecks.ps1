@@ -45,6 +45,7 @@ $keys = @('TEMP', 'TMP', 'TMPDIR', 'MAVEN_OPTS', 'PYTHONDONTWRITEBYTECODE')
 $previous = @{}
 foreach ($key in $keys) { $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 $previousLocation = Get-Location
+$previousConsoleEncoding = [Console]::OutputEncoding
 try {
     [IO.Directory]::CreateDirectory($temporary) | Out-Null
     [IO.Directory]::CreateDirectory($repository) | Out-Null
@@ -53,10 +54,15 @@ try {
     $env:TMPDIR = $temporary
     $env:PYTHONDONTWRITEBYTECODE = '1'
     $tmpOption = '-Djava.io.tmpdir="' + $temporary + '"'
-    $env:MAVEN_OPTS = (($previous['MAVEN_OPTS'], $tmpOption) -join ' ').Trim()
+    # JDK 17 uses sun.* for the standard streams. Newer JDKs use stdout/stderr.encoding.
+    $encodingOptions = '-Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8'
+    $env:MAVEN_OPTS = (($previous['MAVEN_OPTS'], $tmpOption, $encodingOptions) -join ' ').Trim()
+    if ($previousConsoleEncoding.CodePage -ne 65001) {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    }
     Set-Location -LiteralPath $repoRoot
     $mavenArguments = @('-q', "-Dtest=$Test", "-Dmaven.repo.local=$repository",
-        "-DargLine=-Xmx$Heap $tmpOption", 'test')
+        "-DargLine=-Xmx$Heap $tmpOption $encodingOptions", 'test')
     if ($resolvedBuildRoot) { $mavenArguments += "-Dbhe.playableBuildRoot=$resolvedBuildRoot" }
     & $maven.Source @mavenArguments
     if ($LASTEXITCODE -ne 0) { throw "Maven exited with code $LASTEXITCODE" }
@@ -64,6 +70,12 @@ try {
 finally {
     Set-Location -LiteralPath $previousLocation.Path
     foreach ($key in $keys) {
-        [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process')
+        $value = $previous[$key]
+        # PowerShell otherwise binds an absent string as an empty environment entry.
+        if ($null -eq $value) { $value = [NullString]::Value }
+        [Environment]::SetEnvironmentVariable($key, $value, 'Process')
+    }
+    if ($previousConsoleEncoding.CodePage -ne 65001) {
+        [Console]::OutputEncoding = $previousConsoleEncoding
     }
 }
