@@ -8,6 +8,7 @@ import argparse
 import json
 from bhe_background_test.controller import (make_plan, make_batch_plan, make_template_plan,
                                             make_hell_plan, validate_template, validate_hell_record)
+from bhe_background_test.preview import make_preview_plan
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
                                  launch_case, prepare_case, write_json)
 
@@ -34,7 +35,14 @@ def main():
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
-    for preparation in (prepare, template, batch, hell):
+    preview = modes.add_parser('prepare-preview', help='Visit Sou weapon previews in one normal equipment menu')
+    preview.add_argument('--case', required=True)
+    preview.add_argument('--from-case', required=True)
+    preview.add_argument('--actor', type=int, required=True, help='Sou 113')
+    preview.add_argument('--weapons', type=int, nargs='+', required=True, metavar='ID')
+    preview.add_argument('--item-timeout', type=int, default=240, metavar='SECONDS',
+                         help='Maximum wall time per menu item (default: 240 seconds)')
+    for preparation in (prepare, template, batch, hell, preview):
         preparation.add_argument('--exe', type=Path, help='Use this verified build EXE instead of the source case EXE')
         preparation.add_argument('--pac', type=Path, action='append', help='Use this build PAC; repeat for multiple PAC files')
     run = modes.add_parser('run')
@@ -43,11 +51,13 @@ def main():
     case = case_path(RUNTIME_ROOT, args.case)
     if not args.case.startswith('frida-background-'):
         raise ValueError('Dedicated cases must start with frida-background-')
-    if args.mode in ('prepare', 'prepare-template', 'prepare-batch', 'prepare-hell'):
+    if args.mode in ('prepare', 'prepare-template', 'prepare-batch', 'prepare-hell', 'prepare-preview'):
         source = case_path(RUNTIME_ROOT, args.from_case)
         manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
         save = source / 'docs/GIGA/BALDRSKY_DIVEX/Save'
-        if args.mode == 'prepare-hell':
+        if args.mode == 'prepare-preview':
+            plan = make_preview_plan(args.actor, args.weapons, args.item_timeout)
+        elif args.mode == 'prepare-hell':
             plan = make_hell_plan(save, args.replay)
         elif args.mode == 'prepare-batch':
             plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
@@ -65,8 +75,8 @@ def main():
         print(json.dumps({'prepared': str(case), 'plan': plan}))
         return 0
     plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
-    timeout = plan['timeout_ms'] / 1000 + 30 if plan.get('mode') in ('replay_batch', 'hell_friendlies') else 180
-    launch_result = launch_case(case, timeout=timeout, observe_gameplay=True, observe_combat=True,
+    timeout = plan['timeout_ms'] / 1000 + 30 if 'timeout_ms' in plan else 180
+    launch_result = launch_case(case, timeout=timeout, observe_gameplay=True, observe_combat=plan.get('mode') != 'menu_preview',
                                 background_plan=plan)
     state = json.loads((check_no_links(case / 'state.json')).read_text(encoding='utf-8'))
     report_root = check_no_links(PROJECT_ROOT / 'target/bhe-background-tests')
@@ -77,7 +87,15 @@ def main():
               'input_copy_cleanup', 'original_save_check', 'original_base_check', 'source_files_check']}
     report['launcher_result'] = launch_result
     template_valid = True
-    if plan.get('mode') == 'create_template':
+    if plan.get('mode') == 'menu_preview':
+        rows = state.get('menu_previews', [])
+        report.update(menu_previews=rows, preview_menu_exited=state.get('preview_menu_exited'), stop_reason=state.get('stop_reason'),
+                      manifest_sha256=state.get('manifest_sha256'))
+        template_valid = (launch_result == 0 and state.get('status') == 'exited'
+                          and state.get('preview_menu_exited') is True
+                          and len(rows) == len(plan['weapon_ids'])
+                          and all(row['status'] == 'passed' for row in rows))
+    elif plan.get('mode') == 'create_template':
         template_valid = False
         if state.get('background_complete') and state.get('exit_code') == 0 and state.get('failure') is None:
             try:

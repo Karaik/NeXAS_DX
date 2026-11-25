@@ -3,6 +3,8 @@
 const bgBase = Process.mainModule.base;
 const bgBatchMode=backgroundPlan.mode==='replay_batch';
 const bgHellMode=backgroundPlan.mode==='hell_friendlies';
+const bgPreviewMode=backgroundPlan.mode==='menu_preview';
+const bgUsesTemplateUi=backgroundPlan.mode==='create_template'||bgPreviewMode;
 let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
 // A machine-code address does not keep a NativeCallback alive after this IIFE.
@@ -273,7 +275,7 @@ function bgBatchTick(sys,now) {
 // Passive UI boundary diagnostics: these hooks never replace a result or issue an action.
 bgListeners.push(Interceptor.attach(bgAddr('command'),{
   onEnter(args) {
-    if(backgroundPlan.mode!=='create_template'&&!bgBatchMode&&!bgHellMode) return;
+    if(!bgUsesTemplateUi&&!bgBatchMode&&!bgHellMode) return;
     this.templateCommand=true; bgUiCommandDepth++;
     if(bgBatchMode) return;
     try {
@@ -386,7 +388,7 @@ function bgTemplateSelected(sys,command) {
 function bgTemplateEquipment() { return Array.from({length:14},(_,i)=>bgGlobal(0x8757C4+i*4).readS32()); }
 function bgTemplateTrainingReady() { return bgTrainingReady()&&bgU32(0x879A10)===1&&bgGlobal(0x876F58).readU64().toString()==='0'; }
 // 4BFA10: record indices map to 96-byte weapon records, with 20 visible rows and 1..3 columns.
-function bgTemplateScrollWeapon(sys,weapon) {
+function bgTemplateScrollWeapon(sys,weapon,pageStage='template_weapon_page') {
   const list=bgPointer(0xBE84E4); if(list.isNull()) return;
   const begin=list.add(0x488).readPointer(),end=list.add(0x48C).readPointer();
   const records=bgPointer(0x875FA0),recordEnd=bgPointer(0x875FA4),count=end.sub(begin).toInt32()/4;
@@ -396,12 +398,15 @@ function bgTemplateScrollWeapon(sys,weapon) {
     const row=begin.add(i*4).readS32();
     if(row>=0&&row<recordCount&&records.add(row*96).readS32()===weapon) { index=i; break; }
   }
-  if(index<0) throw new Error('Requested weapon is absent from the normal filtered list: '+weapon);
+  if(index<0) {
+    if(pageStage==='preview_page') return false;
+    throw new Error('Requested weapon is absent from the normal filtered list: '+weapon);
+  }
   const scroll=bgU32(0x877454),columns=bgU32(0x877458)+1,first=columns*scroll;
   const commands=index<first?[1,75]:index>=first+20*columns?[2,86]:[];
   if(commands.length===0) return;
   bgTemplateScrollFrom=scroll;
-  bgTemplateOpen(sys,commands,'template_weapon_page');
+  bgTemplateOpen(sys,commands,pageStage);
 }
 function bgTemplateRequireLoadout() {
   if(bgU32(0x86CD54)!==backgroundPlan.player_meka||
@@ -417,7 +422,7 @@ function bgTemplatePulse(mask,check,nextStage) {
   bgTemplateInputCheck=check; bgQueueNative('input',ptr(0),mask); bgStats.stage=nextStage;
 }
 function bgTemplateApplyInput() {
-  if(backgroundPlan.mode!=='create_template'||['boot','entering_training'].includes(bgStats.stage)) return false;
+  if(!bgUsesTemplateUi||['boot','entering_training'].includes(bgStats.stage)) return false;
   // Neutralize only this test process's ordinary input, never OS input or actor data.
   bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);
   if(bgU32(0x879A10)===32) return false;
@@ -433,7 +438,7 @@ function bgTemplateApplyInput() {
 // 7AAB80 calls 7207F0 at 7AAC44, then tests AL at 7AAC49. Only inject after
 // that real busy check succeeds; the caller's menu-initialization gate ran first.
 bgListeners.push(Interceptor.attach(bgAddr('ui_ready'),{
-  onEnter() { this.templateUi=(backgroundPlan.mode==='create_template'||bgHellMode)&&bgNativeRunning.readU32()===0&&bgUiCommandDepth===0&&this.returnAddress.equals(bgAddr('ui_ready_return')); },
+  onEnter() { this.templateUi=(bgHellMode||bgUsesTemplateUi)&&bgNativeRunning.readU32()===0&&bgUiCommandDepth===0&&this.returnAddress.equals(bgAddr('ui_ready_return')); },
   onLeave(result) {
     if(!this.templateUi||(result.toUInt32()&0xFF)!==0||bgFailed||bgBusy||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0) return;
     bgBusy=true;
@@ -478,6 +483,10 @@ function bgTemplateTick(sys,now) {
   if(bgU32(0x879A10)===32) return;
   const stage=bgStats.stage;
   if(!bgPointer(0xBF240C).isNull()) throw new Error('Unexpected message during template UI route');
+  if(backgroundPlan.mode==='menu_preview'&&(stage==='template_equipment_menu'||stage.startsWith('preview_'))) {
+    bgPreviewTick(sys,now);
+    return;
+  }
   if(stage==='training') {
     if(bgButtonAvailable(10)||bgButtonAvailable(39)) bgTemplateOpen(sys,[10,39],'template_actor_menu');
     else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'training');
@@ -549,7 +558,11 @@ function bgTemplateTick(sys,now) {
     }
   } else if(stage==='template_equipment_exit') {
     if(bgTemplateEquipmentMenu().isNull()&&bgTemplateTrainingReady()) {
-      bgTemplateRequireLoadout(); bgTemplateOpen(sys,[155],'template_recording');
+      if(backgroundPlan.mode==='menu_preview') {
+        bgStats.stage='completed'; bgEmit('background_complete',{...bgStats,previewMenuExited:true}); bgQuit(0);
+      } else {
+        bgTemplateRequireLoadout(); bgTemplateOpen(sys,[155],'template_recording');
+      }
     } else if(bgTemplateEquipmentMenu().isNull()&&(bgButtonAvailable(14)||bgButtonAvailable(43))) {
       bgTemplateOpen(sys,[14,43],'template_equipment_exit');
     } else if(bgTemplateEquipmentMenu().isNull()&&[32,64].includes(bgU32(0x879A10))&&bgGlobal(0x876F58).readU64().toString()==='16') {
@@ -641,15 +654,15 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(bgFailed) { bgStats.stage='failed'; bgQuit(1); return; }
       const now=Date.now(), sys=bgPointer(0x879A0C);
       if(now-bgLastStatus>=1000) { bgLastStatus=now; bgStatus(); }
-      if(now-bgStarted>((bgBatchMode||bgHellMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
+      if(now-bgStarted>((bgBatchMode||bgHellMode||bgPreviewMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
       if(bgHellMode) { bgHellPoll(sys,now); return; }
       if(bgBatchMode&&!['boot','entering_training'].includes(bgStats.stage)) { bgBatchTick(sys,now);return; }
-      if(backgroundPlan.mode==='create_template'&&!['boot','entering_training'].includes(bgStats.stage)) {
+      if(bgUsesTemplateUi&&!['boot','entering_training'].includes(bgStats.stage)) {
         bgGlobal(0x876F78).writeU32(0); bgGlobal(0x876F74).writeU32(0);
       }
-      if(backgroundPlan.mode==='create_template'&&!['boot','entering_training','finishing','verifying_exit','completed'].includes(bgStats.stage)) return;
+      if(bgUsesTemplateUi&&!['boot','entering_training','finishing','verifying_exit','completed'].includes(bgStats.stage)) return;
       if(bgStats.stage==='boot') {
         if(bgTrainingReady()) { bgStats.stage='training'; bgStable=0; }
         else if((bgButtonAvailable(14)||bgButtonAvailable(43)) && [0xBE90D0,0xBE90DC,0xBE90C4,0xBF2478,0xBF240C].every(a=>bgU32(a)===0)) {

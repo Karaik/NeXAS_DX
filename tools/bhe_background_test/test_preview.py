@@ -1,0 +1,191 @@
+"""The normal menu must supply its own five-event preview chain."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+from bhe_background_test import controller
+
+
+class MenuPreviewTests(unittest.TestCase):
+    def setUp(self):
+        fixture = TOOLS.parent / 'src/test/resources/bhe-runtime-evidence-20261105/sou-menu-000-025.json'
+        self.fixture = json.loads(fixture.read_bytes())
+
+    def module(self):
+        from importlib.util import find_spec
+        self.assertIsNotNone(find_spec('bhe_background_test.preview'), 'Sou preview evidence is not implemented')
+        from bhe_background_test import preview
+        return preview
+
+    def test_plan_accepts_ordered_sou_weapons_without_reserving_any_replay(self):
+        make = self.module().make_preview_plan
+        plan = make(113, [152, 0, 2])
+        self.assertEqual(plan['weapon_ids'], [152, 0, 2])
+        self.assertEqual(plan['mode'], 'menu_preview')
+        self.assertNotIn('replay_slot', plan)
+        self.assertGreater(plan['timeout_ms'], 3 * plan['item_timeout_ms'])
+        for actor, weapons in [(104, [0]), (True, [0]), (113, []), (113, [0, 0]),
+                               (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
+            with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
+                make(actor, weapons)
+        with self.assertRaises(ValueError):
+            make(113, [0], 0)
+
+    def chain(self, weapon):
+        lines = self.fixture['previews'][weapon]['nativeChainLines'].values()
+        return [copy.deepcopy(self.fixture['sourceEventObjectsByLine'][str(line)]['event']['message']['payload'])
+                for line in lines]
+
+    def tracker(self, weapons):
+        preview = self.module()
+        return preview.PreviewEvidence(preview.make_preview_plan(113, weapons))
+
+    def begin(self, tracker, weapon, index=0):
+        identity = {'index': index, 'weapon': weapon, 'meka': 113}
+        source = self.chain(weapon)[0]
+        tracker.consume({'type': 'background_preview_begin', **identity})
+        focus = {**identity, 'command': 374, 'descriptor': source['descriptor'],
+                 'preview': source['preview'], 'variant': 0}
+        tracker.consume({'type': 'background_preview_focus', **focus})
+        return {'type': 'background_preview_selected', **focus}
+
+    def test_source_complete_chain_requires_confirmed_real_focus_and_independent_start_seq(self):
+        tracker = self.tracker([14, 0])
+        tracker.consume({'type': 'gameplay_observer_error', 'invalidatedRequestSeq': None})
+        selected = self.begin(tracker, 14)
+        chain = self.chain(14)
+        self.assertNotEqual(chain[0]['requestSeq'], chain[1]['startSeq'])
+        for event in chain:
+            self.assertIsNone(tracker.consume(event))
+        self.assertEqual(tracker.consume(selected)['status'], 'passed')
+        self.assertEqual(len(tracker.results[0]['chain']), 5)
+        self.assertEqual(tracker.results[1]['status'], 'pending')
+        for event in chain:
+            self.assertIsNone(tracker.consume(event))
+        selected = self.begin(tracker, 0, 1)
+        tracker.consume(selected)
+        stale = self.chain(0)
+        for event in stale:
+            self.assertIsNone(tracker.consume(event), 'prior sequence cannot close a second item')
+        self.assertEqual(tracker.consume({'type': 'background_preview_missed', 'index': 1,
+                                         'weapon': 0, 'meka': 113, 'reason': 'item timeout'})['status'], 'failed')
+
+    def test_foreign_actor_descriptor_variant_missing_start_and_unclean_ready_do_not_pass(self):
+        mutations = [(0, 'descriptor', '0xdead'), (0, 'variant', 1), (1, 'meka', 107),
+                     (1, 'previewMode', 0), (2, 'startSeq', 999), (3, 'enemy', '0xdead'),
+                     (4, 'active', 1), (4, 'script', 1), (4, 'tick', 0)]
+        for entry, key, value in mutations:
+            with self.subTest(entry=entry, key=key):
+                tracker = self.tracker([0])
+                tracker.consume(self.begin(tracker, 0))
+                chain = self.chain(0)
+                chain[entry][key] = value
+                for event in chain:
+                    tracker.consume(event)
+                self.assertNotEqual(tracker.results[0]['status'], 'passed')
+
+    def test_closed_gap_or_supersession_cannot_be_repaired_by_late_ready(self):
+        for kind in ('sou_menu_superseded', 'gameplay_observer_error'):
+            tracker = self.tracker([1, 2])
+            tracker.consume(self.begin(tracker, 1))
+            chain = self.chain(1)
+            for event in chain[:3]:
+                tracker.consume(event)
+            request = chain[0]['requestSeq']
+            ack = tracker.consume({'type': kind, 'requestSeq': request, 'invalidatedRequestSeq': request})
+            self.assertEqual(ack['status'], 'failed')
+            for event in chain[3:]:
+                self.assertIsNone(tracker.consume(event))
+            tracker.consume(self.begin(tracker, 2, 1))
+            for event in self.chain(2):
+                ack = tracker.consume(event)
+            self.assertEqual(ack['status'], 'passed')
+            self.assertIn(kind, tracker.results[0]['reason'])
+
+    def test_native_fault_interrupts_active_item_and_preserves_unvisited_ids(self):
+        tracker = self.tracker([0, 2])
+        tracker.consume(self.begin(tracker, 0))
+        tracker.consume(self.chain(0)[0])
+        with self.assertRaisesRegex(ValueError, 'access-violation'):
+            tracker.consume({'type': 'exception', 'exceptionType': 'access-violation'})
+        self.assertEqual([row['status'] for row in tracker.results], ['failed', 'pending'])
+        self.assertIn('request', tracker.results[0]['chain'])
+
+    def test_interruption_and_completion_markers_are_checked_separately(self):
+        tracker = self.tracker([0, 2])
+        tracker.consume(self.begin(tracker, 0))
+        for event in self.chain(0):
+            tracker.consume(event)
+        tracker.consume(self.begin(tracker, 2, 1))
+        self.assertTrue(hasattr(tracker, 'interrupt'), 'An interrupted item must record its stop reason')
+        tracker.interrupt('STOP_file')
+        self.assertEqual([row['status'] for row in tracker.results], ['passed', 'interrupted'])
+        self.assertEqual(tracker.results[1]['reason'], 'STOP_file')
+        with self.assertRaisesRegex(ValueError, 'menu exit'):
+            tracker.consume({'type': 'background_complete'})
+
+    def test_unresponsive_menu_stops_this_case_while_preserving_each_item_status(self):
+        tracker = self.tracker([0, 2])
+        self.assertTrue(hasattr(tracker, 'check_deadline'), 'A stalled game must not consume the entire batch budget')
+        with patch('bhe_background_test.preview.monotonic', return_value=5):
+            tracker.consume(self.begin(tracker, 0))
+        tracker.check_deadline(244)
+        with self.assertRaisesRegex(TimeoutError, 'unresponsive'):
+            tracker.check_deadline(256)
+        self.assertEqual([row['status'] for row in tracker.results], ['interrupted', 'pending'])
+
+    def test_cli_exposes_preview_without_a_replay_and_selects_native_route(self):
+        cli = TOOLS / 'bhe_background_test/run.py'
+        result = subprocess.run([sys.executable, '-B', str(cli), 'prepare-preview', '--help'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('--weapons', result.stdout)
+        self.assertNotIn('--replay', result.stdout)
+        plan = self.module().make_preview_plan(113, [0, 2])
+        with self.assertRaisesRegex(ValueError, 'Unexpected preview plan'):
+            controller.script_for_case(TOOLS / 'unopened.exe', None, {**plan, 'variant': 1})
+
+    def test_menu_holds_each_visible_weapon_until_host_ack_and_cancels_at_end(self):
+        source = TOOLS / 'bhe_background_test/preview.js'
+        self.assertTrue(source.is_file(), 'Normal preview UI is missing')
+        script = r'''
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const commands=[],events=[];let selected=-1,reply,weapon=0,now=100,pageNeeded=true;
+const desc={isNull:()=>false,toString:()=>'0x1010',readS32:()=>weapon,add:()=>({readS32:()=>0})};
+const button={add:n=>n===0x3C0?{readS32:()=>weapon}:{readPointer:()=>desc}};
+const menu={isNull:()=>false,add:()=>({readS32:()=>-1})};
+const ctx={backgroundPlan:{player_meka:113,weapon_ids:[0,2],item_timeout_ms:10000},
+  bgStats:{stage:'template_equipment_menu'},bgU32:a=>a===0x86CD54?113:1,bgU8:()=>1,
+  bgPointer:()=>({isNull:()=>false,toString:()=>'0x2020'}),bgTemplateCommandId:-1,
+  bgTemplateEquipmentMenu:()=>menu,bgTemplateSelected:(_,cmd)=>selected===cmd,
+  bgTemplateFindButton:(_a,_b,check)=>!pageNeeded&&check(button)?374+weapon:null,
+  bgTemplateButton:()=>button,bgButtonAvailable:()=>true,bgTemplateScrollFrom:0,
+  bgTemplateScrollWeapon:(_,id,stage)=>{pageNeeded=false;ctx.bgStats.stage=stage;return true;},
+  bgTemplateFocus:(_,cmd,stage)=>{commands.push(cmd);selected=cmd;ctx.bgStats.stage=stage;},
+  bgTemplatePulse:(mask,check,stage)=>{assert.ok(check());commands.push(mask);ctx.bgStats.stage=stage;},
+  bgEmit:(type,data)=>events.push({type,...data}),recv:(_,cb)=>{reply=cb;},bgFail:m=>{throw Error(m);}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);
+function step(){ctx.bgPreviewTick({},++now);}
+for(let i=0;i<10;i++)step();
+assert.deepEqual(commands,[374]);assert.equal(events.filter(e=>e.type==='background_preview_selected').length,1);
+reply({payload:{index:0,weapon:0,status:'passed'}});weapon=2;
+for(let i=0;i<10;i++)step();
+assert.deepEqual(commands,[374,376]);
+now+=11000;step();step();
+assert.equal(events.filter(e=>e.type==='background_preview_missed').length,1);
+reply({payload:{index:1,weapon:2,status:'failed'}});
+for(let i=0;i<4&&ctx.bgStats.stage!=='template_equipment_exit';i++)step();
+assert.deepEqual(commands,[374,376,0x200]);assert.equal(ctx.bgStats.stage,'template_equipment_exit');
+'''
+        result = subprocess.run(['node', '-e', script, str(source)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2500:])
+
+
+if __name__ == '__main__':
+    unittest.main()

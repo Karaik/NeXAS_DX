@@ -8,6 +8,7 @@ import struct
 from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_replay, MAX_FILE_BYTES
 from bhe_runtime_observer import profile_for_exe
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
+from bhe_background_test.preview import make_preview_plan
 
 SOURCE_ROOT = Path(__file__).resolve().parent
 SCHEMA = 'nexas.bhe-background-replay/v1'
@@ -190,8 +191,16 @@ def script_for_case(exe_path, replay_path, plan):
     template = plan.get('mode') == 'create_template'
     batch = plan.get('mode') == 'replay_batch'
     hell = plan.get('mode') == 'hell_friendlies'
+    preview = plan.get('mode') == 'menu_preview'
     replay_paths = []
-    if hell:
+    if preview:
+        duration = plan.get('item_timeout_ms')
+        if type(duration) is not int or duration % 1000:
+            raise ValueError('Unexpected preview plan timeout')
+        actual = make_preview_plan(plan.get('player_meka'), plan.get('weapon_ids'), duration // 1000)
+        if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
+            raise ValueError('Unexpected preview plan')
+    elif hell:
         requested = _checked_hell_plan(plan)
         path = _hell_path(replay_path)
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
@@ -219,7 +228,7 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Template output must belong to the executable case private Save directory')
     if plan != actual:
         raise ValueError('Background plan/replay identity changed')
-    profile_for_exe(exe_path, observe_combat=True)
+    profile_for_exe(exe_path, observe_combat=not preview)
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
     sections, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
@@ -246,6 +255,7 @@ def script_for_case(exe_path, replay_path, plan):
         config['output_path'] = str(_hell_path(replay_path))
     return ('(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n'
             + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n'
+            + ((SOURCE_ROOT / 'preview.js').read_text(encoding='utf-8') + '\n' if preview else '')
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n'
                + (SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell else '') + '})();\n')

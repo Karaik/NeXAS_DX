@@ -1329,17 +1329,23 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             observer_options["replay_batch"] = True
         script_source = (observer_script(case / "game" / manifest["exe_name"], **observer_options) + "\n" +
                          isolation_script(case, manifest))
+    preview_evidence = None
     if background_plan is not None:
-        if not observe_gameplay or not observe_combat:
+        preview_mode = background_plan.get('mode') == 'menu_preview'
+        if not observe_gameplay or (not preview_mode and not observe_combat):
             raise ValueError('Background replay requires gameplay and combat observation')
         from bhe_background_test.controller import script_for_case
-        replay = case / 'docs' / SAVE_SUFFIX
-        replay_slot = (background_plan['rounds'][0]['replay_slot']
-                       if background_plan.get('mode') == 'replay_batch' else background_plan['replay_slot'])
-        replay_prefix = 'HellReplay' if background_plan.get('mode') == 'hell_friendlies' else 'Replay'
-        replay = replay / ('%s%03d.dat' % (replay_prefix, replay_slot))
+        replay = None
+        if not preview_mode:
+            replay_slot = (background_plan['rounds'][0]['replay_slot']
+                           if background_plan.get('mode') == 'replay_batch' else background_plan['replay_slot'])
+            replay_prefix = 'HellReplay' if background_plan.get('mode') == 'hell_friendlies' else 'Replay'
+            replay = case / 'docs' / SAVE_SUFFIX / ('%s%03d.dat' % (replay_prefix, replay_slot))
         extension = script_for_case(case / 'game' / manifest['exe_name'], replay, background_plan)
         script_source += '\n' + extension
+        if preview_mode:
+            from bhe_background_test.preview import PreviewEvidence
+            preview_evidence = PreviewEvidence(background_plan)
     import frida
     driver_mode = manifest["driver_state"].get("mode", "private")
     stop_file = case / "STOP"
@@ -1366,6 +1372,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         state['background_ready'] = False
         state['background_plan'] = background_plan
         state['background_controller_sha256'] = hashlib.sha256(extension.encode('utf-8')).hexdigest()
+    if preview_evidence is not None:
+        state['menu_previews'] = preview_evidence.results
     events = queue.Queue()
     cancel = threading.Event()
     attachment = {}
@@ -1415,6 +1423,10 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             message = event.get("message", {})
             payload = message.get("payload", {}) if message.get("type") == "send" else {}
             kind = payload.get("type")
+            if preview_evidence is not None:
+                ack = preview_evidence.consume(payload)
+                if ack is not None:
+                    attachment['script'].post({'type': 'preview-result', 'payload': ack})
             if background_plan is not None and background_plan.get('mode') == 'replay_batch':
                 try:
                     apply_background_batch_event(state, payload, background_plan)
@@ -1508,6 +1520,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             if stop_file.exists():
                 state["stop_reason"] = "STOP_file"
                 break
+            if preview_evidence is not None:
+                preview_evidence.check_deadline(time.monotonic())
             if timeout > 0 and elapsed >= timeout:
                 state["stop_reason"] = "timeout"
                 break
@@ -1691,6 +1705,9 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 failure = f"abnormal_exit_{state['exit_code']}"
         state.update(status="failed" if failure else ("stopped" if state["stop_reason"] else "exited"),
                      failure=failure, finished_at=utc_now())
+        if preview_evidence is not None:
+            preview_evidence.interrupt(failure or state['stop_reason'] or 'Game exited before item completion')
+            state['preview_menu_exited'] = preview_evidence.menu_exited
         cleanup_record({"event": "finished", "status": state["status"], "failure": failure})
         write_json(case / "state.json", state)
         log.close()

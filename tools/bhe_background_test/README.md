@@ -17,6 +17,15 @@ python -B tools/bhe_background_test/run.py prepare --case frida-background-check
 python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 ```
 
+蒼的武装预览可在一次启动中按指定 ID 遍历。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对蒼113、variant 0、对象身份与自然收尾，随后才切到下一项。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2
+python -B tools/bhe_background_test/run.py run --case frida-background-sou-preview-01
+```
+
+`--item-timeout` 以秒计，默认240秒。正常菜单仍响应时，超时项会记为失败并继续。运行中可使用现有 case/STOP。按实际已发生的事件，单项状态记录在 state.json 和最终小报告的 `menu_previews`，完整五段原生记录位于通过项的 `chain`。装备、训练出招与连段仍须分别验证。
+
 启动一次即结束；不得删除launch.lock重用。正常退出由主线程PostQuitMessage走原生清理、保存私有配置；异常/超时仍由原guard终止仅自有进程并回收一致输入副本。用户旧手验case24不使用本工具启动。
 
 离线测试：`python -B -m unittest discover -s tools/bhe_background_test -p 'test_*.py'`。JavaScript语法检查可用`node --check tools/bhe_background_test/native.js`。离线检查不等于失焦实机通过；初次全程后台启动、静音与前台记录必须实际验证。
