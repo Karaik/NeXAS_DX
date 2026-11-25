@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
+import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.service.BheBinService;
@@ -51,6 +53,218 @@ class SouCoolGainReturnProtocolTest {
     private static final Path BHE = Path.of("src/main/resources/game/bhe"), DX = Path.of("src/main/resources/game/bsdx");
     private static final String CHARSET = "windows-31j";
     @TempDir Path output;
+
+    @Test void resourceSignalsDistinguishLateIceAndExhaustedBudgetAfterBinaryRead() throws Exception {
+        Fixture f = fixture();
+        Waz.Skill sourceBody = copy(skill(f.host(), "0344"), Waz.Skill.class);
+        Waz.Skill sourceIce = copy(skill(f.host(), "0345"), Waz.Skill.class);
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Path emitted = output.resolve("signed-return.waz");
+        binary(f.host(), emitted);
+        Waz parsed = (Waz) new BsdxBinService().parse(emitted.toString(), CHARSET).getData();
+        Waz.Skill body = skill(parsed, BODY), ice = skill(parsed, ICE);
+        int charging = applyScalar(body, 0, 0, 203);
+        int returning = applyScalar(body, 1, 0, charging);
+        int exhausted = returning;
+        for (int i = 0; i < charging; i++) exhausted = applyScalar(body, 1, 1, exhausted);
+        int p1Zero = exhausted;
+        int ended = applyScalar(body, 2, 0, p1Zero);
+        assertAll("Late arrival must observe the committed parent signal, independent of its snapshot",
+                () -> assertEquals(5, iceDecision(ice, 5, charging, 0, 0)),
+                () -> assertEquals(6, iceDecision(ice, 5, returning, 1, 1), "late P5 in parent P1"),
+                () -> assertEquals(6, iceDecision(ice, 5, p1Zero, 1, 1), "P1 with exhausted budget still sends channel4=1"),
+                () -> assertEquals(5, iceDecision(ice, 5, ended, 2, 1), "P5 that missed P1 must not treat P2 as signal1"),
+                () -> assertEquals(6, iceDecision(ice, 6, p1Zero, 1, 1), "budget zero is not signal2"),
+                () -> assertEquals(7, iceDecision(ice, 6, ended, 2, 2)),
+                () -> assertEquals(7, iceDecision(ice, 5, null, 1, 0), "NULL wins over native PARENT_TURN"),
+                () -> assertEquals(7, iceDecision(ice, 6, null, 2, 0)));
+        assertTrue(budgetExhausted(body, p1Zero));
+        for (int phase : List.of(0, 1)) {
+            SkillUnit source = unit(sourceBody, phase, 48), actual = unit(body, phase, 48);
+            for (int i = 0; i < source.getSkillInfoObjectList().size(); i++)
+                reference((CEventEffect) source.getSkillInfoObjectList().get(i)).setWazSequenceNo(
+                        reference((CEventEffect) actual.getSkillInfoObjectList().get(i)).getWazSequenceNo());
+            assertEquals(payload(source), payload(actual), "Preserve every emission field except private skill routing");
+        }
+        for (int phase : List.of(5, 6)) {
+            var before = unit(sourceIce, phase, 71); var after = unit(ice, phase, 71);
+            assertEquals(payload(before.getSkillInfoUnknownList()), payload(after.getSkillInfoUnknownList()));
+            CEventChange signal = (CEventChange) after.getSkillInfoObjectList().get(1);
+            CEventChange sourceSignal = (CEventChange) before.getSkillInfoObjectList().get(0);
+            assertEquals(sourceSignal.getStartFrame(), signal.getStartFrame());
+            assertEquals(sourceSignal.getEndFrame(), signal.getEndFrame());
+            assertEquals(payload(sourceSignal.getBsdxInfoCollectionList2()), payload(signal.getBsdxInfoCollectionList2()));
+        }
+        assertEquals(payload(unit(sourceIce, 7, 71)), payload(unit(ice, 7, 71)));
+        assertSourceFiles(f);
+    }
+
+    @Test void signedBudgetKeepsTunedDecrementsAndAllowsOvershootBeforePhaseTwo() throws Exception {
+        Fixture f = fixture();
+        ((CEventVal) unit(skill(f.host(), "0344"), 0, 35).getSkillInfoObjectList().get(0)).setInt4(11);
+        ((CEventVal) unit(skill(f.host(), "0344"), 1, 35).getSkillInfoObjectList().get(1)).setInt4(-3);
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill body = skill(f.host(), BODY), ice = skill(f.host(), ICE);
+        int budget = applyScalar(body, 1, 0, 11);
+        assertTrue(budget < 0, "P1 has a disjoint signed range");
+        for (int remaining : List.of(8, 5, 2, -1)) {
+            budget = applyScalar(body, 1, 1, budget);
+            assertEquals(remaining <= 0, budgetExhausted(body, budget), "Preserve <=0 rather than equality-only exhaustion");
+            assertEquals(6, iceDecision(ice, 6, budget, 1, 1));
+        }
+        assertEquals(7, iceDecision(ice, 6, applyScalar(body, 2, 0, budget), 2, 2));
+        int largestSupported = applyScalar(body, 1, 0, 1_073_741_823);
+        assertTrue(largestSupported < 0);
+        assertFalse(budgetExhausted(body, largestSupported));
+        assertTrue(applyScalar(body, 1, 1, applyScalar(body, 1, 0, 0)) < 0,
+                "Leave bottom headroom for a tuned decrement crossing zero");
+        assertEquals(11, applyScalar(body, 0, 0, 0));
+    }
+
+    @Test void legacyThreeMemberFamilyMigratesLocallyAndRejectsAmbiguousSignalsAtomically() throws Exception {
+        Fixture f = fixture(); SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill oldBody = skill(f.host(), BODY), oldIce = skill(f.host(), ICE);
+        unit(oldBody, 1, 35).getSkillInfoObjectList().removeIf(e -> e.getStartFrame() == 0);
+        budgetCondition(oldBody).setParamList(new ArrayList<>(List.of(0)));
+        for (int phase : List.of(5, 6)) {
+            BsdxInfoCollection term = ((CEventChange) unit(oldIce, phase, 71).getSkillInfoObjectList().get(1)).getBsdxInfoCollectionList1().get(0);
+            term.setTypeList(new ArrayList<>(phase == 5 ? List.of(2, 8, 7) : List.of(2, 0, 0, 2)));
+            term.setParamList(new ArrayList<>(phase == 5 ? List.of() : List.of(0)));
+            term.setIntList3(new ArrayList<>(phase == 5 ? List.of(0, 0) : List.of(2, 0)));
+        }
+        ((CEventVal) unit(oldBody, 0, 35).getSkillInfoObjectList().get(0)).setInt4(13);
+        ((CEventVal) unit(oldBody, 1, 35).getSkillInfoObjectList().get(0)).setInt4(-4);
+        unit(oldIce, 7, 71).getSkillInfoObjectList().get(0).setStartFrame(19);
+        unit(oldIce, 7, 71).getSkillInfoObjectList().get(0).setEndFrame(19);
+        JsonNode cooling = payload(skill(f.host(), COOLING)); int count = f.host().getSkillList().size();
+        SouCoolGainReturnProtocolFixer.fix(f.context());
+        Waz.Skill body = skill(f.host(), BODY), ice = skill(f.host(), ICE);
+        int returning = applyScalar(body, 1, 0, 13);
+        assertEquals(6, iceDecision(ice, 5, returning, 1, 1), "Legacy graph cannot silently retain the snapshot predicate");
+        assertEquals(13, applyScalar(body, 0, 0, 0));
+        assertEquals(returning - 4, applyScalar(body, 1, 1, returning));
+        assertEquals(19, unit(ice, 7, 71).getSkillInfoObjectList().get(0).getStartFrame());
+        assertEquals(cooling, payload(skill(f.host(), COOLING))); assertEquals(count, f.host().getSkillList().size());
+        String migrated = snapshot(f); SouCoolGainReturnProtocolFixer.fix(f.context()); assertEquals(migrated, snapshot(f));
+        ((CEventChange) unit(ice, 6, 71).getSkillInfoObjectList().get(1)).getBsdxInfoCollectionList1().get(0).setParamList(new ArrayList<>(List.of(77)));
+        String ambiguous = snapshot(f);
+        assertThrows(IllegalStateException.class, () -> SouCoolGainReturnProtocolFixer.fix(f.context()));
+        assertEquals(ambiguous, snapshot(f), "Unknown installed protocols must fail before any publication");
+    }
+
+    @Test void nonzeroSourceThresholdSurvivesBinaryReadAndInstalledRetuning() throws Exception {
+        Fixture f = fixture();
+        budgetCondition(skill(f.host(), "0344")).setParamList(new ArrayList<>(List.of(3)));
+        assertDoesNotThrow(() -> SouCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
+        Path emitted = output.resolve("threshold-three.waz"); binary(f.host(), emitted);
+        Waz parsed = (Waz) new BsdxBinService().parse(emitted.toString(), CHARSET).getData();
+        Waz.Skill body = skill(parsed, BODY);
+        assertFalse(budgetExhausted(body, applyScalar(body, 1, 0, 4)));
+        assertTrue(budgetExhausted(body, applyScalar(body, 1, 0, 3)));
+        assertEquals(6, iceDecision(skill(parsed, ICE), 6, applyScalar(body, 1, 0, 3), 1, 1));
+        Waz.Skill installed = skill(f.host(), BODY);
+        BsdxInfoCollection threshold = budgetCondition(installed);
+        threshold.setParamList(new ArrayList<>(List.of(threshold.getParamList().get(0) + 2)));
+        String tuned = snapshot(f);
+        assertDoesNotThrow(() -> SouCoolGainReturnProtocolFixer.fix(f.context()));
+        assertEquals(tuned, snapshot(f), "An already encoded threshold is not translated a second time");
+        assertFalse(budgetExhausted(installed, applyScalar(installed, 1, 0, 6)));
+        assertTrue(budgetExhausted(installed, applyScalar(installed, 1, 0, 5)));
+        threshold.setParamList(new ArrayList<>(List.of(3)));
+        String mixed = snapshot(f);
+        assertThrows(IllegalStateException.class, () -> SouCoolGainReturnProtocolFixer.fix(f.context()));
+        assertEquals(mixed, snapshot(f), "An unencoded positive threshold cannot coexist with the P1 marker");
+    }
+
+    @Test void legacyNonzeroThresholdTranslatesOnceAndKeepsItsExitBoundary() throws Exception {
+        Fixture f = fixture(); SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill body = skill(f.host(), BODY), ice = skill(f.host(), ICE);
+        unit(body, 1, 35).getSkillInfoObjectList().removeIf(e -> e.getStartFrame() == 0);
+        budgetCondition(body).setParamList(new ArrayList<>(List.of(5)));
+        for (int phase : List.of(5, 6)) {
+            var term = ((CEventChange) unit(ice, phase, 71).getSkillInfoObjectList().get(1)).getBsdxInfoCollectionList1().get(0);
+            term.setTypeList(new ArrayList<>(List.of(2, 8, 7)));
+            term.setParamList(new ArrayList<>()); term.setIntList3(new ArrayList<>(List.of(0, 0)));
+        }
+        assertDoesNotThrow(() -> SouCoolGainReturnProtocolFixer.fix(f.context()));
+        body = skill(f.host(), BODY);
+        assertFalse(budgetExhausted(body, applyScalar(body, 1, 0, 6)));
+        assertTrue(budgetExhausted(body, applyScalar(body, 1, 0, 5)));
+        String migrated = snapshot(f);
+        SouCoolGainReturnProtocolFixer.fix(f.context());
+        assertEquals(migrated, snapshot(f));
+    }
+
+    @Test void unrecognizedProtocolRoutingRejectsBeforePublication() throws Exception {
+        Fixture f = fixture(); SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        CEventChange signal = (CEventChange) unit(skill(f.host(), ICE), 5, 71).getSkillInfoObjectList().get(1);
+        signal.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(0, 1)));
+        signal.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(7)));
+        String before = snapshot(f);
+        assertThrows(IllegalStateException.class, () -> SouCoolGainReturnProtocolFixer.fix(f.context()));
+        assertEquals(before, snapshot(f), "A changed signal destination cannot be mistaken for an installed protocol");
+    }
+
+    @Test void extraSourceIceDecisionRejectsWithoutDiscardingIt() throws Exception {
+        Fixture f = fixture();
+        var events = unit(skill(f.host(), "0345"), 5, 71).getSkillInfoObjectList();
+        events.add(copy((CEventChange) events.get(0), CEventChange.class));
+        String before = snapshot(f);
+        assertThrows(IllegalStateException.class, () -> SouCustomizer.INSTANCE.customizeBeforeWrite(f.context()));
+        assertEquals(before, snapshot(f), "An extra source decision must not be silently dropped by a two-event rewrite");
+    }
+
+    private static SkillUnit unit(Waz.Skill skill, int phase, int slot) {
+        return skill.getPhasesInfo().get(phase).getSkillUnitCollection().stream()
+                .filter(u -> u.getUnitQuantity() == slot).findFirst().orElseThrow();
+    }
+
+    // Audited 5E6BA0/5E68F0 single-frame integer updates and 66B480 signed comparisons.
+    // This evaluates generated resource operands; it is not a complete game scheduler.
+    private static int applyScalar(Waz.Skill body, int phase, int frame, int current) {
+        for (var object : unit(body, phase, 35).getSkillInfoObjectList()) {
+            CEventVal value = assertInstanceOf(CEventVal.class, object);
+            if (value.getStartFrame() != frame || value.getEndFrame() != frame) continue;
+            current = switch (value.getInt3()) {
+                case 0 -> value.getInt4();
+                case 1 -> current + value.getInt4();
+                default -> throw new AssertionError("Unmodeled scalar operation");
+            };
+        }
+        return current;
+    }
+
+    private static BsdxInfoCollection budgetCondition(Waz.Skill body) {
+        return unit(body, 1, 71).getSkillInfoObjectList().stream().map(CEventChange.class::cast)
+                .flatMap(c -> c.getBsdxInfoCollectionList1().stream())
+                .filter(t -> t.getTypeList().equals(List.of(2, 0, 0, 2))).findFirst().orElseThrow();
+    }
+
+    private static boolean budgetExhausted(Waz.Skill body, int scalar) {
+        return scalar <= budgetCondition(body).getParamList().get(0);
+    }
+
+    private static int iceDecision(Waz.Skill ice, int phase, Integer parentScalar, int parentEntry, int savedEntry) {
+        for (var event : unit(ice, phase, 71).getSkillInfoObjectList()) {
+            CEventChange change = (CEventChange) event;
+            var term = change.getBsdxInfoCollectionList1().get(0); var types = term.getTypeList();
+            assertEquals(0, term.getInt2(), "Return predicates must not invert their result");
+            if (!types.equals(List.of(2, 8, 7))) assertEquals(List.of(2, 0), term.getIntList3());
+            boolean matches;
+            if (types.equals(List.of(2, 1, 0))) matches = parentScalar == null;
+            else if (types.equals(List.of(2, 8, 7))) matches = parentScalar == null || parentEntry != savedEntry;
+            else if (parentScalar == null) matches = false;
+            else if (types.equals(List.of(2, 0, 0, 4))) matches = parentScalar < term.getParamList().get(0);
+            else if (types.equals(List.of(2, 0, 0, 2))) matches = parentScalar <= term.getParamList().get(0);
+            else if (types.equals(List.of(2, 0, 0, 0))) matches = parentScalar.equals(term.getParamList().get(0));
+            else throw new AssertionError("Unexpected signal predicate: " + types);
+            if (matches) {
+                var action = change.getBsdxInfoCollectionList2().get(0);
+                return action.getTypeList().equals(List.of(0, 0)) ? phase + 1 : action.getParamList().get(0);
+            }
+        }
+        return phase;
+    }
 
     @Test void coolingWaitsForVictimHitInsteadOfHeatingItsRootOnActivation() throws Exception {
         Fixture f = fixture();

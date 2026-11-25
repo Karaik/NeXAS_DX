@@ -1,0 +1,238 @@
+{
+  "build": {
+    "run": "run_20261125_165656_934_49d9f8a7",
+    "exe": "BaldrSky_20261125_165936_650.exe",
+    "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+    "pacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "inventorySha256": "d50bea0abaf4a2f9793406a21c9b62aad5e093e40d503444bc357b8a7cd0d44d",
+    "receiptSha256": "f93ad7726d31ca7569a1f0b6fbf65411e8a27eb54805f38c71f32dd420056460",
+    "priorRun": "run_20261114_170006_377_beea1fda",
+    "comparedDataFiles": 147,
+    "changedDataFiles": [
+      "tama05.waz"
+    ],
+    "previousTama05Sha256": "fa9a83ea9dec7ee80a6eab54b1d85e4bd6d66ec63969311bcb993e2255ae5bdf",
+    "newTama05Sha256": "9b211d6cbbcee608be25a64ac56fef92be3edbb073ef708a97fbb116d79bd1d5",
+    "testCounts": {
+      "SouCoolGainReturnProtocolTest": 14,
+      "SouCustomizerTest": 11,
+      "TestBheByJinkiRunner": 1
+    }
+  },
+  "case": "frida-background-20261125-66",
+  "sourceFiles": {
+    "state.json": "eddd47beb28fec37d90e68f5cd9aaf04816ba6cbcf80e5eb67959e9ab2a550cf",
+    "events.jsonl": "1b4438d10721c6f6cf964243d5e55cd10b13c0a2d726b9bebafad14c4618179d",
+    "cool-gain-ice-rpm.json": "1a0081a609b86f12eec07f4a70ed9d8f9f04d452c1be4ab2cc923c70b8cbb1ac"
+  },
+  "replay": {
+    "schema": "nexas.bhe-background-replay/v1",
+    "replay_slot": 31,
+    "frames": 1200,
+    "player_meka": 113,
+    "enemy_meka": 0,
+    "map": 68,
+    "replay_sha256": "ddefcfb15792ebafae3b2c10b11476267e94f8394763f7063916a13cac2f1f33",
+    "input_sha256": "d2f2d08ce9276f86ff97f4ca18453d9bca65c3e2fc89ce66bba138cbf0ba6644",
+    "mute": true,
+    "no_activate": true
+  },
+  "groupBodyIceCooling": [5, 542, 543, 544],
+  "starts": [
+    [30, 0],
+    [90, 133],
+    [150, 2],
+    [630, 0],
+    [690, 133],
+    [750, 2]
+  ],
+  "rpm": {
+    "plannedFrames": 1200,
+    "rows": 1123,
+    "readRetriesOrErrors": 109,
+    "lastCounter": 1200,
+    "allCountersObserved": false,
+    "missingCounterRanges": [
+      [35, 35],
+      [41, 41],
+      [80, 80],
+      [95, 95],
+      [137, 139],
+      [147, 147],
+      [153, 153],
+      [161, 162],
+      [165, 165],
+      [169, 169],
+      [171, 172],
+      [274, 274],
+      [281, 282],
+      [285, 285],
+      [291, 291],
+      [298, 298],
+      [305, 306],
+      [309, 309],
+      [315, 315],
+      [321, 322],
+      [329, 330],
+      [339, 339],
+      [347, 347],
+      [349, 349],
+      [353, 353],
+      [355, 355],
+      [361, 362],
+      [369, 369],
+      [371, 371],
+      [373, 373],
+      [377, 378],
+      [480, 480],
+      [695, 696],
+      [727, 727],
+      [730, 731],
+      [739, 739],
+      [745, 745],
+      [749, 749],
+      [762, 762],
+      [769, 769],
+      [772, 773],
+      [874, 874],
+      [882, 882],
+      [890, 890],
+      [898, 898],
+      [906, 907],
+      [909, 909],
+      [914, 914],
+      [917, 917],
+      [923, 923],
+      [929, 929],
+      [931, 931],
+      [933, 933],
+      [939, 939],
+      [946, 946],
+      [954, 955],
+      [961, 961],
+      [963, 963],
+      [965, 965],
+      [970, 970],
+      [977, 977],
+      [980, 980],
+      [1079, 1079]
+    ],
+    "bodyPhaseWindows": [
+      {
+        "cycle": 1,
+        "phase": 0,
+        "firstFrameAndScalar": [106, 7],
+        "lastFrameAndScalar": [135, 210],
+        "samples": 30
+      },
+      {
+        "cycle": 1,
+        "phase": 1,
+        "firstFrameAndScalar": [136, -1073741614],
+        "lastFrameAndScalar": [376, -1073741822],
+        "samples": 206
+      },
+      {
+        "cycle": 1,
+        "phase": 2,
+        "firstFrameAndScalar": [379, 0],
+        "lastFrameAndScalar": [399, 0],
+        "samples": 21
+      },
+      {
+        "cycle": 2,
+        "phase": 0,
+        "firstFrameAndScalar": [706, 7],
+        "lastFrameAndScalar": [735, 210],
+        "samples": 27
+      },
+      {
+        "cycle": 2,
+        "phase": 1,
+        "firstFrameAndScalar": [736, -1073741614],
+        "lastFrameAndScalar": [978, -1073741824],
+        "samples": 214
+      },
+      {
+        "cycle": 2,
+        "phase": 2,
+        "firstFrameAndScalar": [979, 0],
+        "lastFrameAndScalar": [999, 0],
+        "samples": 20
+      }
+    ],
+    "iceAndParentByPhase": [
+      {
+        "ice": 5,
+        "parent": 0,
+        "snapshot": 0,
+        "samples": 393
+      },
+      {
+        "ice": 5,
+        "parent": 1,
+        "snapshot": 1,
+        "samples": 1
+      },
+      {
+        "ice": 6,
+        "parent": 1,
+        "snapshot": 1,
+        "samples": 6717
+      },
+      {
+        "ice": 7,
+        "parent": 2,
+        "snapshot": 2,
+        "samples": 496
+      }
+    ],
+    "consecutiveTransitionCounts": {
+      "exhaustedP1ToP2": 16,
+      "lateP5DuringParentP1": 1
+    },
+    "columns": [
+      "counter",
+      "iceEntry",
+      "iceBlock",
+      "iceLifetimeClock",
+      "parentEntrySnapshot",
+      "parentEntry",
+      "parentScalar"
+    ],
+    "examples": {
+      "exhaustedP1ToP2": {
+        "cycle": 2,
+        "ice": "0x35c52b50",
+        "body": "0x35c55d60",
+        "samples": [
+          [978, 6, 6, 237, 1, 1, -1073741824],
+          [979, 7, 7, 237, 2, 2, 0]
+        ]
+      },
+      "lateP5DuringParentP1": {
+        "cycle": 2,
+        "ice": "0x35cf1830",
+        "body": "0x35c55d60",
+        "samples": [
+          [737, 5, 5, 0, 1, 1, -1073741615],
+          [738, 6, 6, 0, 1, 1, -1073741616]
+        ]
+      }
+    },
+    "missedEntireP1AtP5Observed": false
+  },
+  "lifecycle": {
+    "exitCode": 0,
+    "externalWriteCount": 0,
+    "sourceFilesCheckedUnchanged": true,
+    "gameInputsReclaimedBytes": 5805718260,
+    "foregroundSamples": 1568,
+    "ownedForegroundSamples": 0,
+    "mutedSuccessfulPlays": 72,
+    "exceptions": {
+      "system": 1
+    }
+  }
+}

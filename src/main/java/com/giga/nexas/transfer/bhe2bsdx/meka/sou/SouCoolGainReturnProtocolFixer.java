@@ -2,12 +2,14 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.grp.groupmap.WazaGroupGrp;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventHit;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVal;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectileResources;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
@@ -28,6 +30,10 @@ import java.util.Set;
 
 /** Sou Cool Gain preserves charge/return and adapts its private Hit's heat on each actual victim. */
 final class SouCoolGainReturnProtocolFixer {
+    // P0 keeps B, P1 stores B + bias, P2 stores zero. CWorkVal<int> and COMPARE are signed integers.
+    // Supported P0 budget: 0 <= B < 2^30. Threshold T becomes T + bias; validate decrement overshoot below T.
+    // This does not encode arbitrary signed budgets or prove an unbounded P0 loop cannot overflow.
+    private static final int RETURN_BIAS = Integer.MIN_VALUE / 2;
     private static final String BODY_JP = "★蒼：クールゲイン：本体・回収", BODY_EN = "DX_SOU_COOL_GAIN_BODY";
     private static final String ICE_JP = "★蒼：クールゲイン：氷・回収", ICE_EN = "DX_SOU_COOL_GAIN_ICE";
     private static final String COOLING_JP = "★蒼：クールゲイン：熱冷却・専用", COOLING_EN = "DX_SOU_COOL_GAIN_COOLING";
@@ -69,15 +75,30 @@ final class SouCoolGainReturnProtocolFixer {
         int iceIndex = Math.addExact(bodyIndex, 1), coolingIndex = Math.addExact(bodyIndex, 2);
         if (anyInstalled && (ice.index() != iceIndex || cooling.index() != coolingIndex))
             throw invalid("Private body/ice/cooling order changed");
-        Waz.Skill expectedBody = buildBody(publicSkills.get(0).skill(), publicSkills.get(1).index(), iceIndex,
-                publicSkills.get(2).index(), coolingIndex, location.hostGroup());
-        Waz.Skill expectedIce = buildIce(publicSkills.get(1).skill());
-        Waz.Skill expectedCooling = buildCooling(publicSkills.get(2).skill());
-        if (body != null) {
+        Waz.Skill expectedBody = null, expectedIce = null, expectedCooling = null;
+        boolean migrateLegacy = false;
+        if (body == null) {
+            expectedBody = buildBody(publicSkills.get(0).skill(), publicSkills.get(1).index(), iceIndex,
+                    publicSkills.get(2).index(), coolingIndex, location.hostGroup());
+            expectedIce = buildIce(publicSkills.get(1).skill());
+            expectedCooling = buildCooling(publicSkills.get(2).skill());
+        } else {
             validateTargetShape(body.skill(), new SourceSignature(BODY_JP, BODY_EN));
             validateTargetShape(ice.skill(), new SourceSignature(ICE_JP, ICE_EN));
             validateTargetShape(cooling.skill(), new SourceSignature(COOLING_JP, COOLING_EN));
             requireVictimHeatShape(cooling.skill());
+            migrateLegacy = legacyBodyProtocol(body.skill());
+            if (migrateLegacy != legacyIceProtocol(ice.skill()))
+                throw invalid("Mixed old/new body and ice return protocols");
+            validateFamilyReferences(body.skill(), location.hostGroup(), iceIndex, coolingIndex);
+            if (migrateLegacy) {
+                // Migrate only recognized protocol operands, preserving independent gameplay tuning.
+                expectedBody = copy(body.skill(), Waz.Skill.class);
+                slot(expectedBody, 1, 35).getSkillInfoObjectList().add(0, returnMarker());
+                translateBudgetThreshold(expectedBody);
+                expectedIce = copy(ice.skill(), Waz.Skill.class);
+                for (int phase : List.of(5, 6)) setIceSignal(expectedIce, phase);
+            }
         }
         List<LocatedSkill> callers = new ArrayList<>();
         List<Waz.Skill> candidates = new ArrayList<>();
@@ -87,12 +108,24 @@ final class SouCoolGainReturnProtocolFixer {
 
             Waz.Skill candidate = copy(actual.skill(), Waz.Skill.class);
             if (body == null) patchMain(candidate, bodyIndex);
+            else {
+                CEventWazaSelect ref = reference(effect(candidate, 0, 0));
+                if (!Objects.equals(ref.getWazFileNo(), location.hostGroup()) || !Objects.equals(ref.getWazSequenceNo(), bodyIndex))
+                    throw invalid("Installed caller no longer selects its private body");
+            }
 
             callers.add(actual); candidates.add(candidate);
         }
         validateMek(context, callers.get(2).index());
         // Later legitimate private appends are allowed. A verified repeat publishes nothing.
-        if (body != null) return;
+        if (body != null) {
+            if (migrateLegacy) {
+                List<Waz.Skill> migrated = new ArrayList<>(location.host().getSkillList());
+                migrated.set(bodyIndex, expectedBody); migrated.set(iceIndex, expectedIce);
+                location.host().setSkillList(migrated);
+            }
+            return;
+        }
         List<Waz.Skill> newMain = new ArrayList<>(location.main().getSkillList());
         for (int i = 0; i < callers.size(); i++) newMain.set(callers.get(i).index(), candidates.get(i));
         List<Waz.Skill> newHost = new ArrayList<>(location.host().getSkillList());
@@ -221,8 +254,10 @@ final class SouCoolGainReturnProtocolFixer {
         body.setSkillNameJapanese(BODY_JP); body.setSkillNameEnglish(BODY_EN);
         var values = slot(body, 1, 35).getSkillInfoObjectList();
         if (values.isEmpty()) throw invalid("Body counter event is missing");
-        // BHE phase1 writes only channel4=1. Its downgraded scalar0 must not erase the charge accumulated by phase0.
-        values.remove(0);
+        if (!(values.get(0) instanceof CEventVal marker) || !zeroMarker(marker))
+            throw invalid("Source P1 signal is not a single entry zero write");
+        values.set(0, returnMarker());
+        translateBudgetThreshold(body);
         if (slot(body, 0, 48).getSkillInfoObjectList().size() < 4) throw invalid("Body emission graph changed");
         for (int i = 0; i < 4; i++) {
             CEventWazaSelect reference = reference(effect(body, 0, i));
@@ -235,7 +270,8 @@ final class SouCoolGainReturnProtocolFixer {
         if (!Integer.valueOf(hostGroup).equals(cooling.getWazFileNo()) || !Integer.valueOf(publicCoolingIndex).equals(cooling.getWazSequenceNo()))
             throw invalid("Body no longer emits the original public cooling entity");
         cooling.setWazSequenceNo(privateCoolingIndex);
-        // Keep the original cooling packet/interval, phase0 +7, phase1 -1, phase2 scalar0 and 20f exit.
+        legacyBodyProtocol(body);
+        // Keep charge/decrement values, cooling packets/FF and exit schedules; only translate the budget origin.
         return body;
     }
 
@@ -315,18 +351,162 @@ final class SouCoolGainReturnProtocolFixer {
         ice.setSkillNameJapanese(ICE_JP); ice.setSkillNameEnglish(ICE_EN);
         for (int phase : List.of(5, 6)) {
             var events = slot(ice, phase, 71).getSkillInfoObjectList();
-            if (events.size() < 2 || !(events.get(0) instanceof CEventChange signal) || !(events.get(1) instanceof CEventChange absent)
-                    || signal.getBsdxInfoCollectionList1().isEmpty() || absent.getBsdxInfoCollectionList1().isEmpty())
+            if (events.size() != 2 || !(events.get(0) instanceof CEventChange signal) || !(events.get(1) instanceof CEventChange absent)
+                    || signal.getBsdxInfoCollectionList1().size() != 1 || absent.getBsdxInfoCollectionList1().size() != 1
+                    || !termMatches(signal.getBsdxInfoCollectionList1().get(0), List.of(2, 0, 0, 0), List.of(phase - 4), List.of(2, 0))
+                    || !termMatches(absent.getBsdxInfoCollectionList1().get(0), List.of(2, 1, 0), List.of(), List.of(0, 0)))
                 throw invalid("Ice return decision graph changed");
-            var predicate = signal.getBsdxInfoCollectionList1().get(0);
-            predicate.setTypeList(new ArrayList<>(phase == 5 ? List.of(2, 8, 7) : List.of(2, 0, 0, 2)));
-            predicate.setParamList(new ArrayList<>(phase == 5 ? List.of() : List.of(0)));
-            predicate.setIntList3(new ArrayList<>(phase == 5 ? List.of(0, 0) : List.of(2, 0)));
             absent.getBsdxInfoCollectionList1().get(0).setIntList3(new ArrayList<>(List.of(2, 0)));
-            // Native PARENT_TURN is true even for NULL; test the direct parent NULL first to enter the existing phase7 fade.
             slot(ice, phase, 71).setSkillInfoObjectList(new ArrayList<>(List.of(absent, signal)));
+            setIceSignal(ice, phase);
         }
+        legacyIceProtocol(ice);
         return ice;
+    }
+
+    private static CEventVal returnMarker() {
+        CEventVal value = new CEventVal(0);
+        value.setStartFrame(0); value.setEndFrame(0);
+        value.setInt1(0); value.setInt2(0); value.setInt3(1); value.setInt4(RETURN_BIAS);
+        return value;
+    }
+
+    private static boolean zeroMarker(CEventVal value) {
+        return Objects.equals(value.getStartFrame(), 0) && Objects.equals(value.getEndFrame(), 0)
+                && Objects.equals(value.getInt1(), 0) && Objects.equals(value.getInt2(), 0)
+                && Objects.equals(value.getInt3(), 0) && Objects.equals(value.getInt4(), 0);
+    }
+
+    private static BsdxInfoCollection budgetCondition(Waz.Skill body) {
+        List<BsdxInfoCollection> matches = new ArrayList<>();
+        for (var object : slot(body, 1, 71).getSkillInfoObjectList()) {
+            if (!(object instanceof CEventChange change)) throw invalid("Body change event type changed");
+            for (var term : change.getBsdxInfoCollectionList1())
+                if (Objects.equals(term.getTypeList(), List.of(2, 0, 0, 2))
+                        && Objects.equals(term.getIntList3(), List.of(0, 0))) {
+                    if (!nextAction(change, false) && !explicitBudgetExit(change))
+                        throw invalid("Body budget no longer exits to entry2");
+                    matches.add(term);
+                }
+        }
+        if (matches.size() != 1 || matches.get(0).getParamList().size() != 1
+                || !Objects.equals(matches.get(0).getInt2(), 0)) throw invalid("Body budget condition is ambiguous");
+        return matches.get(0);
+    }
+
+    private static void translateBudgetThreshold(Waz.Skill body) {
+        BsdxInfoCollection budget = budgetCondition(body);
+        long translated = budget.getParamList().get(0).longValue() + RETURN_BIAS;
+        if (translated < Integer.MIN_VALUE || translated >= 0)
+            throw invalid("Body threshold cannot be represented in the signed P1 range");
+        budget.setParamList(new ArrayList<>(List.of((int) translated)));
+    }
+
+    private static boolean explicitBudgetExit(CEventChange change) {
+        if (change.getBsdxInfoCollectionList2().size() != 1) return false;
+        var action = change.getBsdxInfoCollectionList2().get(0);
+        return Objects.equals(action.getInt1(), 16) && Objects.equals(action.getInt2(), 0)
+                && Objects.equals(action.getTypeList(), List.of(0, 1)) && Objects.equals(action.getParamList(), List.of(2))
+                && action.getIntList3().isEmpty() && action.getIntList4().isEmpty();
+    }
+
+    private static boolean legacyBodyProtocol(Waz.Skill body) {
+        var charge = slot(body, 0, 35).getSkillInfoObjectList();
+        var values = slot(body, 1, 35).getSkillInfoObjectList();
+        var end = slot(body, 2, 35).getSkillInfoObjectList();
+        if (charge.size() != 1 || !(charge.get(0) instanceof CEventVal gain)
+                || gain.getStartFrame() == null || gain.getStartFrame() < 0 || !Objects.equals(gain.getStartFrame(), gain.getEndFrame())
+                || !Objects.equals(gain.getInt3(), 1) || gain.getInt4() == null || gain.getInt4() <= 0
+                || gain.getInt4() >= -RETURN_BIAS || values.size() < 1 || values.size() > 2
+                || end.size() != 1 || !(end.get(0) instanceof CEventVal reset) || !zeroMarker(reset))
+            throw invalid("Body scalar lifecycle is not recognized");
+        boolean legacy = values.size() == 1;
+        if (!legacy) {
+            if (!(values.get(0) instanceof CEventVal marker)
+                    || !Objects.equals(marker.getStartFrame(), 0) || !Objects.equals(marker.getEndFrame(), 0)
+                    || !Objects.equals(marker.getInt1(), 0) || !Objects.equals(marker.getInt2(), 0)
+                    || !Objects.equals(marker.getInt3(), 1) || !Objects.equals(marker.getInt4(), RETURN_BIAS))
+                throw invalid("Installed P1 marker is not recognized");
+        }
+        if (!(values.get(values.size() - 1) instanceof CEventVal decrement)
+                || decrement.getStartFrame() == null || decrement.getStartFrame() <= 0
+                || !Objects.equals(decrement.getStartFrame(), decrement.getEndFrame())
+                || !Objects.equals(decrement.getInt3(), 1) || decrement.getInt4() == null
+                || decrement.getInt4() >= 0 || decrement.getInt4() < RETURN_BIAS)
+            throw invalid("Body decrement is outside the supported signed budget domain");
+        for (var loop : slot(body, 1, 35).getSkillInfoUnknownList())
+            if (loop.getStartFrame() == null || loop.getStartFrame() <= 0)
+                throw invalid("P1 counter loop would repeat the phase marker");
+        BsdxInfoCollection budget = budgetCondition(body);
+        if (!termMatches(budget, List.of(2, 0, 0, 2), budget.getParamList(), List.of(0, 0)))
+            throw invalid("Body budget predicate is not recognized");
+        long encodedThreshold = budget.getParamList().get(0).longValue() + (legacy ? RETURN_BIAS : 0L);
+        // Marker presence defines the coordinate system. Keep an already encoded, independently tuned threshold.
+        // The last live integer budget is T+1; one native decrement must not wrap below INT_MIN.
+        if (encodedThreshold < Integer.MIN_VALUE || encodedThreshold >= 0
+                || encodedThreshold + 1L + decrement.getInt4() < Integer.MIN_VALUE)
+            throw invalid("Body threshold or decrement overshoot escapes the signed P1 range");
+        if (body.getSkillSuffixList().size() < 3 || !Objects.equals(body.getSkillSuffixList().get(2).getInt1(), 2)
+                || !Objects.equals(body.getSkillSuffixList().get(2).getInt2(), 0))
+            throw invalid("Body entry2 no longer selects the P2 signal");
+        return legacy;
+    }
+
+    private static boolean termMatches(BsdxInfoCollection term, List<Integer> types, List<Integer> params, List<Integer> objects) {
+        return term != null && Objects.equals(term.getInt1(), 0) && Objects.equals(term.getInt2(), 0)
+                && Objects.equals(term.getTypeList(), types) && Objects.equals(term.getParamList(), params)
+                && Objects.equals(term.getIntList3(), objects) && term.getIntList4() != null && term.getIntList4().isEmpty();
+    }
+
+    private static boolean legacyIceProtocol(Waz.Skill ice) {
+        boolean legacy = false;
+        for (int phase : List.of(5, 6)) {
+            var events = slot(ice, phase, 71).getSkillInfoObjectList();
+            if (events.size() != 2 || !(events.get(0) instanceof CEventChange absent)
+                    || !(events.get(1) instanceof CEventChange signal)
+                    || absent.getBsdxInfoCollectionList1().size() != 1 || signal.getBsdxInfoCollectionList1().size() != 1
+                    || !termMatches(absent.getBsdxInfoCollectionList1().get(0), List.of(2, 1, 0), List.of(), List.of(2, 0)))
+                throw invalid("Ice must test its direct parent NULL first");
+            if (!nextAction(signal, false) || !nextAction(absent, phase == 5))
+                throw invalid("Ice return destination no longer matches its phase");
+            var term = signal.getBsdxInfoCollectionList1().get(0);
+            boolean old = termMatches(term, List.of(2, 8, 7), List.of(), List.of(0, 0))
+                    || phase == 6 && termMatches(term, List.of(2, 0, 0, 2), List.of(0), List.of(2, 0));
+            boolean current = termMatches(term, List.of(2, 0, 0, phase == 5 ? 4 : 0), List.of(0), List.of(2, 0));
+            if (!old && !current || phase == 6 && old != legacy)
+                throw invalid("Ice signal protocol is unknown or partially migrated");
+            legacy = old;
+        }
+        return legacy;
+    }
+
+    private static boolean nextAction(CEventChange change, boolean explicitFade) {
+        if (change.getBsdxInfoCollectionList2().size() != 1) return false;
+        var action = change.getBsdxInfoCollectionList2().get(0);
+        return Objects.equals(action.getInt1(), 16) && Objects.equals(action.getInt2(), 0)
+                && Objects.equals(action.getTypeList(), explicitFade ? List.of(0, 1) : List.of(0, 0))
+                && Objects.equals(action.getParamList(), explicitFade ? List.of(7) : List.of())
+                && action.getIntList3().isEmpty() && action.getIntList4().isEmpty();
+    }
+
+    private static void setIceSignal(Waz.Skill ice, int phase) {
+        var signal = (CEventChange) slot(ice, phase, 71).getSkillInfoObjectList().get(1);
+        var predicate = signal.getBsdxInfoCollectionList1().get(0);
+        predicate.setTypeList(new ArrayList<>(List.of(2, 0, 0, phase == 5 ? 4 : 0)));
+        predicate.setParamList(new ArrayList<>(List.of(0)));
+        predicate.setIntList3(new ArrayList<>(List.of(2, 0)));
+    }
+
+    private static void validateFamilyReferences(Waz.Skill body, int group, int ice, int cooling) {
+        for (int phase : List.of(0, 1)) {
+            var events = slot(body, phase, 48).getSkillInfoObjectList();
+            if (events.size() != (phase == 0 ? 4 : 1)) throw invalid("Installed body emission graph changed");
+            for (int i = 0; i < events.size(); i++) {
+                CEventWazaSelect ref = reference(effect(body, phase, i));
+                if (!Objects.equals(ref.getWazFileNo(), group) || !Objects.equals(ref.getWazSequenceNo(), phase == 0 ? ice : cooling))
+                    throw invalid("Installed body no longer selects its private child");
+            }
+        }
     }
 
     private static void patchMain(Waz.Skill main, int privateIndex) {

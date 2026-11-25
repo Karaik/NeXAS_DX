@@ -16,6 +16,7 @@ import re
 import struct
 import time
 
+from bhe_runtime_observer import COOL_GAIN_EXE_SHA256
 from bhe_runtime_session import (RUNTIME_ROOT, OwnedProcess, case_path,
                                  check_no_links, file_record, utc_now)
 
@@ -27,6 +28,8 @@ MAX_RING = 4096
 MAX_ROWS = 10000
 MAX_ERRORS = 2000
 MAX_BYTES = 32 * 1024 * 1024
+COOL_GAIN_MAX_BYTES = 4 * 1024 * 1024
+COOL_GAIN_COLUMNS = ('actor', 'directParent', 'root', 'entry', 'block', 'clock', 'lifetimeClock', 'scalar', 'parentEntrySnapshot')
 POLL_SECONDS = .005
 WATCHED = {(1, 105), (1, 215), (1, 216), (1, 217), (7, 323)}
 
@@ -103,7 +106,7 @@ def require_running_state(state, case):
         raise CaseStateError("Case identity mismatch or non-running/terminal case")
 
 
-def load_case(case_arg):
+def load_case(case_arg, *, cool_gain=False):
     raw = str(case_arg)
     if re.fullmatch(r"[A-Za-z0-9_-]+", raw):
         case = case_path(RUNTIME_ROOT, raw)
@@ -122,7 +125,7 @@ def load_case(case_arg):
     image = check_no_links(identity.get("image", ""))
     if image != check_no_links(case / "game/BaldrSky.exe") or not image.is_file():
         raise ValueError("Unexpected case executable path")
-    if file_record(image)["sha256"] != EXPECTED_SHA:
+    if file_record(image)["sha256"] != (COOL_GAIN_EXE_SHA256 if cool_gain else EXPECTED_SHA):
         raise ValueError("Unexpected executable SHA256")
     return case, identity
 
@@ -143,12 +146,13 @@ def output_path(case, name):
     return result
 
 
-def write_exclusive(path, value, max_bytes=MAX_BYTES):
+def write_exclusive(path, value, max_bytes=MAX_BYTES, *, compact=False):
     path = check_no_links(path)
     # Revalidate even if invoked without the CLI's earlier path check.
     if path != output_path(path.parent, path.name):
         raise ValueError("Unsafe output path")
-    payload = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").replace("\n", "\r\n").encode("utf-8")
+    options = {"separators": (",", ":")} if compact else {"indent": 2}
+    payload = (json.dumps(value, ensure_ascii=False, **options) + "\n").replace("\n", "\r\n").encode("utf-8")
     if len(payload) > max_bytes:
         raise ValueError("Output byte limit exceeded; no file created")
     with path.open("xb") as stream:
@@ -264,7 +268,20 @@ def actor_row(r, address):
     return row, at(0x14B8)
 
 
-def read_tama(r, max_nodes=MAX_RING):
+def _cool_gain_projectile(r, actor):
+    # Read these fields together and compare them again after walking the ring.
+    base = 0x1480
+    data = r.read(actor + base, 0x17B4 - base)
+
+    def field(offset, fmt='<I'):
+        return struct.unpack_from(fmt, data, offset - base)[0]
+
+    identity = (field(0x15B8), field(0x15BC))
+    return identity, [actor, field(0x14AC), field(0x14C4), field(0x15C0), field(0x15C4),
+                      field(0x1480), field(0x15EC), field(0x17B0, '<i'), field(0x15E0)]
+
+
+def read_tama(r, max_nodes=MAX_RING, *, cool_gain=None):
     count, sentinel = r.u32(0x86CE8C), pointer(r.u32(0x86CE88))
     if count > min(max_nodes, MAX_RING):
         raise SampleRejected(f"TAMA count exceeds bound: {count}")
@@ -284,7 +301,14 @@ def read_tama(r, max_nodes=MAX_RING):
         group, skill = r.u32(actor + 0x15B8), r.u32(actor + 0x15BC)
         key = f"{group}/{skill}"
         groups[key] = groups.get(key, 0) + 1
-        if (group, skill) in WATCHED:
+        if cool_gain is not None:
+            host, body, ice = cool_gain
+            if group == host and skill in (body, ice):
+                observed = _cool_gain_projectile(r, actor)
+                if observed[0] != (group, skill):
+                    raise SampleRejected("Cool Gain projectile changed identity during traversal")
+                watched.append(observed)
+        elif (group, skill) in WATCHED:
             watched.append({"actor": hex(actor), "group": group, "skill": skill,
                             "entry": r.u32(actor + 0x15C0), "block": r.u32(actor + 0x15C4),
                             "clock": r.u32(actor + 0x1480), "lifetimeClock": r.u32(actor + 0x15EC),
@@ -293,6 +317,10 @@ def read_tama(r, max_nodes=MAX_RING):
         previous, current = current, following
     if len(nodes) != count or previous != tail:
         raise SampleRejected("TAMA short ring / sentinel closure mismatch")
+    if cool_gain is not None:
+        for identity, fields in watched:
+            if _cool_gain_projectile(r, fields[0]) != (identity, fields):
+                raise SampleRejected("Cool Gain projectile fields changed during traversal")
     if (r.u32(0x86CE8C) != count or r.u32(0x86CE88) != sentinel or
             r.read(sentinel, 8) != ends or any(r.read(a, 12) != data for a, data in nodes)):
         raise SampleRejected("TAMA ring changed during traversal")
@@ -303,8 +331,28 @@ def markers(r):
     return (r.u32(TICK), r.u32(REPLAY + 0x15A0), r.u32(PLAYER), r.u8(REPLAY + 0x159D))
 
 
-def snapshot(r, meka):
+def _cool_gain_snapshot(r, before, family):
+    tick, counter, player, active = before
+    player = pointer(player)
+    if r.u32(pointer(r.u32(player + 0x158)) + 0x2C) != 113:
+        raise SampleRejected("Cool Gain replay player is not Sou")
+    groups, watched = read_tama(r, cool_gain=family)
+    bodies = [fields for (_, skill), fields in watched if skill == family[1] and fields[2] == player]
+    body_actors = {fields[0] for fields in bodies}
+    linked, unlinked = [], []
+    for (_, skill), fields in watched:
+        if skill == family[2] and fields[2] == player:
+            (linked if fields[1] in body_actors else unlinked).append(fields)
+    if markers(r) != before:
+        raise SampleRejected("tick/counter/player/replayActive changed during Cool Gain sample")
+    return {"tick": tick, "counter": counter, "replayActive": active, "player": player,
+            "tama": sum(groups.values()), "bodies": bodies, "linkedIce": linked, "unlinkedIce": unlinked}
+
+
+def snapshot(r, meka, *, cool_gain=None):
     before = markers(r)
+    if cool_gain is not None:
+        return _cool_gain_snapshot(r, before, cool_gain)
     tick, counter, player, active = before
     row, target = actor_row(r, player)
     if row["meka"] != meka:
@@ -321,7 +369,7 @@ def snapshot(r, meka):
     return row
 
 
-def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
+def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60, cool_gain=None,
            clock=time.monotonic, sleep=time.sleep, guard=lambda: None,
            max_rows=MAX_ROWS, max_errors=MAX_ERRORS, max_bytes=MAX_BYTES - 65536):
     if (not 0 <= meka <= 0xFFFFFFFF or not 1 <= end_counter <= 100000 or
@@ -335,6 +383,14 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
               "units": {"x_y_z": "integer map coordinates", "positionXRaw_positionYRaw_vzRaw_gravityRaw": "fixed point /1024",
                         "skillSpeedRaw": "skill speed /1024; not whole actor velocity", "skillDirectionRaw": "degrees times1024",
                         "modifiers": "integer percent", "globalFlagsRaw": "uninterpreted raw bits"}}
+    if cool_gain is not None:
+        if (meka != 113 or len(cool_gain) != 3 or cool_gain[1] == cool_gain[2]
+                or any(type(n) is not int or not 0 <= n < 0x80000000 for n in cool_gain)):
+            raise ValueError("Cool Gain requires Sou and distinct BODY/ICE IDs in one WAZ group")
+        result.pop("units")
+        result.update(schema="nexas.sou-cool-gain-rpm/v1", projectileColumns=COOL_GAIN_COLUMNS,
+                      group=cool_gain[0], bodySkill=cool_gain[1], iceSkill=cool_gain[2])
+        max_bytes = min(max_bytes, COOL_GAIN_MAX_BYTES - 65536)
     rows, deadline, last_counter = {}, clock() + wait_seconds, None
     retained_bytes, row_sizes = 0, {}
     while True:
@@ -351,7 +407,7 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
         try:
             _, counter, _, active = markers(r)
             if not result["started"]:
-                if active != 1 or counter > 5:
+                if active != 1 or (cool_gain is None and counter > 5):
                     sleep(POLL_SECONDS)
                     continue
                 result["started"] = True
@@ -361,8 +417,11 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
                               replayReset={"stage": "probe", "previousCounter": last_counter, "counter": counter})
                 break
             last_counter = counter
-            row = snapshot(r, meka)
+            row = snapshot(r, meka, cool_gain=cool_gain) if cool_gain is not None else snapshot(r, meka)
             counter = row["counter"]
+            if cool_gain is not None and counter > end_counter:
+                result.update(status="counter_out_of_range", failure=f"Observed {counter} beyond the prepared {end_counter} frames")
+                break
             if counter < last_counter:
                 result.update(status="replay_reset", failure="Replay counter decreased",
                               replayReset={"stage": "snapshot", "previousCounter": last_counter, "counter": counter})
@@ -371,7 +430,10 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
                 result["status"] = "limit_exceeded"
                 break
             # Conservative serialization budget also bounds retained Python observations.
-            row_size = 2 * len(json.dumps(row, ensure_ascii=False, indent=2).encode("utf-8")) + 1024
+            if cool_gain is None:
+                row_size = 2 * len(json.dumps(row, ensure_ascii=False, indent=2).encode("utf-8")) + 1024
+            else:
+                row_size = len(json.dumps(row, separators=(',', ':')).encode("utf-8")) + 64
             next_bytes = retained_bytes - row_sizes.get(counter, 0) + row_size
             if next_bytes > max_bytes:
                 result["status"] = "limit_exceeded"
@@ -399,6 +461,17 @@ def sample(r, *, meka=109, end_counter=480, wait_seconds=600, play_seconds=60,
         sleep(POLL_SECONDS)
     result["rows"] = [rows[key] for key in sorted(rows)]
     result["acceptedRows"] = len(rows)
+    if cool_gain is not None:
+        missing = []
+        last = -1
+        for counter in sorted(rows):
+            if counter > last + 1:
+                missing.append([last + 1, counter - 1])
+            last = counter
+        if last < end_counter:
+            missing.append([last + 1, end_counter])
+        result["missingCounterRanges"] = missing
+        result["allCountersObserved"] = not missing
     return result
 
 
@@ -406,19 +479,40 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", required=True)
     parser.add_argument("--output", required=True, help="Exclusive JSON basename within case")
-    parser.add_argument("--meka", type=int, default=109)
-    parser.add_argument("--end-counter", type=int, default=480)
+    parser.add_argument("--meka", type=int)
+    parser.add_argument("--end-counter", type=int)
+    parser.add_argument("--cool-gain", type=int, nargs=3, metavar=("GROUP", "BODY", "ICE"),
+                        help="Observe the two private skills of a single prepared Sou training replay")
     parser.add_argument("--wait-seconds", type=float, default=600)
     parser.add_argument("--play-seconds", type=float, default=60)
     args = parser.parse_args(argv)
+    family = args.cool_gain
+    meka = args.meka if args.meka is not None else (113 if family is not None else 109)
+    end_counter = args.end_counter if args.end_counter is not None else 480
     path = None
     try:
-        case, identity = load_case(args.case)
+        case, identity = load_case(args.case, cool_gain=True) if family is not None else load_case(args.case)
         path = output_path(case, args.output)
         if path.exists():
             raise FileExistsError(path)
+        replay_source = None
+        if family is not None:
+            from bhe_background_test.controller import make_plan
+            plan = json.loads(check_no_links(case / "background-plan.json").read_text(encoding="utf-8"))
+            slot = plan.get("replay_slot")
+            if plan.get("mode") is not None or type(slot) is not int or not 1 <= slot <= 100:
+                raise ValueError("Cool Gain capture requires one prepared training replay")
+            replay = case / "docs/GIGA/BALDRSKY_DIVEX/Save" / f"Replay{slot:03d}.dat"
+            if make_plan(replay) != plan or plan["player_meka"] != 113:
+                raise ValueError("Private Sou replay file does not match its playback plan")
+            if args.end_counter is not None and args.end_counter != plan["frames"]:
+                raise ValueError("End counter must match the prepared replay length")
+            end_counter = plan["frames"]
+            manifest = json.loads(check_no_links(case / "manifest.json").read_text(encoding="utf-8"))
+            source_names = [Path(p).name for p in manifest["pac_sources"]]
+            replay_source = {"plan": plan, "manifestPacs": {name: manifest["game_files"][name] for name in source_names}}
         with NativeProcess(identity) as process:
-            result = sample(Reader(process.read), meka=args.meka, end_counter=args.end_counter,
+            result = sample(Reader(process.read), meka=meka, end_counter=end_counter, cool_gain=family,
                             wait_seconds=args.wait_seconds, play_seconds=args.play_seconds, guard=process.require_live_identity)
             # Completion requires the original process/case still to be verifiable.
             try:
@@ -433,10 +527,14 @@ def main(argv=None):
             except Exception as exc:
                 result.update(status="case_state_error" if isinstance(exc, CaseStateError) else "process_error",
                               complete=False, failure=str(exc)[:1000])
-        result.update(process=identity, case=str(case), expectedExeSha256=EXPECTED_SHA,
-                      requested={"meka": args.meka, "endCounter": args.end_counter,
+        result.update(process=identity, case=str(case), expectedExeSha256=COOL_GAIN_EXE_SHA256 if family is not None else EXPECTED_SHA,
+                      requested={"meka": meka, "endCounter": end_counter,
                                  "waitSeconds": args.wait_seconds, "playSeconds": args.play_seconds})
-        write_exclusive(path, result)
+        if replay_source is not None:
+            result["replaySource"] = replay_source
+            write_exclusive(path, result, COOL_GAIN_MAX_BYTES, compact=True)
+        else:
+            write_exclusive(path, result)
         print(json.dumps({"status": result["status"], "complete": result["complete"], "output": str(path)}))
         return 0 if result["complete"] else 1
     except Exception as exc:

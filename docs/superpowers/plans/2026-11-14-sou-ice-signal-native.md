@@ -1,5 +1,7 @@
 # 蒼冰片原父信号适配实施计划
 
+2026-11-25 更新：冰片阶段信号已采用私有 WAZ 的有符号预算实现。下方保留 11 月 14 日的 EXE 候选方案作为调查历史。[现行实现与验证范围](../../project-deep-dive/bhe-playable-rework/cool-gain-ice-channel-review-20261114.md)
+
 > **For agentic workers:** 按 superpowers:subagent-driven-development 分配实现与独立审查，root串行Maven、构建、实机和中文提交；已授权的完整目标持续执行，不另建分支／工作树。
 
 **Goal:** 让当前Cool Gain私有冰片P5／P6精确响应原父第4通道的1／2，修复晚到漏报及错过P1误报，保留其它条件原逻辑。

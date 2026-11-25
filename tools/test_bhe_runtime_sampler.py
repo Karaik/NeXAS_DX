@@ -68,6 +68,33 @@ def fixture():
     return m
 
 
+def cool_gain_fixture():
+    m = fixture()
+    m.put(0x3002c, 113)
+    # ICE first in the ring to exercise parent resolution independent of traversal order.
+    actors = [(0x90000, 543, 0xa0000, 0x10000, 5, 0),
+              (0xa0000, 542, 0x10000, 0x10000, 1, -1073741614),
+              (0xb0000, 543, 0xe0000, 0x10000, 6, 0),
+              (0xc0000, 543, 0, 0x10000, 7, 0),
+              (0xd0000, 542, 0x20000, 0x20000, 1, -13),
+              (0xe0000, 544, 0x10000, 0x10000, 0, 0)]
+    nodes = [0x71000 + 0x10 * n for n in range(len(actors))]
+    m.put(0x86ce8c, len(nodes))
+    m.put(0x70000, nodes[0])
+    m.put(0x70004, nodes[-1])
+    for i, (actor, skill, parent, root, phase, scalar) in enumerate(actors):
+        node = nodes[i]
+        m.put(node, nodes[i + 1] if i + 1 < len(nodes) else 0x70000)
+        m.put(node + 4, nodes[i - 1] if i else 0x70000)
+        m.put(node + 8, actor)
+        m.data.update(dict.fromkeys(range(actor + 0x1480, actor + 0x17b4), 0))
+        for offset, value in ((0x15b8, 5), (0x15bc, skill), (0x14ac, parent), (0x14c4, root),
+                              (0x15c0, phase), (0x15c4, phase), (0x1480, 8), (0x15ec, 67), (0x15e0, 1)):
+            m.put(actor + offset, value)
+        m.put(actor + 0x17b0, scalar, '<i')
+    return m
+
+
 class FakeClock:
     def __init__(self, memory=None, sequence=()):
         self.now = 0.0
@@ -155,6 +182,67 @@ class SamplerTests(unittest.TestCase):
         groups, watched = s.read_tama(s.Reader(m.read))
         self.assertEqual(groups, {"1/215": 1})
         self.assertEqual((watched[0]["lifetimeClock"], watched[0]["parent"]), (17, "0x20000"))
+
+    def test_cool_gain_links_only_its_own_body_and_ice_and_keeps_signed_scalar(self):
+        m = cool_gain_fixture()
+        try:
+            row = s.snapshot(s.Reader(m.read), 113, cool_gain=(5, 542, 543))
+        except TypeError as exc:
+            self.fail(f'Cool Gain snapshot unavailable: {exc}')
+        self.assertEqual((row['tick'], row['counter'], row['tama']), (7, 0, 6))
+        self.assertEqual(row['bodies'], [[0xa0000, 0x10000, 0x10000, 1, 1, 8, 67, -1073741614, 1]])
+        self.assertEqual(row['linkedIce'], [[0x90000, 0xa0000, 0x10000, 5, 5, 8, 67, 0, 1]])
+        self.assertEqual([(item[0], item[1]) for item in row['unlinkedIce']],
+                         [(0xb0000, 0xe0000), (0xc0000, 0)])
+        m.put(0x3002c, 109)
+        with self.assertRaises(s.SampleRejected):
+            s.snapshot(s.Reader(m.read), 113, cool_gain=(5, 542, 543))
+
+    def test_cool_gain_rejects_torn_projectile_ring_and_frame(self):
+        for mutation in ('scalar', 'tick', 'counter', 'ring'):
+            with self.subTest(mutation=mutation):
+                m = cool_gain_fixture()
+                hits = []
+                def mutate(address, size):
+                    if address != 0xa0000 + 0x1480:
+                        return
+                    hits.append(1)
+                    if len(hits) == 2:
+                        target, value = {'scalar': (0xa0000 + 0x17b0, 9), 'tick': (0x879a5c, 8),
+                                         'counter': (0x870ca0, 7), 'ring': (0x86ce8c, 0)}[mutation]
+                        m.put(target, value)
+                m.after = mutate
+                with self.assertRaises(s.SampleRejected):
+                    try:
+                        s.snapshot(s.Reader(m.read), 113, cool_gain=(5, 542, 543))
+                    except TypeError as exc:
+                        self.fail(f'Guarded Cool Gain snapshot unavailable: {exc}')
+
+    def test_cool_gain_late_attach_reports_missing_counters_and_keeps_partial_rows(self):
+        m = cool_gain_fixture()
+        m.put(0x870ca0, 7)
+        clock = FakeClock(m, [(9, 1), (10, 0)])
+        try:
+            result = s.sample(s.Reader(m.read), meka=113, cool_gain=(5, 542, 543), end_counter=10,
+                              wait_seconds=1, play_seconds=1, clock=clock.time, sleep=clock.sleep)
+        except TypeError as exc:
+            self.fail(f'Cool Gain capture unavailable: {exc}')
+        self.assertEqual([row['counter'] for row in result['rows']], [7, 9, 10])
+        self.assertEqual(result['missingCounterRanges'], [[0, 6], [8, 8]])
+        self.assertEqual(result['acceptedRows'], 3)
+        self.assertTrue(result['complete'])
+        self.assertFalse(result.get('allCountersObserved', True))
+        self.assertNotIn('hp', result['rows'][0])
+
+    def test_cool_gain_refuses_counters_past_the_prepared_replay(self):
+        m = cool_gain_fixture()
+        clock = FakeClock(m, [(11, 0)])
+        result = s.sample(s.Reader(m.read), meka=113, cool_gain=(5, 542, 543), end_counter=10,
+                          wait_seconds=1, play_seconds=1, clock=clock.time, sleep=clock.sleep)
+        self.assertFalse(result['complete'])
+        self.assertEqual(result['status'], 'counter_out_of_range')
+        self.assertEqual([r['counter'] for r in result['rows']], [0])
+        self.assertEqual(result['missingCounterRanges'], [[1, 10]])
 
     def test_ring_refuses_short_corrupt_cyclic_invalid_and_oversize(self):
         for kind in ("short", "prev", "cycle", "null", "oversize", "early", "changed"):
@@ -330,6 +418,60 @@ class CaseTests(unittest.TestCase):
             live = dict(self.state["process"], **changes)
             with self.assertRaises(ValueError):
                 s.verify_identity(self.state["process"], live)
+
+    def test_cool_gain_profile_is_scoped_to_the_selected_mode(self):
+        current = 'bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9'
+        with patch.object(s, 'file_record', return_value={'sha256': current}):
+            with self.assertRaises(ValueError):
+                s.load_case(self.case)
+            try:
+                self.assertEqual(s.load_case(self.case, cool_gain=True)[0], self.case)
+            except TypeError as exc:
+                self.fail(f'Cool Gain case validation unavailable: {exc}')
+        with self.assertRaises(ValueError):
+            s.load_case(self.case, cool_gain=True)
+
+    def test_cool_gain_cli_binds_single_sou_replay_and_keeps_resource_identity(self):
+        import io
+        import zlib
+        from contextlib import redirect_stdout, redirect_stderr
+        from bhe_background_test.controller import make_plan
+        save = self.case / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        seed = bytearray(2732)
+        struct.pack_into('<3I', seed, 4, 113, 0, 68)
+        def block(raw):
+            data = zlib.compress(raw)
+            return struct.pack('<II', len(raw), len(data)) + data
+        replay = save / 'Replay031.dat'
+        replay.write_bytes(struct.pack('<II', 104, 3852) + block(bytes(1112)) + block(seed) + block(bytes(120 * 8)))
+        plan = make_plan(replay)
+        (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
+        pac = {'size': 14, 'sha256': '1' * 64}
+        (self.case / 'manifest.json').write_text(json.dumps({
+            'pac_sources': ['Update3.pac'], 'game_files': {'Update3.pac': pac}}), encoding='utf-8')
+        m = cool_gain_fixture()
+        clock = FakeClock(m, [(119, 1), (120, 0)])
+        real_sample = s.sample
+        def timed_sample(reader, **kwargs):
+            return real_sample(reader, **kwargs, clock=clock.time, sleep=clock.sleep)
+        with (patch.object(s, 'file_record', return_value={'sha256': s.COOL_GAIN_EXE_SHA256}),
+              patch.object(s, 'NativeProcess') as process, patch.object(s, 'sample', side_effect=timed_sample),
+              redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+            process.return_value.__enter__.return_value.read = m.read
+            args = ['--case', str(self.case), '--cool-gain', '5', '542', '543']
+            self.assertEqual(s.main(args + ['--output', 'ice.json']), 0)
+            capture = json.loads((self.case / 'ice.json').read_text(encoding='utf-8'))
+            self.assertEqual(capture['replaySource']['plan'], plan)
+            self.assertEqual(capture['replaySource']['manifestPacs'], {'Update3.pac': pac})
+            self.assertEqual(capture['expectedExeSha256'], s.COOL_GAIN_EXE_SHA256)
+            self.assertEqual(capture['requested']['endCounter'], 120)
+            self.assertEqual(capture['missingCounterRanges'], [[1, 118]])
+            self.assertEqual(capture['rows'][0]['bodies'][0][7], -1073741614)
+            plan['input_sha256'] = '2' * 64
+            (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
+            self.assertEqual(s.main(args + ['--output', 'changed.json']), 1)
+            process.assert_called_once()
 
     def test_output_exclusive_safe_basename_and_byte_bound(self):
         for name in ("../a.json", "a/b.json", "C:a.json", "CON.json", "state.json", "a.json:stream"):
