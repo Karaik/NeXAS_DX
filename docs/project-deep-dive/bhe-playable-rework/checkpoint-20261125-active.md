@@ -10,6 +10,8 @@
 - 蒼 121 正常部署、接拳击并在设施仍处场时再次部署。122 使用后按搜索冲刺，期间目标受伤 150，最终对象归零。34 的首次空挥和第二次触发已区分。后者 P1 方向时钟 15 时记录到主机速度参数为 0，同一录像最后仍有 66 个 5/525。该缺口须独立解决。[蒼训练基线](../../../src/test/resources/bhe-runtime-evidence-20261125/sou-nightmare-and-procters.json)
 - case78 在同一游戏进程中由正常 UI 保存并回读 26 套真实配装，覆盖 10 名角色。81 份普通按键录像用来单独核对九角的 54 件新增、18 件原 FC 与 9 个初始化器。计划文件 `target/bhe-tmp/normal-input-trials-from78.json` 记录每个槽的来源与意图。实际 START、目标伤害、成功分支和连段按各轮实录判断。[配装回读](../../../src/test/resources/bhe-runtime-evidence-20261125/twenty-six-loadouts.json)
 
+case83 在同一进程中顺序实播并封存 78 轮。54 件新增均有匹配的外部 START、USE 和自然末态，48 件造成伤害。ヴィルヘルム原 FC15 在末帧保留一个对象，原来的严格模式经正常 167 退出后结束批次，游戏退出码 0，整批记为未全通过。其余 3 个礎的原 FC／初始化器还需要播放。保留未闭合读数继续下一轮的选项只用于各次录像互相独立的收集。[各轮证据](../../../src/test/resources/bhe-runtime-evidence-20261125/single-weapon-training.json)
+
 ## 接续验证
 
 运行实例在 `target/bhe-playable-runtime/frida-background-20261125-*`。case83 是上述 81 轮训练。case84 计划由正常菜单另存 94 套配装，覆盖其余 137 件九角色原普通武装、蒼 138 件普通及 15 件 FC。case85/86 专用于凪的真实来袭条件，对手候选为 27 和 97，常规训练保持 CPU0。接续时先查实际进程、各实例状态和已保存收据；这里的计划数不计为已通过。直接启动已结束实例会被原有受管锁拒绝。
