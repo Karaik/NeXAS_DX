@@ -528,6 +528,10 @@ function bgTemplateTick(sys,now) {
     bgPreviewTick(sys,now);
     return;
   }
+  if(stage.startsWith('template_opponent_')) {
+    bgTemplateOpponentTick(sys,stage);
+    return;
+  }
   if(stage==='training') {
     if(bgButtonAvailable(10)||bgButtonAvailable(39)) bgTemplateOpen(sys,[10,39],'template_actor_menu');
     else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'training');
@@ -601,6 +605,8 @@ function bgTemplateTick(sys,now) {
     if(bgTemplateEquipmentMenu().isNull()&&bgTemplateTrainingReady()) {
       if(backgroundPlan.mode==='menu_preview') {
         bgStats.stage='completed'; bgEmit('background_complete',{...bgStats,previewMenuExited:true}); bgQuit(0);
+      } else if(bgCurrentTemplate.training_opponent) {
+        bgStats.stage='template_opponent_check';
       } else {
         bgTemplateRequireLoadout(); bgTemplateOpen(sys,[155],'template_recording');
       }
@@ -612,6 +618,7 @@ function bgTemplateTick(sys,now) {
   } else if(stage==='template_recording') {
     if(bgU8(0x86CD28)!==1||bgU8(0x870C9C)!==1||bgU8(0x870C9D)!==0) return;
     bgTemplateRequireLoadout();
+    if(bgCurrentTemplate.training_opponent) bgVerifyRecordingOpponent();
     if(bgTemplateRecordFrame===null) bgTemplateRecordFrame=bgFrameCount.readU32();
     if(((bgFrameCount.readU32()-bgTemplateRecordFrame)>>>0)>=bgCurrentTemplate.neutral_frames)
       bgTemplateOpen(sys,[165],'template_save_menu');

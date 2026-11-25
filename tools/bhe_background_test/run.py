@@ -27,6 +27,8 @@ def main():
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
                           help='All 14 equipment IDs (-1..152); required for actors other than 109')
+    template.add_argument('--enemy', type=int, help='Select this enemy Meka ID using the normal training menu')
+    template.add_argument('--enemy-cpu', type=int, choices=range(4), help='Select training action 0..3 (3 enables enemy AI)')
     templates = modes.add_parser('prepare-templates', help='Create several normal UI templates in one game launch')
     templates.add_argument('--case', required=True)
     templates.add_argument('--from-case', required=True)
@@ -72,7 +74,8 @@ def main():
             plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay])
         else:
             replay = save / ('Replay%03d.dat' % args.replay)
-            plan = (make_template_plan(replay, player_meka=args.actor, equipment_ids=args.equipment)
+            plan = (make_template_plan(replay, player_meka=args.actor, equipment_ids=args.equipment,
+                                       enemy_meka=args.enemy, enemy_cpu=args.enemy_cpu)
                     if args.mode == 'prepare-template' else make_plan(replay))
         exe = getattr(args, 'exe', None) or Path(manifest['exe_source'])
         pacs = getattr(args, 'pac', None) or [Path(p) for p in manifest['pac_sources']]
@@ -115,7 +118,14 @@ def main():
         if state.get('background_complete') and state.get('exit_code') == 0 and state.get('failure') is None:
             try:
                 replay = case / 'docs/GIGA/BALDRSKY_DIVEX/Save' / ('Replay%03d.dat' % plan['replay_slot'])
-                report['template_readback'] = validate_template(replay, plan)
+                result = validate_template(replay, plan)
+                if 'training_opponent' in plan:
+                    observed = (state.get('background') or {}).get('opponent', {}).get('actual', {})
+                    report['template_opponent'] = observed
+                    if (observed.get('selectedEnemy') != result['enemy_meka'] or observed.get('liveEnemy') != result['enemy_meka']
+                            or observed.get('cpu') != result['enemy_cpu']):
+                        raise ValueError('Game-written enemy/CPU does not match the verified training opponent')
+                report['template_readback'] = result
                 template_valid = True
             except (OSError, ValueError) as error:
                 report['template_error'] = str(error)

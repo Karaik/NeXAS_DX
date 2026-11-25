@@ -57,7 +57,15 @@ python -B tools/bhe_background_test/run.py run --case frida-background-nagi-temp
 
 录制155后等待至少30个实际原生帧，输入保持中性，再走165保存。以当前`877500`页首计算请求Replay的行，普通确认后检查sys的绝对索引等于`plan.replay_slot-1`、相对索引等于实际行；确认框必须是保存类型kind0、动画state2且已选中Yes才发普通确认。若游戏设置`87954C=0`自动确认，则只等待文件，不调用665命令、不写确认结果。保存路径由Python限制到当前case私有Save；两次相同文件内容读值仅用于等待写入结束，不作为素材版本锁。随后正常167退出，三项Replay标志归零后退出进程。
 
-运行结束后Python只读解析游戏实际写出的计划文件，严格核对文件名槽号、请求角色、完整14槽、至少30帧、全零普通输入及`seed[6]`敌方CPU为0（停止），报告实际敌机、地图和CPU值。若CPU未停止则失败报告，绝不改写种子修正。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、pending、取消门、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
+运行结束后Python只读解析游戏实际写出的计划文件，核对文件名槽号、请求角色、完整14槽、至少30帧和全零普通输入，并报告实际敌机、地图和CPU值。默认校验`seed[6]`为0（停止）。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、pending、取消门、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
+
+反击、反射及受击中断专项可在单套 `prepare-template` 加 `--enemy 27 --enemy-cpu 3`。例如下列计划要求凪107对アイランナー27、敌行动CPU，普通冲刺A/B分别装备18和23。`--enemy` 省略时沿用训练场当前敌机，只指定敌机时选停止。菜单的四个动作值为0～3，其中3启用攻击AI。模板回读会将实际敌机和CPU与训练时读到的设置及请求对照，报告在 `template_opponent`。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-template --case frida-background-nagi-defense-01 --from-case <已结束的源case> --actor 107 --enemy 27 --enemy-cpu 3 --replay 77 --equipment -1 -1 -1 -1 -1 -1 -1 -1 -1 18 23 -1 -1 -1
+```
+
+专项通过正常敌机选择153和敌行动156及其175～178选项完成配设。列表项缺失或私有存档锁定会在报告中记录。生成的主动敌模板可通过单录像 `prepare` 播放，`prepare-templates` 和 `prepare-batch` 继续使用停止靶。
 
 `prepare-template`每次生成一个正常UI模板。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
 

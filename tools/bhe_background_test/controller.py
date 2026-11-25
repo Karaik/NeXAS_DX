@@ -64,7 +64,7 @@ def make_batch_plan(replay_paths):
             'mute': True, 'no_activate': True}
 
 
-def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None):
+def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, enemy_meka=None, enemy_cpu=None):
     if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
         raise ValueError('Template replay slot must be an integer in 1..100')
     if type(player_meka) is not int or not 104 <= player_meka <= 113:
@@ -79,9 +79,27 @@ def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None):
         raise ValueError('Template equipment IDs must be integers in -1..152')
     if not any(weapon >= 0 for weapon in equipment_ids[:12]):
         raise ValueError('Template requires at least one ordinary weapon in the first twelve slots')
-    return {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': replay_slot,
+    plan = {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': replay_slot,
             'player_meka': player_meka, 'equipment_ids': list(equipment_ids),
             'neutral_frames': 30, 'enemy_cpu': 0, 'mute': True, 'no_activate': True}
+    if enemy_meka is not None or enemy_cpu is not None:
+        if enemy_meka is not None and (type(enemy_meka) is not int or not 0 <= enemy_meka <= 0x7fffffff):
+            raise ValueError('Training enemy must be a nonnegative integer Meka ID')
+        if enemy_cpu is not None and (type(enemy_cpu) is not int or not 0 <= enemy_cpu <= 3):
+            raise ValueError('Training enemy CPU action must be an integer in 0..3')
+        plan['enemy_cpu'] = 0 if enemy_cpu is None else enemy_cpu
+        plan['training_opponent'] = {'enemy_meka': enemy_meka, 'enemy_cpu': plan['enemy_cpu']}
+    return plan
+
+
+def _checked_template_plan(plan):
+    opponent = plan.get('training_opponent', {})
+    if not isinstance(opponent, dict) or set(opponent) - {'enemy_meka', 'enemy_cpu'}:
+        raise ValueError('Unexpected template opponent settings')
+    expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'), **opponent)
+    if json.dumps(plan, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('Unexpected template plan')
+    return expected
 
 
 def _template_path(replay_path):
@@ -92,11 +110,11 @@ def _template_path(replay_path):
     return path
 
 
-def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None):
+def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None, enemy_meka=None, enemy_cpu=None):
     path = _template_path(replay_path)
     if path.exists():
         raise ValueError(f'Template {path.name} already exists; preserve it and choose an empty slot')
-    return _template_contract(int(path.stem[6:]), player_meka, equipment_ids)
+    return _template_contract(int(path.stem[6:]), player_meka, equipment_ids, enemy_meka=enemy_meka, enemy_cpu=enemy_cpu)
 
 
 def make_templates_plan(save_root, requests):
@@ -120,9 +138,7 @@ def make_templates_plan(save_root, requests):
 
 def validate_template(replay_path, plan):
     """Read the game-written result; this function never creates or edits a replay."""
-    expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
-    if plan != expected or any(type(plan[key]) is not type(value) for key, value in expected.items()):
-        raise ValueError('Unexpected template plan')
+    _checked_template_plan(plan)
     path = _template_path(replay_path)
     if int(path.stem[6:]) != plan['replay_slot']:
         raise ValueError('Template output basename does not match the planned replay slot')
@@ -133,8 +149,13 @@ def validate_template(replay_path, plan):
     equipment = list(struct.unpack_from('<14i', replay.blocks[1].decoded, 1260))
     if actor != plan['player_meka'] or equipment != plan['equipment_ids']:
         raise ValueError('Game-written template actor/equipment does not match the requested normal UI selection')
+    requested_enemy = plan.get('training_opponent', {}).get('enemy_meka')
+    if requested_enemy is not None and enemy != requested_enemy:
+        raise ValueError(f'Game-written template enemy {enemy} differs from requested enemy {requested_enemy}')
     if enemy_cpu != plan['enemy_cpu']:
-        raise ValueError(f'Game-written template enemy CPU must be stopped: observed CPU={enemy_cpu}, enemy={enemy}, map={map_id}')
+        if 'training_opponent' not in plan:
+            raise ValueError(f'Game-written template enemy CPU must be stopped: observed CPU={enemy_cpu}, enemy={enemy}, map={map_id}')
+        raise ValueError(f"Game-written template enemy CPU={enemy_cpu}, expected {plan['enemy_cpu']}, enemy={enemy}, map={map_id}")
     if not plan['neutral_frames'] <= replay.frames <= 3600 or any(replay.blocks[2].decoded):
         raise ValueError('Game-written template must contain at least 30 neutral frames and no pressed input')
     return {'path': str(path), 'replay_slot': int(path.stem[6:]), 'player_meka': actor,
@@ -262,11 +283,9 @@ def script_for_case(exe_path, replay_path, plan):
         if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
             raise ValueError('Unexpected normal UI template batch plan')
     elif template:
-        requested = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'))
-        if plan != requested or any(type(plan[key]) is not type(value) for key, value in requested.items()):
-            raise ValueError('Unexpected template plan')
+        requested = _checked_template_plan(plan)
         actual = make_template_plan(replay_path, player_meka=requested['player_meka'],
-                                    equipment_ids=requested['equipment_ids'])
+                                    equipment_ids=requested['equipment_ids'], **requested.get('training_opponent', {}))
     else:
         actual = make_plan(replay_path)
     if template:
@@ -307,6 +326,7 @@ def script_for_case(exe_path, replay_path, plan):
     return ('(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n'
             + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'preview.js').read_text(encoding='utf-8') + '\n' if preview else '')
+            + ((SOURCE_ROOT / 'opponent.js').read_text(encoding='utf-8') + '\n' if template and 'training_opponent' in plan else '')
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n'
                + (SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell else '') + '})();\n')

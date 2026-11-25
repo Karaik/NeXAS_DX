@@ -159,6 +159,133 @@ class PlanTests(unittest.TestCase):
             controller.script_for_case(exe, output, plan)
         self.assertEqual(output.read_bytes(), b'preserve the existing replay')
 
+    def test_single_opponent_template_rechecks_the_real_enemy_and_cpu_from_seed(self):
+        path = self.path.with_name('Replay077.dat')
+        gear = [-1] * 9 + [18, 23, -1, -1, -1]
+        try:
+            plan = controller.make_template_plan(path, player_meka=107, equipment_ids=gear, enemy_meka=97, enemy_cpu=3)
+        except TypeError as error:
+            self.fail(f'Single template lacks requested opponent settings: {error}')
+        self.assertEqual(plan['training_opponent'], {'enemy_meka': 97, 'enemy_cpu': 3})
+        for bad in ({'enemy_meka': -1}, {'enemy_meka': False}, {'enemy_cpu': True}, {'enemy_cpu': 4}):
+            with self.assertRaises(ValueError):
+                controller.make_template_plan(path, player_meka=107, equipment_ids=gear, **bad)
+        default = controller.make_template_plan(path, player_meka=107, equipment_ids=gear)
+        self.assertNotIn('training_opponent', default)
+        ai_only = controller.make_template_plan(path, player_meka=107, equipment_ids=gear, enemy_cpu=3)
+        self.assertIsNone(ai_only['training_opponent']['enemy_meka'])
+        single = controller.parse_replay(self.path.read_bytes())
+        def write_seed(enemy, cpu):
+            seed = bytearray(single.blocks[1].decoded)
+            struct.pack_into('<3I', seed, 4, 107, enemy, 68)
+            struct.pack_into('<I', seed, 24, cpu)
+            struct.pack_into('<14i', seed, 1260, *gear)
+            def block(raw):
+                encoded = zlib.compress(raw)
+                return struct.pack('<II', len(raw), len(encoded)) + encoded
+            path.write_bytes(single.data[:8] + single.blocks[0].encoded + block(seed) + block(bytes(31 * 8)))
+        write_seed(97, 3)
+        self.assertEqual(controller.validate_template(path, plan)['enemy_cpu'], 3)
+        with self.assertRaises(ValueError):
+            controller.validate_template(path, default)
+        write_seed(27, 3)
+        with self.assertRaisesRegex(ValueError, 'enemy'):
+            controller.validate_template(path, plan)
+        self.assertEqual(controller.validate_template(path, ai_only)['enemy_meka'], 27)
+        write_seed(97, 0)
+        with self.assertRaisesRegex(ValueError, 'CPU'):
+            controller.validate_template(path, plan)
+        with self.assertRaises(ValueError):
+            controller.make_templates_plan(path.parent, [dict(actor=107, equipment=gear, replay=78, enemy_cpu=3)])
+
+    def test_opponent_cli_receipt_compares_the_saved_seed_with_the_verified_live_enemy(self):
+        root = Path(self.directory.name)
+        runtime = root / 'target/bhe-playable-runtime'
+        source = runtime / 'prior'
+        (source / 'docs/GIGA/BALDRSKY_DIVEX/Save').mkdir(parents=True)
+        case = runtime / 'frida-background-opponent'
+        save = case / 'docs/GIGA/BALDRSKY_DIVEX/Save'
+        save.mkdir(parents=True)
+        (source / 'manifest.json').write_text(json.dumps({
+            'exe_source':'source.exe', 'pac_sources':['Update3.pac'], 'base_dir':'base', 'original_save':'save'
+        }), encoding='utf-8')
+        gear = [-1] * 9 + [18, 23, -1, -1, -1]
+        argv = ['run.py', 'prepare-template', '--case', case.name, '--from-case', source.name, '--replay', '77',
+                '--actor', '107', '--enemy-cpu', '3', '--equipment', *map(str, gear)]
+        with (patch.object(runtime_session, 'PROJECT_ROOT', root), patch.object(background_cli, 'PROJECT_ROOT', root),
+              patch.object(background_cli, 'RUNTIME_ROOT', runtime), patch.object(background_cli, 'prepare_case', return_value=case),
+              patch.object(background_cli, 'launch_case', return_value=0), patch.object(sys, 'argv', argv),
+              patch('sys.stdout', new_callable=io.StringIO)):
+            self.assertEqual(background_cli.main(), 0)
+            plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+            self.assertEqual(plan['training_opponent'], {'enemy_meka': None, 'enemy_cpu': 3})
+            # Use the inherited opponent from disk, then compare it to the independent live receipt.
+            raw = controller.parse_replay(self.path.read_bytes())
+            seed = bytearray(raw.blocks[1].decoded)
+            struct.pack_into('<3I', seed, 4, 107, 97, 68)
+            struct.pack_into('<I', seed, 24, 3)
+            struct.pack_into('<14i', seed, 1260, *gear)
+            def block(data):
+                packed = zlib.compress(data)
+                return struct.pack('<II', len(data), len(packed)) + packed
+            (save / 'Replay077.dat').write_bytes(raw.data[:8] + raw.blocks[0].encoded + block(seed) + block(bytes(31 * 8)))
+            actual = {'selectedEnemy': 27, 'liveEnemy': 27, 'cpu': 3, 'moveAi': 1, 'attackAi': 1}
+            state = {'status':'exited','exit_code':0,'background_complete':True,'background':{'opponent':{'actual':actual}}}
+            with patch.object(sys, 'argv', ['run.py', 'run', '--case', case.name]):
+                (case / 'state.json').write_text(json.dumps(state), encoding='utf-8')
+                self.assertEqual(background_cli.main(), 1)
+                actual.update(selectedEnemy=97, liveEnemy=97)
+                (case / 'state.json').write_text(json.dumps(state), encoding='utf-8')
+                self.assertEqual(background_cli.main(), 0)
+                report = json.loads((root / 'target/bhe-background-tests' / f'{case.name}.json').read_text(encoding='utf-8'))
+                self.assertEqual(report['template_readback']['enemy_meka'], 97)
+                self.assertEqual(report['template_opponent'], actual)
+
+    def test_practice_opponent_normal_menu_pages_verifies_enabled_rows_and_live_cpu(self):
+        script = r'''
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const file=process.argv[1];assert.ok(fs.existsSync(file),'missing opt-in normal practice menu route');
+const ids=Array.from({length:110},(_,i)=>i);
+let page=0, chosen=0,live=0,cpu=0,move=0,attack=0,enemyMenu=false,locked=false,ready=true,optionsShown=false;
+const events=[],actions=[],nil={isNull:()=>true};
+const button=(cmd)=>({isNull:()=>false,readPointer:()=>({equals:x=>x===(cmd>=519?0x7E2AE4:0x7E158C)}),
+ add(offset){return {readS32:()=>offset===0x394?ids[6*page+cmd-519]:cmd-519,readU8:()=>locked&&cmd>=519?1:0};}});
+const begin={isNull:()=>false,add:offset=>({readS32:()=>ids[offset/4]})};
+const menu={isNull:()=>!enemyMenu,add:offset=>({readPointer:()=>offset===0x3DC?begin:{sub:()=>({toInt32:()=>ids.length*4})}})};
+const target={isNull:()=>false,add:()=>({readPointer:()=>({isNull:()=>false,add:()=>({readU32:()=>live})})})};
+const ctx={bgCurrentTemplate:{training_opponent:{enemy_meka:97,enemy_cpu:3}},bgStats:{stage:'template_opponent_check'},
+ bgTemplateMenu:()=>menu,bgTemplateButton:button,bgTemplateCommandId:-1,bgGlobal:x=>x,
+ bgU32:a=>({0x874EF0:chosen,0x874EEC:cpu,0x87749C:page}[a]??0),
+ bgU8:a=>({0x86CD34:move,0x86CD2B:attack}[a]??0),
+ bgPointer:a=>a===0x86CE14?{isNull:()=>false,add:()=>({readPointer:()=>target})}:nil,
+ bgTemplateTrainingReady:()=>ready,bgButtonAvailable:cmd=>cmd>=175&&cmd<=178?optionsShown:true,
+ bgTemplateSelected:(_,cmd)=>cmd===ctx.bgTemplateCommandId,bgTemplateRequireLoadout:()=>{},
+ bgTemplateOpen:(_,cmds,next)=>{actions.push(cmds[0]);ctx.bgStats.stage=next;
+    if(cmds[0]===153)enemyMenu=true;if(cmds[0]===2)page++;if(cmds[0]===1)page--;},
+ bgTemplateFocus:(_,cmd,next)=>{actions.push(cmd);ctx.bgTemplateCommandId=cmd;ctx.bgStats.stage=next;},
+ bgTemplatePulse:(mask,check,next)=>{assert.equal(mask,0x100);assert.equal(check(),true);ctx.bgStats.stage=next;
+   const c=ctx.bgTemplateCommandId;if(c>=519){chosen=97;enemyMenu=false;}
+   if(c===156){cpu=1;move=1;optionsShown=true;}if(c===178){cpu=3;move=1;attack=1;}},
+ bgEmit:(type,data)=>events.push({type,...data})};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+const step=()=>ctx.bgTemplateOpponentTick({},ctx.bgStats.stage,0);
+for(let i=0;i<80&&chosen!==97;i++)step();
+assert.equal(chosen,97);assert.ok(actions.includes(153));assert.ok(actions.includes(2));
+assert.equal(actions.some(c=>c===155),false);
+for(let i=0;i<3;i++)step();
+assert.equal(actions.includes(156),false,'new enemy selection must reach the actual live actor');
+live=97;
+for(let i=0;i<30&&ctx.bgStats.stage!=='template_recording';i++)step();
+assert.ok(actions.includes(156));assert.ok(actions.includes(178));assert.equal(actions.at(-1),155);
+assert.equal(attack,1);assert.equal(ctx.bgStats.stage,'template_recording');
+ctx.bgStats.stage='template_opponent_list';locked=true;enemyMenu=true;
+assert.throws(step,/locked|disabled/);
+locked=false;ids.splice(ids.indexOf(97),1);assert.throws(step,/absent/);
+'''
+        path = Path(__file__).with_name('opponent.js')
+        result = subprocess.run(['node', '-e', script, str(path)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+
     def test_template_batch_keeps_multiple_actor_and_loadout_plans_and_refuses_occupied_slots(self):
         save = Path(self.directory.name)
         gear = [[0] + [-1] * 13, [-1] * 9 + [22, 20, 19, 16, 17], [3] + [-1] * 13]
