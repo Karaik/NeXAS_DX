@@ -217,8 +217,11 @@ class SamplerTests(unittest.TestCase):
         self.assertIn('bodyHeight', result['rows'][0]['target'])
 
     def test_projectile_geometry_caps_selected_types_without_losing_ring_totals(self):
+        memory = projectile_fixture()
+        memory.put(0x90000 + 0x14B8, 0x20000)
+        memory.put(0x90000 + 0x1500, 0x30000)
         try:
-            row = s.snapshot(s.Reader(projectile_fixture().read), 109, actor_geometry=True,
+            row = s.snapshot(s.Reader(memory.read), 109, actor_geometry=True,
                              projectiles=((5, 545), (1, 13), (4, 317)))
         except TypeError as exc:
             self.fail(f'Projectile geometry capture unavailable: {exc}')
@@ -231,6 +234,7 @@ class SamplerTests(unittest.TestCase):
         first = dict(zip(s.PROJECTILE_COLUMNS, samples['5/545']['actors'][0]))
         self.assertEqual((first['actor'], first['directParent'], first['root'], first['actorType']),
                          (0x90000, 0x10000, 0x10000, 1))
+        self.assertEqual((first['rock'], first['moveTarget']), (0x20000, 0x30000))
         self.assertEqual((first['entry'], first['block'], first['clock'], first['lifetimeClock'], first['blockClock']), (2, 2, 15, 67, 15))
         self.assertEqual((first['x'], first['y'], first['z'], first['bodyHeight']), (207, -3, 28, 17))
         self.assertEqual((first['moveXRaw'], first['moveYRaw'], first['moveZRaw'], first['skillSpeedRaw']), (-32768, 1024, -102, 32768))

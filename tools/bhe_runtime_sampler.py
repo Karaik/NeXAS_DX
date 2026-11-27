@@ -35,7 +35,7 @@ PROJECTILE_SAMPLE_LIMIT = 2
 PROJECTILE_COLUMNS = ('actor', 'actorType', 'directParent', 'root', 'entry', 'block', 'clock',
                       'lifetimeClock', 'blockClock', 'x', 'y', 'z', 'bodyHeight', 'skillSpeedRaw',
                       'skillDirectionRaw', 'positionXRaw', 'positionYRaw', 'positionZRaw',
-                      'moveXRaw', 'moveYRaw', 'moveZRaw', 'vzRaw', 'gravityRaw')
+                      'moveXRaw', 'moveYRaw', 'moveZRaw', 'vzRaw', 'gravityRaw', 'rock', 'moveTarget')
 POLL_SECONDS = .005
 WATCHED = {(1, 105), (1, 215), (1, 216), (1, 217), (7, 323)}
 
@@ -361,7 +361,8 @@ def _projectile_motion(r, actor):
               field(0x1480), field(0x15EC), field(0x15F4), *struct.unpack('<3i', r.read(actor + 0xA0, 12)),
               field(0x1608, '<i'), field(0x1758, '<i'), field(0x1744, '<i'),
               *struct.unpack_from('<3i', vector, 0x1C), *struct.unpack_from('<3i', vector, 0x28),
-              struct.unpack_from('<i', vertical, 0)[0], struct.unpack_from('<i', vertical, 0x10)[0]]
+              struct.unpack_from('<i', vertical, 0)[0], struct.unpack_from('<i', vertical, 0x10)[0],
+              field(0x14B8), field(0x1500)]  # Spawn lock and CEventMove's saved destination object.
     return (field(0x15B8), field(0x15BC)), fields
 
 
