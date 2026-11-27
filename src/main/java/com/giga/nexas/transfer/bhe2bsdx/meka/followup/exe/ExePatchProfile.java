@@ -5,6 +5,7 @@ import com.giga.nexas.transfer.util.BattleVoiceEligibilityPatches;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 @Data
@@ -92,6 +93,15 @@ public class ExePatchProfile {
         for (var site : BattleVoiceEligibilityPatches.sites()) {
             profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
         }
+
+        // 存档标题排版 454070：保留原显示宽度限制。双字节字符还需有第二个源字节，
+        // 否则返回已排好的前缀，避免把结尾 NUL 当作尾字节送给后续日文排版。
+        profile.addBytes(
+                0x5366F,
+                HexFormat.of().parseHex("0f8d000100003b73147605e89f532200"),
+                HexFormat.of().parseHex("7d088d46013b43147206e9f700000090"),
+                "save title: stop before an incomplete double-byte character"
+        );
 
         // 保留原生CRT错误处理入口；非法参数必须修复输入，不能用RET掩盖。
 

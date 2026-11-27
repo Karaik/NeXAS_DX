@@ -12,6 +12,8 @@ import struct
 
 KNOWN_EXE_SHA256 = "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae"
 COOL_GAIN_EXE_SHA256 = "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
+# Same game and observation sites, with the save-title length check from ExePatchProfile.
+TITLE_FIXED_COOL_GAIN_EXE_SHA256 = "5e4beb9a5f33dc23b3bee6d3aaf4ea6e00d6d32009b5b2dbd458ad71a1cc1a55"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -40,7 +42,7 @@ def matches_relocated_cooling_skill(data):
     # The original verified image binds slot 544. Restore only its two operands in memory for comparison.
     struct.pack_into("<I", reference, start_offset, 544 * 4)
     struct.pack_into("<I", reference, end_offset, 545 * 4)
-    return hashlib.sha256(reference).hexdigest() == COOL_GAIN_EXE_SHA256
+    return hashlib.sha256(reference).hexdigest() in (COOL_GAIN_EXE_SHA256, TITLE_FIXED_COOL_GAIN_EXE_SHA256)
 
 
 def profile_for_exe(exe_path, *, observe_combat=False):

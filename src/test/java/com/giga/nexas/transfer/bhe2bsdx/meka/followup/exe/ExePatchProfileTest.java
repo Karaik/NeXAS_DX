@@ -79,6 +79,57 @@ class ExePatchProfileTest {
                 "native imported voice eligibility cases passed");
     }
 
+    @Test
+    void saveTitleStopsBeforeAnIncompleteDoubleByteGlyph() throws Exception {
+        byte[] image = Files.readAllBytes(Path.of("src/main/resources/ida-reverse/BaldrSky.exe"));
+        for (ExePatchSite site : ExePatchProfile.forCapacities(104, 104).getSites()) {
+            verifier.verifySiteInRange(image, site);
+            System.arraycopy(site.getTargetBytes(), 0, image, site.getOffset(), site.getTargetBytes().length);
+        }
+        // Exercise the game's own two-byte formatting decision with a full glyph and a legacy save title.
+        String decision = HexFormat.of().formatHex(Arrays.copyOfRange(image, 0x53666, 0x5367f));
+        String check = """
+                import sys, struct
+                from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
+                from unicorn.x86_const import UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_ESP
+                def would_copy(text, pos, used, limit):
+                    uc = Uc(UC_ARCH_X86, UC_MODE_32)
+                    uc.mem_map(0x454000, 0x1000)
+                    uc.mem_map(0x10000, 0x2000)
+                    uc.mem_write(0x454266, bytes.fromhex(sys.argv[1]))
+                    uc.reg_write(UC_X86_REG_EBX, 0x10000)
+                    uc.reg_write(UC_X86_REG_ESI, pos)
+                    uc.reg_write(UC_X86_REG_ESP, 0x11000)
+                    uc.mem_write(0x10014, struct.pack('<I', len(text)))
+                    uc.mem_write(0x11014, struct.pack('<I', used))
+                    uc.mem_write(0x11048, struct.pack('<I', limit))
+                    branches = []
+                    def reached(machine, address, size, _):
+                        if address in (0x45427f, 0x454375):
+                            branches.append(address == 0x45427f)
+                            machine.emu_stop()
+                    uc.hook_add(UC_HOOK_CODE, reached)
+                    uc.emu_start(0x454266, 0x454376, count=20)
+                    assert len(branches) == 1
+                    return branches[0]
+                normal = 'A空'.encode('cp932')
+                assert would_copy(normal, 1, 1, 3), 'complete Japanese glyph fits'
+                assert not would_copy(normal, 1, 1, 2), 'original display width still applies'
+                old = '『克里斯』 结束'.encode('cp936')
+                assert not would_copy(old, len(old) - 1, 14, 80), 'incomplete last glyph must stop formatting'
+                """;
+        ProcessBuilder builder = new ProcessBuilder(System.getProperty("bhe.nativeTestPython", "python"),
+                "-B", "-c", check, decision).redirectErrorStream(true);
+        Path tmp = Files.createDirectories(Path.of("target/bhe-tmp").toAbsolutePath());
+        for (String key : new String[]{"TEMP", "TMP", "TMPDIR"}) builder.environment().put(key, tmp.toString());
+        Process process = builder.start();
+        if (!process.waitFor(30, TimeUnit.SECONDS)) {
+            process.destroyForcibly().waitFor();
+            fail("Save title regression timed out");
+        }
+        assertEquals(0, process.exitValue(), new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+    }
+
     private void runNativeVoiceCases(String script, String successMarker) throws Exception {
         Path original = Path.of("src/main/resources/ida-reverse/BaldrSky.exe").toAbsolutePath();
         Path npc = Path.of("src/main/resources/game/bsdx/mek/Zako021a.mek").toAbsolutePath();
