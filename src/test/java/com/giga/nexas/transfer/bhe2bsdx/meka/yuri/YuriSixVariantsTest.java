@@ -61,6 +61,77 @@ class YuriSixVariantsTest {
         assertSourceUnchanged(f);
     }
 
+    @Test
+    void sniperReachesItsShotWithoutWaitingForTheSharedReticleToExpire() throws Exception {
+        Fixture f = fixture();
+        Waz.Skill original = f.waz().getSkillList().stream()
+                .filter(s -> "RIFLE04".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        JsonNode reticle = payload(realLaunch(original, 2));
+        JsonNode originalGraph = JSON.valueToTree(original);
+        customize(f);
+        Waz.Skill sniper = f.waz().getSkillList().stream()
+                .filter(s -> "DX_SNIPER_SINGLE".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        CEventChange boundedAim = phaseEvents(sniper, 2, 71).stream()
+                .filter(CEventChange.class::isInstance).map(CEventChange.class::cast)
+                .filter(c -> c.getBsdxInfoCollectionList1().size() == 1
+                        && List.of(0).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())
+                        && c.getBsdxInfoCollectionList2().size() == 1
+                        && List.of(0, 0).equals(c.getBsdxInfoCollectionList2().get(0).getTypeList()))
+                .findFirst().orElse(null);
+        assertNotNull(boundedAim, "held aim must reach the firing phase without waiting for the shared reticle");
+        int setupEnd = phaseEvents(sniper, 1, 71).get(0).getStartFrame();
+        assertTrue(setupEnd + boundedAim.getStartFrame() + realLaunch(sniper, 3).getStartFrame() <= 40,
+                "the local preparation/aim/fire clocks must fit a short follow-up window");
+        assertTrue(boundedAim.getStartFrame() > 0);
+        assertEquals(boundedAim.getStartFrame(), boundedAim.getEndFrame());
+        assertTrue(sniper.getPhasesInfo().get(1).getSkillUnitCollection().stream()
+                .flatMap(u -> u.getSkillInfoObjectList().stream())
+                .allMatch(e -> e.getEndFrame() <= boundedAim.getEndFrame()));
+        assertEquals(reticle, payload(realLaunch(sniper, 2)), "the public aiming child is unchanged");
+        assertEquals(originalGraph, JSON.valueToTree(original));
+        assertSourceUnchanged(f);
+    }
+
+    @Test
+    void sniperKeepsPromptOrdinaryCancelWithItsUnchangedSingleShot() throws Exception {
+        Fixture f = fixture();
+        Waz.Skill original = f.waz().getSkillList().stream()
+                .filter(s -> "RIFLE04".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        JsonNode shot = payload(realLaunch(original, 3));
+        customize(f);
+        Waz.Skill sniper = f.waz().getSkillList().stream()
+                .filter(s -> "DX_SNIPER_SINGLE".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        CEventEffect launch = realLaunch(sniper, 3);
+        CEventVal gate = phaseEvents(sniper, 3, 47).stream()
+                .filter(CEventVal.class::isInstance).map(CEventVal.class::cast)
+                .filter(v -> Integer.valueOf(1).equals(v.getInt4())).findFirst().orElse(null);
+        assertNotNull(gate, "a fired sniper must be able to hand off to another ordinary weapon");
+        assertTrue(gate.getStartFrame() >= launch.getEndFrame(), "cancel must not open before the shot frame");
+        assertTrue(gate.getStartFrame() <= launch.getEndFrame() + 2, "cancel must open promptly after firing");
+        assertEquals(shot, payload(launch), "projectile kind, count, geometry and emission are preserved");
+        var weapon = f.mek().getMekWeaponInfoMap().values().stream()
+                .filter(w -> "狙撃・一射離脱".equals(w.getWeaponName())).findFirst().orElseThrow();
+        assertEquals(10, weapon.getHeatMinConsumption());
+        assertEquals(10, weapon.getHeatMaxConsumption());
+        assertSourceUnchanged(f);
+    }
+
+    private static List<SkillInfoObject> phaseEvents(Waz.Skill skill, int phase, int slot) {
+        return skill.getPhasesInfo().get(phase - 1).getSkillUnitCollection().stream()
+                .filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity()))
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).toList();
+    }
+
+    private static CEventEffect realLaunch(Waz.Skill skill, int phase) {
+        var launches = phaseEvents(skill, phase, 48).stream()
+                .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
+                .filter(e -> e.getCeventEffectUnitList().stream()
+                        .anyMatch(u -> Integer.valueOf(3).equals(u.getUnitSlotNum())
+                                && u.getData() instanceof CEventWazaSelect ref && ref.getWazFileNo() > 0)).toList();
+        assertEquals(1, launches.size(), "one real projectile emitter per sniper phase");
+        return launches.get(0);
+    }
+
     private static void assertSix(Mek mek, Waz waz, int originalWeapons) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
         assertTrue(count - originalWeapons >= 6);

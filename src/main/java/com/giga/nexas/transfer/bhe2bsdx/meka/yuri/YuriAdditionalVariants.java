@@ -130,7 +130,7 @@ final class YuriAdditionalVariants {
                 });
 
         appendOne(mek, waz, sniper, "0002", "狙撃・一射離脱", "DX_SNIPER_SINGLE", 10,
-                "構えの入りを短くし、一射を終えると早めに構えを解く狙撃。照準を合わせる手順は必要で、外した後は移動や設置へ切り替えたい。", value -> {
+                "短く照準を合わせて一発放ち、発射後すぐ別の武装へつなげられる狙撃。照準中にボタンを離すと構えを解く。", value -> {
 
                     requireRealLaunch(value, 2); // native aiming child remains at its original entry
 
@@ -142,6 +142,7 @@ final class YuriAdditionalVariants {
                     if (!Integer.valueOf(0).equals(effectReference(lateDecoration).getWazFileNo()))
                         throw invalid("狙撃P3後半Effectが装飾ではない");
 
+                    shortenSniperAim(value);
                     compressTopLevel(value, 1, 3, 5);
                     replaceSix(at(value, 3, 18, CEventValRandom.class, 3, 7), List.of(0, 0, 0, 0, 0, 0));
                     unit(value, 3, 48).getSkillInfoObjectList().remove(lateDecoration);
@@ -170,6 +171,20 @@ final class YuriAdditionalVariants {
 
         var sourceWeapon = weapon(mek, waz, source, source.getSkillNameJapanese(), sequence);
         CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, edit);
+    }
+
+    private static void shortenSniperAim(Waz.Skill value) {
+        var routes = unit(value, 2, 71).getSkillInfoObjectList();
+        var limits = routes.stream().filter(CEventChange.class::isInstance).map(CEventChange.class::cast)
+                .filter(c -> c.getStartFrame() > 0 && c.getStartFrame().equals(c.getEndFrame())).toList();
+        if (limits.size() != 1) throw invalid("狙撃の照準期限が一意ではない");
+        CEventChange limit = limits.get(0);
+        int limitIndex = routes.indexOf(limit);
+        CEventChange fire = copy(singleEvent(value, 1, 71, CEventChange.class), CEventChange.class);
+        // Keep the native reticle and release-to-holster branch; bound only this variant's wait.
+        compressTopLevel(value, 2, 12, limit.getStartFrame());
+        setFrames(fire, 12, 12);
+        routes.set(limitIndex, fire);
     }
 
     private static <T extends SkillInfoObject> T at(Waz.Skill value, int phase, int slot, Class<T> type, int start, int end) {
