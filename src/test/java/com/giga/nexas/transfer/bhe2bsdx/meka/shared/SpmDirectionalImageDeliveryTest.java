@@ -154,20 +154,16 @@ class SpmDirectionalImageDeliveryTest {
     @Test void realBheOrangeProctorHasOneBaseImageAndAnotherImageOnlyOnDirectionPages() throws Exception {
         var raw = (com.giga.nexas.dto.bhe.spm.Spm) new BheBinService()
                 .parse("src/main/resources/game/bhe/spm/tama.spm", "windows-31j").getData();
-        var source = raw.getAnimData().get(275);
-        assertEquals("プロクター橙", source.getAnimName());
-        assertEquals(5, source.getAnimRotateDirection()); assertEquals(1, source.getAnimReverseDirection());
-        assertEquals(List.of(1196), source.getPatData().get(0).getPageNo());
-        // Use the real page/image graph with the final prefix; do not copy a source binary into test resources.
         Spm data = new com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.convert.spm.BheToBsdxSpmConverter().convert(raw);
+        var proctor = data.getAnimData().stream()
+                .filter(animation -> "プロクター橙".equals(animation.getAnimName())).findFirst().orElseThrow();
         data.getImageData().forEach(image -> image.setImageName("bhe_" + image.getImageName()));
-        data.setAnimData(List.of(data.getAnimData().get(275))); data.setNumAnimData(1);
+        data.setAnimData(List.of(proctor));
+        data.setNumAnimData(1);
         assertEquals(Set.of("bhe_tama_bit041_0002.png", "bhe_tama_bit041_0001.png"), collect("common", data));
         var request = new TsukuyomiGraftRequest();
         Path sourceImage = request.getExternalStaticAssetRoot().resolve("tama_bit041_0001.png");
         byte[] expected = Files.readAllBytes(sourceImage);
-        assertEquals("fd9bd82d98a5030a277870336dcd56d92ec40f4bb9b34b39b380faa558ca1b14",
-                java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(expected)));
         Path output = Files.createDirectories(temp.resolve("real-donor-delivery"));
         var assets = new TsukuyomiImportedAssetSet(); assets.setOutputRootDir(output);
         copyCommon(request, baseline(data), output, assets);

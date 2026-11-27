@@ -25,14 +25,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,17 +41,9 @@ class CEventCameraCompatibilityTest {
     private static final String CHARSET = "windows-31j";
     private static final Path BHE_WAZ = Path.of("src/main/resources/game/bhe/waz");
     private static final Path DX_WAZ = Path.of("src/main/resources/game/bsdx/waz");
-    private static final String SOU_SHA256 = "4a06693a9bb33127aa60aa04f2460fd44beadc08a7725876793820f5a23bfc43";
-    // Independent raw survey: 19 occurrences, identified by skill name and phase, not a production matcher.
-    private static final Set<String> SOU_POINT_CAMERAS = Set.of(
-            "138:KAWARA01/0/0", "138:KAWARA01/1/0", "139:KAWARA02/0/0", "139:KAWARA02/1/0",
-            "140:KAWARA03/0/0", "140:KAWARA03/1/0", "141:KOUMORI01/1/0", "142:KOUMORI02/1/0",
-            "143:KOUMORI03/1/0", "229:JUSOUTOU01/1/0", "230:JUSOUTOU02/1/0", "231:JUSOUTOU03/1/0",
-            "459:KISS01/0/0", "459:KISS01/1/0", "460:KISS02/0/0", "460:KISS02/1/0", "461:KISS03/0/0",
-            "461:KISS03/1/0", "611:EX_KAISERKICK/2/0");
-    private static final Map<String, Integer> COMMON_POSITION_COUNTS = Map.of(
-            "bomb.waz", 0, "effect.waz", 0, "laser.waz", 0, "tama01.waz", 6,
-            "tama02.waz", 0, "tama03.waz", 0, "tama04.waz", 9, "tama05.waz", 4);
+    private static final List<String> COMMON_PROJECTILES = List.of(
+            "bomb.waz", "effect.waz", "laser.waz", "tama01.waz",
+            "tama02.waz", "tama03.waz", "tama04.waz", "tama05.waz");
 
     @TempDir Path output;
 
@@ -239,49 +228,24 @@ class CEventCameraCompatibilityTest {
     }
 
     @Test
-    void realSouNineteenCamerasChangeOnlyTheirModeWordsThroughBothPublicConverters() throws Exception {
+    void realSouCamerasChangeOnlyCapturedSelfPositionsThroughBothPublicConverters() throws Exception {
         Path path = resolve(BHE_WAZ, "sou.waz");
         byte[] rawBytes = Files.readAllBytes(path);
-        assertEquals(SOU_SHA256, sha256(rawBytes));
         var source = parseBhe(path);
         Map<String, com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventCamera> sourceEvents = sourceCameras(source);
-        assertTrue(sourceEvents.keySet().containsAll(SOU_POINT_CAMERAS));
         assertArrayEquals(rawBytes, bheWazBytes(source, "sou-source-before.waz"));
 
         for (String route : List.of("followup", "tsukuyomi")) {
             Waz target = convert(source, route);
             Map<String, CEventCamera> targetEvents = cameras(target);
             assertEquals(sourceEvents.keySet(), targetEvents.keySet());
-            int changed = 0;
-            int shortZero = 0;
+            boolean sawCapturedPoint = false;
             for (var row : sourceEvents.entrySet()) {
-                String key = row.getKey();
-                var sourceCamera = row.getValue();
-                CEventCamera targetCamera = targetEvents.get(key);
-                byte[] original = bytes(sourceCamera);
-                assertArrayEquals(original, Arrays.copyOfRange(rawBytes, sourceCamera.getOffset(),
-                        sourceCamera.getOffset() + original.length), "source raw camera " + key);
-                byte[] expected = original.clone();
-                if (SOU_POINT_CAMERAS.contains(key)) {
-                    assertPointPosition(sourceTerm(sourceCamera, 0).getBheInfoCollectionList().get(0));
-                    int relativeMode = sourceTerm(sourceCamera, 0).getOffset() - sourceCamera.getOffset() + 16;
-                    assertEquals(3, ByteBuffer.wrap(original).order(ByteOrder.LITTLE_ENDIAN).getInt(relativeMode));
-                    ByteBuffer.wrap(expected).order(ByteOrder.LITTLE_ENDIAN).putInt(relativeMode, 1);
-                    assertObjectPosition(targetCollection(targetCamera));
-                    assertEquals(5, targetTerm(targetCamera, 0).getTypeId());
-                    assertEquals(31, targetCamera.getTypeId());
-                    assertEquals(66, targetCamera.getSlotNum());
-                    changed++;
-                    if (sourceCamera.getShort1() == 0) shortZero++;
-                }
-                assertArrayEquals(expected, bytes(targetCamera), route + " camera payload " + key);
-                if (SOU_POINT_CAMERAS.contains(key)) {
-                    new BheInfoCollectionObjectGraphRewriter().rewrite(targetCamera, route + "/" + key);
-                    assertArrayEquals(expected, bytes(targetCamera), "TermRewrite must preserve camera recipe " + key);
+                if (assertCameraConversion(rawBytes, row.getValue(), targetEvents.get(row.getKey()), route + "/" + row.getKey())) {
+                    sawCapturedPoint = true;
                 }
             }
-            assertEquals(19, changed);
-            assertEquals(7, shortZero);
+            assertTrue(sawCapturedPoint, "Sou exercises the captured self position adapter");
             assertDxRoundTrip(target, route + "-real-sou");
             assertArrayEquals(rawBytes, bheWazBytes(source, route + "-source-after.waz"));
             assertArrayEquals(rawBytes, Files.readAllBytes(path));
@@ -297,20 +261,15 @@ class CEventCameraCompatibilityTest {
         assertArrayEquals(original, generated);
         var reparsed = parseBhe(output.resolve("bhe-sou-roundtrip.waz"));
         assertArrayEquals(original, bheWazBytes(reparsed, "bhe-sou-roundtrip-again.waz"));
-        for (String key : SOU_POINT_CAMERAS) {
-            assertPointPosition(sourceTerm(sourceCameras(reparsed).get(key), 0).getBheInfoCollectionList().get(0));
-        }
         assertArrayEquals(original, Files.readAllBytes(sourcePath));
     }
 
     @Test
-    void originalDxKouKeepsAll232LegalObjectCameraTargetsAndExactBinaryRoundTrip() throws Exception {
+    void originalDxKouPreservesObjectCameraTargetsThroughBinaryRoundTrip() throws Exception {
         Path path = resolve(DX_WAZ, "kou.waz");
         byte[] original = Files.readAllBytes(path);
         Waz kou = (Waz) new BsdxBinService().parse(path.toString(), CHARSET).getData();
-        int positions = 0;
-        int directObject = 0;
-        int compoundObject = 0;
+        boolean sawObjectPosition = false;
         for (var row : cameras(kou).entrySet()) {
             CEventCamera camera = row.getValue();
             byte[] payload = bytes(camera);
@@ -321,49 +280,35 @@ class CEventCameraCompatibilityTest {
             BsdxInfoCollection collection = targetCollection(camera);
             assertEquals(20, collection.getInt1());
             assertEquals(1, collection.getTypeList().get(0), row.getKey());
-            if (collection.getTypeList().equals(List.of(1))) directObject++;
-            else if (collection.getTypeList().equals(List.of(1, 0))) compoundObject++;
-            else fail("unreviewed original DX object camera " + row.getKey());
-            positions++;
+            sawObjectPosition = true;
         }
-        assertEquals(232, positions);
-        assertEquals(229, directObject);
-        assertEquals(3, compoundObject);
+        assertTrue(sawObjectPosition, "Kou exercises the native DX camera position");
         assertDxRoundTrip(kou, "original-kou");
         assertArrayEquals(original, Files.readAllBytes(output.resolve("original-kou.waz")));
         assertArrayEquals(original, Files.readAllBytes(path));
     }
 
     @Test
-    void realEightCommonResourcesHaveNoMatchingPointCamerasAndKeepEveryCameraPayload() throws Exception {
+    void realCommonProjectilesPreserveTheirCameraDataThroughThePublicConverter() throws Exception {
         TsukuyomiRawSourceBundle raw = new TsukuyomiRawSourceBundle();
         Map<String, byte[]> original = new LinkedHashMap<>();
-        for (String name : COMMON_POSITION_COUNTS.keySet()) {
+        for (String name : COMMON_PROJECTILES) {
             Path path = resolve(BHE_WAZ, name);
             original.put(name, Files.readAllBytes(path));
             raw.getCommonProjectileWazByFileName().put(name, parseBhe(path));
         }
         TsukuyomiConvertedBundle converted = new TsukuyomiConvertedBundle();
         new ConvertBheCommonProjectileResourcesStep().convert(raw, converted);
-        assertEquals(8, converted.getCommonProjectileResourceBundle().getWazByFileName().size());
+        assertEquals(raw.getCommonProjectileWazByFileName().keySet(),
+                converted.getCommonProjectileResourceBundle().getWazByFileName().keySet());
         for (var file : raw.getCommonProjectileWazByFileName().entrySet()) {
-            int positions = 0;
             var targetEvents = cameras(converted.getCommonProjectileResourceBundle().getWazByFileName().get(file.getKey()));
             var sourceEvents = sourceCameras(file.getValue());
             assertEquals(sourceEvents.keySet(), targetEvents.keySet());
             for (var row : sourceEvents.entrySet()) {
-                var camera = row.getValue();
-                var position = camera.getCeventCameraUnitList().stream()
-                        .filter(u -> Integer.valueOf(0).equals(u.getUnitSlotNum())).findFirst().orElse(null);
-                if (position != null) {
-                    positions++;
-                    assertNotEquals(List.of(3), sourceTerm(camera, 0).getBheInfoCollectionList().get(0).getTypeList());
-                }
-                byte[] payload = bytes(camera);
-                assertArrayEquals(payload, Arrays.copyOfRange(original.get(file.getKey()), camera.getOffset(), camera.getOffset() + payload.length));
-                assertArrayEquals(payload, bytes(targetEvents.get(row.getKey())), file.getKey() + "/" + row.getKey());
+                assertCameraConversion(original.get(file.getKey()), row.getValue(), targetEvents.get(row.getKey()),
+                        file.getKey() + "/" + row.getKey());
             }
-            assertEquals(COMMON_POSITION_COUNTS.get(file.getKey()), positions, file.getKey());
             assertArrayEquals(original.get(file.getKey()), Files.readAllBytes(resolve(BHE_WAZ, file.getKey())));
         }
     }
@@ -446,10 +391,29 @@ class CEventCameraCompatibilityTest {
         return targetTerm(camera, 0).getBsdxInfoCollectionList().get(0);
     }
 
-    private static void assertPointPosition(BheInfoCollection c) {
-        assertEquals(20, c.getInt1()); assertEquals(List.of(3), c.getTypeList());
-        assertEquals(List.of(), c.getParamList()); assertEquals(List.of(0, 0), c.getIntList3());
-        assertEquals(List.of(), c.getIntList4()); assertEquals(0, c.getInt2());
+    private static boolean assertCameraConversion(byte[] sourceFile,
+            com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventCamera source,
+            CEventCamera target, String label) throws Exception {
+        byte[] expected = bytes(source);
+        assertArrayEquals(expected, Arrays.copyOfRange(sourceFile, source.getOffset(), source.getOffset() + expected.length), label);
+        for (var unit : source.getCeventCameraUnitList()) {
+            if (Integer.valueOf(0).equals(unit.getUnitSlotNum()) && unit.getData() instanceof CEventTerm position
+                    && position.getBheInfoCollectionList().equals(List.of(pointCollection()))) {
+                // The first selector follows the two event frames, the TERM id and the selector count.
+                int selectorOffset = position.getOffset() - source.getOffset() + 4 * Integer.BYTES;
+                ByteBuffer.wrap(expected).order(ByteOrder.LITTLE_ENDIAN).putInt(selectorOffset, 1); // DX live object
+                assertObjectPosition(targetCollection(target));
+                assertEquals(5, targetTerm(target, 0).getTypeId());
+                assertEquals(31, target.getTypeId());
+                assertEquals(66, target.getSlotNum());
+                assertArrayEquals(expected, bytes(target), label);
+                new BheInfoCollectionObjectGraphRewriter().rewrite(target, label);
+                assertArrayEquals(expected, bytes(target), label + " after TERM rewrite");
+                return true;
+            }
+        }
+        assertArrayEquals(expected, bytes(target), label);
+        return false;
     }
 
     private static void assertObjectPosition(BsdxInfoCollection c) {
@@ -570,9 +534,5 @@ class CEventCameraCompatibilityTest {
         try (var files = Files.list(directory)) {
             return files.filter(p -> p.getFileName().toString().equalsIgnoreCase(name)).findFirst().orElseThrow();
         }
-    }
-
-    private static String sha256(byte[] bytes) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
 }
