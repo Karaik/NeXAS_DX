@@ -1,0 +1,720 @@
+{
+  "schema": "nexas.link-followup-evidence/v1",
+  "date": "2026-11-27",
+  "说明": "33轮真实退出后固定的实际证据。只新增本文件，原说明书与前两份证据由调用方更新。区分直接伤害连段、延迟布置命中链、布置贡献及个人伤害归属未知。",
+  "package": {
+    "BaldrSky.exe": {
+      "size": 4793856,
+      "sha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
+    },
+    "Update3.pac": {
+      "size": 1460561377,
+      "sha256": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+    }
+  },
+  "sourceDirectory": "target/bhe-playable-runtime/frida-background-20261127-links-followup",
+  "receipt": {
+    "status": "exited",
+    "exit_code": 0,
+    "failure": null,
+    "finished_at": "2026-11-27T04:02:54.458728+00:00",
+    "background_complete": true,
+    "all_rounds_naturally_closed": true,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "exception_count": 1,
+    "external_write_count": 0
+  },
+  "counts": {
+    "completedRounds": 33,
+    "validNaturallyClosedRounds": 33,
+    "qualifiedDamageChainReplayOccurrences": 20,
+    "nativeActionChainReplayOccurrences": 19,
+    "delayedDeploymentChainReplayOccurrences": 1,
+    "qualifiedLinkProofOccurrences": 21,
+    "uniqueNewWeaponsDirectlyQualifiedThisBatch": 32,
+    "prior35RoundDirectWeaponsSameFormalPackage": 14,
+    "formalPackageDamageChainUnion": 45,
+    "additionalSetupContributionOwnerUnresolvedWeapons": 1,
+    "remainingWithoutIndependentDamageChainProof": 9
+  },
+  "columnDefinitions": {
+    "starts": [
+      "line",
+      "frame",
+      "weapon",
+      "tamaAtStart",
+      "scriptAtStart",
+      "useLine",
+      "usedBefore",
+      "chainBefore"
+    ],
+    "damage": [
+      "line",
+      "frame",
+      "damage",
+      "hpAfter",
+      "controlBeforeReaction",
+      "stateBeforeReaction"
+    ],
+    "recovery": [
+      "line",
+      "frame"
+    ],
+    "motion": [
+      "line",
+      "frame",
+      "fromState",
+      "toState"
+    ],
+    "playerReset": [
+      "line",
+      "frame"
+    ],
+    "line": "当前sourceDirectory/events.jsonl的1起始物理行；payload在/message/payload。 priorFormalControls另指前35轮case目录。"
+  },
+  "priorFormalEvidence": {
+    "sourceDirectory": "target/bhe-playable-runtime/frida-background-20261127-link-controls",
+    "samePacSha256": true,
+    "acceptedOriginalRounds": [
+      1,
+      4,
+      10,
+      15,
+      18,
+      24,
+      27,
+      33
+    ],
+    "qualifiedWeapons": [
+      {
+        "mekaId": 108,
+        "weaponId": 21
+      },
+      {
+        "mekaId": 108,
+        "weaponId": 22
+      },
+      {
+        "mekaId": 108,
+        "weaponId": 23
+      },
+      {
+        "mekaId": 108,
+        "weaponId": 25
+      },
+      {
+        "mekaId": 108,
+        "weaponId": 26
+      },
+      {
+        "mekaId": 110,
+        "weaponId": 21
+      },
+      {
+        "mekaId": 110,
+        "weaponId": 22
+      },
+      {
+        "mekaId": 111,
+        "weaponId": 17
+      },
+      {
+        "mekaId": 111,
+        "weaponId": 18
+      },
+      {
+        "mekaId": 111,
+        "weaponId": 21
+      },
+      {
+        "mekaId": 111,
+        "weaponId": 22
+      },
+      {
+        "mekaId": 112,
+        "weaponId": 19
+      },
+      {
+        "mekaId": 112,
+        "weaponId": 20
+      },
+      {
+        "mekaId": 112,
+        "weaponId": 22
+      }
+    ],
+    "originalArtifactReference": "src/test/resources/bhe-runtime-evidence-20261127/link-controls.json",
+    "说明": "45是同一3fb6正式包两次实测的并集，不靠旧包资源相似性转记。"
+  },
+  "historyPreserved": [
+    {
+      "mekaId": 107,
+      "weaponId": 22,
+      "historicalRoute": "22→20 case56",
+      "currentEvidenceRound": 16,
+      "meaning": "本包重新实测成功，原450/180/35/32/29及224恢复复现；无需以依赖身份桥替代此次实测。"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 17,
+      "historicalRoute": "11→17及正常移动后重复1204",
+      "currentEvidenceRounds": [
+        26,
+        28
+      ],
+      "meaning": "历史11→17保留；本包新18→17独立成功，命中与高度情境不同，不混写为原模板复验。"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 18,
+      "currentEvidenceRounds": [
+        26,
+        27,
+        28
+      ],
+      "meaning": "原两拳单项功能与本包新18→17实际连接分别记录，未因之前18→19落空丢弃履历。"
+    }
+  ],
+  "limitations": [
+    "combat_damage不直接携带攻击方武装编号，归属使用隔离起手/删后招/实际移时与攻击形态，未由最后一次START机械分配。",
+    "control0时仍可能是state8飞散；结合实际恢复入口和回到idle事件判断。",
+    "Yuri雷与脉冲的敌方命中链和玩家used/chain生命周期分别记录；121玩家重置在140第一击之前。",
+    "Wilhelm19的布置贡献不强制编造个人伤害归属，未混入45件独立归属统计。",
+    "美咲24有实际连控伤害，但接触随时机变化，保留独立归属缺口；本文件没有断言它从未有效。",
+    "对照分支的未启动、已启动未命中、敌人先恢复分别记录，不互换失败原因。"
+  ],
+  "findings": [
+    {
+      "id": "misaki24-contact",
+      "rounds": [
+        17
+      ],
+      "weapons": [
+        [
+          108,
+          25
+        ],
+        [
+          108,
+          24
+        ]
+      ],
+      "status": "controlled_followup_damage_observed_attribution_pending",
+      "说明": "新START24@83，首伤121；旧本包START86首伤118，延后START92首伤134。提前起手却晚接触，不能以固定移时比例闭合归属。新五笔14/13/12/14/13均在同靶受控时出现，171恢复；保留连控事实，未虚构直接攻击方字段。",
+      "priorFormalControls": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "id": "naoto22-21-confirmed",
+      "rounds": [
+        18
+      ],
+      "status": "verified",
+      "说明": "122→156与旧126→160完整-4；删后招无新增80，正式包21/22归属缺口闭合。",
+      "priorFormalControls": [
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "earlier-start-still-miss",
+      "rounds": [
+        19,
+        20,
+        21
+      ],
+      "status": "followup_started_without_observed_damage",
+      "说明": "Wilhelm20@74、Motoki21@53、Nagi21@84均实际START/USE，未出现后招伤害；普通取消门能接出，接触落空未因提前解决。不能把缺伤当作未出招。"
+    },
+    {
+      "id": "wilhelm19-setup-contribution",
+      "rounds": [
+        22,
+        23,
+        24,
+        25
+      ],
+      "weapons": [
+        [
+          111,
+          19
+        ],
+        [
+          111,
+          18
+        ]
+      ],
+      "status": "setup_contribution_observed_individual_damage_owner_unresolved",
+      "说明": "原19→18：18@56、77帧踢180，168/177晚伤40/40且同靶仍受控，253恢复；删19而18输入仍56，只余77帧180、208恢复；19单独无伤；只提前19至22而18仍56，晚伤变116帧45（state8），285恢复。19的存在和时序确实改变/延长实际受控伤害序列，不能说布置无作用；18也有同类导弹，故晚伤未虚构为19个人伤害。",
+      "effect": "已观察到布置对连段的贡献；未计入45件有独立武装伤害归属的并集。"
+    },
+    {
+      "id": "motoki18-17-new-route",
+      "rounds": [
+        26,
+        27,
+        28
+      ],
+      "status": "verified",
+      "说明": "18双拳135/171；17六弹135/136两段与延后141/142两段伤害逐项相同，删除17只留双拳。新18→17在正式包闭合，并不冒充旧11→17模板复验。"
+    },
+    {
+      "id": "yuri-mine-function",
+      "rounds": [
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "status": "verified_single_weapon_delayed_trigger",
+      "说明": "五轮地雷都在140帧造成75并令目标进入受控状态，证明放置后的实际触发和控制；不是只看到START便算成功。"
+    },
+    {
+      "id": "yuri-sniper-followups",
+      "rounds": [
+        30,
+        31
+      ],
+      "status": "sniper_started_without_observed_hit",
+      "说明": "19实际在91/99 START，但两轮仅有地雷75伤，未形成狙击后继命中链；保持射击与触雷伤害分开。"
+    },
+    {
+      "id": "yuri-pulse-dispatch-boundary",
+      "rounds": [
+        32,
+        33
+      ],
+      "status": "122_input_no_start_130_start_and_hit",
+      "说明": "32轮122帧A edge/held真实消费却没有START18，不能称脉冲射出但落空。33轮130帧A实际START18，175/181命中。两轮20均91释放、121清链；120采样普通门1、玩家X2134目标X2402。未逐分支钩住拒绝原因，不认定唯一根因。"
+    },
+    {
+      "id": "yuri-delayed-deployment-chain",
+      "rounds": [
+        33,
+        29
+      ],
+      "status": "verified_delayed_deployment_damage_chain",
+      "说明": "实际命中顺序为雷140→脉冲175/181，同一目标无中间恢复，309才恢复；旧121玩家清链早于首次伤害，不否认该布置连接。"
+    }
+  ],
+  "remainingWeapons": [
+    {
+      "mekaId": 105,
+      "weaponId": 19,
+      "status": "tested_followup_no_observed_hit"
+    },
+    {
+      "mekaId": 106,
+      "weaponId": 19,
+      "status": "parent_owned_freja19_not_in_this_batch"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 18,
+      "status": "requires_attacking_enemy_separate_scope"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 21,
+      "status": "tested_followup_no_observed_hit"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 23,
+      "status": "requires_attacking_enemy_separate_scope"
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 24,
+      "status": "controlled_damage_attribution_pending"
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 19,
+      "status": "setup_contribution_observed_owner_unresolved"
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 20,
+      "status": "tested_followup_no_observed_hit"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 21,
+      "status": "tested_followup_no_observed_hit"
+    }
+  ],
+  "additionalRawObservations": [
+    {
+      "round": 30,
+      "line": 5932,
+      "event": {
+        "type": "combat_replay_input",
+        "tick": 16138,
+        "lastReplayFrame": 91,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 16138,
+        "roundId": 30,
+        "roundEventSeq": 11,
+        "frame": 91,
+        "edge": 512,
+        "held": 512
+      }
+    },
+    {
+      "round": 30,
+      "line": 5944,
+      "event": {
+        "type": "background_combat_sample",
+        "roundId": 30,
+        "tick": 16167,
+        "counter": 120,
+        "player": {
+          "meka": 105,
+          "hp": 2000,
+          "active": 19,
+          "state": 0,
+          "control": 0,
+          "group": 112,
+          "skill": 31,
+          "block": 1,
+          "slot71Clock": 3,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 1942,
+          "yRaw": 1808,
+          "zRaw": 35,
+          "heatRaw": 1500,
+          "normalGate": 0,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 6000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 28,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "tama": 2,
+        "script": 0
+      }
+    },
+    {
+      "round": 32,
+      "line": 6134,
+      "event": {
+        "type": "background_combat_sample",
+        "roundId": 32,
+        "tick": 17497,
+        "counter": 120,
+        "player": {
+          "meka": 105,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 112,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 28,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2134,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 500,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 6000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 27,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "tama": 1,
+        "script": 0
+      }
+    },
+    {
+      "round": 32,
+      "line": 6136,
+      "event": {
+        "type": "combat_replay_input",
+        "tick": 17499,
+        "lastReplayFrame": 122,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 17499,
+        "roundId": 32,
+        "roundEventSeq": 13,
+        "frame": 122,
+        "edge": 256,
+        "held": 256
+      }
+    },
+    {
+      "round": 33,
+      "line": 6218,
+      "event": {
+        "type": "background_combat_sample",
+        "roundId": 33,
+        "tick": 18162,
+        "counter": 120,
+        "player": {
+          "meka": 105,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 112,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 28,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2134,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 500,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 6000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 27,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "tama": 1,
+        "script": 0
+      }
+    },
+    {
+      "round": 33,
+      "line": 6221,
+      "event": {
+        "type": "combat_replay_input",
+        "tick": 18172,
+        "lastReplayFrame": 130,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 18172,
+        "roundId": 33,
+        "roundEventSeq": 13,
+        "frame": 130,
+        "edge": 256,
+        "held": 256
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-links-followup/state.json",
+      "bytes": 368989,
+      "sha256": "6b1ffbb14a01eb1c5143114b7fd6cdbc33137a7f433522e4d7a82144659d20f0"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-links-followup/events.jsonl",
+      "bytes": 17194577,
+      "sha256": "5e38ad5ef781dc5292a6b7e28fdc56590416bc7924d1549db562f47c37f26225"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-links-followup/background-plan.json",
+      "bytes": 23270,
+      "sha256": "77858508867ee9765e7a20c7e5903beddb75afc70477b75c39e7fc68c123f571"
+    },
+    {
+      "path": "target/bhe-background-tests/frida-background-20261127-links-followup.json",
+      "bytes": 322263,
+      "sha256": "aee359617333293057577c704c804c4605c7bc6ab371de7885299e3551651e22"
+    },
+    {
+      "path": "target/bhe-tmp/links-followup-20261127/inputs.json",
+      "bytes": 72923,
+      "sha256": "0a7f294fa2ada232764ec10971c48680bfa8e7baba4d13d060716f262835e174"
+    },
+    {
+      "path": "src/test/resources/bhe-runtime-evidence-20261110/imported-original-weapon-inventory.json",
+      "bytes": 67229,
+      "sha256": "83ed9c0ecdfaee949bc322b8b84f4851460c42d5f4351608f2310ddeb560f9ba"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-link-controls/state.json",
+      "bytes": 389975,
+      "sha256": "05ce468ee61adf4bf72373d1c483e81238d4b0b2bb778a5b6400636ea330015b"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-link-controls/events.jsonl",
+      "bytes": 16225272,
+      "sha256": "f8335fb832610f2b49f38fba5dfecf0abd6904a69a21468ef2089121f0339e6a"
+    },
+    {
+      "path": "target/bhe-tmp/link-controls-20261127.json",
+      "bytes": 88064,
+      "sha256": "91825536127a32ada27d368219a3cd7005d938705b1d1f3bb8747fe78f05433e"
+    }
+  ],
+  "weaponCoverage": [
+    {"mekaId":104,"weaponId":19,"name":"袈裟・一閃","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:1:1","followup:1:2"],"priorFormal35RoundEvidence":false},
+    {"mekaId":104,"weaponId":20,"name":"打突・留め","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:1:2"],"priorFormal35RoundEvidence":false},
+    {"mekaId":104,"weaponId":21,"name":"一威・止刃","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:1:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":104,"weaponId":22,"name":"逆風・返し","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:2:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":104,"weaponId":23,"name":"銃撃・離脱","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:2:1","followup:3:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":104,"weaponId":24,"name":"切返・二連","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:3:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":15,"name":"ダガー・刻み","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:4:1","followup:5:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":16,"name":"アサシンダガー・速刺","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:4:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":17,"name":"サイドステップ・地走","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:5:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":18,"name":"パルス・三点射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:33:placement"],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":19,"name":"狙撃・一射離脱","status":"tested_followup_no_observed_hit","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":105,"weaponId":20,"name":"マイン・置き逃げ","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:33:placement"],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":17,"name":"スピア・留め突き","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:6:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":18,"name":"斬り上げ・低空","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:6:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":19,"name":"バックキック・退避","status":"parent_owned_freja19_not_in_this_batch","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":20,"name":"スイング・双薙ぎ","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:7:1","followup:8:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":21,"name":"ジャベリン・二段投擲","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:7:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":106,"weaponId":22,"name":"火炎弾・扇射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:8:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":18,"name":"瞬間ディフレクト","status":"requires_attacking_enemy_separate_scope","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":19,"name":"斬上げ・接続","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:9:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":20,"name":"乱れ突き・三連","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:9:1","followup:16:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":21,"name":"転移突き・追撃","status":"tested_followup_no_observed_hit","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":22,"name":"盾打ち・反攻","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:16:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":107,"weaponId":23,"name":"単発リフレクト・解放","status":"requires_attacking_enemy_separate_scope","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":108,"weaponId":21,"name":"転移手・挟撃","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":108,"weaponId":22,"name":"鉱石・二拍射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":108,"weaponId":23,"name":"転移手・二度招き","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":108,"weaponId":24,"name":"血晶槍・短束","status":"controlled_damage_attribution_pending","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":108,"weaponId":25,"name":"血晶剣・帰着","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":108,"weaponId":26,"name":"床召還・重ね置き","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":109,"weaponId":20,"name":"ワンツー・コンファーム","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:15:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":109,"weaponId":21,"name":"フック・リターン","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:18:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":109,"weaponId":22,"name":"クロー・起動突き","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:18:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":109,"weaponId":23,"name":"ダウンネイル・収納","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:10:1","followup:11:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":109,"weaponId":24,"name":"マシンガン・三点射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:10:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":109,"weaponId":25,"name":"炸裂弾・交差連射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:11:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":110,"weaponId":20,"name":"トンファー・二連打","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:12:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":110,"weaponId":21,"name":"トンファー・踏込肘","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":110,"weaponId":22,"name":"トンファー・引き肘","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:12:1"],"priorFormal35RoundEvidence":true},
+    {"mekaId":110,"weaponId":23,"name":"蹴崩し・追い肘","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:14:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":110,"weaponId":24,"name":"トンファー・叩き納め","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:13:1","followup:14:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":110,"weaponId":25,"name":"ミサイル・二段牽制","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:13:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":111,"weaponId":17,"name":"交互砲撃・離脱","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":111,"weaponId":18,"name":"キック・導弾追撃","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":111,"weaponId":19,"name":"サインミサイル・二拍","status":"setup_contribution_observed_owner_unresolved","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":111,"weaponId":20,"name":"照準砲撃・制動","status":"tested_followup_no_observed_hit","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":111,"weaponId":21,"name":"肩ミサイル・圧制","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":111,"weaponId":22,"name":"対空砲火・収束","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":112,"weaponId":17,"name":"集中爆撃・帰投","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:26:1","followup:28:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":112,"weaponId":18,"name":"ワンツー・離脱","status":"verified_on_formal_package_damage_chain","thisBatchProofs":["followup:26:1","followup:28:1"],"priorFormal35RoundEvidence":false},
+    {"mekaId":112,"weaponId":19,"name":"ドリル・確定突き","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":112,"weaponId":20,"name":"排熱弾・即発","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true},
+    {"mekaId":112,"weaponId":21,"name":"ガンポッド・三連点射","status":"tested_followup_no_observed_hit","thisBatchProofs":[],"priorFormal35RoundEvidence":false},
+    {"mekaId":112,"weaponId":22,"name":"ビーム・短照射","status":"verified_on_formal_package_damage_chain","thisBatchProofs":[],"priorFormal35RoundEvidence":true}
+  ],
+  "linkProofs": [
+    {"id":"followup:1:1","round":1,"actor":104,"weapons":[21,19],"kind":"verified_distinct_weapon_damage_chain","startLines":[1041,1099],"useLines":[1042,1100],"continuity":{"predecessorDamageLine":1083,"successorDamageLine":1108,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":54},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:1:2","round":1,"actor":104,"weapons":[19,20],"kind":"verified_distinct_weapon_damage_chain","startLines":[1099,1120],"useLines":[1100,1121],"continuity":{"predecessorDamageLine":1108,"successorDamageLine":1139,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":6},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:2:1","round":2,"actor":104,"weapons":[22,23],"kind":"verified_distinct_weapon_damage_chain","startLines":[1255,1285],"useLines":[1256,1286],"continuity":{"predecessorDamageLine":1270,"successorDamageLine":1298,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":162},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:3:1","round":3,"actor":104,"weapons":[24,23],"kind":"verified_distinct_weapon_damage_chain","startLines":[1358,1377],"useLines":[1359,1378],"continuity":{"predecessorDamageLine":1368,"successorDamageLine":1399,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":0},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:4:1","round":4,"actor":105,"weapons":[16,15],"kind":"verified_distinct_weapon_damage_chain","startLines":[1554,1593],"useLines":[1555,1594],"continuity":{"predecessorDamageLine":1578,"successorDamageLine":1604,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":10,"successorPreReactionControl":48},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:5:1","round":5,"actor":105,"weapons":[17,15],"kind":"verified_distinct_weapon_damage_chain","startLines":[1672,1692],"useLines":[1673,1693],"continuity":{"predecessorDamageLine":1682,"successorDamageLine":1701,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":10},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:6:1","round":6,"actor":106,"weapons":[18,17],"kind":"verified_distinct_weapon_damage_chain","startLines":[1839,1893],"useLines":[1840,1894],"continuity":{"predecessorDamageLine":1880,"successorDamageLine":1899,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":84},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:7:1","round":7,"actor":106,"weapons":[20,21],"kind":"verified_distinct_weapon_damage_chain","startLines":[2019,2043],"useLines":[2020,2044],"continuity":{"predecessorDamageLine":2033,"successorDamageLine":2054,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":0},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:8:1","round":8,"actor":106,"weapons":[20,22],"kind":"verified_distinct_weapon_damage_chain","startLines":[2111,2136],"useLines":[2112,2137],"continuity":{"predecessorDamageLine":2125,"successorDamageLine":2145,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":10,"successorPreReactionControl":50},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:9:1","round":9,"actor":107,"weapons":[19,20],"kind":"verified_distinct_weapon_damage_chain","startLines":[2293,2345],"useLines":[2294,2346],"continuity":{"predecessorDamageLine":2319,"successorDamageLine":2349,"sameEnemy":"0x313537f0","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":12},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:10:1","round":10,"actor":109,"weapons":[23,24],"kind":"verified_distinct_weapon_damage_chain","startLines":[2487,2584],"useLines":[2488,2585],"continuity":{"predecessorDamageLine":2571,"successorDamageLine":2597,"sameEnemy":"0x313537f0","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":24},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:11:1","round":11,"actor":109,"weapons":[23,25],"kind":"verified_distinct_weapon_damage_chain","startLines":[2677,2720],"useLines":[2678,2721],"continuity":{"predecessorDamageLine":2707,"successorDamageLine":2734,"sameEnemy":"0x3141c5d0","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":22},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:12:1","round":12,"actor":110,"weapons":[20,22],"kind":"verified_distinct_weapon_damage_chain","startLines":[2987,3054],"useLines":[2988,3055],"continuity":{"predecessorDamageLine":3048,"successorDamageLine":3061,"sameEnemy":"0x3131d020","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":34},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:13:1","round":13,"actor":110,"weapons":[24,25],"kind":"verified_distinct_weapon_damage_chain","startLines":[3139,3164],"useLines":[3140,3165],"continuity":{"predecessorDamageLine":3150,"successorDamageLine":3174,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":16},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:14:1","round":14,"actor":110,"weapons":[23,24],"kind":"verified_distinct_weapon_damage_chain","startLines":[3245,3273],"useLines":[3246,3274],"continuity":{"predecessorDamageLine":3265,"successorDamageLine":3288,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":10,"successorPreReactionControl":50},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:15:1","round":15,"actor":109,"weapons":[0,20],"kind":"verified_distinct_weapon_damage_chain","startLines":[3360,3379],"useLines":[3361,3380],"continuity":{"predecessorDamageLine":3370,"successorDamageLine":3387,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":3},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:16:1","round":16,"actor":107,"weapons":[22,20],"kind":"verified_distinct_weapon_damage_chain","startLines":[3519,3600],"useLines":[3520,3601],"continuity":{"predecessorDamageLine":3589,"successorDamageLine":3604,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":35},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:18:1","round":18,"actor":109,"weapons":[22,21],"kind":"verified_distinct_weapon_damage_chain","startLines":[4002,4093],"useLines":[4003,4094],"continuity":{"predecessorDamageLine":4085,"successorDamageLine":4106,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":8,"successorPreReactionControl":0},"playerResetBetweenStarts":[],"attribution":"与上一批正式包controls12/13对照：START21从126提前122，新增80伤从160提前156；此前116..121六击完全相同，删后招没有80伤。目标156仍state8，control0不等于恢复。"},
+    {"id":"followup:26:1","round":26,"actor":112,"weapons":[18,17],"kind":"verified_distinct_weapon_damage_chain","startLines":[5305,5348],"useLines":[5307,5349],"continuity":{"predecessorDamageLine":5336,"successorDamageLine":5370,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":20},"playerResetBetweenStarts":[],"attribution":"两招起手均无预存弹体/脚本；前招实际命中、普通换招后另一招命中同靶；无中间恢复。"},
+    {"id":"followup:28:1","round":28,"actor":112,"weapons":[18,17],"kind":"verified_distinct_weapon_damage_chain","startLines":[5552,5590],"useLines":[5553,5591],"continuity":{"predecessorDamageLine":5578,"successorDamageLine":5610,"sameEnemy":"0x3184a080","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":7,"successorPreReactionControl":14},"playerResetBetweenStarts":[],"attribution":"同批26/27/28：删17只余18在68/93的两拳；17 START101→107，整批六弹两段135/136→141/142同步+6且伤害逐项相同，首弹前control20→14，无中间恢复。"},
+    {"id":"followup:33:placement","round":33,"actor":105,"weapons":[20,18],"kind":"verified_delayed_deployment_damage_chain","startLines":[6198,6222],"useLines":[6199,6223],"continuity":{"predecessorDamageLine":6229,"successorDamageLine":6243,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":10,"successorPreReactionControl":45},"lastHitContinuity":{"predecessorDamageLine":6229,"successorDamageLine":6252,"sameEnemy":"0x21277318","intermediateEnemyRecoveryOrIdleLines":[],"successorPreReactionState":10,"successorPreReactionControl":45},"playerResetBeforeFirstDamage":[6219,121],"attribution":"只布雷对照29轮140帧75且之后无伤；33轮同一布雷命中保持140帧75，130帧START18后175/181新增15/14，均在同靶state10/control45。地雷先控住目标，脉冲跟进；只记录两次脉冲命中，不虚构第三发。","scope":"玩家121帧清链发生于地雷140帧首次命中之前，不是敌人从140至181命中链中恢复。此项单列延迟布置型，不伪称used/chain自布雷START起持续未清。","omitSuccessorRound":29,"targetRecoveryFrames":{"mineOnly":246,"withPulse":309}}
+  ],
+  "rounds": [
+    {"roundId":1,"inputId":"A-case88-round6","actor":104,"expectedStarts":[21,19,20],"actualStarts":[21,19,20],"starts":[[1041,30,21,0,0,1042,0,0],[1099,58,19,0,0,1100,1,1],[1120,78,20,0,0,1121,2,2]],"enemyActor":"0x21277318","damage":[[1083,50,180,5820,0,0],[1108,68,63,5757,54,7],[1139,121,75,5682,6,7]],"recovery":[[1171,257]],"motion":[[1090,51,0,7],[1146,122,7,8],[1151,131,10,8],[1167,237,10,11],[1172,257,11,0]],"playerReset":[[1173,258]],"enemyHp":[6000,5682],"totalDamage":318,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"9135d5259524f6290f15d0a965aab0233224392bce3bce1dc56c526ccf7b85f0","status":"verified_damage_chain"},
+    {"roundId":2,"inputId":"A-case88-round7","actor":104,"expectedStarts":[22,23],"actualStarts":[22,23],"starts":[[1255,30,22,0,0,1256,0,0],[1285,86,23,0,0,1286,1,1]],"enemyActor":"0x21277318","damage":[[1262,54,150,5850,0,0],[1270,67,135,5715,19,7],[1298,107,102,5613,162,8]],"recovery":[[1329,226]],"motion":[[1266,55,0,7],[1276,68,7,8],[1324,206,10,11],[1330,226,11,0]],"playerReset":[[1331,227]],"enemyHp":[6000,5613],"totalDamage":387,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"8c2ba9ff8acb7824f4c9899f6c3181ae729d49d4ed2c7718fafa8bc8b650f3b6","status":"verified_damage_chain"},
+    {"roundId":3,"inputId":"A-case88-round10","actor":104,"expectedStarts":[24,23],"actualStarts":[24,23],"starts":[[1358,30,24,0,0,1359,0,0],[1377,118,23,0,0,1378,1,1]],"enemyActor":"0x21277318","damage":[[1368,86,180,5820,0,0],[1399,162,69,5751,0,8]],"recovery":[[1415,271]],"motion":[[1373,87,0,8],[1413,251,10,11],[1416,271,11,0]],"playerReset":[[1417,272]],"enemyHp":[6000,5751],"totalDamage":249,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ef9361898216d0396c20220a7e0eaa1f60dcd7636562da9ab1c286ab6f42fcd5","status":"verified_damage_chain"},
+    {"roundId":4,"inputId":"A-case88-round12","actor":105,"expectedStarts":[16,15],"actualStarts":[16,15],"starts":[[1554,30,16,0,0,1555,0,0],[1593,124,15,0,0,1594,1,1]],"enemyActor":"0x21277318","damage":[[1578,84,270,5730,0,0],[1604,137,13,5717,48,10],[1611,138,13,5704,49,10],[1616,139,13,5691,49,10]],"recovery":[[1635,210]],"motion":[[1588,91,0,9],[1602,135,9,10],[1630,190,10,11],[1636,210,11,0]],"playerReset":[[1637,211]],"enemyHp":[6000,5691],"totalDamage":309,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"bc4ef011100bd09fe4a178b72b18d5b2336db0256e747e8d59d5704ab508cdc4","status":"verified_damage_chain"},
+    {"roundId":5,"inputId":"A-case88-round14","actor":105,"expectedStarts":[17,15],"actualStarts":[17,15],"starts":[[1672,30,17,0,0,1673,0,0],[1692,57,15,0,0,1693,1,1]],"enemyActor":"0x21277318","damage":[[1682,48,195,5805,0,0],[1701,70,10,5795,10,7]],"recovery":[[1709,81]],"motion":[[1688,49,0,7],[1710,81,7,0]],"playerReset":[[1718,131]],"enemyHp":[6000,5795],"totalDamage":205,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"5542a45eeb3374e8c48e103e0608b112cf69f479cdb113de30321415e3fc3ef8","status":"verified_damage_chain"},
+    {"roundId":6,"inputId":"A-case88-round22","actor":106,"expectedStarts":[18,17],"actualStarts":[18,17],"starts":[[1839,30,18,0,0,1840,0,0],[1893,66,17,0,0,1894,1,1]],"enemyActor":"0x21277318","damage":[[1880,59,360,5640,0,0],[1899,83,314,5326,84,8]],"recovery":[[1933,219]],"motion":[[1889,62,0,8],[1931,199,10,11],[1934,219,11,0]],"playerReset":[[1935,220]],"enemyHp":[6000,5326],"totalDamage":674,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"a260eab3ce3c9f3840f22379a73f9f0feec9e264442b26844b0596407ada1499","status":"verified_damage_chain"},
+    {"roundId":7,"inputId":"A-case88-round28","actor":106,"expectedStarts":[20,21],"actualStarts":[20,21],"starts":[[2019,30,20,0,0,2020,0,0],[2043,91,21,0,0,2044,1,1]],"enemyActor":"0x21277318","damage":[[2033,74,270,5730,0,0],[2054,121,61,5669,0,8],[2067,134,59,5610,50,10]],"recovery":[[2083,207]],"motion":[[2040,76,0,8],[2080,187,10,11],[2084,207,11,0]],"playerReset":[[2085,208]],"enemyHp":[6000,5610],"totalDamage":390,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"e2ca6b79527cd1c26d709a8ddd1931264f828dcfeb1ccbcf8cfb62f767af718d","status":"verified_damage_chain"},
+    {"roundId":8,"inputId":"A-case88-round29","actor":106,"expectedStarts":[20,22],"actualStarts":[20,22],"starts":[[2111,30,20,0,0,2112,0,0],[2136,91,22,0,0,2137,1,1]],"enemyActor":"0x21277318","damage":[[2125,74,270,5730,0,0],[2145,129,15,5715,50,10],[2153,141,15,5700,39,10],[2159,153,15,5685,39,10],[2164,158,30,5655,46,10]],"recovery":[[2184,305]],"motion":[[2132,76,0,8],[2169,159,10,8],[2181,285,10,11],[2185,305,11,0]],"playerReset":[[2186,306]],"enemyHp":[6000,5655],"totalDamage":345,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"bc135703cbf89451e58e78b09264861e9db9b8c0939eb0c8b56a61bf54c1b94b","status":"verified_damage_chain"},
+    {"roundId":9,"inputId":"A-case88-round32","actor":107,"expectedStarts":[19,20],"actualStarts":[19,20],"starts":[[2293,30,19,0,0,2294,0,0],[2345,52,20,0,0,2346,1,1]],"enemyActor":"0x313537f0","damage":[[2319,38,180,5820,0,0],[2349,58,21,5799,12,8],[2358,64,18,5781,6,8],[2363,66,15,5766,4,8]],"recovery":[[2387,179]],"motion":[[2340,44,0,8],[2385,159,10,11],[2388,179,11,0]],"playerReset":[[2390,180]],"enemyHp":[6000,5766],"totalDamage":234,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ba2b2de8cdab00905258184db39142108f6a1ab9814a03a860879eb2f021ba76","status":"verified_damage_chain"},
+    {"roundId":10,"inputId":"A-case88-round51","actor":109,"expectedStarts":[23,24],"actualStarts":[23,24],"starts":[[2487,30,23,0,0,2488,0,0],[2584,69,24,0,0,2585,1,1]],"enemyActor":"0x313537f0","damage":[[2553,61,37,5963,0,0],[2563,63,37,5926,0,0],[2567,65,37,5889,0,0],[2571,66,150,5739,0,0],[2597,105,3,5736,24,8],[2607,109,3,5733,27,8],[2615,114,3,5730,26,8]],"recovery":[[2650,233]],"motion":[[2577,67,0,8],[2592,79,10,8],[2647,213,10,11],[2651,233,11,0]],"playerReset":[[2652,234]],"enemyHp":[6000,5730],"totalDamage":270,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"241ae04d62d60f28f2f65f1ea35b70251c5ec436bc3618ac04a6f0063c732872","status":"verified_damage_chain"},
+    {"roundId":11,"inputId":"A-case88-round52","actor":109,"expectedStarts":[23,25],"actualStarts":[23,25],"starts":[[2677,30,23,0,0,2678,0,0],[2720,69,25,0,0,2721,1,1]],"enemyActor":"0x3141c5d0","damage":[[2689,61,37,5963,0,0],[2699,63,37,5926,0,0],[2703,65,37,5889,0,0],[2707,66,150,5739,0,0],[2734,107,7,5732,22,8],[2740,112,7,5725,36,8],[2744,117,7,5718,36,8],[2756,122,7,5711,36,8],[2764,127,7,5704,36,8],[2769,132,7,5697,36,8],[2773,137,7,5690,36,8],[2778,142,7,5683,36,8],[2782,147,7,5676,36,8],[2788,152,7,5669,36,8],[2793,157,7,5662,36,8],[2799,162,7,5655,36,8],[2827,197,11,5644,49,10],[2834,206,10,5634,43,10],[2845,226,9,5625,32,10],[2850,233,8,5617,45,10],[2857,242,7,5610,43,10],[2867,260,6,5604,34,10]],"recovery":[[2890,333]],"motion":[[2713,67,0,8],[2728,79,10,8],[2887,313,10,11],[2891,333,11,0]],"playerReset":[[2894,361]],"enemyHp":[6000,5604],"totalDamage":396,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"0c6e14dac88da42076ee6dac49a652ea63ed8106ccad18a81829b7d2ca874228","status":"verified_damage_chain"},
+    {"roundId":12,"inputId":"A-case88-round56","actor":110,"expectedStarts":[20,22],"actualStarts":[20,22],"starts":[[2987,30,20,0,0,2988,0,0],[3054,63,22,0,0,3055,1,1]],"enemyActor":"0x3131d020","damage":[[3035,46,45,5955,0,0],[3048,61,42,5913,20,7],[3061,72,33,5880,34,7]],"recovery":[[3070,107]],"motion":[[3044,47,0,7],[3071,107,7,0]],"playerReset":[[3078,154]],"enemyHp":[6000,5880],"totalDamage":120,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"e4a8952fd9fdccb77e41f88d5ff0c68185ea429fbf40ea0738f28875b06a887f","status":"verified_damage_chain"},
+    {"roundId":13,"inputId":"A-case88-round61","actor":110,"expectedStarts":[24,25],"actualStarts":[24,25],"starts":[[3139,30,24,0,0,3140,0,0],[3164,86,25,0,0,3165,1,1]],"enemyActor":"0x21277318","damage":[[3150,74,180,5820,0,0],[3174,119,53,5767,16,8],[3183,126,16,5751,39,8]],"recovery":[[3216,272]],"motion":[[3157,75,0,8],[3161,85,10,8],[3213,252,10,11],[3217,272,11,0]],"playerReset":[[3218,273]],"enemyHp":[6000,5751],"totalDamage":249,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ca17b7c311899063966f609bead0e596818aa605669529850f500f2a619d8b4f","status":"verified_damage_chain"},
+    {"roundId":14,"inputId":"A-case88-round62","actor":110,"expectedStarts":[23,24],"actualStarts":[23,24],"starts":[[3245,30,23,0,0,3246,0,0],[3273,90,24,0,0,3274,1,1]],"enemyActor":"0x21277318","damage":[[3255,67,120,5880,0,0],[3265,76,37,5843,12,8],[3288,134,183,5660,50,10]],"recovery":[[3310,208]],"motion":[[3260,68,0,8],[3308,188,10,11],[3311,208,11,0]],"playerReset":[[3312,210]],"enemyHp":[6000,5660],"totalDamage":340,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"740bf5f281ec5beb5886973307a46afd8770eeda393a843afdbe8b895635f97e","status":"verified_damage_chain"},
+    {"roundId":15,"inputId":"A-naoto0-to20","actor":109,"expectedStarts":[0,20],"actualStarts":[0,20],"starts":[[3360,30,0,0,0,3361,0,0],[3379,44,20,0,0,3380,1,1]],"enemyActor":"0x21277318","damage":[[3370,41,30,5970,0,0],[3387,55,27,5943,3,7],[3396,64,81,5862,13,7]],"recovery":[[3401,92]],"motion":[[3375,42,0,7],[3402,92,7,0]],"playerReset":[[3412,135]],"enemyHp":[6000,5862],"totalDamage":138,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"fc648d471ab2c1a94e5ea9bc81df760d06221d536d774d55b86ec4be88a2b47c","status":"verified_damage_chain"},
+    {"roundId":16,"inputId":"A-history-nagi22-to20","actor":107,"expectedStarts":[22,20],"actualStarts":[22,20],"starts":[[3519,30,22,0,0,3520,0,0],[3600,90,20,0,0,3601,1,1]],"enemyActor":"0x21277318","damage":[[3574,50,450,5550,0,0],[3589,70,180,5370,49,8],[3604,96,35,5335,35,8],[3614,99,32,5303,32,8],[3620,102,29,5274,29,8]],"recovery":[[3660,224]],"motion":[[3581,54,0,8],[3586,69,10,8],[3657,204,10,11],[3661,224,11,0]],"playerReset":[[3662,225]],"enemyHp":[6000,5274],"totalDamage":726,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"fcb591011262a2c1ac0f9b285a39cee85c55e31bac25d59a3f6b7e105ca7f2b6","status":"verified_damage_chain"},
+    {"roundId":17,"inputId":"B-misaki25-to24-gate83","actor":108,"expectedStarts":[25,24],"actualStarts":[25,24],"starts":[[3785,30,25,0,0,3786,0,0],[3856,83,24,0,2,3857,1,1]],"enemyActor":"0x216bca50","damage":[[3844,69,300,5700,0,0],[3870,121,14,5686,3,7],[3872,122,13,5673,29,7],[3885,134,12,5661,18,7],[3891,138,14,5647,26,7],[3897,140,13,5634,28,7]],"recovery":[[3904,171]],"motion":[[3853,72,0,7],[3905,171,7,0]],"playerReset":[[3909,240]],"enemyHp":[6000,5634],"totalDamage":366,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"fcb7712944c9823e26adaeb0e4c77725fa1e0e07b0383e6e2ad27f1b3c06d91e","status":"controlled_damage_attribution_pending"},
+    {"roundId":18,"inputId":"B-naoto22-to21-gate122","actor":109,"expectedStarts":[22,21],"actualStarts":[22,21],"starts":[[4002,30,22,0,0,4003,0,0],[4093,122,21,0,2,4094,1,1]],"enemyActor":"0x21277318","damage":[[4061,116,45,5955,0,0],[4066,117,45,5910,0,0],[4070,118,45,5865,0,0],[4075,119,45,5820,0,0],[4081,120,45,5775,0,0],[4085,121,90,5685,0,0],[4106,156,80,5605,0,8]],"recovery":[[4134,281]],"motion":[[4091,122,0,8],[4131,261,10,11],[4135,281,11,0]],"playerReset":[[4136,282]],"enemyHp":[6000,5605],"totalDamage":395,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"70637980221c3dc63a099100538698ed2ff474c177aae0deb46fd61b47801901","status":"verified_damage_chain"},
+    {"roundId":19,"inputId":"B-wilhelm21-to20-gate74","actor":111,"expectedStarts":[21,20],"actualStarts":[21,20],"starts":[[4226,30,21,0,0,4227,0,0],[4261,74,20,2,0,4262,1,1]],"enemyActor":"0x21777418","damage":[[4238,57,90,5910,0,0],[4251,63,25,5885,49,7]],"recovery":[[4298,209]],"motion":[[4243,58,0,7],[4256,64,7,8],[4295,189,10,11],[4299,209,11,0]],"playerReset":[[4300,210]],"enemyHp":[6000,5885],"totalDamage":115,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"cf5b0742f85d128829a04dea3f82534569a24504c52db322e723c20a38696c62","status":"followup_started_no_observed_hit"},
+    {"roundId":20,"inputId":"B-motoki20-to21-gate53","actor":112,"expectedStarts":[20,21],"actualStarts":[20,21],"starts":[[4423,30,20,0,0,4424,0,0],[4516,53,21,2,0,4518,1,1]],"enemyActor":"0x31527040","damage":[[4464,42,90,5910,0,0],[4474,43,75,5835,30,7],[4478,43,67,5768,40,7]],"recovery":[[4565,179]],"motion":[[4473,43,0,7],[4485,44,7,8],[4562,159,10,11],[4566,179,11,0]],"playerReset":[[4568,180]],"enemyHp":[6000,5768],"totalDamage":232,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"085aed3adbec811fce0062053418058262f0fc674f35aea6a086463fbeba7614","status":"followup_started_no_observed_hit"},
+    {"roundId":21,"inputId":"B-nagi22-to21-gate84","actor":107,"expectedStarts":[22,21],"actualStarts":[22,21],"starts":[[4675,30,22,0,0,4676,0,0],[4758,84,21,0,0,4759,1,1]],"enemyActor":"0x216bca50","damage":[[4732,50,450,5550,0,0],[4750,70,180,5370,49,8]],"recovery":[[4793,233]],"motion":[[4742,54,0,8],[4747,69,10,8],[4790,213,10,11],[4794,233,11,0]],"playerReset":[[4795,234]],"enemyHp":[6000,5370],"totalDamage":630,"frames":480,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"d48933b94968ea6fd578ccf3534d9a2c7f496f7af61c3c3720ffabee87052e1f","status":"followup_started_no_observed_hit"},
+    {"roundId":22,"inputId":"B-wilhelm19-18-original","actor":111,"expectedStarts":[19,18],"actualStarts":[19,18],"starts":[[4842,30,19,0,0,4843,0,0],[4859,56,18,2,0,4860,1,1]],"enemyActor":"0x21277318","damage":[[4868,77,180,5820,0,0],[4904,168,40,5780,19,10],[4908,177,40,5740,46,10]],"recovery":[[4941,253]],"motion":[[4879,78,0,8],[4937,233,10,11],[4942,253,11,0]],"playerReset":[[4946,277]],"enemyHp":[6000,5740],"totalDamage":260,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ad6aee609274101ef11314b483d31aaa18577b0cbcc4fea81973528f0e74c812","status":"setup_contribution_owner_unresolved"},
+    {"roundId":23,"inputId":"B-wilhelm19-18-omit19","actor":111,"expectedStarts":[18],"actualStarts":[18],"starts":[[4975,56,18,0,0,4976,0,0]],"enemyActor":"0x21277318","damage":[[4981,77,180,5820,0,0]],"recovery":[[5010,208]],"motion":[[4988,78,0,8],[5004,188,10,11],[5011,208,11,0]],"playerReset":[[5012,209]],"enemyHp":[6000,5820],"totalDamage":180,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"b673b25edf8523eda6a174d4a80adde5088cf835c484f5cdc50dfd2cf7e3fdc0","status":"control_or_partial_observation"},
+    {"roundId":24,"inputId":"B-wilhelm19-18-omit18","actor":111,"expectedStarts":[19],"actualStarts":[19],"starts":[[5048,30,19,0,0,5049,0,0]],"enemyActor":null,"damage":[],"recovery":[],"motion":[],"playerReset":[[5062,104]],"enemyHp":[6000,6000],"totalDamage":0,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"de0718bc16736cf465a74cf50095a9e6dd3f3ec7ebe6b89460943b48343cc9b5","status":"isolated_setup_no_enemy_damage"},
+    {"roundId":25,"inputId":"B-wilhelm19-18-advance19_only","actor":111,"expectedStarts":[19,18],"actualStarts":[19,18],"starts":[[5113,22,19,0,0,5114,0,0],[5127,56,18,2,0,5128,1,1]],"enemyActor":"0x21277318","damage":[[5135,77,180,5820,0,0],[5148,116,45,5775,0,8]],"recovery":[[5193,285]],"motion":[[5142,78,0,8],[5186,265,10,11],[5194,285,11,0]],"playerReset":[[5195,286]],"enemyHp":[6000,5775],"totalDamage":225,"frames":600,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ed30033152c276bb4704f7ff614c0402cd0ee3f481d6e91956d08ccf672076fc","status":"setup_contribution_owner_unresolved"},
+    {"roundId":26,"inputId":"B-motoki18-17-original","actor":112,"expectedStarts":[18,17],"actualStarts":[18,17],"starts":[[5305,30,18,0,0,5307,0,0],[5348,101,17,0,0,5349,1,1]],"enemyActor":"0x21277318","damage":[[5326,68,135,5865,0,0],[5336,93,171,5694,21,7],[5370,135,67,5627,20,7],[5372,135,67,5560,30,7],[5374,135,67,5493,30,7],[5376,135,67,5426,30,7],[5378,135,67,5359,30,7],[5380,135,67,5292,30,7],[5387,136,135,5157,30,7],[5389,136,120,5037,60,7],[5391,136,105,4932,60,7],[5393,136,90,4842,60,7],[5395,136,75,4767,60,7],[5397,136,60,4707,60,7]],"recovery":[[5430,286]],"motion":[[5331,69,0,7],[5404,137,7,8],[5426,266,10,11],[5431,286,11,0]],"playerReset":[[5433,302]],"enemyHp":[6000,4707],"totalDamage":1293,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ff4e78632c745105138d80cd1534f5521d3f666d574b07e0e6eaceb181d82e6a","status":"verified_damage_chain"},
+    {"roundId":27,"inputId":"B-motoki18-17-omit17","actor":112,"expectedStarts":[18],"actualStarts":[18],"starts":[[5464,30,18,0,0,5465,0,0]],"enemyActor":"0x21277318","damage":[[5480,68,135,5865,0,0],[5491,93,171,5694,21,7]],"recovery":[[5513,156]],"motion":[[5485,69,0,7],[5514,156,7,0]],"playerReset":[[5515,157]],"enemyHp":[6000,5694],"totalDamage":306,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"c3f9f40cbfdcb1c1269621857cfbcd660df7b4f0f13f9863722d0d1d3dc25883","status":"control_or_partial_observation"},
+    {"roundId":28,"inputId":"B-motoki18-17-delay17","actor":112,"expectedStarts":[18,17],"actualStarts":[18,17],"starts":[[5552,30,18,0,0,5553,0,0],[5590,107,17,0,2,5591,1,1]],"enemyActor":"0x3184a080","damage":[[5568,68,135,5865,0,0],[5578,93,171,5694,21,7],[5610,141,67,5627,14,7],[5612,141,67,5560,30,7],[5614,141,67,5493,30,7],[5616,141,67,5426,30,7],[5618,141,67,5359,30,7],[5620,141,67,5292,30,7],[5627,142,135,5157,30,7],[5629,142,120,5037,60,7],[5631,142,105,4932,60,7],[5633,142,90,4842,60,7],[5635,142,75,4767,60,7],[5637,142,60,4707,60,7]],"recovery":[[5670,292]],"motion":[[5573,69,0,7],[5643,143,7,8],[5666,272,10,11],[5671,292,11,0]],"playerReset":[[5673,308]],"enemyHp":[6000,4707],"totalDamage":1293,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"ad2f0ed0cb9cb63bfebef2df35a42c2a9f627e87fa519c42b94d7d4799d9ab70","status":"verified_damage_chain"},
+    {"roundId":29,"inputId":"B-yuri-mine-mine_only","actor":105,"expectedStarts":[20],"actualStarts":[20],"starts":[[5818,30,20,0,0,5819,0,0]],"enemyActor":"0x21277318","damage":[[5859,140,75,5925,0,0]],"recovery":[[5877,246]],"motion":[[5864,141,0,8],[5873,226,10,11],[5878,246,11,0]],"playerReset":[[5855,121]],"enemyHp":[6000,5925],"totalDamage":75,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"9993208e949ac36378dee321883edc750e6728e27fb78bc45ee79a3626e3f9ca","status":"control_or_partial_observation"},
+    {"roundId":30,"inputId":"B-yuri-mine-sniper91","actor":105,"expectedStarts":[20,19],"actualStarts":[20,19],"starts":[[5916,30,20,0,0,5917,0,0],[5934,91,19,1,0,5935,1,1]],"enemyActor":"0x21277318","damage":[[5949,140,75,5925,0,0]],"recovery":[[5973,246]],"motion":[[5954,141,0,8],[5962,226,10,11],[5974,246,11,0]],"playerReset":[[5980,321]],"enemyHp":[6000,5925],"totalDamage":75,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"a50efc502fc0f1f4a62ea5fa4e971e6058f8b98f881aaca210de9355b03f813b","status":"followup_started_no_observed_hit"},
+    {"roundId":31,"inputId":"B-yuri-mine-sniper99","actor":105,"expectedStarts":[20,19],"actualStarts":[20,19],"starts":[[6015,30,20,0,0,6016,0,0],[6034,99,19,1,0,6035,1,1]],"enemyActor":"0x21277318","damage":[[6047,140,75,5925,0,0]],"recovery":[[6069,246]],"motion":[[6052,141,0,8],[6060,226,10,11],[6070,246,11,0]],"playerReset":[[6078,326]],"enemyHp":[6000,5925],"totalDamage":75,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"91a8373425a99ef29fdc7c3e09b78f869ab80d1d4e15b045215b6a6350d5a06e","status":"followup_started_no_observed_hit"},
+    {"roundId":32,"inputId":"B-yuri-mine-pulse122","actor":105,"expectedStarts":[20,18],"actualStarts":[20],"starts":[[6114,30,20,0,0,6115,0,0]],"enemyActor":"0x21277318","damage":[[6142,140,75,5925,0,0]],"recovery":[[6160,246]],"motion":[[6147,141,0,8],[6156,226,10,11],[6161,246,11,0]],"playerReset":[[6135,121]],"enemyHp":[6000,5925],"totalDamage":75,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"b4dad3682bd5ddf01caa2f1ccd6427a466e626bf917a1cb9f21abb49e7ffe26c","status":"requested_followup_did_not_start"},
+    {"roundId":33,"inputId":"B-yuri-mine-pulse130","actor":105,"expectedStarts":[20,18],"actualStarts":[20,18],"starts":[[6198,30,20,0,0,6199,0,0],[6222,130,18,1,0,6223,0,0]],"enemyActor":"0x21277318","damage":[[6229,140,75,5925,0,0],[6243,175,15,5910,45,10],[6252,181,14,5896,45,10]],"recovery":[[6269,309]],"motion":[[6234,141,0,8],[6265,289,10,11],[6270,309,11,0]],"playerReset":[[6219,121],[6271,310]],"enemyHp":[6000,5896],"totalDamage":104,"frames":660,"inputAndTemplateVerified":true,"recordedInputEventsVerified":true,"completeObserverSequence":true,"naturallyClosedAndExited":true,"replaySha256":"9cea4c2d3e25142f4b1443ca1b0e0c05bb2091cf16ca41847ab6007e90815686","status":"verified_delayed_deployment_damage_chain"}
+  ]
+}
