@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import argparse
 import json
 from bhe_background_test.controller import (make_plan, make_batch_plan, make_template_plan, make_templates_plan,
-                                            make_hell_plan, validate_template, validate_hell_record)
+                                            make_hell_plan, validate_template, validate_hell_record,
+                                            summarize_hell_scenario, HELL_SCENARIOS)
 from bhe_background_test.preview import make_preview_plan
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
                                  launch_case, prepare_case, write_json)
@@ -38,10 +39,12 @@ def main():
     batch.add_argument('--collect-all', action='store_true', help='Continue after verified exit cleanup when natural state remains open')
     batch.add_argument('--from-case', required=True)
     batch.add_argument('--replay', type=int, nargs='+', required=True, metavar='SLOT')
-    hell = modes.add_parser('prepare-hell', help='Prepare normal Hell554 friendly recording and native save')
+    hell = modes.add_parser('prepare-hell', help='Prepare a verified normal Hell scene and native recording')
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
+    hell.add_argument('--scenario', choices=HELL_SCENARIOS, default='hell554',
+                      help='Keep Hell554 by default; snow-pair selects row2, snow-group selects row1')
     preview = modes.add_parser('prepare-preview', help="Visit one actor's weapon previews in the normal equipment menu")
     preview.add_argument('--case', required=True)
     preview.add_argument('--from-case', required=True)
@@ -65,7 +68,7 @@ def main():
         if args.mode == 'prepare-preview':
             plan = make_preview_plan(args.actor, args.weapons, args.item_timeout)
         elif args.mode == 'prepare-hell':
-            plan = make_hell_plan(save, args.replay)
+            plan = make_hell_plan(save, args.replay, scenario=args.scenario)
         elif args.mode == 'prepare-templates':
             spec = check_no_links(args.plan)
             if not spec.is_relative_to(PROJECT_ROOT):
@@ -139,6 +142,9 @@ def main():
                 template_valid = True
             except (OSError, ValueError) as error:
                 report['hell_error'] = str(error)
+        scenario = summarize_hell_scenario(plan, (state.get('background') or {}).get('result'))
+        if scenario is not None:
+            report['hell_scenario'] = scenario
     if plan.get('mode') == 'replay_batch' and plan.get('collect_all') is True:
         rounds = state.get('background_rounds', [])
         complete = (launch_result == 0 and state.get('status') == 'exited' and state.get('exit_code') == 0
@@ -154,7 +160,12 @@ def main():
         if not report['collection_complete']:
             return 1
         return 0 if report['all_rounds_naturally_closed'] else 2
-    return 0 if state.get('exit_code') == 0 and state.get('background_complete') and state.get('failure') is None and template_valid else 1
+    complete = state.get('exit_code') == 0 and state.get('background_complete') and state.get('failure') is None and template_valid
+    if not complete:
+        return 1
+    if 'hell_scenario' in report and not report['hell_scenario']['conditions_met']:
+        return 2
+    return 0
 
 
 if __name__ == '__main__':

@@ -125,6 +125,17 @@ python -B tools/bhe_background_test/run.py prepare-hell --case <新frida-backgro
 python -B tools/bhe_background_test/run.py run --case <同一新case>
 ```
 
+`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-hell --case frida-background-snow-pair-01 --from-case <已结束且Hell配装已核的case> --scenario snow-pair --replay 3 --exe <候选EXE> --pac <候选PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-snow-pair-01
+```
+
+雪月花场景以普通方向键接近最近两名异队活体，距离均在170内且高差不超过80、玩家空闲时停稳后短按A；首次尝试至少经过30个真实录制counter，接近／就绪最多等待180。第二次尝试在第一次之后至少420个counter进行，之后保持中性，等待原生胜负／死亡、录像保存及退出。条件不满足记录未发送原因。每15个counter记录各机体实际HP、位置、state/control及全场对象数量，并单独记录`active`进入135；发送两次按键不算实际出招两次。报告`hell_scenario`保留两种记录及退出对象数；`snow-group`还记录输入时是否存在320范围外的敌人，后续移动仍须看实际样本。录制、保存和退出成功但未实见两次135（或group未见范围外对象）时`run`返回2。全场对象数包含敌方弹幕，不能直接当作雪月花残留；这些条件通过也不替代逐目标冻结验收。
+
+`snow-group`发送A还要求至少一名近敌在最近15个counter内实际平面位移达到8单位，且当前与上一counter坐标不同；依据敌人的世界坐标，不把玩家走近造成的距离变化当作敌人移动。`movementWitness`保存该敌人及前后counter／坐标。没有移动见证会留下`no_recent_enemy_motion`，不发送该次攻击，也不把之后的站定动作当作冻结证明。`snow-pair`与默认554策略不受此条件影响。
+
 模式使用普通游戏输入，让原生录制器记录实际32位edge／held；工具只读解析游戏保存的100／3852头HellReplay，保留其高字节标志，不用训练录像生成器改写。观察器的`combat_record_input`与减热事件按实际counter关联；最终保存后还须逐帧比较观察span与文件，不能以计划输入代替游戏实际记录。
 
 只在确实观察玩家HP0后允许globalPlayer变NULL。此后停止攻击，继续追踪原生录制counter及结算保存，不解引用离场玩家，也不绑定其它机体。正常死亡、保存与退出是生命周期验证，不表示关卡胜利；只有原生record标志归零后才封存最终counter。非死亡NULL、换玩家或场景身份变化仍报告失败。

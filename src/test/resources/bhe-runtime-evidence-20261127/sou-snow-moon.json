@@ -516,12 +516,754 @@
         "flagsExited": true,
         "trainingReady": true
       }
+    },
+    {
+      "case": "frida-background-20261127-snow-pair",
+      "candidatePacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "status": "two_independent_victims_hit_interrupt_cleanup_and_native_exit_verified",
+      "stage": {
+        "row": 2,
+        "rank": 8,
+        "map": 57
+      },
+      "initialRoster": [
+        {
+          "actor": "0x26889938",
+          "slot": 0,
+          "team": 1,
+          "meka": 113,
+          "hp": 2000,
+          "xRaw": 1100,
+          "yRaw": 1250,
+          "zRaw": 0
+        },
+        {
+          "actor": "0x2688d2c8",
+          "slot": 1,
+          "team": 2,
+          "meka": 2,
+          "hp": 1200,
+          "xRaw": 1050,
+          "yRaw": 850,
+          "zRaw": 0
+        },
+        {
+          "actor": "0x268ce020",
+          "slot": 2,
+          "team": 2,
+          "meka": 3,
+          "hp": 2000,
+          "xRaw": 1150,
+          "yRaw": 850,
+          "zRaw": 0
+        }
+      ],
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        135,
+        136,
+        137,
+        -1,
+        -1
+      ],
+      "inputAttempts": [
+        {
+          "attempt": 1,
+          "counter": 305,
+          "sent": true,
+          "requestedWeapon": 135,
+          "reason": "in_range_ready",
+          "targets": [
+            {
+              "actor": "0x2688d2c8",
+              "slot": 1,
+              "meka": 2,
+              "hp": 1200,
+              "xRaw": 853,
+              "yRaw": 898,
+              "zRaw": 0,
+              "distance": 58.872745513916016
+            },
+            {
+              "actor": "0x268ce020",
+              "slot": 2,
+              "meka": 3,
+              "hp": 2000,
+              "xRaw": 685,
+              "yRaw": 1034,
+              "zRaw": 0,
+              "distance": 161.22654724121094
+            }
+          ],
+          "outsideCount": 0
+        },
+        {
+          "attempt": 2,
+          "counter": 783,
+          "sent": true,
+          "requestedWeapon": 135,
+          "reason": "in_range_ready",
+          "targets": [
+            {
+              "actor": "0x2688d2c8",
+              "slot": 1,
+              "meka": 2,
+              "hp": 1200,
+              "xRaw": 718,
+              "yRaw": 1100,
+              "zRaw": 0,
+              "distance": 157.17823791503906
+            },
+            {
+              "actor": "0x268ce020",
+              "slot": 2,
+              "meka": 3,
+              "hp": 2000,
+              "xRaw": 428,
+              "yRaw": 968,
+              "zRaw": 0,
+              "distance": 161.48374938964844
+            }
+          ],
+          "outsideCount": 0
+        }
+      ],
+      "actualStarts": [
+        {
+          "tick": 798,
+          "recordingCounter": 305,
+          "weapon": 135,
+          "meka": 113
+        },
+        {
+          "tick": 1276,
+          "recordingCounter": 783,
+          "weapon": 135,
+          "meka": 113
+        }
+      ],
+      "nativeActive135Transitions": [
+        {
+          "counter": 306,
+          "actor": "0x26889938",
+          "active": 135,
+          "group": 120,
+          "skill": 455
+        },
+        {
+          "counter": 784,
+          "actor": "0x26889938",
+          "active": 135,
+          "group": 120,
+          "skill": 455
+        }
+      ],
+      "inputReadback": {
+        "frames": 6092,
+        "nativeObservedFrames": 6092,
+        "allRecordedEdgeHeldPairsMatch": true,
+        "actualAEdges": [
+          305,
+          783
+        ],
+        "replaySha256": "b8ebe88be265b603f24aa300fddd73e255ec4abdcb0c8aa1b17b18e7bb7ca460",
+        "inputSha256": "80b883514daae33f0e71831936770134c7bbb83392be103794c6c8ddb9747253"
+      },
+      "firstCast": {
+        "actualInterruptionCounter": 335,
+        "nextSampleCounter": 345,
+        "playerActive": -1,
+        "playerControl": 27,
+        "allTamaAtSample": 0,
+        "qualification": "The first windup was interrupted by real incoming damage; the preparation field did not remain."
+      },
+      "secondCast": {
+        "initialHpLossWindow": [
+          825,
+          840
+        ],
+        "initialHpLossByMeka": {
+          "2": 80,
+          "3": 78
+        },
+        "terminalHpLossWindow": [
+          930,
+          945
+        ],
+        "terminalHpLossByMeka": {
+          "2": 172,
+          "3": 173
+        },
+        "positionsUnchangedAtSampleCounters": [
+          840,
+          855,
+          870,
+          885,
+          900,
+          915
+        ],
+        "clockAdvanceOverThose75Counters": {
+          "2": 37,
+          "3": 37
+        },
+        "multiVictimDamageObserved": true,
+        "fullMovementFreezeCausalityEstablished": false,
+        "qualification": "Both victims were hit by the same cast. Their sampled positions stayed fixed, but their original active skills contain braking segments and their action clocks kept advancing at roughly half rate. This does not establish complete movement/action freeze equivalence."
+      },
+      "selectedSamples": {
+        "victimSlotOrder": [
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "counter": 330,
+            "playerActive": 135,
+            "playerXY": [
+              782,
+              917
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                822,
+                883,
+                0
+              ],
+              [
+                731,
+                1108,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              15,
+              13
+            ],
+            "tama": 1,
+            "script": 2
+          },
+          {
+            "counter": 345,
+            "playerActive": -1,
+            "playerXY": [
+              752,
+              926
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                792,
+                892,
+                0
+              ],
+              [
+                759,
+                1105,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              23,
+              21
+            ],
+            "tama": 0,
+            "script": 4
+          },
+          {
+            "counter": 810,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                752,
+                1063,
+                0
+              ],
+              [
+                480,
+                854,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              59,
+              11
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 825,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                749,
+                1057,
+                0
+              ],
+              [
+                488,
+                862,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              66,
+              18
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 840,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              0,
+              27
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 855,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              7,
+              34
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 870,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              15,
+              42
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 885,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              22,
+              49
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 900,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              30,
+              57
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 915,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              37,
+              64
+            ],
+            "tama": 5,
+            "script": 0
+          },
+          {
+            "counter": 930,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                759,
+                1057,
+                0
+              ],
+              [
+                517,
+                897,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                -1,
+                -1
+              ],
+              [
+                14,
+                12,
+                0
+              ]
+            ],
+            "victimClock": [
+              44,
+              2
+            ],
+            "tama": 2,
+            "script": 2
+          },
+          {
+            "counter": 945,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              948,
+              1749
+            ],
+            "victimXYZ": [
+              [
+                825,
+                1064,
+                0
+              ],
+              [
+                495,
+                842,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                -1,
+                -1
+              ],
+              [
+                14,
+                12,
+                0
+              ]
+            ],
+            "victimClock": [
+              55,
+              13
+            ],
+            "tama": 1,
+            "script": 0
+          }
+        ]
+      },
+      "recordEndObjects": {
+        "meka": 2,
+        "tama": 1,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 2,
+        "tama": 0,
+        "script": 0
+      },
+      "playerDeathCounter": 5608,
+      "nativeRecordEndCounter": 6092,
+      "clearClaim": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": null,
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "mutedPlays": 1239,
+        "successfulPlays": 1239,
+        "foregroundSamples": 6795,
+        "ownForegroundSamples": 0
+      },
+      "eventsSha256": "b175d0f13652aa5b31ec670c1c1b6489bcac2baf2cede35e1733dedb7700d02c"
     }
   ],
   "pending": [
-    "actual moving-target group freeze",
+    "movement freeze with an enemy demonstrably moving through the effect window",
     "inside/outside and height boundaries",
-    "cancellation",
     "zero enemy",
     "special contact解除 and charge replenishment beyond one stored allocation remain approximations"
   ],
