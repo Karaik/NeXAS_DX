@@ -550,12 +550,17 @@ class SouCoolGainReturnProtocolTest {
             }
     }
 
-    private record Fixture(FollowupMekaContext context, TsukuyomiRawSourceBundle raw, String hostName, int hostGroup, Waz.Skill heatGrammarDonor, Map<Path,byte[]> sourceFiles) {
+    record Fixture(FollowupMekaContext context, TsukuyomiRawSourceBundle raw, String hostName, int hostGroup, Map<Path,byte[]> sourceFiles) {
         Waz main() { return context.getReboundWaz(); }
         Waz host() { return context.getBaseline().getWazByFileName().entrySet().stream().filter(e -> hostName.equalsIgnoreCase(e.getKey())).findFirst().orElseThrow().getValue(); }
     }
 
     private Fixture fixture() throws Exception {
+        return fixtureWithoutCoolGain(true);
+    }
+
+    // Shared real-source graph for role-local tests. Each call owns fresh DTOs; no media is written.
+    static Fixture fixtureWithoutCoolGain(boolean installNightmare) throws Exception {
         BheBinService bhe = new BheBinService();
         Path mekPath = BHE.resolve("mek/sou/sou.mek"), mainPath = BHE.resolve("waz/sou/sou.waz");
         Map<Path, byte[]> sourceFiles = new LinkedHashMap<>();
@@ -566,8 +571,6 @@ class SouCoolGainReturnProtocolTest {
         TsukuyomiRawSourceBundle raw = loadCommonSource(bhe);
         raw.setTsukuyomiMek(rawMek); raw.getWazByFileName().put("sou.waz", rawMain);
         TsukuyomiBsdxBaselineBundle baseline = loadBaseline();
-        Waz vanillaBomb = baseline.getWazByFileName().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase("Bomb.waz")).findFirst().orElseThrow().getValue();
-        Waz.Skill heatGrammarDonor = copy(vanillaBomb.getSkillList().get(23), Waz.Skill.class);
         TsukuyomiConvertedBundle prepared = new TsukuyomiConvertedBundle();
         new BheCommonProjectilePrepareStep().prepare(new TsukuyomiGraftRequest(), raw, baseline, prepared);
         var plan = prepared.getCommonProjectileAppendPlan();
@@ -606,10 +609,11 @@ class SouCoolGainReturnProtocolTest {
         SouSnowMoonSingleTargetFixer.fix(context);
         SouFlareSeekerSingleTargetFixer.fix(context);
         SouBoostProcterDashContinuationFixer.fix(context);
+        if (installNightmare) SouNightmarePartyMotionFixer.fix(context);
         int sourceGroup = BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama05.waz");
         String hostName = plan.getSourceWazIndexToTargetFileName().get(sourceGroup);
         int hostGroup = plan.getSourceWazIndexToTargetIndex().get(sourceGroup);
-        Fixture f = new Fixture(context, raw, hostName, hostGroup, heatGrammarDonor, sourceFiles);
+        Fixture f = new Fixture(context, raw, hostName, hostGroup, sourceFiles);
         return f;
     }
 

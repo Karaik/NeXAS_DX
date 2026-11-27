@@ -236,6 +236,7 @@ class SouBoostProcterDashContinuationTest {
         SouSnowMoonSingleTargetFixer.fix(context);
         SouFlareSeekerSingleTargetFixer.fix(context);
         SouCoolGainReturnProtocolFixer.fix(context);
+        SouNightmarePartyMotionFixer.fix(context);
         int sourceGroup = BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama03.waz");
         String hostName = plan.getSourceWazIndexToTargetFileName().get(sourceGroup);
         int hostGroup = plan.getSourceWazIndexToTargetIndex().get(sourceGroup);

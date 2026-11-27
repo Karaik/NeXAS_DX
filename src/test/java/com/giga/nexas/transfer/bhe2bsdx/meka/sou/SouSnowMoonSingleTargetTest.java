@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
 import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
@@ -53,6 +54,131 @@ class SouSnowMoonSingleTargetTest {
 
     @TempDir Path output;
     private int sequence;
+
+    @Test
+    void releaseUsesTheLiveChargeCounterAndKeepsNormalTargetsFrozenBeyondTwentyFrames() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz parsedMain = readback(f.main(), "charge-main");
+        Waz parsedHost = readback(f.host(), "charge-host");
+        for (int level = 0; level < 3; level++) {
+            CEventEffect shortRelease = selectedRelease(family(parsedMain, level), 4);
+            CEventEffect longRelease = selectedRelease(family(parsedMain, level), 36);
+            assertEquals(80, inner(shortRelease, 36, CEventVal.class).getInt4(), "short charge must carry the source freeze budget, not zero");
+            assertEquals(112, inner(longRelease, 36, CEventVal.class).getInt4(), "the branch must read the current main counter before emission");
+            for (CEventEffect release : List.of(shortRelease, longRelease)) {
+                int budget = inner(release, 36, CEventVal.class).getInt4();
+                Waz.Skill child = parsedHost.getSkillList().get(referenceObject(release).getWazSequenceNo());
+                int holdPhase = firstInput(child, 0, 0, budget, true, false);
+                assertTrue(holdPhase == 1 || holdPhase == 2);
+                assertEquals(-1, firstInput(child, holdPhase, 20, budget, true, false), "an ordinary live target must not take the old ATTR-to-TRUE exit");
+                CEventVal decrement = assertInstanceOf(CEventVal.class, unit(child, holdPhase, 35).getSkillInfoObjectList().get(0));
+                int remaining = budget, frame = 20;
+                while (firstInput(child, holdPhase, 20 + (frame - 20) % 120, remaining, true, false) < 0 && frame < 400) {
+                    remaining = applyScalar(decrement, remaining);
+                    frame++;
+                }
+                assertEquals(budget + 20, frame, "the restored countdown must reach the original final strike finitely");
+                assertEquals(3, firstInput(child, holdPhase, 20, remaining, true, false));
+                assertEquals(3, firstInput(child, holdPhase, 20, budget, false, false), "a missing owner must still release the field");
+            }
+        }
+    }
+
+    @Test
+    void oneReleaseColliderCoversSeveralVictimsWithoutCountingOverlappingRectanglesAsExtraHits() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        CEventEffect emission = selectedRelease(family(f.main(), 2), 4);
+        Waz.Skill child = f.host().getSkillList().get(referenceObject(emission).getWazSequenceNo());
+        int holdPhase = firstInput(child, 0, 0, inner(emission, 36, CEventVal.class).getInt4(), true, false);
+        CEventSprite sprite = assertInstanceOf(CEventSprite.class, unit(child, holdPhase, 0).getSkillInfoObjectList().get(0));
+        String filename = f.context().getBaseline().getSpriteGroupGrp().getSpriteList().get(sprite.getSpmFileSequence()).getSpriteFileName();
+        Spm geometry = f.context().getBaseline().getSpmByFileName().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(filename)).findFirst().orElseThrow().getValue();
+        Path encoded = output.resolve("snow-area.spm");
+        BsdxBinService service = new BsdxBinService();
+        service.generate(encoded.toString(), geometry, CHARSET);
+        Spm parsed = (Spm) service.parse(encoded.toString(), CHARSET).getData();
+        int pageIndex = parsed.getAnimData().get(sprite.getActionGroupNumber()).getPatData().get(sprite.getActionNumber()).getPageNo().get(0);
+        var areas = parsed.getPageData().get(pageIndex).getHitRects();
+        assertTrue(insideAnyArea(areas, -100, 0, 0), "a second victim away from the single lock must be in the actual collision region");
+        assertTrue(insideAnyArea(areas, 100, 0, 0));
+        assertTrue(insideAnyArea(areas, 0, 0, 0));
+        assertFalse(insideAnyArea(areas, 400, 0, 0));
+        assertFalse(insideAnyArea(areas, 0, 0, 400));
+        int[] victimX = {-100, 0, 100, 400};
+        assertEquals(3, Arrays.stream(victimX).filter(x -> insideAnyArea(areas, x, 0, 0)).count(), "native collision is any rectangle per victim, not one hit per rectangle");
+        assertEquals(1, inner(emission, 4, CEventValRandom.class).getInt5());
+        assertTrue(unit(child, holdPhase, 48).getSkillInfoObjectList().stream().map(CEventEffect.class::cast).noneMatch(e -> e.getInt1() == 1), "the area must not spawn another damaging ice actor on top of the same victim");
+    }
+
+    @Test
+    void preparationStopsOnReleaseOrOwnerRemovalAndASecondCastStartsWithAFreshBudget() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill caller = family(f.main(), 2);
+        Waz.Skill preparation = f.host().getSkillList().get(referenceObject(effect(caller, 0, 2)).getWazSequenceNo());
+        assertEquals(-1, firstInput(preparation, 0, 0, 0, true, false));
+        assertEquals(1, firstInput(preparation, 0, 0, 0, true, true));
+        assertEquals(1, firstInput(preparation, 0, 0, 0, false, false));
+        for (int cast = 0; cast < 2; cast++) {
+            CEventEffect release = selectedRelease(caller, 4);
+            assertEquals(80, inner(release, 36, CEventVal.class).getInt4(), "no target or previous cast is needed to initialize a finite budget");
+        }
+    }
+
+    private Waz readback(Waz value, String name) throws Exception {
+        Path file = output.resolve(name + ".waz");
+        BsdxBinService service = new BsdxBinService();
+        service.generate(file.toString(), value, CHARSET);
+        return (Waz) service.parse(file.toString(), CHARSET).getData();
+    }
+
+    private static CEventEffect selectedRelease(Waz.Skill main, int mainCounter) {
+        int phase = 1;
+        if (unit(main, phase, 48).getSkillInfoObjectList().isEmpty()) phase = firstInput(main, phase, 0, mainCounter, true, false);
+        assertTrue(phase >= 0, "release router must select a branch even with no enemies");
+        return effect(main, phase, 0);
+    }
+
+    // Narrow evaluator for the native predicates exercised by this protocol. Unsupported grammar fails the test.
+    private static int firstInput(Waz.Skill skill, int phase, int frame, int scalar, boolean parentAlive, boolean parentTurn) {
+        for (var value : unit(skill, phase, 71).getSkillInfoObjectList()) {
+            CEventChange change = assertInstanceOf(CEventChange.class, value);
+            if (frame < change.getStartFrame() || frame > change.getEndFrame()) continue;
+            var conditions = change.getBsdxInfoCollectionList1();
+            boolean match = change.getInt1() == 1 ? conditions.stream().anyMatch(c -> condition(c, scalar, parentAlive, parentTurn))
+                    : conditions.stream().allMatch(c -> condition(c, scalar, parentAlive, parentTurn));
+            if (match) {
+                var target = change.getBsdxInfoCollectionList2().get(0);
+                if (target.getTypeList().equals(List.of(0, 1))) return target.getParamList().get(0);
+                if (target.getTypeList().equals(List.of(0, 0))) return phase + 1;
+                if (target.getTypeList().equals(List.of(0, 2))) return skill.getPhasesInfo().size();
+                fail("unsupported destination " + target);
+            }
+        }
+        return -1;
+    }
+
+    private static boolean condition(com.giga.nexas.dto.bsdx.BsdxInfoCollection c, int scalar, boolean parentAlive, boolean parentTurn) {
+        if (c.getTypeList().equals(List.of(0))) return true;
+        if (c.getTypeList().equals(List.of(2, 0, 0, 2))) return scalar <= c.getParamList().get(0);
+        if (c.getTypeList().equals(List.of(2, 1, 0))) return !parentAlive;
+        if (c.getTypeList().equals(List.of(2, 8, 7))) return !parentAlive || parentTurn;
+        throw new AssertionError("unsupported predicate " + c);
+    }
+
+    private static int applyScalar(CEventVal value, int scalar) {
+        return value.getInt3() == 1 ? scalar + value.getInt4() : value.getInt4();
+    }
+
+    private static boolean insideAnyArea(List<Spm.SPMHitArea> areas, int x, int y, int z) {
+        return areas.stream().limit(4).anyMatch(a -> {
+            var r = a.getHitRect();
+            return x >= r.getLeft() - 2 && x <= r.getRight() + 2 && y >= r.getTop() - 2 && y <= r.getBottom() + 2
+                    && a.getUnk0() == 7 && z >= a.getUnk1() && z <= a.getUnk1() + a.getUnk2();
+        });
+    }
 
     @Test
     void privateCloneUsesTheActualTailEvenAfterAnotherUnrelatedPrivateSkillWasAppended() throws Exception {
@@ -190,6 +316,7 @@ class SouSnowMoonSingleTargetTest {
         SouFlareSeekerSingleTargetFixer.fix(context);
         SouCoolGainReturnProtocolFixer.fix(context);
         SouBoostProcterDashContinuationFixer.fix(context);
+        SouNightmarePartyMotionFixer.fix(context);
         int sourceGroup = BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama05.waz");
         assertTrue(sourceGroup >= 0);
         String hostName = plan.getSourceWazIndexToTargetFileName().get(sourceGroup);

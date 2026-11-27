@@ -32,6 +32,7 @@ public final class SouCustomizer implements FollowupMekaCustomizer {
         SouFlareSeekerSingleTargetFixer.fix(context);
         SouCoolGainReturnProtocolFixer.fix(context);
         SouBoostProcterDashContinuationFixer.fix(context);
+        SouNightmarePartyMotionFixer.fix(context);
     }
 
     @Override
