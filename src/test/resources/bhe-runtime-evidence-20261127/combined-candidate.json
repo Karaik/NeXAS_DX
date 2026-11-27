@@ -1,0 +1,1803 @@
+{
+  "build": {
+    "run": "run_20261127_134200_341_1d78a40f",
+    "exe": "BaldrSky_20261127_134411_917.exe",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "receiptSha256": "f82f8998d0ac4088ac75011d85bea871176509669919662d0fc0fa9d55857688",
+    "differentFilesFrom3fb6": [
+      "freja.mek",
+      "freja.waz",
+      "mark.spm",
+      "sou.waz",
+      "tama05.waz",
+      "wazagroup.grp",
+      "yuri.mek",
+      "yuri.waz"
+    ]
+  },
+  "columns": {
+    "starts/release": [
+      "replayFrame",
+      "weapon"
+    ],
+    "damage": [
+      "replayFrame",
+      "hpLost",
+      "targetStateBefore",
+      "targetControlBefore"
+    ],
+    "flightSamples": [
+      "replayFrame",
+      "actualWazBlock",
+      "x",
+      "z"
+    ],
+    "endObjects": [
+      "projectiles",
+      "scripts"
+    ]
+  },
+  "ordinaryInputs": "All cases use normal saved equipment. Paired runs compare identical recorded input blocks on the earlier and updated builds.",
+  "outcomes": [
+    "Freja 18→19: original uppercut at59; added forward flame from the retreat kick first hits the same target at103 with state8/control64 before any recovery. Same input without the flame produced only the uppercut damage.",
+    "Yuri: normal short sniper and both previously tested weapon links reproduced in this build.",
+    "Nagi 21→19: START30/47, damage150/180 on frames53/57, the second hit found the same target in state7/control30.",
+    "Sou63: six finite cuts and repeat use. Sou135: short/long and repeat use.",
+    "Sou30: normal directional holds and release selected all five native flight blocks across the two packages. Recorded positions are sparse samples, not peak trajectory or all hit outcomes."
+  ],
+  "candidate": {
+    "case": "frida-background-20261127-combined-next",
+    "stateSha256": "f6185b9d0a1b17e0997bc481f98876584360322c616f8f467328670d97842326",
+    "eventsSha256": "a7741eb27cdb6213850bc091df9ec70584df4465384f659674378632321ec2d6",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "exitCode": 0,
+    "guardCleanup": true,
+    "externalWrites": 0,
+    "originalSaveUnchanged": true,
+    "foregroundSamples": [
+      0,
+      16371
+    ],
+    "rounds": [
+      {
+        "slot": 1,
+        "actor": 106,
+        "replaySha256": "4689391c536600452da2d36794522db84b7a7ae4a6e4adc8a20d8358cda42b80",
+        "starts": [
+          [
+            30,
+            19
+          ]
+        ],
+        "release": [
+          [
+            94,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            57,
+            15,
+            0,
+            0
+          ],
+          [
+            69,
+            15,
+            0,
+            0
+          ],
+          [
+            81,
+            15,
+            0,
+            0
+          ],
+          [
+            93,
+            15,
+            0,
+            0
+          ],
+          [
+            105,
+            15,
+            0,
+            0
+          ],
+          [
+            110,
+            30,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 2,
+        "actor": 106,
+        "replaySha256": "f18601800d5cc85ce79f96fdf345eb3e63dd44a19eaabac5c7876724342d62cf",
+        "starts": [
+          [
+            30,
+            19
+          ]
+        ],
+        "release": [
+          [
+            94,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            54,
+            15,
+            0,
+            0
+          ],
+          [
+            66,
+            15,
+            0,
+            0
+          ],
+          [
+            78,
+            15,
+            0,
+            0
+          ],
+          [
+            90,
+            15,
+            0,
+            0
+          ],
+          [
+            102,
+            15,
+            0,
+            0
+          ],
+          [
+            110,
+            30,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 3,
+        "actor": 106,
+        "replaySha256": "d49cbb41c3842d8a2e1053a852bed238636b1e1cdfd4442b1ecb7c78e052d4e3",
+        "starts": [
+          [
+            30,
+            19
+          ],
+          [
+            56,
+            17
+          ]
+        ],
+        "release": [
+          [
+            56,
+            19
+          ],
+          [
+            147,
+            17
+          ]
+        ],
+        "damage": [
+          [
+            54,
+            15,
+            0,
+            0
+          ],
+          [
+            66,
+            15,
+            0,
+            0
+          ],
+          [
+            78,
+            15,
+            0,
+            0
+          ],
+          [
+            90,
+            15,
+            0,
+            0
+          ],
+          [
+            102,
+            386,
+            0,
+            0
+          ],
+          [
+            102,
+            15,
+            0,
+            10
+          ],
+          [
+            116,
+            30,
+            7,
+            3
+          ]
+        ],
+        "recoveries": [
+          137
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 4,
+        "actor": 106,
+        "replaySha256": "4d6b2b1375b03afe8a3e8d648e4b5ff82996a584c8ea51919dbd1ec3ef54fce6",
+        "starts": [
+          [
+            30,
+            19
+          ],
+          [
+            56,
+            18
+          ]
+        ],
+        "release": [
+          [
+            56,
+            19
+          ],
+          [
+            146,
+            18
+          ]
+        ],
+        "damage": [
+          [
+            54,
+            15,
+            0,
+            0
+          ],
+          [
+            66,
+            15,
+            0,
+            0
+          ],
+          [
+            78,
+            15,
+            0,
+            0
+          ],
+          [
+            89,
+            367,
+            0,
+            0
+          ],
+          [
+            96,
+            15,
+            8,
+            100
+          ],
+          [
+            108,
+            15,
+            10,
+            48
+          ],
+          [
+            116,
+            30,
+            10,
+            43
+          ]
+        ],
+        "recoveries": [
+          263
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 5,
+        "actor": 106,
+        "replaySha256": "be7bacf5f7e255ac14c7fb96a6b50b86592d967b8d39ebcb31c919608c3216cf",
+        "starts": [
+          [
+            56,
+            18
+          ]
+        ],
+        "release": [
+          [
+            146,
+            18
+          ]
+        ],
+        "damage": [
+          [
+            85,
+            360,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          220
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 6,
+        "actor": 106,
+        "replaySha256": "09fe31b84284ea50045377bc5e78f58d349d5255efb17a8aa6ffb4fd365e5106",
+        "starts": [
+          [
+            30,
+            19
+          ],
+          [
+            62,
+            17
+          ]
+        ],
+        "release": [
+          [
+            62,
+            19
+          ],
+          [
+            153,
+            17
+          ]
+        ],
+        "damage": [
+          [
+            54,
+            15,
+            0,
+            0
+          ],
+          [
+            66,
+            15,
+            0,
+            0
+          ],
+          [
+            78,
+            15,
+            0,
+            0
+          ],
+          [
+            90,
+            15,
+            0,
+            0
+          ],
+          [
+            102,
+            15,
+            0,
+            0
+          ],
+          [
+            110,
+            30,
+            0,
+            0
+          ],
+          [
+            111,
+            378,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          128
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 26,
+        "actor": 107,
+        "replaySha256": "10d4be123a2a48a47ced9f500bb5d0e38e6cd9a622a0bff28c8df68ad31ea866",
+        "starts": [
+          [
+            30,
+            21
+          ],
+          [
+            47,
+            19
+          ]
+        ],
+        "release": [
+          [
+            47,
+            21
+          ],
+          [
+            95,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            53,
+            150,
+            0,
+            0
+          ],
+          [
+            57,
+            180,
+            7,
+            30
+          ]
+        ],
+        "recoveries": [
+          223
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 11,
+        "actor": 105,
+        "replaySha256": "1ecb4cf114128782ee143d5364dee4275fbd04498b0c08222cad15f676c1dacf",
+        "starts": [
+          [
+            30,
+            19
+          ]
+        ],
+        "release": [
+          [
+            139,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            71,
+            90,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          205
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 12,
+        "actor": 105,
+        "replaySha256": "71484236050f81a276bbbb8728db45e9fc6d5cef9e6dc87eb077452c48585be6",
+        "starts": [
+          [
+            30,
+            19
+          ],
+          [
+            86,
+            18
+          ]
+        ],
+        "release": [
+          [
+            86,
+            19
+          ],
+          [
+            148,
+            18
+          ]
+        ],
+        "damage": [
+          [
+            71,
+            90,
+            0,
+            0
+          ],
+          [
+            112,
+            15,
+            8,
+            0
+          ],
+          [
+            113,
+            14,
+            8,
+            100
+          ],
+          [
+            120,
+            14,
+            8,
+            98
+          ],
+          [
+            121,
+            13,
+            8,
+            100
+          ]
+        ],
+        "recoveries": [
+          249
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 15,
+        "actor": 105,
+        "replaySha256": "4a7cdf3c0d10d6137b9bbd4e69798d65bc07eb4d4da06c1809fac43f7083c602",
+        "starts": [
+          [
+            30,
+            20
+          ],
+          [
+            114,
+            19
+          ]
+        ],
+        "release": [
+          [
+            91,
+            20
+          ],
+          [
+            223,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            140,
+            75,
+            0,
+            0
+          ],
+          [
+            155,
+            90,
+            8,
+            15
+          ]
+        ],
+        "recoveries": [
+          296
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 16,
+        "actor": 113,
+        "replaySha256": "276a75bdef596c000fbe15b13140fa574cf374c86933ea5393c52165e17b5c0d",
+        "starts": [
+          [
+            30,
+            63
+          ]
+        ],
+        "release": [
+          [
+            218,
+            63
+          ]
+        ],
+        "damage": [
+          [
+            84,
+            45,
+            0,
+            0
+          ],
+          [
+            92,
+            42,
+            7,
+            5
+          ],
+          [
+            100,
+            40,
+            7,
+            60
+          ],
+          [
+            108,
+            38,
+            7,
+            60
+          ],
+          [
+            116,
+            36,
+            7,
+            60
+          ],
+          [
+            124,
+            33,
+            7,
+            60
+          ]
+        ],
+        "recoveries": [
+          198
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 17,
+        "actor": 113,
+        "replaySha256": "98f5bb620d535a571a02314daa1baef77f2a7d39e99e731dbb0e43f0bf3e9319",
+        "starts": [
+          [
+            30,
+            63
+          ],
+          [
+            660,
+            63
+          ]
+        ],
+        "release": [
+          [
+            218,
+            63
+          ],
+          [
+            848,
+            63
+          ]
+        ],
+        "damage": [
+          [
+            84,
+            45,
+            0,
+            0
+          ],
+          [
+            92,
+            42,
+            7,
+            5
+          ],
+          [
+            100,
+            40,
+            7,
+            60
+          ],
+          [
+            108,
+            38,
+            7,
+            60
+          ],
+          [
+            116,
+            36,
+            7,
+            60
+          ],
+          [
+            124,
+            33,
+            7,
+            60
+          ],
+          [
+            713,
+            45,
+            0,
+            0
+          ],
+          [
+            723,
+            42,
+            7,
+            5
+          ],
+          [
+            729,
+            40,
+            7,
+            60
+          ],
+          [
+            739,
+            38,
+            7,
+            60
+          ],
+          [
+            745,
+            36,
+            7,
+            60
+          ],
+          [
+            755,
+            33,
+            7,
+            60
+          ]
+        ],
+        "recoveries": [
+          198,
+          827
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 19,
+        "actor": 113,
+        "replaySha256": "2db265d55014c55a69fb7d344e1ac9cf0b397290e34fa832d9cf9964982b4d1e",
+        "starts": [
+          [
+            30,
+            135
+          ]
+        ],
+        "release": [
+          [
+            140,
+            135
+          ]
+        ],
+        "damage": [
+          [
+            80,
+            75,
+            0,
+            0
+          ],
+          [
+            180,
+            161,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 20,
+        "actor": 113,
+        "replaySha256": "35ea1b66c15a87792087fd8e4510b0597cac4576a0212deba4c7ec64a517fa79",
+        "starts": [
+          [
+            30,
+            135
+          ]
+        ],
+        "release": [
+          [
+            150,
+            135
+          ]
+        ],
+        "damage": [
+          [
+            90,
+            75,
+            0,
+            0
+          ],
+          [
+            200,
+            170,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 21,
+        "actor": 113,
+        "replaySha256": "612f3a46ed9e43cedb5bbbf5849b83fac17404173551d477a6459bbaafa101a3",
+        "starts": [
+          [
+            30,
+            135
+          ],
+          [
+            400,
+            135
+          ]
+        ],
+        "release": [
+          [
+            140,
+            135
+          ],
+          [
+            510,
+            135
+          ]
+        ],
+        "damage": [
+          [
+            80,
+            75,
+            0,
+            0
+          ],
+          [
+            180,
+            161,
+            0,
+            0
+          ],
+          [
+            450,
+            75,
+            0,
+            0
+          ],
+          [
+            550,
+            161,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 23,
+        "actor": 113,
+        "replaySha256": "350307bc731495e4702902881ecda48e7cfbca5746826054e71449e4413875cf",
+        "starts": [
+          [
+            76,
+            30
+          ]
+        ],
+        "release": [
+          [
+            194,
+            30
+          ]
+        ],
+        "damage": [
+          [
+            120,
+            300,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          260
+        ],
+        "flightSamples": [
+          [
+            120,
+            5,
+            2396,
+            64
+          ],
+          [
+            180,
+            13,
+            2488,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 24,
+        "actor": 113,
+        "replaySha256": "239db555750b99abea76e9123be63562c55e80c9182abdb5907dc58534738b19",
+        "starts": [
+          [
+            72,
+            30
+          ]
+        ],
+        "release": [
+          [
+            194,
+            30
+          ]
+        ],
+        "damage": [
+          [
+            120,
+            300,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          260
+        ],
+        "flightSamples": [
+          [
+            120,
+            5,
+            2396,
+            64
+          ],
+          [
+            180,
+            13,
+            2488,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 25,
+        "actor": 113,
+        "replaySha256": "4c2f629e173ad5a7211f33905f0b2127b5be6841cc4b45dedcf2cbb987916392",
+        "starts": [
+          [
+            69,
+            30
+          ]
+        ],
+        "release": [
+          [
+            194,
+            30
+          ]
+        ],
+        "damage": [
+          [
+            120,
+            300,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          260
+        ],
+        "flightSamples": [
+          [
+            120,
+            5,
+            2396,
+            64
+          ],
+          [
+            180,
+            13,
+            2488,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 7,
+        "actor": 106,
+        "replaySha256": "54a443171075d6de6af264a1709ba87ebac9b019d7d214b43b08aa0a8bc9acb5",
+        "starts": [
+          [
+            30,
+            18
+          ],
+          [
+            66,
+            19
+          ]
+        ],
+        "release": [
+          [
+            66,
+            18
+          ],
+          [
+            167,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            59,
+            360,
+            0,
+            0
+          ],
+          [
+            103,
+            12,
+            8,
+            64
+          ],
+          [
+            115,
+            12,
+            8,
+            53
+          ],
+          [
+            127,
+            12,
+            8,
+            42
+          ],
+          [
+            139,
+            12,
+            8,
+            31
+          ],
+          [
+            144,
+            25,
+            8,
+            27
+          ]
+        ],
+        "recoveries": [
+          303
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 8,
+        "actor": 106,
+        "replaySha256": "08a69b6e9bc21640b7ce6647a4c0618481566adf48d1e249d47ed4a7a4958c30",
+        "starts": [
+          [
+            30,
+            19
+          ],
+          [
+            68,
+            17
+          ]
+        ],
+        "release": [
+          [
+            68,
+            19
+          ],
+          [
+            153,
+            17
+          ]
+        ],
+        "damage": [
+          [
+            57,
+            15,
+            0,
+            0
+          ],
+          [
+            69,
+            15,
+            0,
+            0
+          ],
+          [
+            81,
+            15,
+            0,
+            0
+          ],
+          [
+            93,
+            15,
+            0,
+            0
+          ],
+          [
+            105,
+            15,
+            0,
+            0
+          ],
+          [
+            110,
+            30,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 9,
+        "actor": 106,
+        "replaySha256": "f5ad53c83651e4eab66dcdcb14559218d2fffef3a6b69dbac27049cdcffd9420",
+        "starts": [
+          [
+            30,
+            18
+          ],
+          [
+            66,
+            19
+          ]
+        ],
+        "release": [
+          [
+            66,
+            18
+          ],
+          [
+            167,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            59,
+            360,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          194
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 10,
+        "actor": 106,
+        "replaySha256": "7cae6a6b94e22ac2f0067048942da2fce90caca26d0836206612fa6a6571a702",
+        "starts": [
+          [
+            30,
+            18
+          ]
+        ],
+        "release": [
+          [
+            120,
+            18
+          ]
+        ],
+        "damage": [
+          [
+            59,
+            360,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          194
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 13,
+        "actor": 105,
+        "replaySha256": "9993208e949ac36378dee321883edc750e6728e27fb78bc45ee79a3626e3f9ca",
+        "starts": [
+          [
+            30,
+            20
+          ]
+        ],
+        "release": [
+          [
+            91,
+            20
+          ]
+        ],
+        "damage": [
+          [
+            140,
+            75,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          246
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 14,
+        "actor": 105,
+        "replaySha256": "cb82799994250f37a49ea92d62c1028294aaa5350ef85721825a475192b4c8ad",
+        "starts": [
+          [
+            30,
+            20
+          ],
+          [
+            108,
+            19
+          ]
+        ],
+        "release": [
+          [
+            91,
+            20
+          ],
+          [
+            212,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            140,
+            75,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          246
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 18,
+        "actor": 113,
+        "replaySha256": "28f8eec1dabc43cafe877693c916afc8a7069aa880beb2f99de29e0e5b2881f2",
+        "starts": [
+          [
+            270,
+            63
+          ]
+        ],
+        "release": [
+          [
+            354,
+            63
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 22,
+        "actor": 112,
+        "replaySha256": "b1f408f54bf8a5740f80d24a518b5b719d17386cf4570a5678599594761983ec",
+        "starts": [
+          [
+            30,
+            14
+          ]
+        ],
+        "release": [
+          [
+            636,
+            14
+          ]
+        ],
+        "damage": [
+          [
+            61,
+            450,
+            0,
+            0
+          ],
+          [
+            209,
+            343,
+            8,
+            70
+          ],
+          [
+            353,
+            214,
+            8,
+            74
+          ]
+        ],
+        "recoveries": [
+          607
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "earlierSelectedControls": {
+    "case": "frida-background-20261127-combined-sou-freja",
+    "stateSha256": "8758bb4b178fcf30e1810c9eab882ca55708f5f85625980bca005604469e579f",
+    "eventsSha256": "bbd0d935ca47fe8e917e83b6d41a399a241093363fe6ab5a630d2b82c46ada9b",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "pacSha256": "1f5c398dba8e17683eeac5250474732e23937a339f25b8982101a9d82ffbd53c",
+    "exitCode": 0,
+    "guardCleanup": true,
+    "externalWrites": 0,
+    "originalSaveUnchanged": true,
+    "foregroundSamples": [
+      0,
+      15911
+    ],
+    "rounds": [
+      {
+        "slot": 1,
+        "actor": 106,
+        "replaySha256": "4689391c536600452da2d36794522db84b7a7ae4a6e4adc8a20d8358cda42b80",
+        "starts": [
+          [
+            30,
+            19
+          ]
+        ],
+        "release": [
+          [
+            94,
+            19
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 2,
+        "actor": 106,
+        "replaySha256": "54a443171075d6de6af264a1709ba87ebac9b019d7d214b43b08aa0a8bc9acb5",
+        "starts": [
+          [
+            30,
+            18
+          ],
+          [
+            66,
+            19
+          ]
+        ],
+        "release": [
+          [
+            66,
+            18
+          ],
+          [
+            167,
+            19
+          ]
+        ],
+        "damage": [
+          [
+            59,
+            360,
+            0,
+            0
+          ]
+        ],
+        "recoveries": [
+          194
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 4,
+        "actor": 106,
+        "replaySha256": "f18601800d5cc85ce79f96fdf345eb3e63dd44a19eaabac5c7876724342d62cf",
+        "starts": [
+          [
+            30,
+            19
+          ]
+        ],
+        "release": [
+          [
+            94,
+            19
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 41,
+        "actor": 113,
+        "replaySha256": "7ec3018a3df85573bd0339726c70a654c121d4aec88b7e630472b24de4aed414",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            127,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            6,
+            2302,
+            22
+          ],
+          [
+            120,
+            13,
+            2302,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 42,
+        "actor": 113,
+        "replaySha256": "d62478b3ce0c3293c337233a0e4bbbe2622e17080d886bb73cdeae2389f5ba7d",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            141,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            0,
+            2302,
+            95
+          ],
+          [
+            120,
+            13,
+            2302,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 43,
+        "actor": 113,
+        "replaySha256": "3dff8556e0f6674c019c15696669419858cbb8a55285f4cf49ca9f385e04e4a0",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            211,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            0,
+            2302,
+            95
+          ],
+          [
+            120,
+            4,
+            3131,
+            120
+          ],
+          [
+            180,
+            13,
+            3385,
+            0
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 44,
+        "actor": 113,
+        "replaySha256": "bc75ecb5c37e9a628f0f9b4993ef68e7ddc767b3a30d5dafa1d61074be78e0b3",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            308,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            0,
+            2302,
+            95
+          ],
+          [
+            120,
+            3,
+            2899,
+            522
+          ],
+          [
+            180,
+            9,
+            3577,
+            934
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 45,
+        "actor": 113,
+        "replaySha256": "bcdcd697831a24c745ff3e74827f9d63f0d4f93facdbc3d13a64d3621cca4907",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            328,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            0,
+            2302,
+            95
+          ],
+          [
+            120,
+            2,
+            2302,
+            165
+          ],
+          [
+            180,
+            8,
+            2302,
+            892
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      },
+      {
+        "slot": 46,
+        "actor": 113,
+        "replaySha256": "ce8de6505b01102071b22fcf3920f57369b497776ae4459ec9c4bdc7da0c0dbc",
+        "starts": [
+          [
+            30,
+            30
+          ]
+        ],
+        "release": [
+          [
+            363,
+            30
+          ]
+        ],
+        "damage": [],
+        "recoveries": [],
+        "flightSamples": [
+          [
+            60,
+            0,
+            2302,
+            95
+          ],
+          [
+            120,
+            0,
+            2302,
+            95
+          ],
+          [
+            180,
+            2,
+            2302,
+            577
+          ]
+        ],
+        "closed": true,
+        "endObjects": [
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}

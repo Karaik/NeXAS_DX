@@ -83,9 +83,7 @@ final class TsukuyomiAdditionalVariants {
 
         append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 8,
                 "重い切り返しを二拍に分け、刃の届く位置を続けて攻める。重い二撃を続けて叩き込み、撃ち終わりは射撃や別の斬撃へ移れる。", copy -> {
-                    CEventHit hit = at(copy, 1, 41, CEventHit.class, 54, 65);
-                    if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
-                        throw invalid("切返の単発Hitが変更されています");
+                    CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
                     directHit(hit, 120, 54, 65);
                     hit.setHitCount(2); hit.setHitInterval(7);
                     replace(at(copy, 1, 18, CEventValRandom.class, 54, 59), List.of(0, 4, 0, 0, 8, 0));

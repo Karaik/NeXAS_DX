@@ -79,24 +79,31 @@ final class FrejaAdditionalVariants {
                     cancel(copy, 1, 45, gate);
                 });
 
+        Waz.Skill walking = skill(waz, "歩行01", "WALK01", 1);
+        CEventTerm center = position(at(walking, 1, 48, CEventEffect.class, 15, 15));
+        Waz.Skill flame = skill(waz, "火炎弾", "0005", 1);
         append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・退避", "DX_BACKKICK_RETREAT", 5,
-                "低く蹴り返して間合いを外すバックキック。強い蹴りを当てて間合いを外し、投擲や次の位置取りへ切り替える。", copy -> {
+                "後ろ蹴りと同時に正面へ火炎弾を一発放ち、後方へ退く。発射直後から次の武装へつなげられる。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 19, 26), List.of(0, 0, 0, 0, 0, 0));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 3, 3));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 46, 46));
-                    replace(at(copy, 1, 18, CEventValRandom.class, 19, 36), List.of(0, 28, 0, 0, 4, 0));
+                    CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
+                    directHit(hit, 300, hit.getStartFrame(), 32);
+                    CEventValRandom pushOff = at(copy, 1, 18, CEventValRandom.class, 19, 36);
+                    replace(pushOff, List.of(0, 28, 0, 0, 4, 0));
+                    pushOff.setStartFrame(hit.getStartFrame() + 2);
+                    CEventEffect cover = centeredFlame(realEffects(flame, 1).get(0), center);
+                    cover.setStartFrame(hit.getStartFrame());
+                    cover.setEndFrame(hit.getStartFrame());
+                    add(copy, 1, 48, cover);
                     replace(at(copy, 1, 18, CEventValRandom.class, 37, 55), List.of(1, 0, 0, 0, 0, 0));
-                    directHit(at(copy, 1, 41, CEventHit.class, 23, 46), 300, 23, 32);
-                    openOrdinaryAfterSd(copy, 132, 32);
-                    cancel(copy, 1, 33, gate);
-
+                    openOrdinaryAfterSd(copy, 132, hit.getStartFrame());
+                    cancel(copy, 1, hit.getStartFrame() + 1, gate);
                 });
 
         append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 8,
                 "大きな薙ぎ払いを二拍に分けて放つ。重い二撃で届く位置を続けて攻め、撃ち終わりから次の武装へ移れる。", copy -> {
-                    CEventHit hit = at(copy, 1, 41, CEventHit.class, 42, 51);
-                    if (!Integer.valueOf(1).equals(hit.getHitCount()) || !Integer.valueOf(0).equals(hit.getHitInterval()))
-                        throw invalid("スイングの単発Hitが変更されています");
+                    CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
                     directHit(hit, 180, 42, 51);
                     hit.setHitCount(2); hit.setHitInterval(6);
                     replace(at(copy, 1, 18, CEventValRandom.class, 37, 41), List.of(0, 8, 0, 0, 20, 0));
@@ -118,9 +125,6 @@ final class FrejaAdditionalVariants {
 
                 });
 
-        Waz.Skill walking = skill(waz, "歩行01", "WALK01", 1);
-
-        CEventTerm center = position(at(walking, 1, 48, CEventEffect.class, 15, 15));
         append(mek, waz, "火炎弾", "0005", "SINMISSILE", 1, "火炎弾・扇射", "DX_FLAME_FAN", 6,
                 "左右へ広げた火炎弾に中央の一発を加え、前方を広く牽制する。離れた相手の移動を制限し、槍を振る間合いを作る。", copy -> {
                     List<CEventEffect> shots = realEffects(copy, 1);
@@ -139,14 +143,18 @@ final class FrejaAdditionalVariants {
                     if (left == null || right == null) throw invalid("火炎弾の左右位置が不足しています");
                     replace(direction(left), List.of(0, 0, 0, 0, 30, 0));
                     replace(direction(right), List.of(0, 0, 0, 0, -30, 0));
-                    CEventEffect middle = copy(left, CEventEffect.class);
-                    replace(direction(middle), List.of(0, 0, 0, 0, 0, 0));
-                    effectEntry(middle, 7).setData(copy(center, CEventTerm.class));
-                    add(copy, 1, 48, middle);
+                    add(copy, 1, 48, centeredFlame(left, center));
 
                 });
 
         publishAppended(targetMek, targetWaz, mek, waz);
+    }
+
+    private static CEventEffect centeredFlame(CEventEffect original, CEventTerm center) {
+        CEventEffect shot = copy(original, CEventEffect.class);
+        replace(direction(shot), List.of(0, 0, 0, 0, 0, 0));
+        effectEntry(shot, 7).setData(copy(center, CEventTerm.class));
+        return shot;
     }
 
     private static CEventVal modifier100(CEventVal donor) {

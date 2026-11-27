@@ -42,6 +42,39 @@ class FrejaSixVariantsTest {
     }
 
     @Test
+    void retreatKickCanStrikeBeforePushingOff() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        var kick = f.waz().getSkillList().stream()
+                .filter(skill -> "DX_BACKKICK_RETREAT".equals(skill.getSkillNameEnglish())).findFirst().orElseThrow();
+        var units = kick.getPhasesInfo().get(0).getSkillUnitCollection();
+        var hit = units.stream().flatMap(unit -> unit.getSkillInfoObjectList().stream())
+                .filter(CEventHit.class::isInstance).map(CEventHit.class::cast).findFirst().orElseThrow();
+        // Slot 18 is horizontal speed. The inherited kick points its push-off away from the opponent.
+        var pushOff = units.stream().filter(unit -> unit.getUnitQuantity() == 18)
+                .flatMap(unit -> unit.getSkillInfoObjectList().stream()).map(CEventValRandom.class::cast)
+                .filter(speed -> speed.getInt2() > 0 || speed.getInt5() > 0).findFirst().orElseThrow();
+        assertTrue(hit.getStartFrame() < pushOff.getStartFrame(),
+                "The attacking foot must be active before the kick carries the player out of range");
+        var flame = f.waz().getSkillList().stream()
+                .filter(skill -> "火炎弾".equals(skill.getSkillNameJapanese())).findFirst().orElseThrow();
+        var sourceMissile = flame.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .flatMap(unit -> unit.getSkillInfoObjectList().stream()).filter(CEventEffect.class::isInstance)
+                .map(CEventEffect.class::cast).flatMap(effect -> effect.getCeventEffectUnitList().stream())
+                .map(CEventEffect.CEventEffectUnit::getData).filter(CEventWazaSelect.class::isInstance)
+                .map(CEventWazaSelect.class::cast).filter(waza -> waza.getWazFileNo() > 0).findFirst().orElseThrow();
+        var launches = units.stream().flatMap(unit -> unit.getSkillInfoObjectList().stream())
+                .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
+                .filter(effect -> effect.getCeventEffectUnitList().stream().anyMatch(part ->
+                        part.getData() instanceof CEventWazaSelect waza
+                                && Objects.equals(waza.getWazFileNo(), sourceMissile.getWazFileNo())
+                                && Objects.equals(waza.getWazSequenceNo(), sourceMissile.getWazSequenceNo()))).toList();
+        assertEquals(1, launches.size(), "A single forward flame covers the rear kick");
+        assertTrue(launches.get(0).getStartFrame() < pushOff.getStartFrame());
+        assertEquals(launches.get(0).getStartFrame(), launches.get(0).getEndFrame());
+    }
+
+    @Test
     void generatedBinaryRetainsEveryVariantAndSecondApplicationIsIdentical() throws Exception {
         Fixture f = fixture(); customize(f);
         JsonNode onceMek = JSON.valueToTree(f.mek()), onceWaz = JSON.valueToTree(f.waz());
