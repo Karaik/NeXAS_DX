@@ -25,11 +25,31 @@ COMBAT_HOOKS = (("damage", 0x223308), ("use", 0x209090), ("reset", 0x2097D0),
 # START bytes also appear in input-resume combo.cdb.log.json, text line 179.
 
 
+def matches_relocated_cooling_skill(data):
+    # In the pinned DX image the Cool Gain adapter starts at file offset 0x3D9360.
+    # SouCoolGainReturnProtocolFixer.victimHeatStub stores the end/start of one WAZ table entry here.
+    end_offset = 0x3D9360 + 54
+    start_offset = 0x3D9360 + 62
+    if len(data) < start_offset + 4:
+        return False
+    end, = struct.unpack_from("<I", data, end_offset)
+    start, = struct.unpack_from("<I", data, start_offset)
+    if start % 4 or end != start + 4:
+        return False
+    reference = bytearray(data)
+    # The original verified image binds slot 544. Restore only its two operands in memory for comparison.
+    struct.pack_into("<I", reference, start_offset, 544 * 4)
+    struct.pack_into("<I", reference, end_offset, 545 * 4)
+    return hashlib.sha256(reference).hexdigest() == COOL_GAIN_EXE_SHA256
+
+
 def profile_for_exe(exe_path, *, observe_combat=False):
     """Read the exact known image and map hook RVAs through its PE sections."""
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if digest not in (KNOWN_EXE_SHA256, COOL_GAIN_EXE_SHA256):
+    cool_gain_image = digest == COOL_GAIN_EXE_SHA256 or (
+        digest != KNOWN_EXE_SHA256 and matches_relocated_cooling_skill(data))
+    if not cool_gain_image and digest != KNOWN_EXE_SHA256:
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")
 
     def number(offset, fmt):
@@ -66,7 +86,7 @@ def profile_for_exe(exe_path, *, observe_combat=False):
             raise ValueError(f"Ambiguous or unmapped gameplay observer hook: {name}")
         return data[candidates[0]:candidates[0] + size]
 
-    heat_enabled = observe_combat and digest == COOL_GAIN_EXE_SHA256
+    heat_enabled = observe_combat and cool_gain_image
     hooks = []
     for name, rva in HOOKS + (COMBAT_HOOKS if observe_combat else ()) + (
             (("heat", 0x221780), ("record", 0xC2820)) if heat_enabled else ()):

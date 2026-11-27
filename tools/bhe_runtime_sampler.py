@@ -16,7 +16,7 @@ import re
 import struct
 import time
 
-from bhe_runtime_observer import COOL_GAIN_EXE_SHA256
+from bhe_runtime_observer import COOL_GAIN_EXE_SHA256, profile_for_exe
 from bhe_runtime_session import (RUNTIME_ROOT, OwnedProcess, case_path,
                                  check_no_links, file_record, utc_now)
 
@@ -131,9 +131,15 @@ def load_case(case_arg, *, cool_gain=False, actor_geometry=False):
     image = check_no_links(identity.get("image", ""))
     if image != check_no_links(case / "game/BaldrSky.exe") or not image.is_file():
         raise ValueError("Unexpected case executable path")
-    if file_record(image)["sha256"] != (COOL_GAIN_EXE_SHA256 if cool_gain or actor_geometry else EXPECTED_SHA):
+    digest = file_record(image)["sha256"]
+    if cool_gain or actor_geometry:
+        if digest != COOL_GAIN_EXE_SHA256:
+            profile = profile_for_exe(image, observe_combat=True)
+            if profile["exeSha256"] != digest or "coolGainHeat" not in profile:
+                raise ValueError("Unexpected executable SHA256")
+    elif digest != EXPECTED_SHA:
         raise ValueError("Unexpected executable SHA256")
-    return case, identity
+    return case, dict(identity, exeSha256=digest)
 
 
 def output_path(case, name):
@@ -683,7 +689,7 @@ def main(argv=None):
             except Exception as exc:
                 result.update(status="case_state_error" if isinstance(exc, CaseStateError) else "process_error",
                               complete=False, failure=str(exc)[:1000])
-        result.update(process=identity, case=str(case), expectedExeSha256=COOL_GAIN_EXE_SHA256 if prepared_capture else EXPECTED_SHA,
+        result.update(process=identity, case=str(case), expectedExeSha256=identity["exeSha256"],
                       requested={"meka": meka, "endCounter": end_counter,
                                  "waitSeconds": args.wait_seconds, "playSeconds": args.play_seconds})
         if replay_source is not None:

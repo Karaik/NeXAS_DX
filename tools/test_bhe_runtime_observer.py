@@ -737,6 +737,24 @@ assert.throws(()=>api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha25
         self.assertEqual(len(self.new_image_profile(data, combat=False)["hooks"]), len(observer.HOOKS))
         self.assertNotIn("coolGainHeat", self.profile(combat=True))
 
+    def test_resource_append_can_relocate_cooling_skill_without_changing_observer_code(self):
+        # Match the shipped PE layout (the small fixture normally moves .text to file offset 0x200).
+        image = bytearray(self.heat_image())
+        image[0x200:0x200] = bytes(0x200)
+        struct.pack_into("<I", image, 0x180 + 12, 0x400)
+        original = hashlib.sha256(image).hexdigest()
+        stub = 0x400 + (0x3D9F60 - 0x1000)
+        for offset, index in ((54, 613), (62, 612)):
+            struct.pack_into("<I", image, stub + offset, index * 4)
+        with patch.object(observer, "COOL_GAIN_EXE_SHA256", original):
+            with patch.object(Path, "read_bytes", return_value=bytes(image)):
+                profile = observer.profile_for_exe(Path("resource-append.exe"), observe_combat=True)
+            self.assertEqual(profile["coolGainHeat"]["skill"], 612)
+            self.assertEqual(profile["exeSha256"], hashlib.sha256(image).hexdigest())
+            image[stub + 60] ^= 1
+            with patch.object(Path, "read_bytes", return_value=bytes(image)), self.assertRaises(ValueError):
+                observer.profile_for_exe(Path("modified-code.exe"), observe_combat=True)
+
     def test_heat_binding_uses_pe_mapping_and_current_stub_immediates(self):
         data = bytearray(self.heat_image())
         pe = struct.unpack_from("<I", data, 0x3C)[0]
