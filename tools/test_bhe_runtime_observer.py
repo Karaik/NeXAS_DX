@@ -418,6 +418,18 @@ assert.equal('frame' in e[0],false); assert.equal(e[0].lastReplayFrame,null); as
 assert.equal(e[1].role,'player'); assert.equal('sdAvailable' in e[0],false);
 """, combat=True)
 
+    def test_single_replay_target_health_receives_only_the_committed_enemy_observations(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+const marked=[];runtime.bheSingleReplayEnemyHp=event=>marked.push([event.type,event.actor,event.hp,event.tick]);
+put(enemy+0x161c,-205);fire(0x223308,{esi:enemy,ecx:385});
+put(enemy+0x161c,0);fire(0x22389C,{esi:enemy});
+fire(0x223308,{esi:foreignActor,ecx:191});fire(0x223308,{esi:player,ecx:2});
+assert.deepEqual(marked,[['combat_damage',ptr(enemy).toString(),-205,100],
+                         ['combat_reaction_applied',ptr(enemy).toString(),0,100]]);
+assert.equal(hooks.size,12);
+''',combat=True)
+
     def test_fc_raw_actor_snapshots_read_distinct_live_budgets_without_writes(self):
         self.run_node(r'''
 vm.runInNewContext(SOURCE,runtime);

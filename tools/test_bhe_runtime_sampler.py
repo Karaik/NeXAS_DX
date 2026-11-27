@@ -95,6 +95,34 @@ def cool_gain_fixture():
     return m
 
 
+def projectile_fixture():
+    m = fixture()
+    specs = [(5, 545)] * 4 + [(1, 13)] * 2 + [(4, 317), (7, 323)]
+    actors = [0x90000 + 0x10000 * i for i in range(len(specs))]
+    nodes = [0x71000 + 0x10 * i for i in range(len(specs))]
+    m.put(0x86ce8c, len(nodes)); m.put(0x70000, nodes[0]); m.put(0x70004, nodes[-1])
+    for i, ((group, skill), actor, node) in enumerate(zip(specs, actors, nodes)):
+        manager, gravity = 0x200000 + 0x100 * i, 0x300000 + 0x100 * i
+        # Deliberately provide only legal shared projectile fields, not Meka's larger actor_row area.
+        m.data.update(dict.fromkeys(range(actor + 0x1480, actor + 0x17b4), 0))
+        m.data.update(dict.fromkeys(range(manager, manager + 0x40), 0))
+        m.data.update(dict.fromkeys(range(gravity, gravity + 0x24), 0))
+        m.put(node, nodes[i + 1] if i + 1 < len(nodes) else 0x70000)
+        m.put(node + 4, nodes[i - 1] if i else 0x70000); m.put(node + 8, actor)
+        for offset, value in ((0x1480, 15), (0x14a4, manager), (0x14ac, 0x10000), (0x14c4, 0x10000),
+                              (0x158c, 1), (0x15b8, group), (0x15bc, skill), (0x15c0, 2), (0x15c4, 2),
+                              (0x15ec, 67), (0x15f4, 15), (0x1608, 17), (0x1758, 32768), (0x1744, 184320)):
+            m.put(actor + offset, value)
+        for offset, value in ((0xa0, 207), (0xa4, -3), (0xa8, 28)):
+            m.put(actor + offset, value, '<i')
+        m.put(manager + 0x14, gravity)
+        for offset, value in ((0x1c, 207 * 1024), (0x20, -3 * 1024), (0x24, 28 * 1024),
+                              (0x28, -32768), (0x2c, 1024), (0x30, -102)):
+            m.put(manager + offset, value, '<i')
+        m.put(gravity + 0x10, -102, '<i'); m.put(gravity + 0x20, 51200)
+    return m
+
+
 class FakeClock:
     def __init__(self, memory=None, sequence=()):
         self.now = 0.0
@@ -187,6 +215,66 @@ class SamplerTests(unittest.TestCase):
         self.assertTrue(result['complete'])
         self.assertFalse(result['allCountersObserved'])
         self.assertIn('bodyHeight', result['rows'][0]['target'])
+
+    def test_projectile_geometry_caps_selected_types_without_losing_ring_totals(self):
+        try:
+            row = s.snapshot(s.Reader(projectile_fixture().read), 109, actor_geometry=True,
+                             projectiles=((5, 545), (1, 13), (4, 317)))
+        except TypeError as exc:
+            self.fail(f'Projectile geometry capture unavailable: {exc}')
+        self.assertEqual(row['tama'], 8)
+        self.assertEqual(row['tamaGroups'], {'5/545': 4, '1/13': 2, '4/317': 1, '7/323': 1})
+        samples = row['projectileSamples']
+        self.assertEqual(set(samples), {'5/545', '1/13', '4/317'})
+        self.assertEqual((samples['5/545']['count'], samples['5/545']['sampled'], samples['5/545']['omitted']), (4, 2, 2))
+        self.assertEqual((samples['1/13']['sampled'], samples['4/317']['sampled']), (2, 1))
+        first = dict(zip(s.PROJECTILE_COLUMNS, samples['5/545']['actors'][0]))
+        self.assertEqual((first['actor'], first['directParent'], first['root'], first['actorType']),
+                         (0x90000, 0x10000, 0x10000, 1))
+        self.assertEqual((first['entry'], first['block'], first['clock'], first['lifetimeClock'], first['blockClock']), (2, 2, 15, 67, 15))
+        self.assertEqual((first['x'], first['y'], first['z'], first['bodyHeight']), (207, -3, 28, 17))
+        self.assertEqual((first['moveXRaw'], first['moveYRaw'], first['moveZRaw'], first['skillSpeedRaw']), (-32768, 1024, -102, 32768))
+        self.assertEqual((first['positionZRaw'], first['vzRaw'], first['gravityRaw']), (28672, -102, 51200))
+        legacy = s.snapshot(s.Reader(projectile_fixture().read), 109, actor_geometry=True)
+        self.assertNotIn('projectileSamples', legacy)
+        self.assertEqual(len(legacy['watchedTama']), 1)
+
+    def test_projectile_geometry_rejects_torn_parent_phase_and_native_movement(self):
+        for address, value, fmt in ((0x914ac, 0x20000, '<I'), (0x915c0, 3, '<I'), (0x200028, -123, '<i')):
+            with self.subTest(address=address):
+                m = projectile_fixture(); reads = []
+                def mutate(where, size):
+                    if where == 0x91480:
+                        reads.append(1)
+                        if len(reads) == 2: m.put(address, value, fmt)
+                m.after = mutate
+                try:
+                    with self.assertRaises(s.SampleRejected):
+                        s.snapshot(s.Reader(m.read), 109, actor_geometry=True, projectiles=((5, 545),))
+                except TypeError as exc:
+                    self.fail(f'Guarded projectile geometry unavailable: {exc}')
+
+    def test_projectile_selection_has_small_fixed_bounds_and_reports_frame_gaps(self):
+        for types in (((1, 1),) * 2, ((1, 1), (1, 2), (1, 3), (1, 4)), ((-1, 2),), ((True, 2),)):
+            with self.subTest(types=types):
+                try:
+                    with self.assertRaises(ValueError):
+                        s.sample(s.Reader(projectile_fixture().read), actor_geometry=True, projectiles=types)
+                except TypeError as exc:
+                    self.fail(f'Bounded projectile selection unavailable: {exc}')
+        try:
+            with self.assertRaises(ValueError):
+                s.sample(s.Reader(projectile_fixture().read), projectiles=((5, 545),))
+        except TypeError as exc:
+            self.fail(f'Projectile mode validation unavailable: {exc}')
+        m = projectile_fixture(); clock = FakeClock(m, [(2, 0)])
+        result = s.sample(s.Reader(m.read), meka=109, actor_geometry=True, projectiles=((5, 545),), end_counter=2,
+                          wait_seconds=1, play_seconds=1, clock=clock.time, sleep=clock.sleep)
+        self.assertEqual(result['projectileSampling']['limitPerType'], 2)
+        self.assertEqual(result['projectileColumns'], s.PROJECTILE_COLUMNS)
+        self.assertEqual(result['missingCounterRanges'], [[1, 1]])
+        self.assertEqual(result['rows'][0]['projectileSamples']['5/545']['omitted'], 2)
+        self.assertLess(len(json.dumps(result).encode()), 20000)
 
     def test_zero_heat_keeps_cooling_and_actor_input_diagnostics_distinct(self):
         m = fixture()
@@ -562,6 +650,19 @@ class CaseTests(unittest.TestCase):
             self.assertEqual(capture['rows'][0]['bodyHeight'], 41)
             self.assertEqual(capture['missingCounterRanges'], [[1, 118]])
             self.assertLess((self.case / 'geometry.json').stat().st_size, 30000)
+            m = projectile_fixture(); m.put(0x3002c, 113)
+            clock = FakeClock(m, [(119, 1), (120, 0)])
+            process.return_value.__enter__.return_value.read = m.read
+            try:
+                code = s.main(args + ['--projectile', '5', '545', '--projectile', '1', '13',
+                                      '--projectile', '4', '317', '--output', 'projectiles.json'])
+            except SystemExit as exc:
+                self.fail(f'Projectile CLI unavailable: {exc}')
+            self.assertEqual(code, 0)
+            sampled = json.loads((self.case / 'projectiles.json').read_text(encoding='utf-8'))
+            self.assertEqual(sampled['projectileSampling']['types'], [[5, 545], [1, 13], [4, 317]])
+            self.assertEqual(sampled['rows'][0]['projectileSamples']['5/545']['omitted'], 2)
+            self.assertLess((self.case / 'projectiles.json').stat().st_size, 30000)
             with self.assertRaises(ValueError):
                 s.load_case(self.case)
             self.assertEqual(s.main(args + ['--meka', '109', '--output', 'wrong-meka.json']), 1)
@@ -569,7 +670,7 @@ class CaseTests(unittest.TestCase):
             plan['input_sha256'] = '2' * 64
             (self.case / 'background-plan.json').write_text(json.dumps(plan), encoding='utf-8')
             self.assertEqual(s.main(args + ['--output', 'changed-input.json']), 1)
-            process.assert_called_once()
+            self.assertEqual(process.call_count, 2)
         with patch.object(s, 'NativeProcess') as process, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(s.main(args + ['--output', 'old-exe.json']), 1)
             process.assert_not_called()

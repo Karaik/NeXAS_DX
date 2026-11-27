@@ -182,6 +182,71 @@ function bgCombatSnapshot() {
   return {tick:bgU32(0x879A5C),counter:bgU32(0x870CA0),player:bgActorResult(player),target:bgActorResult(target),
     tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
 }
+// Single play binds its training opponent only after the planned replay input was verified.
+let bgSingleEnemy=null;
+function bgBindSingleEnemy() {
+  const manager=bgPointer(0x86CE14),player=bgPointer(0x86CF88);
+  if(manager.isNull()||player.isNull()) throw new Error('Single replay player or manager is unavailable');
+  const target=manager.add(0x144).readPointer();
+  if(target.isNull()) throw new Error('Single replay starts without a training target');
+  const unit=target.add(0x158).readPointer(),playerUnit=player.add(0x158).readPointer();
+  if(unit.isNull()||playerUnit.isNull()||unit.add(0x2C).readU32()!==backgroundPlan.enemy_meka||
+     playerUnit.add(0x2C).readU32()!==backgroundPlan.player_meka)
+    throw new Error('Loaded single replay actor identity differs from the plan');
+  bgSingleEnemy={manager,player,playerUnit,target,unit,hp:target.add(0x161C).readS32(),ko:null,departed:false};
+  globalThis.bheSingleReplayEnemyHp=event=>{
+    if(bgStats.stage!=='playing'||event.role!=='enemy'||event.actor!==target.toString()||
+       event.meka!==backgroundPlan.enemy_meka||event.lastReplayConsumer!==bgGlobal(0x86F700).toString()||
+       !Number.isInteger(event.lastReplayFrame)||event.lastReplayFrame<0||event.lastReplayFrame>=backgroundPlan.frames||
+       !Number.isInteger(event.hp)||event.replayReadTick!==event.tick||event.tick!==bgU32(0x879A5C)) return;
+    if(bgSingleEnemy.departed||!bgPointer(0x86CF88).equals(player)||!bgPointer(0x86CE14).equals(manager)||
+       !manager.add(0x144).readPointer().equals(target)||
+       !target.add(0x158).readPointer().equals(unit)) return;
+    bgSingleEnemyHp(event.hp,{source:event.type,tick:event.tick,inputFrame:event.lastReplayFrame});
+  };
+}
+function bgSingleEnemyHp(hp,observation) {
+  if(hp>0) bgSingleEnemy.ko=null;
+  else if(bgSingleEnemy.ko===null||hp!==bgSingleEnemy.hp) bgSingleEnemy.ko={hp,...observation};
+  bgSingleEnemy.hp=hp;
+}
+function bgSingleReplayTick(now) {
+  const bound=bgSingleEnemy,player=bgPointer(0x86CF88),manager=bgPointer(0x86CE14);
+  if(!player.equals(bound.player)||!manager.equals(bound.manager)||!player.add(0x158).readPointer().equals(bound.playerUnit))
+    throw new Error('Single replay player or training manager changed');
+  const target=manager.add(0x144).readPointer(),counter=bgU32(0x870CA0),tick=bgU32(0x879A5C);
+  if(target.isNull()) {
+    if(bound.ko===null) throw new Error('Single replay target disappeared without an observed KO');
+    if(!bound.departed) bound.departed={tick,counter};
+  } else {
+    if(bound.departed||!target.equals(bound.target)||!target.add(0x158).readPointer().equals(bound.unit)||
+       bound.unit.add(0x2C).readU32()!==backgroundPlan.enemy_meka) throw new Error('Single replay target identity changed');
+    const hp=target.add(0x161C).readS32();
+    if(hp!==bound.hp||hp<=0&&bound.ko===null) bgSingleEnemyHp(hp,{source:'live_target',tick,counter});
+  }
+  const active=bgU8(0x870C9D);
+  const terminal=counter>=backgroundPlan.frames&&active===0;
+  if(!terminal&&(active===0||counter===bgLastCombatSample||counter%60!==0)) return;
+  const liveTarget=bound.departed?null:bgActorResult(target);
+  const snapshot={tick,counter,player:bgActorResult(player),target:liveTarget,targetPresent:!bound.departed,
+    targetHp:liveTarget===null?null:liveTarget.hp,lastObservedTargetHp:bound.hp,tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
+  if(bound.departed) {
+    snapshot.originalTarget={actor:bound.target.toString(),unit:bound.unit.toString(),meka:backgroundPlan.enemy_meka};
+    snapshot.targetKoObservation=bound.ko;
+    snapshot.targetFirstAbsent=bound.departed;
+  }
+  if(terminal) {
+    delete globalThis.bheSingleReplayEnemyHp;
+    bgStats.result={...snapshot,playerHp:snapshot.player.hp};
+    bgStats.stage='finishing';
+    bgStatus({playerHp:snapshot.player.hp,targetHp:snapshot.targetHp,targetPresent:snapshot.targetPresent,
+      initialForeground:bgInitialForeground,finalForeground:bgForeground().toString()});
+    bgExitStarted=now;
+  } else {
+    bgLastCombatSample=counter;
+    bgEmit('background_combat_sample',snapshot);
+  }
+}
 function bgBatchInitialized(pending) {
   const round=bgBatch.round;
   const start=bgPointer(0x86F718),end=bgPointer(0x86F71C),size=end.sub(start).toInt32();
@@ -730,14 +795,8 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
         if(size!==backgroundPlan.frames*8) throw new Error('Loaded input length mismatch');
         const hash=Checksum.compute('sha256',start.readByteArray(size));
         if(hash!==backgroundPlan.input_sha256) throw new Error('Loaded input hash mismatch');
+        bgBindSingleEnemy();
         bgStats.stage='playing'; bgEmit('background_playback_started',{frames:backgroundPlan.frames,inputSha256:hash,foreground:bgForeground().toString()});
-      } else if(bgStats.stage==='playing' && bgU32(0x870CA0)>=backgroundPlan.frames && bgU8(0x870C9D)===0) {
-        const player=bgPointer(0x86CF88), manager=bgPointer(0x86CE14), target=manager.add(0x144).readPointer();
-        bgStats.stage='finishing';
-        bgStats.result={playerHp:player.add(0x161C).readS32(),targetHp:target.add(0x161C).readS32(),
-          player:bgActorResult(player),target:bgActorResult(target),tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
-        bgStatus({playerHp:player.add(0x161C).readS32(),targetHp:target.add(0x161C).readS32(),initialForeground:bgInitialForeground,finalForeground:bgForeground().toString()});
-        bgExitStarted=now;
       } else if(bgStats.stage==='finishing' && bgButtonAvailable(167)) {
         bgCommand(sys,167); bgEmit('background_command',{command:167}); bgStats.stage='verifying_exit';
       } else if(bgStats.stage==='verifying_exit' && bgU8(0x86CD28)===0 && bgU8(0x870C9C)===0 && bgU8(0x870C9D)===0) {
@@ -747,18 +806,7 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
         bgEmit('background_complete',{...bgStats,frames:backgroundPlan.frames});
         bgQuit(0);
       }
-      if(bgStats.stage==='playing'&&bgU8(0x870C9D)!==0) {
-        const counter=bgU32(0x870CA0);
-        if(counter!==bgLastCombatSample&&counter%60===0) {
-          bgLastCombatSample=counter;
-          const player=bgPointer(0x86CF88),manager=bgPointer(0x86CE14);
-          if(!player.isNull()&&!manager.isNull()) {
-            const target=manager.add(0x144).readPointer();
-            if(!target.isNull()) bgEmit('background_combat_sample',{counter,player:bgActorResult(player),target:bgActorResult(target),
-              tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)});
-          }
-        }
-      }
+      if(bgStats.stage==='playing') bgSingleReplayTick(now);
       if(bgExitStarted && now-bgExitStarted>5000 && bgStats.stage!=='completed') throw new Error('Native replay exit did not complete');
     } catch(e) { bgFail(e.message); bgQuit(1); }
     finally { bgBusy=false; }

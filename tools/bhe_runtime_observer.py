@@ -264,7 +264,10 @@ function emit(type, fields) {
     if(current) { validateBatch();metadata.roundId=batchRound.spec.round_id;metadata.roundEventSeq=++batchRound.eventCount; }
     else { metadata.roundId=null;metadata.lastReplayFrame=null;metadata.lastReplayConsumer=null;metadata.replayReadTick=null; }
   }
-  send(Object.assign(metadata, fields));
+  const event=Object.assign(metadata,fields);
+  send(event);
+  if((type==='combat_damage'||type==='combat_reaction_applied')&&event.role==='enemy'&&globalThis.bheSingleReplayEnemyHp)
+    globalThis.bheSingleReplayEnemyHp(event);
 }
 function observationGap(name, error) {
   recordingCache=null;

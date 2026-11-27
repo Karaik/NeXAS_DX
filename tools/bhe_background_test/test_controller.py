@@ -873,6 +873,83 @@ assert.throws(()=>other.step({now:1,frame:1,speed:2,loop:0,loopPending:0}),/1x/)
         result = subprocess.run(['node','-e',script,str(policy)],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
+    def test_single_replay_finishes_after_observed_enemy_ko_and_refuses_unknown_or_replaced_target(self):
+        native = Path(__file__).with_name('native.js')
+        script = r'''
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const text=fs.readFileSync(process.argv[1],'utf8');
+const helpers=text.slice(text.indexOf('function bgActorResult('),text.indexOf('function bgBatchInitialized('));
+const first=text.indexOf("} else if(bgStats.stage==='loading' && bgU8(0x870C9D)===1)"),last=text.indexOf('      if(bgExitStarted &&',first);
+assert.ok(first>=0&&last>first);
+const poll="function poll(){const now=100,sys={};if(false){"+text.slice(first,last)+"}";
+function trial(scenario) {
+  const player=0x214001a8,enemy=0x217a5650,manager=0x30000,unit=0x41000,playerUnit=0x42000,other=0x51000;
+  let selected=enemy,enemyUnit=unit,active=1,counter=0,hp=180,removed=false,quit=null,exited=false;
+  const events=[],commands=[],values=new Map([[0x879A5C,364],[player+0x158,playerUnit],[playerUnit+0x2c,107],
+     [player+0x161c,2000],[unit+0x2c,27],[0x874EF4,68]]);
+  class P {
+    constructor(n){this.n=n;} add(n){return new P(this.n+Number(n));} sub(p){return new P(this.n-p.n);}
+    isNull(){return this.n===0;} equals(p){return p instanceof P&&this.n===p.n;}
+    toString(){return '0x'+this.n.toString(16);} toInt32(){return this.n|0;}
+    readPointer(){return new P(this.readU32());} readByteArray(){return new ArrayBuffer(1);}
+    readS32(){return this.readU32()|0;}
+    readU32(){if(this.n<0x10000)throw Error('access violation accessing '+this.toString());
+      if(removed&&this.n>=enemy&&this.n<enemy+0x1940)throw Error('departed target dereferenced');
+      if(this.n===manager+0x144)return selected;
+      if(this.n===enemy+0x158)return enemyUnit;
+      if(this.n===enemy+0x161c)return hp>>>0;
+      return values.get(this.n)??0;}
+  }
+  const ctx={backgroundPlan:{frames:510,player_meka:107,enemy_meka:27,input_sha256:'ok'},bgStats:{stage:'loading'},
+     bgPointer:a=>new P(({0x86CF88:player,0x86CE14:manager,0x86F718:0x60000,0x86F71C:0x60000+510*8})[a]??0),
+     bgGlobal:a=>new P(a),bgU32:a=>a===0x870CA0?counter:a===0x879A5C?364+counter:values.get(a)??0,
+     bgU8:a=>a===0x870C9D?active:exited?0:1,Checksum:{compute:()=>'ok'},bgForeground:()=>new P(0),bgInitialForeground:'0x0',bgLastCombatSample:-1,
+     bgExitStarted:0,bgEmit:(type,payload)=>events.push({type,...payload}),bgStatus:()=>{},bgQuit:n=>{quit=n;},
+     bgButtonAvailable:cmd=>cmd===167,bgCommand:(_,cmd)=>commands.push(cmd),bgTemplateBatchMode:false};
+  vm.createContext(ctx);vm.runInContext(helpers+poll,ctx);
+  ctx.poll();
+  counter=60;ctx.poll();
+  if(scenario==='living'){
+    hp=75;counter=510;active=0;ctx.poll();
+    assert.equal(ctx.bgStats.result.targetPresent,true);assert.equal(ctx.bgStats.result.targetHp,75);
+    assert.equal(ctx.bgStats.result.target.hp,75);assert.equal(ctx.bgStats.result.target.meka,27);
+    ctx.poll();assert.deepEqual(commands,[167]);exited=true;ctx.poll();assert.equal(quit,0);return;
+  }
+  if(scenario==='unknown'||scenario==='replace'){selected=scenario==='unknown'?0:other;removed=true;active=0;counter=510;
+    assert.throws(()=>ctx.poll(),/target|enemy/i);return;}
+  if(scenario==='foreign-event'||scenario==='stale-event'){
+    if(ctx.bheSingleReplayEnemyHp)ctx.bheSingleReplayEnemyHp({type:'combat_damage',role:'enemy',actor:new P(scenario==='foreign-event'?other:enemy).toString(),
+       meka:27,hp:-205,tick:430,lastReplayFrame:66,lastReplayConsumer:'0x86f700',replayReadTick:430});
+    selected=0;removed=true;counter=510;active=0;assert.throws(()=>ctx.poll(),/target|enemy/i);return;
+  }
+  counter=66;hp=-205;
+  if(ctx.bheSingleReplayEnemyHp)ctx.bheSingleReplayEnemyHp({type:'combat_damage',role:'enemy',actor:new P(enemy).toString(),
+       meka:27,hp:-205,tick:430,lastReplayFrame:66,lastReplayConsumer:'0x86f700',replayReadTick:430});
+  hp=0;
+  if(scenario!=='immediate'&&ctx.bheSingleReplayEnemyHp)ctx.bheSingleReplayEnemyHp({type:'combat_reaction_applied',role:'enemy',actor:new P(enemy).toString(),
+       meka:27,hp:0,tick:430,lastReplayFrame:66,lastReplayConsumer:'0x86f700',replayReadTick:430});
+  if(scenario!=='immediate'){counter=67;ctx.poll();counter=102;ctx.poll();}
+  if(scenario==='revived'){counter=103;hp=17;ctx.poll();}
+  if(scenario==='unit-replaced'){enemyUnit=other;assert.throws(()=>ctx.poll(),/identity|changed|replaced/);return;}
+  removed=true;selected=0;counter=103;
+  if(scenario==='revived'){assert.throws(()=>ctx.poll(),/target|enemy/i);return;}
+  ctx.poll();
+  if(scenario==='returns'){selected=enemy;removed=false;assert.throws(()=>ctx.poll(),/target|enemy/i);return;}
+  counter=510;active=0;ctx.poll();
+  assert.equal(ctx.bgStats.stage,'finishing');
+  const end=ctx.bgStats.result;
+  assert.equal(end.targetPresent,false);assert.equal(end.target,null);
+  assert.equal(end.lastObservedTargetHp,scenario==='immediate'?-205:0);
+  assert.equal(end.targetHp,null);assert.equal(end.playerHp,2000);
+  assert.deepEqual(JSON.parse(JSON.stringify(end.targetFirstAbsent)),{tick:467,counter:103});
+  ctx.poll();assert.deepEqual(commands,[167]);exited=true;ctx.poll();assert.equal(quit,0);
+  assert.ok(events.some(e=>e.type==='background_complete'));
+}
+for(const s of ['parry27','living','immediate','unknown','foreign-event','stale-event','replace','unit-replaced','revived','returns'])trial(s);
+'''
+        result = subprocess.run(['node', '-e', script, str(native)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2300:])
+
     def test_fc_raw_initial_and_natural_end_snapshots_read_each_actor_again(self):
         native = Path(__file__).with_name('native.js')
         script = r'''
