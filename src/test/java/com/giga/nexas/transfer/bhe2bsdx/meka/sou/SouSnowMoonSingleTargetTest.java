@@ -56,6 +56,39 @@ class SouSnowMoonSingleTargetTest {
     private int sequence;
 
     @Test
+    void ordinaryFreshCastChargeMustNotCollapseIntoTheShortTapBudget() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz parsed = readback(f.main(), "ordinary-charge");
+        // Live B replay: the fresh Lv3 cast provided1000 charge and consumed100 on each of10 held updates.
+        // The source counter periods3/2/1 therefore yield4/5/10 increments, not a common16-wide zero bin.
+        int[] counters = {8, 9, 14};
+        int[] budgets = {84, 85, 90};
+        for (int level = 0; level < 3; level++) {
+            assertEquals(80, inner(selectedRelease(family(parsed, level), 4), 36, CEventVal.class).getInt4());
+            assertEquals(budgets[level], inner(selectedRelease(family(parsed, level), counters[level]), 36, CEventVal.class).getInt4(),
+                    "ordinary held charge must extend the actual child budget instead of selecting the same80 as a tap");
+        }
+    }
+
+    @Test
+    void originalRecoveryEndsInsteadOfFallingIntoAnAppendedReleaseBranch() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz parsed = readback(f.main(), "recovery-exit");
+        for (int level = 0; level < 3; level++) {
+            Waz.Skill main = family(parsed, level);
+            CEventEffect release = selectedRelease(main, 4);
+            int branch = java.util.stream.IntStream.range(0, main.getPhasesInfo().size())
+                    .filter(p -> main.getPhasesInfo().get(p).getSkillUnitCollection().stream()
+                            .anyMatch(u -> u.getUnitQuantity() == 48 && u.getSkillInfoObjectList().contains(release))).findFirst().orElseThrow();
+            assertEquals(2, firstInput(main, branch, 3, 4, true, false));
+            assertEquals(main.getPhasesInfo().size(), firstInput(main, 2, 59, 4, true, false),
+                    "single START must end after recovery; NEXT would re-enter appended phase3 and release forever");
+        }
+    }
+
+    @Test
     void releaseUsesTheLiveChargeCounterAndKeepsNormalTargetsFrozenBeyondTwentyFrames() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
@@ -64,9 +97,16 @@ class SouSnowMoonSingleTargetTest {
         for (int level = 0; level < 3; level++) {
             CEventEffect shortRelease = selectedRelease(family(parsedMain, level), 4);
             CEventEffect longRelease = selectedRelease(family(parsedMain, level), 36);
+            int maximumIncrement = List.of(80, 120, 240).get(level);
+            CEventEffect maximumRelease = selectedRelease(family(parsedMain, level), 4 + maximumIncrement);
             assertEquals(80, inner(shortRelease, 36, CEventVal.class).getInt4(), "short charge must carry the source freeze budget, not zero");
             assertEquals(112, inner(longRelease, 36, CEventVal.class).getInt4(), "the branch must read the current main counter before emission");
-            for (CEventEffect release : List.of(shortRelease, longRelease)) {
+            assertEquals(80 + maximumIncrement, inner(maximumRelease, 36, CEventVal.class).getInt4(), "cover one full native heat allocation, including the second hold phase");
+            for (int increments = 0; increments <= maximumIncrement; increments++) {
+                int actual = inner(selectedRelease(family(parsedMain, level), 4 + increments), 36, CEventVal.class).getInt4();
+                assertTrue(actual <= 80 + increments && actual >= 80 + increments - 15, "adjacent branch quantization must not create a larger gap");
+            }
+            for (CEventEffect release : List.of(shortRelease, longRelease, maximumRelease)) {
                 int budget = inner(release, 36, CEventVal.class).getInt4();
                 Waz.Skill child = parsedHost.getSkillList().get(referenceObject(release).getWazSequenceNo());
                 int holdPhase = firstInput(child, 0, 0, budget, true, false);
@@ -118,9 +158,13 @@ class SouSnowMoonSingleTargetTest {
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
         Waz.Skill caller = family(f.main(), 2);
         Waz.Skill preparation = f.host().getSkillList().get(referenceObject(effect(caller, 0, 2)).getWazSequenceNo());
+        assertTrue(unit(preparation, 0, 71).getSkillInfoObjectList().stream().map(CEventChange.class::cast)
+                .flatMap(c -> c.getBsdxInfoCollectionList1().stream()).anyMatch(c -> c.getTypeList().equals(List.of(2, 8, 7))),
+                "the area preparation must end when the main actor releases it");
         assertEquals(-1, firstInput(preparation, 0, 0, 0, true, false));
         assertEquals(1, firstInput(preparation, 0, 0, 0, true, true));
         assertEquals(1, firstInput(preparation, 0, 0, 0, false, false));
+        assertEquals(1, firstInput(preparation, 0, 0, 0, true, false, false), "cancellation to another entry0 skill must not strand the field");
         for (int cast = 0; cast < 2; cast++) {
             CEventEffect release = selectedRelease(caller, 4);
             assertEquals(80, inner(release, 36, CEventVal.class).getInt4(), "no target or previous cast is needed to initialize a finite budget");
@@ -136,19 +180,25 @@ class SouSnowMoonSingleTargetTest {
 
     private static CEventEffect selectedRelease(Waz.Skill main, int mainCounter) {
         int phase = 1;
-        if (unit(main, phase, 48).getSkillInfoObjectList().isEmpty()) phase = firstInput(main, phase, 0, mainCounter, true, false);
+        if (main.getPhasesInfo().get(phase).getSkillUnitCollection().stream()
+                .noneMatch(u -> u.getUnitQuantity() == 48 && !u.getSkillInfoObjectList().isEmpty()))
+            phase = firstInput(main, phase, 0, mainCounter, true, false);
         assertTrue(phase >= 0, "release router must select a branch even with no enemies");
         return effect(main, phase, 0);
     }
 
     // Narrow evaluator for the native predicates exercised by this protocol. Unsupported grammar fails the test.
     private static int firstInput(Waz.Skill skill, int phase, int frame, int scalar, boolean parentAlive, boolean parentTurn) {
+        return firstInput(skill, phase, frame, scalar, parentAlive, parentTurn, true);
+    }
+
+    private static int firstInput(Waz.Skill skill, int phase, int frame, int scalar, boolean parentAlive, boolean parentTurn, boolean sameSkill) {
         for (var value : unit(skill, phase, 71).getSkillInfoObjectList()) {
             CEventChange change = assertInstanceOf(CEventChange.class, value);
             if (frame < change.getStartFrame() || frame > change.getEndFrame()) continue;
             var conditions = change.getBsdxInfoCollectionList1();
-            boolean match = change.getInt1() == 1 ? conditions.stream().anyMatch(c -> condition(c, scalar, parentAlive, parentTurn))
-                    : conditions.stream().allMatch(c -> condition(c, scalar, parentAlive, parentTurn));
+            boolean match = change.getInt1() == 1 ? conditions.stream().anyMatch(c -> condition(c, scalar, parentAlive, parentTurn, sameSkill))
+                    : conditions.stream().allMatch(c -> condition(c, scalar, parentAlive, parentTurn, sameSkill));
             if (match) {
                 var target = change.getBsdxInfoCollectionList2().get(0);
                 if (target.getTypeList().equals(List.of(0, 1))) return target.getParamList().get(0);
@@ -160,12 +210,15 @@ class SouSnowMoonSingleTargetTest {
         return -1;
     }
 
-    private static boolean condition(com.giga.nexas.dto.bsdx.BsdxInfoCollection c, int scalar, boolean parentAlive, boolean parentTurn) {
-        if (c.getTypeList().equals(List.of(0))) return true;
-        if (c.getTypeList().equals(List.of(2, 0, 0, 2))) return scalar <= c.getParamList().get(0);
-        if (c.getTypeList().equals(List.of(2, 1, 0))) return !parentAlive;
-        if (c.getTypeList().equals(List.of(2, 8, 7))) return !parentAlive || parentTurn;
-        throw new AssertionError("unsupported predicate " + c);
+    private static boolean condition(com.giga.nexas.dto.bsdx.BsdxInfoCollection c, int scalar, boolean parentAlive, boolean parentTurn, boolean sameSkill) {
+        boolean value;
+        if (c.getTypeList().equals(List.of(0))) value = true;
+        else if (c.getTypeList().equals(List.of(2, 0, 0, 2))) value = scalar <= c.getParamList().get(0);
+        else if (c.getTypeList().equals(List.of(2, 1, 0))) value = !parentAlive;
+        else if (c.getTypeList().equals(List.of(2, 8, 7))) value = !parentAlive || parentTurn;
+        else if (c.getTypeList().equals(List.of(2, 1, 13))) value = parentAlive && sameSkill;
+        else throw new AssertionError("unsupported predicate " + c);
+        return c.getInt2() == 0 ? value : !value;
     }
 
     private static int applyScalar(CEventVal value, int scalar) {
@@ -193,7 +246,7 @@ class SouSnowMoonSingleTargetTest {
 
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
         assertEquals(tail, privateIndex(f), "never assume current package index 540");
-        assertEquals(tail + 1, f.host().getSkillList().size());
+        assertTrue(f.host().getSkillList().size() > tail);
         assertSame(unrelated, f.host().getSkillList().get(tail - 1));
 
         assertSourceFilesUnchanged(f);
@@ -339,14 +392,9 @@ class SouSnowMoonSingleTargetTest {
     }
 
     private static int privateIndex(Fixture f) {
-        Set<Integer> indices = new HashSet<>();
-        for (int level = 0; level < 3; level++) {
-            CEventWazaSelect ref = referenceObject(effect(family(f.main(), level), 1, 0));
-            assertEquals(f.hostGroup(), ref.getWazFileNo());
-            indices.add(ref.getWazSequenceNo());
-        }
-        assertEquals(1, indices.size(), "all three levels share exactly one independent private controller");
-        int index = indices.iterator().next();
+        CEventWazaSelect ref = referenceObject(selectedRelease(family(f.main(), 0), 4));
+        assertEquals(f.hostGroup(), ref.getWazFileNo());
+        int index = ref.getWazSequenceNo();
         assertTrue(index > f.publicController(), "main P1 must leave the public 515 prototype and select an appended private child");
         int sourceGroup = BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama05.waz");
         var plan = f.context().getConvertedBundle().getCommonProjectileAppendPlan();

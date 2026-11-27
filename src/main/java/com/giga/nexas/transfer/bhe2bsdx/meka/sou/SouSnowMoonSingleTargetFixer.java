@@ -3,10 +3,11 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.grp.groupmap.WazaGroupGrp;
+import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
+import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventValRandom;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectileResources;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
@@ -20,11 +21,21 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Sou雪月花の多段MULTILOCK発射だけを、有限の単一対象準備・解放へ限定する。 */
+/**
+ * Snow Moon resource candidate: one preparation field and one release field per cast.
+ * Native DX collision visits each victim once even when its four rectangles overlap.
+ * The ordinary fresh-cast budget range is retained exactly; larger freeze budgets are
+ * rounded down by at most 15 updates within one native maximum heat allocation.
+ * External charge replenishment beyond that allocation is not reproduced.
+ * The four inscribed rectangles under-cover the source disk by at most 10.6% radius,
+ * before integer rounding and native victim hitbox expansion. This is not a lock queue.
+ */
 final class SouSnowMoonSingleTargetFixer {
-    private static final String PRIVATE_JP = "★蒼：雪月花・単一対象";
-    private static final String PRIVATE_EN = "DX_SOU_SNOW_MOON_SINGLE_TARGET";
-    private static final List<Integer> PREPARE_POINTS = List.of(34, 28, 22);
+    private static final String PRIVATE_JP = "★蒼：雪月花・凍結領域";
+    private static final String PRIVATE_EN = "DX_SOU_SNOW_MOON_AREA";
+    private static final int BUDGET_STEP = 16;
+    // BHE 6F6AB0 / 6FB790 and DX 61BAE0 / 621780: base 8000, hard heat storage 3x.
+    private static final int NATIVE_MAX_HEAT = 3 * 8000;
     private static final List<SourceSignature> MAIN = List.of(
             new SourceSignature("雪月花Lv1", "SETUGEKKA01"),
             new SourceSignature("雪月花Lv2", "SETUGEKKA02"),
@@ -56,42 +67,53 @@ final class SouSnowMoonSingleTargetFixer {
 
             publicSkills.add(actual);
         }
-        Waz.Skill prototype = publicSkills.get(1).skill();
         LocatedSkill installed = findPrivate(location);
-        int privateIndex = installed == null ? location.host().getSkillList().size() : installed.index();
-        Waz.Skill expectedChild = buildChild(prototype);
-        if (installed != null) {
-            validateTargetShape(installed.skill(), new SourceSignature(PRIVATE_JP, PRIVATE_EN));
-
-        }
-
         List<LocatedSkill> mainSkills = new ArrayList<>();
-        List<Waz.Skill> patched = new ArrayList<>();
         for (int level = 0; level < MAIN.size(); level++) {
             SourceSignature signature = MAIN.get(level);
             LocatedSkill actual = findTarget(location.main(), signature, 0, location.main().getSkillList().size());
             validateTargetShape(actual.skill(), signature);
-
-            Waz.Skill candidate = copy(actual.skill(), Waz.Skill.class);
-            if (installed == null) patchMain(candidate, level, privateIndex);
-
             mainSkills.add(actual);
-            patched.add(candidate);
         }
         validateMek(context, mainSkills.get(2).index());
-        // Later legitimate private appends may follow this child. Verified repeats never replace any objects.
         if (installed != null) return;
 
+        int ordinaryHeat = context.getReboundMek().getMekWeaponInfoMap().values().stream().filter(Objects::nonNull)
+                .filter(w -> "SETUGEKKA".equals(w.getWeaponSequence())).findFirst().orElseThrow().getHeatMinConsumption();
+        SpriteHost sprites = spriteHost(context, publicSkills.get(2).skill());
+        Spm newSprites = copy(sprites.spm(), Spm.class);
         List<Waz.Skill> newMain = new ArrayList<>(location.main().getSkillList());
-        for (int i = 0; i < mainSkills.size(); i++) newMain.set(mainSkills.get(i).index(), patched.get(i));
         List<Waz.Skill> newHost = new ArrayList<>(location.host().getSkillList());
-        newHost.add(expectedChild);
-        int count = Math.addExact(location.host().getSkillList().size(), 1);
-        if (newHost.size() != count || privateIndex != count - 1) throw invalid("候補の私有追加位置が一致しません");
-        // All checks and independent construction precede these three non-throwing publications.
+        for (int level = 0; level < MAIN.size(); level++) {
+            SourceBudget source = sourceBudget(rawMain.get(level).skill(), ordinaryHeat);
+            List<Integer> increments = new ArrayList<>();
+            for (int n = 0; n <= source.ordinaryIncrements(); n++) increments.add(n);
+            for (int n = (source.ordinaryIncrements() / BUDGET_STEP + 1) * BUDGET_STEP;
+                 n < source.maximumIncrements(); n += BUDGET_STEP) increments.add(n);
+            if (increments.get(increments.size() - 1) != source.maximumIncrements()) increments.add(source.maximumIncrements());
+            List<Integer> releases = new ArrayList<>();
+            for (int n : increments) {
+                int index = newHost.size();
+                int radius = (int) Math.min(source.maximumRadius(), source.initialRadius()
+                        + source.growth() * (source.releaseGate() - source.prepareFrame() + source.period() * n));
+                int animation = appendCollider(newSprites, radius, "L" + level + "_N" + n);
+                Waz.Skill release = buildRelease(publicSkills.get(1).skill(), rawPublic.get(1).skill(), sprites.group(), animation);
+                release.setSkillNameJapanese(PRIVATE_JP + (level == 0 && n == 0 ? "" : "Lv" + (level + 1) + "・" + (source.initialBudget() + n)));
+                release.setSkillNameEnglish(PRIVATE_EN + (level == 0 && n == 0 ? "" : "_L" + (level + 1) + "_B" + (source.initialBudget() + n)));
+                releases.add(index); newHost.add(release);
+            }
+            int prepareIndex = newHost.size();
+            newHost.add(buildPreparation(publicSkills.get(0).skill(), source, newSprites, sprites.group(), level,
+                    context.getReboundMek().getMekBasicInfo().getWazFileSequence(), mainSkills.get(level).index()));
+            Waz.Skill candidate = copy(mainSkills.get(level).skill(), Waz.Skill.class);
+            patchMain(candidate, source, increments, releases, prepareIndex);
+            newMain.set(mainSkills.get(level).index(), candidate);
+        }
+        // Publish only independent complete candidates. Public WAZ/SPM prefixes remain intact.
         location.main().setSkillList(newMain);
         location.host().setSkillList(newHost);
-        location.group().setParam(count);
+        location.group().setParam(newHost.size());
+        context.getBaseline().getSpmByFileName().put(sprites.name(), newSprites);
     }
 
     private static Location resolve(FollowupMekaContext context) {
@@ -202,26 +224,249 @@ final class SouSnowMoonSingleTargetFixer {
         }
     }
 
-    private static Waz.Skill buildChild(Waz.Skill prototype) {
+    private static Waz.Skill buildRelease(Waz.Skill prototype, com.giga.nexas.dto.bhe.waz.Waz.Skill raw,
+                                         int spriteGroup, int animation) {
         Waz.Skill child = copy(prototype, Waz.Skill.class);
-        child.setSkillNameJapanese(PRIVATE_JP); child.setSkillNameEnglish(PRIVATE_EN);
-        CEventEffect effect = effect(child, 1, 2);
-        patchEmitter(effect, 0, 0, 36, 4);
+        for (int phase = 1; phase <= 3; phase++) {
+            replace(child, phase, 0, List.of(sprite(spriteGroup, animation, 0)));
+            clear(child, phase, 1); clear(child, phase, 11);
+            if (phase < 3) {
+                var source = rawSlot(raw, phase, 37).getSkillInfoObjectList().get(0);
+                var free = (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam) source;
+                replace(child, phase, 35, List.of(scalar(channel(free, 1), source.getStartFrame(), source.getEndFrame())));
+                // BHE ATTR/HIT bit1 is written by Shot Eater / transfer-attack contact, not ordinary life/death.
+                // DX has no equivalent predicate. Its old unconditional fallback shortened every normal hold.
+                CEventChange exit = (CEventChange) slot(child, phase, 71).getSkillInfoObjectList().get(0);
+                exit.setFlag(1); exit.setInt1(0);
+                exit.setBsdxInfoCollectionList1(new ArrayList<>(List.of(predicate(List.of(2, 1, 0), List.of(), List.of(2, 0)))));
+            }
+            for (var hit : slot(child, phase, 41).getSkillInfoObjectList()) ((CEventHit) hit).setSelfStunFrame(0);
+        }
+        // The release field itself performs all hits. Retaining the old inner ice spawn would double-cover a victim.
+        slot(child, 1, 48).getSkillInfoObjectList().removeIf(e -> e instanceof CEventEffect effect && effect.getInt1() == 1);
         return child;
     }
 
-    private static void patchMain(Waz.Skill main, int level, int privateIndex) {
-        int point = PREPARE_POINTS.get(level);
-        patchEmitter(effect(main, 0, 2), point, point, 36, 4);
-        CEventEffect release = effect(main, 1, 0);
-        patchEmitter(release, 3, 3, 32, 0);
-        var references = release.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(3).equals(u.getUnitSlotNum())).toList();
-        if (references.size() != 1 || !(references.get(0).getData() instanceof com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect ref))
-            throw invalid("解放WAZ参照が不正です");
-        ref.setWazSequenceNo(privateIndex);
+    private static Waz.Skill buildPreparation(Waz.Skill attack, SourceBudget source, Spm spm, int spriteGroup, int level,
+                                             int mainGroup, int mainSkill) {
+        Waz.Skill field = copy(attack, Waz.Skill.class);
+        field.setSkillNameJapanese("★蒼：雪月花・準備領域Lv" + (level + 1));
+        field.setSkillNameEnglish(PRIVATE_EN + "_PREPARE_L" + (level + 1));
+        field.setPhasesInfo(new ArrayList<>(List.of(blankPhase(), blankPhase())));
+        field.setPhaseQuantity(2); field.setSkillSuffixList(new ArrayList<>(List.of(suffix(0), suffix(1))));
+        CEventHit freeze = copy((CEventHit) slot(attack, 5, 41).getSkillInfoObjectList().get(0), CEventHit.class);
+        freeze.setSelfStunFrame(0);
+        replace(field, 0, 41, List.of(freeze));
+        slot(field, 0, 41).setSkillInfoUnknownList(copyLoops(slot(attack, 5, 41).getSkillInfoUnknownList()));
+        // Six-update geometry samples retain a finite Sprite list; the source radius remains the upper bound.
+        int sample = Math.max(6, (int) Math.ceil((source.maximumRadius() - source.initialRadius()) / source.growth() / 94));
+        List<SkillInfoObject> sprites = new ArrayList<>();
+        for (int frame = 0; ; frame += sample) {
+            int radius = (int) Math.min(source.maximumRadius(), source.initialRadius() + source.growth() * frame);
+            sprites.add(sprite(spriteGroup, appendCollider(spm, radius, "PREPARE_L" + level + "_F" + frame), frame));
+            if (radius >= source.maximumRadius()) break;
+        }
+        replace(field, 0, 0, sprites);
+        replace(field, 0, 70, List.of(value(0, 0, 0, 0)));
+        replace(field, 0, 51, slot(attack, 0, 51).getSkillInfoObjectList().stream().map(e -> copy((CEventTouch) e, CEventTouch.class)).toList());
+        BsdxInfoCollection leftSkill = predicate(List.of(2, 1, 13), List.of(mainGroup, mainSkill), List.of(2, 0));
+        leftSkill.setInt2(1); // 6685D0 negation; handles cancellation to another skill with the same entry number.
+        replace(field, 0, 71, List.of(change(0, 119, 1, predicate(List.of(2, 1, 0), List.of(), List.of(2, 0))),
+                change(0, 119, 1, predicate(List.of(2, 8, 7), List.of(), List.of(0, 0))), change(0, 119, 1, leftSkill)));
+        slot(field, 0, 71).getSkillInfoUnknownList().add(loop(0, 119));
+        CEventChange end = change(0, 0, 0, predicate(List.of(0), List.of(), List.of()));
+        end.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(0, 2)));
+        end.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>());
+        replace(field, 1, 71, List.of(end));
+        return field;
     }
 
-    private static void patchEmitter(CEventEffect effect, int start, int end, int oldFlags, int newFlags) {
+    private static void patchMain(Waz.Skill main, SourceBudget source, List<Integer> increments,
+                                  List<Integer> releases, int prepareIndex) {
+        configureEmission(effect(main, 0, 2), source.prepareFrame(), prepareIndex, 0);
+        Waz.Skill.SkillPhase releaseTemplate = copy(main.getPhasesInfo().get(1), Waz.Skill.SkillPhase.class);
+        // P2 was the source's last phase. Appending routes must not turn its NEXT into another cast.
+        for (var event : slot(main, 2, 71).getSkillInfoObjectList()) {
+            CEventChange recovery = (CEventChange) event;
+            for (var target : recovery.getBsdxInfoCollectionList2()) {
+                if (Objects.equals(target.getInt1(), 16) && target.getTypeList().equals(List.of(0, 0))) {
+                    target.setTypeList(new ArrayList<>(List.of(0, 2)));
+                    target.setParamList(new ArrayList<>());
+                }
+            }
+        }
+        List<SkillInfoObject> routes = new ArrayList<>();
+        for (int i = 0; i < increments.size(); i++) {
+            int phase = main.getPhasesInfo().size();
+            main.getPhasesInfo().add(copy(releaseTemplate, Waz.Skill.SkillPhase.class));
+            main.getSkillSuffixList().add(suffix(phase));
+            configureEmission(effect(main, phase, 0), 3, releases.get(i), source.initialBudget() + increments.get(i));
+            // Branches return to the original recovery, never fall through into another emission branch.
+            replace(main, phase, 71, List.of(change(3, 3, 2, predicate(List.of(0), List.of(), List.of()))));
+            BsdxInfoCollection condition = i + 1 == increments.size() ? predicate(List.of(0), List.of(), List.of())
+                    : predicate(List.of(2, 0, 0, 2), List.of(source.initialCounter() + increments.get(i + 1) - 1), List.of(0, 0));
+            routes.add(change(0, 0, phase, condition));
+        }
+        main.getPhasesInfo().set(1, blankPhase());
+        replace(main, 1, 71, routes);
+        main.setPhaseQuantity(main.getPhasesInfo().size());
+    }
+
+    private static void configureEmission(CEventEffect effect, int frame, int skill, int budget) {
+        patchEmitter(effect, frame, frame, 0);
+        CEventWazaSelect ref = (CEventWazaSelect) effect.getCeventEffectUnitList().stream()
+                .filter(u -> Objects.equals(u.getUnitSlotNum(), 3)).findFirst().orElseThrow().getData();
+        ref.setWazSequenceNo(skill);
+        CEventValRandom count = new CEventValRandom(2);
+        count.setStartFrame(0); count.setEndFrame(0); count.setInt1(0); count.setInt2(1); count.setInt3(0);
+        count.setInt4(0); count.setInt5(1); count.setInt6(0);
+        CEventValRandom interval = copy(count, CEventValRandom.class); interval.setInt2(0); interval.setInt5(0);
+        CEventTerm position = new CEventTerm(5); position.setStartFrame(0); position.setEndFrame(0);
+        BsdxInfoCollection self = predicate(List.of(1), List.of(), List.of(0, 0)); self.setInt1(20);
+        position.setBsdxInfoCollectionList(new ArrayList<>(List.of(self)));
+        ref.setStartFrame(0); ref.setEndFrame(0);
+        effect.setCeventEffectUnitList(new ArrayList<>(List.of(inner(3, ref), inner(4, count), inner(6, interval),
+                inner(7, position), inner(36, value(0, 0, 0, budget)))));
+        effect.setInt1(1); effect.setInt2(0);
+    }
+
+    private static SourceBudget sourceBudget(com.giga.nexas.dto.bhe.waz.Waz.Skill raw, int ordinaryHeat) {
+        var variables = rawSlot(raw, 0, 37);
+        var initial = (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam) variables.getSkillInfoObjectList().get(0);
+        var gain = (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam) variables.getSkillInfoObjectList().get(1);
+        var schedule = variables.getSkillInfoUnknownList().get(0);
+        int period = schedule.getEndFrame() - schedule.getStartFrame() + 1;
+        int counter = channel(initial, 0).getInt4(), budget = channel(initial, 1).getInt4();
+        int increment = channel(gain, 0).getInt4();
+        if (period <= 0 || increment != 1 || channel(gain, 1).getInt4() != increment)
+            throw invalid("Snow counter channels no longer share one positive increment");
+        var charge = (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventCharge) rawSlot(raw, 0, 56).getSkillInfoObjectList().get(0);
+        var consume = charge.getCeventChargeUnitList().stream().filter(u -> Objects.equals(u.getUnitSlotNum(), 0)).findFirst().orElseThrow().getData();
+        int consumption = ((com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventVal) consume).getInt4();
+        if (consumption <= 0) throw invalid("Snow has no finite native charge consumption");
+        var range = (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventMultiLockStartEnd) rawSlot(raw, 0, 66).getSkillInfoObjectList().get(0);
+        int gate = rawSlot(raw, 0, 82).getSkillInfoObjectList().get(0).getStartFrame();
+        if (range.getInt2() <= 0 || range.getInt3() <= 0 || range.getInt4() < range.getInt3()) throw invalid("Snow expansion is not positive");
+        int updates = (NATIVE_MAX_HEAT + consumption - 1) / consumption;
+        int maximum = (updates + period - 1) / period;
+        // A displayed MEK heat point contributes100 raw heat. Live fresh-cast Lv3 has1000/100=10 steps.
+        // Retain that low interval exactly; above it, keep the already bounded16-update bins.
+        int ordinaryUpdates = (Math.multiplyExact(Math.max(0, ordinaryHeat), 100) + consumption - 1) / consumption;
+        int ordinary = Math.min(maximum, Math.min(BUDGET_STEP - 1, (ordinaryUpdates + period - 1) / period));
+        return new SourceBudget(counter, budget, maximum, ordinary, period,
+                range.getStartFrame(), gate, range.getInt3(), range.getInt4(), range.getInt2() / 10.0);
+    }
+
+    private static com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.SkillUnit rawSlot(
+            com.giga.nexas.dto.bhe.waz.Waz.Skill skill, int phase, int number) {
+        return skill.getPhasesInfo().get(phase).getSkillUnitCollection().stream()
+                .filter(u -> Objects.equals(u.getUnitQuantity(), number)).findFirst().orElseThrow(() -> invalid("Missing source slot " + number));
+    }
+
+    private static com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventVal channel(
+            com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam event, int number) {
+        return (com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventVal) event.getUnitList().stream()
+                .filter(u -> Objects.equals(u.getUnitSlotNum(), number) && u.getBuffer() != 0).findFirst().orElseThrow().getData();
+    }
+
+    private static CEventVal scalar(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventVal source, int start, int end) {
+        CEventVal result = value(start, end, source.getInt3(), source.getInt4());
+        result.setInt1(source.getInt1()); result.setInt2(source.getInt2()); return result;
+    }
+
+    private static CEventVal value(int start, int end, int mode, int amount) {
+        CEventVal result = new CEventVal(0); result.setStartFrame(start); result.setEndFrame(end);
+        result.setInt1(0); result.setInt2(0); result.setInt3(mode); result.setInt4(amount); return result;
+    }
+
+    private static CEventEffect.CEventEffectUnit inner(int number, SkillInfoObject data) {
+        var unit = new CEventEffect.CEventEffectUnit(); unit.setUnitSlotNum(number); unit.setCeventEffectUnitQuantity(number);
+        unit.setBuffer(1); unit.setData(data); return unit;
+    }
+
+    private static BsdxInfoCollection predicate(List<Integer> types, List<Integer> parameters, List<Integer> objects) {
+        BsdxInfoCollection result = new BsdxInfoCollection(); result.setInt1(0); result.setInt2(0);
+        result.setTypeList(new ArrayList<>(types)); result.setParamList(new ArrayList<>(parameters));
+        result.setIntList3(new ArrayList<>(objects)); result.setIntList4(new ArrayList<>()); return result;
+    }
+
+    private static CEventChange change(int start, int end, int entry, BsdxInfoCollection condition) {
+        CEventChange result = new CEventChange(34); result.setStartFrame(start); result.setEndFrame(end); result.setFlag(1); result.setInt1(0);
+        result.setBsdxInfoCollectionList1(new ArrayList<>(List.of(condition)));
+        BsdxInfoCollection target = predicate(List.of(0, 1), List.of(entry), List.of()); target.setInt1(16);
+        result.setBsdxInfoCollectionList2(new ArrayList<>(List.of(target))); return result;
+    }
+
+    private static SkillInfoUnknown loop(int start, int end) {
+        SkillInfoUnknown value = new SkillInfoUnknown(255); value.setStartFrame(start); value.setEndFrame(end);
+        value.setInt1(-1); value.setInt2(1); value.setInt3(-2); return value;
+    }
+
+    private static List<SkillInfoUnknown> copyLoops(List<SkillInfoUnknown> source) {
+        return new ArrayList<>(source.stream().map(e -> copy(e, SkillInfoUnknown.class)).toList());
+    }
+
+    private static Waz.Skill.SkillPhase blankPhase() {
+        Waz.Skill.SkillPhase phase = new Waz.Skill.SkillPhase();
+        for (int i = 0; i < 72; i++) phase.getSkillUnitCollection().add(new SkillUnit(i, ""));
+        return phase;
+    }
+
+    private static Waz.Skill.SkillSuffix suffix(int phase) {
+        var suffix = new Waz.Skill.SkillSuffix(); suffix.setInt1(phase); suffix.setInt2(0); return suffix;
+    }
+
+    private static void replace(Waz.Skill skill, int phase, int number, List<? extends SkillInfoObject> events) {
+        List<SkillUnit> units = skill.getPhasesInfo().get(phase).getSkillUnitCollection();
+        SkillUnit target = units.stream().filter(u -> Objects.equals(u.getUnitQuantity(), number)).findFirst().orElse(null);
+        if (target == null) { target = new SkillUnit(number, ""); units.add(target); }
+        target.setSkillInfoObjectList(new ArrayList<>(events));
+    }
+
+    private static void clear(Waz.Skill skill, int phase, int number) {
+        replace(skill, phase, number, List.of()); slot(skill, phase, number).setSkillInfoUnknownList(new ArrayList<>());
+    }
+
+    private static CEventSprite sprite(int group, int animation, int frame) {
+        CEventSprite result = new CEventSprite(13); result.setStartFrame(frame); result.setEndFrame(frame);
+        result.setSpmFileSequence(group); result.setActionGroupNumber(animation); result.setActionNumber(0); return result;
+    }
+
+    private static SpriteHost spriteHost(FollowupMekaContext context, Waz.Skill field) {
+        CEventSprite ref = (CEventSprite) slot(field, 0, 0).getSkillInfoObjectList().get(0);
+        int group = ref.getSpmFileSequence();
+        String name = context.getBaseline().getSpriteGroupGrp().getSpriteList().get(group).getSpriteFileName();
+        var entry = context.getBaseline().getSpmByFileName().entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(name)).findFirst().orElseThrow(() -> invalid("Missing field sprite host"));
+        return new SpriteHost(entry.getKey(), group, entry.getValue());
+    }
+
+    private static int appendCollider(Spm spm, int radius, String name) {
+        Spm.SPMPageData page = new Spm.SPMPageData(); page.setNumChipData(0); page.setChipData(new ArrayList<>());
+        page.setPageWidth(radius * 2); page.setPageHeight(radius * 2); page.setPageRect(rect(-radius, -radius, radius, radius));
+        page.setPageOption(0L); page.setRotateCenterX(0); page.setRotateCenterY(0); page.setHitFlag(15L); page.setUnk3((byte) 0);
+        List<Spm.SPMHitArea> areas = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            int x = (int) Math.floor(radius * Math.sqrt(i / 5.0));
+            int y = (int) Math.floor(radius * Math.sqrt((5 - i) / 5.0));
+            var area = new Spm.SPMHitArea(); area.setUnk0(7); area.setHitRect(rect(-x, -y, x, y));
+            area.setUnk1(-radius); area.setUnk2(2 * radius); areas.add(area);
+        }
+        page.setHitRects(areas);
+        int pageIndex = spm.getPageData().size(); spm.getPageData().add(page); spm.setNumPageData(spm.getPageData().size());
+        var pattern = new Spm.SPMPatData(); pattern.setWaitFrame(0);
+        List<Integer> pages = new ArrayList<>(); for (int i = 0; i < spm.getPatPageNum(); i++) pages.add(i == 0 ? pageIndex : -1);
+        pattern.setPageNo(pages);
+        var animation = new Spm.SPMAnimData(); animation.setAnimName(PRIVATE_EN + "_" + name); animation.setNumPat(1);
+        animation.setAnimRotateDirection(0); animation.setAnimReverseDirection(0); animation.setPatData(new ArrayList<>(List.of(pattern)));
+        int result = spm.getAnimData().size(); spm.getAnimData().add(animation); spm.setNumAnimData(spm.getAnimData().size()); return result;
+    }
+
+    private static Spm.SPMRect rect(int left, int top, int right, int bottom) {
+        var result = new Spm.SPMRect(); result.setLeft(left); result.setTop(top); result.setRight(right); result.setBottom(bottom); return result;
+    }
+
+    private static void patchEmitter(CEventEffect effect, int start, int end, int newFlags) {
         var counts = effect.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(4).equals(u.getUnitSlotNum())).toList();
         if (counts.size() != 1 || !Integer.valueOf(1).equals(counts.get(0).getBuffer()) || !(counts.get(0).getData() instanceof CEventValRandom count))
             throw invalid("発射数の内側構造が不正です");
@@ -257,12 +502,15 @@ final class SouSnowMoonSingleTargetFixer {
     }
 
     private static IllegalStateException invalid(String reason) {
-        return new IllegalStateException("Sou雪月花single-target拒否: " + reason);
+        return new IllegalStateException("Sou雪月花field拒否: " + reason);
     }
 
     private record SourceSignature(String japanese, String english) { }
     private record RawSkill(int index, com.giga.nexas.dto.bhe.waz.Waz.Skill skill) { }
     private record LocatedSkill(int index, Waz.Skill skill) { }
+    private record SourceBudget(int initialCounter, int initialBudget, int maximumIncrements, int ordinaryIncrements, int period,
+                                int prepareFrame, int releaseGate, int initialRadius, int maximumRadius, double growth) { }
+    private record SpriteHost(String name, int group, Spm spm) { }
     private record Location(Waz main, Waz host, WazaGroupGrp.WazaGroupEntry group, int sourceBase, int sourceEnd,
                             com.giga.nexas.dto.bhe.waz.Waz rawMain, com.giga.nexas.dto.bhe.waz.Waz rawTama) { }
 }
