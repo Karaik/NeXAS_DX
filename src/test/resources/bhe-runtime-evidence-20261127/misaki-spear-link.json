@@ -1,0 +1,277 @@
+{
+  "weapon": "美咲 24 血晶槍・短束",
+  "realRoute": "25 血晶剣・帰着 → 24 血晶槍・短束",
+  "method": "正式包原时序、删后招与延后三份普通输入，分别与只改变后招专属弹体对机威力的测试资源配对。",
+  "powerChange": [
+    10,
+    20
+  ],
+  "changeManifest": "target/bhe-background-tests/misaki24-attribution-20261127/manifest.json",
+  "manifestSha256": "17ab5fc261a0a08cbfac4a78aad2fc788c49ba349f57007a4fc6051c507d72e9",
+  "damageColumns": [
+    "replayFrame",
+    "damage",
+    "targetHp",
+    "targetStateBefore",
+    "controlBefore",
+    "eventLine"
+  ],
+  "receipts": [
+    {
+      "case": "frida-background-20261127-link-controls",
+      "stateSha256": "05ce468ee61adf4bf72373d1c483e81238d4b0b2bb778a5b6400636ea330015b",
+      "eventsSha256": "f8335fb832610f2b49f38fba5dfecf0abd6904a69a21468ef2089121f0339e6a",
+      "packages": {
+        "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+        "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+      },
+      "replays": {
+        "7": "071a92ee4bf3a7234fb3e0dceb58c87a7f68e7def481508529e79550f19b4713",
+        "8": "7c1d949b0fba2ef2cdab0edb8a347addecb8bce23fecfb917044f707c6e200bf",
+        "9": "b19be30e469e80eaa6797344aeba28e414c49503b96e9be0b0f536d45bc550c4"
+      }
+    },
+    {
+      "case": "frida-background-20261127-misaki24-attribution",
+      "stateSha256": "8b2162c3eb66680ee1d2d5f5a80532d7ca00b42c96fc27f721f8b5334ce5f904",
+      "eventsSha256": "67988351bb04d817c59186f33b29eb516c54e9a097f0c953ae4e77683b4da3d2",
+      "packages": {
+        "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+        "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+        "Update4.pac": "a35d1672dcf7dcd2e884ea7563ecf6f573b1d30b83d51e3f3ac897ac1e5eea6a"
+      },
+      "replays": {
+        "7": "071a92ee4bf3a7234fb3e0dceb58c87a7f68e7def481508529e79550f19b4713",
+        "8": "7c1d949b0fba2ef2cdab0edb8a347addecb8bce23fecfb917044f707c6e200bf",
+        "9": "b19be30e469e80eaa6797344aeba28e414c49503b96e9be0b0f536d45bc550c4"
+      }
+    }
+  ],
+  "normalPackage": {
+    "7": {
+      "starts": [
+        [
+          30,
+          25
+        ],
+        [
+          86,
+          24
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          2559
+        ],
+        [
+          118,
+          14,
+          5686,
+          7,
+          6,
+          2583
+        ],
+        [
+          128,
+          13,
+          5673,
+          7,
+          20,
+          2595
+        ]
+      ],
+      "recover": [
+        159
+      ]
+    },
+    "8": {
+      "starts": [
+        [
+          30,
+          25
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          2676
+        ]
+      ],
+      "recover": [
+        125
+      ]
+    },
+    "9": {
+      "starts": [
+        [
+          30,
+          25
+        ],
+        [
+          92,
+          24
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          2760
+        ],
+        [
+          134,
+          14,
+          5686,
+          0,
+          0,
+          2797
+        ],
+        [
+          135,
+          13,
+          5673,
+          0,
+          0,
+          2799
+        ],
+        [
+          142,
+          12,
+          5661,
+          0,
+          0,
+          2807
+        ]
+      ],
+      "recover": [
+        125
+      ]
+    }
+  },
+  "diagnosticPackage": {
+    "7": {
+      "starts": [
+        [
+          30,
+          25
+        ],
+        [
+          86,
+          24
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          1115
+        ],
+        [
+          118,
+          28,
+          5672,
+          7,
+          6,
+          1146
+        ],
+        [
+          128,
+          27,
+          5645,
+          7,
+          20,
+          1163
+        ]
+      ],
+      "recover": [
+        159
+      ]
+    },
+    "8": {
+      "starts": [
+        [
+          30,
+          25
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          1246
+        ]
+      ],
+      "recover": [
+        125
+      ]
+    },
+    "9": {
+      "starts": [
+        [
+          30,
+          25
+        ],
+        [
+          92,
+          24
+        ]
+      ],
+      "hits": [
+        [
+          69,
+          300,
+          5700,
+          0,
+          0,
+          1330
+        ],
+        [
+          134,
+          28,
+          5672,
+          0,
+          0,
+          1365
+        ],
+        [
+          135,
+          27,
+          5645,
+          0,
+          0,
+          1367
+        ],
+        [
+          142,
+          25,
+          5620,
+          0,
+          0,
+          1374
+        ]
+      ],
+      "recover": [
+        125
+      ]
+    }
+  },
+  "finding": "槽7前招的300与受击时刻不变，118、128帧后两击由14/13变为28/27，目标均到159帧才恢复。槽8删后招仅有300。槽9延后也能打中，但敌人在125帧已恢复。正式包的25→24原路线成立。"
+}
