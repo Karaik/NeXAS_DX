@@ -12,6 +12,7 @@ import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventSe;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVal;
 import com.giga.nexas.service.BheBinService;
 import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectilePrepareStep;
@@ -56,6 +57,258 @@ class SouCursedBladeSingleTargetTest {
     private int sequence;
 
     @Test
+    void recoveryEndsTheActionBeforeAnyAppendedFirstSlashCanRestartIt() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        for (int level = 0; level < 3; level++) {
+            Waz.Skill caller = family(f.main(), level);
+            for (int captured : List.of(1, sampleFrames(f, level).size(), -1)) {
+                ActionEnd result = followThroughRecovery(caller, level, captured);
+                assertTrue(result.ended(), "P2 must end the action instead of falling into appended first-slash phases: " + result);
+                assertEquals(captured < 0 ? 1 : captured, result.slashes());
+                assertEquals(1, result.recoveries(), "the original recovery executes exactly once");
+                assertEquals(2, result.finalPhase());
+                assertEquals(rawChange(f, level, 2, 0).getStartFrame(), result.finalClock(),
+                        "the source recovery duration is retained");
+            }
+        }
+    }
+
+    @Test
+    void parsedEarlierSamplerIsUpgradedWithoutReplacingItsHelpers() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        for (int level = 0; level < 3; level++)
+            changes(family(f.main(), level), 2).get(0).getBsdxInfoCollectionList2().get(0)
+                    .setTypeList(new ArrayList<>(List.of(0, 0)));
+        Path old = output.resolve("earlier-sampler.waz");
+        BsdxBinService service = new BsdxBinService();
+        service.generate(old.toString(), f.main(), CHARSET);
+        Waz parsed = (Waz) service.parse(old.toString(), CHARSET).getData();
+        f.context().setReboundWaz(parsed);
+        List<Waz.Skill> helpers = parsed.getSkillList().stream()
+                .filter(s -> s.getSkillNameEnglish() != null && s.getSkillNameEnglish().startsWith("DX_SOU_CURSED_GROUND_")).toList();
+
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+
+        for (Waz.Skill helper : helpers) assertTrue(parsed.getSkillList().stream().anyMatch(s -> s == helper));
+        Path fixed = output.resolve("recovery-fixed.waz");
+        service.generate(fixed.toString(), parsed, CHARSET);
+        Waz readback = (Waz) service.parse(fixed.toString(), CHARSET).getData();
+        for (int level = 0; level < 3; level++) {
+            int captured = sampleFrames(f, level).size();
+            ActionEnd result = followThroughRecovery(family(readback, level), level, captured);
+            assertTrue(result.ended());
+            assertEquals(captured, result.slashes());
+            assertEquals(1, result.recoveries());
+        }
+    }
+
+    private static ActionEnd followThroughRecovery(Waz.Skill caller, int level, int captured) {
+        Terms entryTerms = new Terms(ENTRY.get(level), 0, captured, true, new Sample(true, 0, 0, 0));
+        CEventChange first = select(caller, 0, ENTRY.get(level), entryTerms);
+        assertNotNull(first);
+        int phase = destination(caller, first, 0), clock = 0, scalar = applyScalar(caller, phase, 0);
+        int slashes = 1, recoveries = 0;
+        int maximumPhaseClock = caller.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).mapToInt(e -> e.getEndFrame()).max().orElseThrow();
+        int horizon = (maximumPhaseClock + 1) * (caller.getPhasesInfo().size() + 1);
+        for (int elapsed = 0; elapsed < horizon; elapsed++) {
+            CEventChange selected = select(caller, phase, clock,
+                    new Terms(0, scalar, 0, false, new Sample(true, 0, 0, 9999)));
+            if (selected == null) { clock++; continue; }
+            int next = destination(caller, selected, phase);
+            if (next < 0 || next >= caller.getPhaseQuantity()) return new ActionEnd(true, slashes, recoveries, phase, clock);
+            phase = next;
+            clock = 0;
+            scalar = applyScalar(caller, phase, scalar);
+            if (phase == 2) recoveries++; else slashes++;
+        }
+        return new ActionEnd(false, slashes, recoveries, phase, clock);
+    }
+
+    private record ActionEnd(boolean ended, int slashes, int recoveries, int finalPhase, int finalClock) { }
+
+    @Test
+    void groundSamplerCountsAcceptedHistoryAndConsumesItWithoutRecheckingRange() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        for (int level = 0; level < 3; level++) {
+            final int selectedLevel = level;
+            Waz.Skill helper = f.main().getSkillList().stream()
+                    .filter(s -> ("DX_SOU_CURSED_GROUND_" + ENGLISH.get(selectedLevel)).equals(s.getSkillNameEnglish()))
+                    .findFirst().orElseThrow(() -> new AssertionError("actual native sampler must be installed"));
+            List<Integer> frames = sampleFrames(f, level);
+            int radius = 150 + level * 50;
+            int all = runSampler(helper, ENTRY.get(level), tick -> new Sample(true, 0, 0, radius));
+            assertEquals(frames.size(), all);
+            assertEquals(all, consume(family(f.main(), level), level, all, true));
+            int pauseAt = frames.get(0);
+            assertEquals(all, runSampler(helper, ENTRY.get(level) + 3, tick -> new Sample(true, 0, 0, radius),
+                    tick -> tick <= pauseAt ? tick : tick <= pauseAt + 3 ? pauseAt : tick - 3),
+                    "a held parent clock must not register the same sample twice");
+            assertEquals(-1, runSampler(helper, ENTRY.get(level) - 1, tick -> new Sample(true, 0, 0, radius),
+                    tick -> tick < pauseAt ? tick : tick + 1), "a skipped clock must not invent a late sample");
+            assertEquals(0, runSampler(helper, ENTRY.get(level), tick -> new Sample(false, 0, 0, 0)));
+            assertEquals(0, runSampler(helper, ENTRY.get(level), tick -> new Sample(true, 0, 0, radius + 1)));
+            int alternating = runSampler(helper, ENTRY.get(level), tick ->
+                    new Sample(true, 0, 0, frames.indexOf(tick) % 2 == 0 ? radius : radius + 1));
+            assertEquals((frames.size() + 1) / 2, alternating, "only actual accepted sample instants count");
+            assertEquals(alternating, consume(family(f.main(), level), level, alternating, true));
+            assertEquals(0, consume(family(f.main(), level), level, 0, true));
+            assertEquals(0, consume(family(f.main(), level), level, all, false), "a removed target cannot be attacked");
+            int unknownHeight = runSampler(helper, ENTRY.get(level), tick ->
+                    new Sample(true, tick == frames.get(1) ? 1 : 0, 0, 0));
+            assertEquals(-1, unknownHeight, "nonzero base height is explicitly outside this intermediate candidate");
+            assertEquals(1, consume(family(f.main(), level), level, unknownHeight, true), "unsupported height retains the old single slash");
+        }
+        writeWaz(f.main(), "ground-capture-candidate");
+        assertSourceFilesUnchanged(f);
+    }
+
+    private static List<Integer> sampleFrames(Fixture f, int level) {
+        var sampleSlot = rawFamily(f, level).getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .filter(s -> Integer.valueOf(67).equals(s.getUnitQuantity())).findFirst().orElseThrow();
+        var loop = sampleSlot.getSkillInfoUnknownList().get(0);
+        int interval = loop.getEndFrame() - loop.getStartFrame() + 1;
+        List<Integer> result = new ArrayList<>();
+        for (int frame = sampleSlot.getSkillInfoObjectList().get(0).getStartFrame(); frame < ENTRY.get(level); frame += interval)
+            result.add(frame);
+        return result;
+    }
+
+    /** Independent evaluation of the emitted native Change/Val graph; this is not a game-runtime claim. */
+    private static int runSampler(Waz.Skill helper, int entryFrame, java.util.function.IntFunction<Sample> samples) {
+        return runSampler(helper, entryFrame, samples, tick -> tick);
+    }
+
+    private static int runSampler(Waz.Skill helper, int ticks, java.util.function.IntFunction<Sample> samples,
+                                  java.util.function.IntUnaryOperator parentClock) {
+        int phase = 0, clock = 0, scalar = applyScalar(helper, 0, 0);
+        for (int tick = 1; tick <= ticks; tick++) {
+            int parentTime = parentClock.applyAsInt(tick);
+            Sample sample = samples.apply(parentTime);
+            CEventChange selected = select(helper, phase, clock, new Terms(parentTime, scalar, 0, true, sample));
+            if (selected != null) {
+                phase = destination(helper, selected, phase);
+                if (phase < 0) return scalar;
+                clock = 0;
+                scalar = applyScalar(helper, phase, scalar);
+            } else clock++;
+        }
+        return scalar;
+    }
+
+    private static int consume(Waz.Skill caller, int level, int captured, boolean targetExists) {
+        Terms terms = new Terms(ENTRY.get(level), 0, captured, true, new Sample(targetExists, 0, 0, 9999));
+        CEventChange first = select(caller, 0, ENTRY.get(level), terms);
+        if (first == null) return 0;
+        int phase = destination(caller, first, 0), scalar = 0, slashes = 0;
+        while (phase != 2 && phase >= 0) {
+            assertTrue(++slashes <= 7, "the emitted graph must have a finite history budget");
+            scalar = applyScalar(caller, phase, scalar);
+            CEventChange again = select(caller, phase, REENTRY.get(level),
+                    new Terms(0, scalar, 0, false, new Sample(targetExists, 0, 0, 9999)));
+            if (again == null) break;
+            phase = destination(caller, again, phase);
+        }
+        return slashes;
+    }
+
+    private static CEventChange select(Waz.Skill skill, int phase, int clock, Terms terms) {
+        for (CEventChange event : changes(skill, phase)) {
+            if (clock < event.getStartFrame() || clock > event.getEndFrame()) continue;
+            boolean accept = event.getInt1() == 0;
+            for (BsdxInfoCollection condition : event.getBsdxInfoCollectionList1()) {
+                boolean value = condition(condition, terms);
+                accept = event.getInt1() == 0 ? accept && value : accept || value;
+            }
+            if (accept) return event;
+        }
+        return null;
+    }
+
+    private static boolean condition(BsdxInfoCollection condition, Terms t) {
+        List<Integer> path = condition.getTypeList();
+        int object = condition.getIntList3().isEmpty() ? 0 : condition.getIntList3().get(0);
+        boolean result;
+        if (path.equals(List.of(0))) result = true;
+        else if (path.equals(List.of(2, 1, 0))) result = object == 14 ? !t.helperExists() : object == 2 ? false : !t.sample().target();
+        else if (path.equals(List.of(2, 8, 9))) result = false;
+        else {
+            int value;
+            if (path.subList(0, 3).equals(List.of(2, 0, 1))) value = t.parentClock();
+            else if (path.subList(0, 3).equals(List.of(2, 0, 0))) value = object == 14 ? t.captured() : t.scalar();
+            else if (path.subList(0, 3).equals(List.of(2, 3, 3))) value = object == 2 ? t.sample().parentZ() : t.sample().targetZ();
+            else if (path.subList(0, 3).equals(List.of(2, 3, 6))) value = t.sample().distance();
+            else throw new AssertionError("unsupported native predicate " + path);
+            int expected = condition.getParamList().get(0);
+            result = switch (path.get(3)) {
+                case 0 -> value == expected;
+                case 1 -> value != expected;
+                case 2 -> value <= expected;
+                case 4 -> value < expected;
+                case 5 -> value > expected;
+                default -> throw new AssertionError("unsupported comparison " + path);
+            };
+        }
+        return condition.getInt2() == 0 ? result : !result;
+    }
+
+    private static int applyScalar(Waz.Skill skill, int phase, int scalar) {
+        for (SkillUnit slot : skill.getPhasesInfo().get(phase).getSkillUnitCollection()) if (slot.getUnitQuantity() == 35)
+            for (var event : slot.getSkillInfoObjectList()) {
+                CEventVal value = assertInstanceOf(CEventVal.class, event);
+                if (value.getStartFrame() == 0) scalar = value.getInt3() == 0 ? value.getInt2() : scalar + value.getInt2();
+            }
+        return scalar;
+    }
+
+    private static int destination(Waz.Skill skill, CEventChange event, int current) {
+        BsdxInfoCollection route = event.getBsdxInfoCollectionList2().get(0);
+        if (route.getTypeList().equals(List.of(0, 2))) return -1;
+        if (route.getTypeList().equals(List.of(0, 0))) return current + 1;
+        assertEquals(List.of(0, 1), route.getTypeList());
+        return skill.getSkillSuffixList().get(route.getParamList().get(0)).getInt1();
+    }
+
+    private record Sample(boolean target, int parentZ, int targetZ, int distance) { }
+    private record Terms(int parentClock, int scalar, int captured, boolean helperExists, Sample sample) { }
+
+    @Test
+    void emptyOpponentSetKeepsTheOriginalPreparationExitWhileEitherEnemyModelCanEnter() throws Exception {
+        Fixture f = fixture();
+        List<Waz.Skill> before = new ArrayList<>();
+        for (int level = 0; level < 3; level++) before.add(copy(family(f.main(), level), Waz.Skill.class));
+
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+
+        for (int level = 0; level < 3; level++) {
+            Waz.Skill skill = family(f.main(), level);
+            assertEquals(0, consume(skill, level, 0, false), "an empty opponent set must not start the slash");
+            assertEquals(1, consume(skill, level, 1, true));
+            for (CEventChange route : changes(skill, 0)) if (ENTRY.get(level).equals(route.getStartFrame())) {
+                assertEquals(ENTRY.get(level), route.getEndFrame(), "the original entry clock stays unchanged");
+                BsdxInfoCollection opponent = route.getBsdxInfoCollectionList1().get(0);
+                assertEquals(List.of(6, 0), opponent.getIntList3(), "selector 6 must retain same-model opponents");
+            }
+            for (int phase : List.of(0, 2)) for (SkillUnit old : before.get(level).getPhasesInfo().get(phase).getSkillUnitCollection()) {
+                if (old.getUnitQuantity() == 35 || old.getUnitQuantity() == 71 || phase == 0 && old.getUnitQuantity() == 48) continue;
+                assertEquals(payload(old), payload(unit(skill, phase, old.getUnitQuantity())));
+            }
+            CEventChange recovery = copy(changes(skill, 2).get(0), CEventChange.class);
+            recovery.setBsdxInfoCollectionList2(copy(changes(before.get(level), 2).get(0), CEventChange.class).getBsdxInfoCollectionList2());
+            assertEquals(payload(changes(before.get(level), 2).get(0)), payload(recovery),
+                    "recovery timing and predicate stay unchanged; only NEXT becomes END");
+            final int chosen = level;
+            assertEquals(payload(changes(before.get(level), 0).stream().filter(e -> !ENTRY.get(chosen).equals(e.getStartFrame())).toList()),
+                    payload(changes(skill, 0).stream().filter(e -> !ENTRY.get(chosen).equals(e.getStartFrame())).toList()),
+                    "the source's preparation/no-lock exits remain unchanged");
+        }
+        assertSourceFilesUnchanged(f);
+    }
+
+    @Test
     void completeBinaryGraphSurvivesTwoGenerateParsePassesAndAParsedRepeat() throws Exception {
         Fixture f = fixture();
 
@@ -89,7 +342,7 @@ class SouCursedBladeSingleTargetTest {
     void verifiedSecondApplicationKeepsTheSameListsSkillsPhasesAndEvents() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
-        for (int i = 0; i < 3; i++) assertEquals(1, changes(family(f.main(), i), 1).size(), "first application must be real");
+        for (int i = 0; i < 3; i++) assertEquals(2, changes(family(f.main(), i), 1).size(), "finite budget reentry and recovery are both present");
         List<Waz.Skill> skills = f.main().getSkillList();
         List<Waz.Skill> identities = new ArrayList<>(skills);
         List<Object> nested = new ArrayList<>();
@@ -134,8 +387,10 @@ class SouCursedBladeSingleTargetTest {
 
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
 
-        assertSame(japaneseNearMiss, f.main().getSkillList().get(f.main().getSkillList().size() - 2));
-        assertSame(englishNearMiss, f.main().getSkillList().get(f.main().getSkillList().size() - 1));
+        assertTrue(f.main().getSkillList().stream().anyMatch(s -> s == japaneseNearMiss));
+        assertTrue(f.main().getSkillList().stream().anyMatch(s -> s == englishNearMiss));
+        assertEquals(japanese, payload(japaneseNearMiss));
+        assertEquals(english, payload(englishNearMiss));
         assertEquals(2, changes(japaneseNearMiss, 1).size(), "matching English alone is insufficient to delete a branch");
         assertEquals(2, changes(englishNearMiss, 1).size(), "matching Japanese alone is insufficient to delete a branch");
         assertSourceFilesUnchanged(f);
