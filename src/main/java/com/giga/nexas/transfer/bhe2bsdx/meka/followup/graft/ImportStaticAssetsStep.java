@@ -16,6 +16,7 @@ import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.ImportStaticAssetRuntimeCache;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.LayeredAssetResolver;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidator;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.CombatWeaponLabels;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PlayableWeaponLoadouts;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.MekaPreloadBudget;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidationContext;
@@ -119,7 +120,7 @@ public class ImportStaticAssetsStep {
             String targetMekFileName = resolveTargetMekFileName(bsdxBaseline, grpAppendPlan, request.getMekFileName());
             writeReboundMek(targetMekFileName, reboundTsukuyomiMek, outputRoot, importedAssetSet);
             writePatchedBaselineMeks(bsdxBaseline, targetMekFileName, request.getMekFileName(), outputRoot, importedAssetSet);
-            padExistingOutputMeks(outputRoot, bsdxBaseline, importedAssetSet);
+            finalizeOutputMeks(outputRoot, bsdxBaseline, importedAssetSet);
             writeReboundWaz(request, reboundTsukuyomiWaz, outputRoot, importedAssetSet);
             writeRequiredAuxiliaryWazFiles(
                     request,
@@ -309,7 +310,7 @@ public class ImportStaticAssetsStep {
         }
     }
 
-    private void padExistingOutputMeks(
+    void finalizeOutputMeks(
             Path outputRoot,
             TsukuyomiBsdxBaselineBundle bsdxBaseline,
             TsukuyomiImportedAssetSet importedAssetSet
@@ -325,6 +326,7 @@ public class ImportStaticAssetsStep {
                     .toList()) {
                 Mek mek = (Mek) bsdxBinService.parse(mekPath.toString(), CHARSET).getData();
                 padBaselineMekMaterialStep.padMaterialBlock(mek, bsdxBaseline);
+                CombatWeaponLabels.apply(mekPath.getFileName().toString(), mek);
                 bsdxBinService.generate(mekPath.toString(), mek, CHARSET);
                 if (!importedAssetSet.getGeneratedMekFiles().contains(mekPath)) {
                     importedAssetSet.getGeneratedMekFiles().add(mekPath);
