@@ -1,0 +1,172 @@
+{
+  "build": {
+    "run": "run_20261127_110903_723_14f533bd",
+    "exe": "BaldrSky_20261127_111138_828.exe",
+    "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+    "pacSha256": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+    "sourceExeSha256": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "previousPacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+    "effectiveAssetCount": 3889,
+    "effectiveAssetDigest": "2f934d7cf0e31c542a3fe9d8a12d3dea2e0dad6461b5c29ade11eec6ede0bd40",
+    "changedAssetFiles": [
+      "motoki.mek",
+      "nagi.mek",
+      "sou.waz",
+      "tama05.waz",
+      "wazagroup.grp",
+      "yuri.mek"
+    ],
+    "receiptSha256": "7109d9bff285150e6bfbae38ea85975ce5194f9a7edbae58e331177e84b21e0a",
+    "inventorySha256": "9ddcb6ab593b347ebc4e3dd1be76d29197767b062cc7a18abe7fe3ebb509e08f"
+  },
+  "cases": [
+    {
+      "case": "frida-background-20261127-merged-fc",
+      "eventsSha256": "7c58b002abef1dbadbd8d11d8cd790f367b1e5db98964a4d8c21e49f77ddbe71",
+      "stateSha256": "4765ee340027f742576537f8d2993f643096099d8a7dfd40e70b51305114cb27",
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedSuccessfulPlays": 151,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 4281,
+      "inputBytesReclaimed": 5805718862,
+      "exceptions": {
+        "system": 1
+      },
+      "rounds": [
+        {
+          "slot": 87,
+          "actor": 111,
+          "weapon": 15,
+          "start": 30,
+          "replaySha256": "f1a648142fb094c60bba44f2b4c075c0ed4e242440c6ee74685e0e0317927e27",
+          "hits": 0,
+          "totalDamage": 0,
+          "targetHpAtEnd": 6000,
+          "naturalClosure": false,
+          "tamaAtEnd": 1,
+          "tamaAfterExit": 0
+        },
+        {
+          "slot": 88,
+          "actor": 112,
+          "weapon": 14,
+          "start": 30,
+          "replaySha256": "b1f408f54bf8a5740f80d24a518b5b719d17386cf4570a5678599594761983ec",
+          "hits": [
+            [61, 450, 5550],
+            [209, 343, 5207],
+            [353, 214, 4993]
+          ],
+          "totalDamage": 1007,
+          "targetHpAtEnd": 4993,
+          "naturalClosure": true,
+          "tamaAtEnd": 0,
+          "tamaAfterExit": 0
+        },
+        {
+          "slot": 89,
+          "actor": 112,
+          "weapon": 16,
+          "start": 30,
+          "replaySha256": "f3238353c5ee4868f51bee9f31772f895b39655a2b7bc6adab79fda1c2f43e88",
+          "hits": 0,
+          "totalDamage": 0,
+          "targetHpAtEnd": 6000,
+          "naturalClosure": true,
+          "tamaAtEnd": 0,
+          "tamaAfterExit": 0
+        },
+        {
+          "slot": 90,
+          "actor": 112,
+          "weapon": 15,
+          "start": 30,
+          "replaySha256": "ca9f75c633fbd55b6f76dfaf6fff92ad7ac8eb11380c24721a44359137042d6e",
+          "hits": 94,
+          "totalDamage": 658,
+          "targetHpAtEnd": 5342,
+          "naturalClosure": false,
+          "tamaAtEnd": 2,
+          "tamaAfterExit": 0
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261127-merged-nightmare",
+      "eventsSha256": "34a0534561be571c8d6c3d3511180f2f8b89fa14c5877f5b2020f155ab0e1a1b",
+      "stateSha256": "acf6522b3b45703bd2a47cb39c123909ff4a591142cb72e57fbf41dc68f91b41",
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedSuccessfulPlays": 65,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 1148,
+      "inputBytesReclaimed": 5805718862,
+      "exceptions": {
+        "system": 1
+      },
+      "replaySha256": "cf2aceea7b813d13fb9962150d5f3807cbc5c8078b4576077a77e5b875c5f8ce",
+      "baseline": "frida-background-20261125-80",
+      "baselineGeometrySha256": "86b8155b2becefa1226857c6174ddeece863c12689d21927245db674e04eb883",
+      "geometrySha256": "bbd4077d4881a52b8f5524d1be6e62b7f7000c83a4772314d841bc61d8f50603",
+      "acceptedSamples": 771,
+      "terminalCounter": 780,
+      "sampleComplete": false,
+      "callerSpeedAtClocks15And28": [64, 0],
+      "privateBat": [5, 545],
+      "peakBatCount": 72,
+      "lastBatObserved": 551,
+      "endBatCount": 0,
+      "baselineEndBatCount": 66,
+      "targetDamage": 154,
+      "baselineTargetDamage": 75
+    },
+    {
+      "case": "frida-background-20261127-nagi-reflect",
+      "eventsSha256": "4c1308c6304da1c73ddfd398d077e13077f888ce1b4c9cc1c1d6f6a5a551f341",
+      "stateSha256": "870f4956b9d08116af7c789f6191c36ec9162c21a82a1afa2b6bd65b1e96b62a",
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedSuccessfulPlays": 89,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 1418,
+      "inputBytesReclaimed": 5805718862,
+      "exceptions": {
+        "system": 1
+      },
+      "baseline": "frida-background-20261125-gun97-range",
+      "baselineReplaySha256": "75ff3fa37c22b0b79291314e3a2f9e76b9f0063df2033f312aec6228dec2640e",
+      "replaySha256": "0f1912bc5efbbd9cd844c5c15265ac01759f689c3bed4ee3998b9bcb3b637603",
+      "ordinaryInputChange": "B held on frames 139 through 142",
+      "baselineEventsSha256": "727d983efa29747abea529c67bd92a833a6aff6cf001b50d4739e402831baa7e",
+      "geometrySha256": "6f4e256e6a0935f3d70da023401e84dd9187114b4db8e386186bfb3911095cfc",
+      "acceptedSamples": 1050,
+      "terminalCounter": 1050,
+      "firstBaselineDamage": [149, 15, 1985],
+      "firstGuardDamage": [149, 1, 1999],
+      "targetHits": [
+        [171, 78, 1482]
+      ],
+      "sampleColumns": [
+        "frame",
+        "block",
+        "armor",
+        "enemyPistolCount",
+        "playerReturnCount",
+        "playerHp",
+        "enemyHp"
+      ],
+      "samples": [
+        [148, 0, 600, 2, 0, 2000, 1560],
+        [149, 0, 600, 2, 0, 2000, 1560],
+        [150, 0, 593, 2, 0, 1999, 1560],
+        [151, 1, 593, 1, 1, 1999, 1560],
+        [160, 2, 593, 1, 1, 1999, 1560],
+        [169, 2, 0, 1, 1, 1999, 1560],
+        [170, 2, 0, 2, 1, 1999, 1560],
+        [172, 2, 0, 1, 1, 1984, 1482],
+        [175, 0, 0, 0, 0, 1984, 1482]
+      ]
+    }
+  ]
+}
