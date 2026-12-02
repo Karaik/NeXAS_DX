@@ -40,7 +40,7 @@
     "all28FilesMatchedBuildReceipt": true,
     "originalSaveFilesCopied": 78,
     "seedMatchesOriginal": true,
-    "preview": {"meka": 113, "weapon": 0, "startTick": 460, "readyTick": 516, "enemyHpBefore": 6000, "enemyHpAfter": 5880},
+    "preview": {"meka": 113, "weapon": 0, "startTick": 460, "readyTick": 516, "enemyMaxHp": 6000, "enemyHpAtReady": 5880},
     "returnedFromEquipmentMenu": true,
     "exitCode": 0,
     "exceptionCount": 0,

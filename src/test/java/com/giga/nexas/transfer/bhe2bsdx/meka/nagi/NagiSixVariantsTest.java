@@ -85,6 +85,34 @@ class NagiSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void reflectedShotPinsGroundTargetsWithoutChangingTheOriginalShield() throws Exception {
+        Fixture f = fixture();
+        Waz common = f.context.getBaseline().getWazByFileName().get("tama04.waz");
+        Waz.Skill shared = skill(common, "HADOUHOU10");
+        JsonNode oldShared = tree(shared);
+        customize(f);
+
+        var pin = skill(f.waz, "DX_NAGI_PIN_RETURN");
+        var shield = skill(f.waz, "DX_NAGI_SINGLE_REFLECT");
+        int group = f.mek.getMekBasicInfo().getWazFileSequence();
+        assertTrue(events(shield, 1, 48, CEventEffect.class).stream().anyMatch(effect ->
+                refers(effect, group, f.waz.getSkillList().indexOf(pin))));
+        var ground = groundReaction(pin);
+        var originalGround = groundReaction(shared);
+        assertTrue(ground.getInt3() > originalGround.getInt3());
+        assertTrue(ground.getInt8() < originalGround.getInt8());
+        assertEquals(originalGround.getInt4(), ground.getInt4());
+        assertEquals(oldShared, tree(shared));
+        assertOriginals(f);
+    }
+
+    private static CEventNokezori groundReaction(Waz.Skill projectile) {
+        return events(projectile, 2, 41, CEventHit.class).get(0).getCeventHitUnitList().stream()
+                .filter(u -> u.getUnitSlotNum() == 17 && u.getBuffer() != 0)
+                .map(u -> (CEventNokezori)u.getData()).findFirst().orElseThrow();
+    }
+
     private static void assertSix(Mek mek, Waz waz, int firstWeapon) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
         assertTrue(count - firstWeapon >= 6);

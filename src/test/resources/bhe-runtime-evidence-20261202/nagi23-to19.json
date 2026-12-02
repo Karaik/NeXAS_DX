@@ -1,0 +1,22 @@
+{
+  "schema": "nexas.nagi-reflect-followup/v1",
+  "verifiedDate": "2026-12-03",
+  "route": "単発リフレクト・解放 → 斬上げ・接続",
+  "opponent": "晴嵐 / ハンドガン",
+  "baseExe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+  "basePac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+  "isolatedPac": "424e1e77968a362ac737f097315674aa4f157bdd3cdef1cc2cdd2cf2ffa2d732",
+  "combinedPac": "060b901e81f0a90107bf8eea07d6f76973b2dd8afd571b40f5bc9195df5b2103",
+  "nativeTemplate": {"case":"frida-background-20261125-86","slot":96,"sha256":"a7206938a6e490b3e5b2de252c2a4fbbf826a9cdf054db4b39aab9129012c517","actor":107,"enemy":97,"cpu":3,"map":68,"equipment":[-1,-1,-1,-1,-1,-1,-1,-1,-1,18,23,19,15,17]},
+  "inputs": "Normal Replay held [0,80) left, [80,166) right, [184,188) B/23, then 4 frames C/19 at the tabulated counter. The three combined cases used one private Save, the native title/training Replay loader and separate game processes.",
+  "checks": "Each replay retained both game-generated state blocks. Native input edges matched the stored inputs. Each successful followup struck the same target before recovery. At C214 the weapon started and missed. All cases returned normally and reclaimed the owned working copy. Original Save, base files and input packages matched after exit.",
+  "columns": {"hits":["frame","damage","hpAfter","controlBeforeHit","eventLine"],"end":["replayCounter","playerActive","playerState","playerControl","playerHeatRaw","targetHp","tama","script"],"exit":["exitCode","nativeExceptions","externalWrites","gameForegroundSamples","foregroundSamples","mutedPlays","plays","reclaimedBytes"]},
+  "formalOutput": {"Nagi.mek":"b5d201131689be888039d3884c4299c49c649b74e3fcebb6b61b0d4355d38aca","nagi.waz":"6b3211ed20b539ea9a7b264c0789418e235223deb0ba87d986252d7fa579762f","WazaGroup.grp":"88a8f53b88f5c497076437271a079c263ea86615628b0955a3a8e197c8244339"},
+  "cases": [
+    {"case":"frida-background-20261203-nagi23-close-counter","overlay":"base","slot":1,"C":216,"replaySha256":"f9af5319bfa3cdf460135864377aae142a91cf9a96c3750c5c85f49621bedafc","target":"0x34b37008","shieldStart":184,"guardedShot":[194,1],"firstTargetControl":20,"hits":[[208,80,1480,0,832]],"weapon19Release":241,"end":[540,-1,7,2,0,1480,0,0],"exit":[0,0,0,0,908,79,79,5805744495],"eventsSha256":"f6b8c2c75af63ad7cab1fd50e98c6f49273907c0761f1ef8401cc5fdb4302b5b"},
+    {"case":"frida-background-20261203-nagi23-close-counter-pin","overlay":"isolated","slot":1,"C":216,"replaySha256":"f9af5319bfa3cdf460135864377aae142a91cf9a96c3750c5c85f49621bedafc","target":"0x269eb860","shieldStart":184,"guardedShot":[194,1],"firstTargetControl":56,"hits":[[208,80,1480,0,832],[232,210,1270,37,861]],"weapon19Release":270,"end":[540,-1,0,0,0,1270,0,0],"exit":[0,0,0,0,908,77,77,5805763786],"eventsSha256":"8925017efa7a89e0685e33b37aa193eaf6d64b51dffa664bebb70fb0baac6ac2"},
+    {"case":"frida-background-20261203-nagi23-combined-216","overlay":"combined","slot":1,"C":216,"replaySha256":"f9af5319bfa3cdf460135864377aae142a91cf9a96c3750c5c85f49621bedafc","target":"0x26952c38","shieldStart":184,"guardedShot":[194,1],"firstTargetControl":56,"hits":[[208,80,1480,0,832],[232,210,1270,37,861]],"weapon19Release":270,"end":[540,-1,0,0,0,1270,0,0],"exit":[0,0,0,0,908,77,77,5806006178],"eventsSha256":"e478cc7e890a62c7cf91dea9d33b5a422c8fad009b6a1df37f0d0ff50a052c82"},
+    {"case":"frida-background-20261203-nagi23-combined-214","overlay":"combined","slot":2,"C":214,"replaySha256":"14efec34f22095bebbee5a69ea79f9e54397f741d0fd2a8f797504f74835ad22","target":"0x3481e258","shieldStart":184,"guardedShot":[194,1],"firstTargetControl":56,"hits":[[208,80,1480,0,832]],"weapon19Release":248,"end":[540,-1,0,0,0,1480,0,0],"exit":[0,0,0,0,908,68,68,5806006178],"eventsSha256":"24c63080d4d0d7389b80b156e5c5a417d2a7709e68858d36fe3a4bb66340e4c3"},
+    {"case":"frida-background-20261203-nagi23-combined-218","overlay":"combined","slot":3,"C":218,"replaySha256":"c9b1ac56be301685c747ab3f020c8e2e8ef3fe7c5fba5fd866aa17ef2c424c7c","target":"0x26cbe690","shieldStart":184,"guardedShot":[194,1],"firstTargetControl":56,"hits":[[208,80,1480,0,832],[234,210,1270,35,862]],"weapon19Release":272,"end":[540,-1,0,0,0,1270,0,0],"exit":[0,0,0,0,908,75,75,5806006178],"eventsSha256":"975804ed76daabee546030780afe29d6c900771ccf185f4947d737d1b9e6a518"}
+  ]
+}

@@ -21,23 +21,10 @@ final class NagiCommonFixture {
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     static void attach(FollowupMekaContext context) throws Exception {
-        var raw = (com.giga.nexas.dto.bhe.waz.Waz) new BheBinService().parse(
-                "src/main/resources/game/bhe/waz/tama05.waz", "windows-31j").getData();
-        Waz convertedCommon = new BheToBsdxWazConverter().convert(raw);
-        Waz single = new Waz(); single.getSkillList().add(convertedCommon.getSkillList().get(322));
-        new BheInfoCollectionObjectGraphRewriter().rewrite(single, "NagiCommonFixture");
-        JsonNode finalTree = JSON.valueToTree(single.getSkillList().get(0));
-        relocate(finalTree);
-        convertedCommon.getSkillList().set(322, JSON.treeToValue(finalTree, Waz.Skill.class));
-        Waz host = new Waz();
-        for (int i = 0; i < 32; i++) host.getSkillList().add(new Waz.Skill());
-        host.getSkillList().addAll(convertedCommon.getSkillList());
-        var baseline = new TsukuyomiBsdxBaselineBundle(); baseline.getWazByFileName().put("tama05.waz", host);
+        var baseline = new TsukuyomiBsdxBaselineBundle();
         var plan = new BheCommonProjectileAppendPlan();
-        plan.getSourceWazIndexToTargetIndex().put(5, 9);
-        plan.getSourceWazIndexToTargetFileName().put(5, "tama05.waz");
-        plan.getSourceWazIndexToTargetSkillBase().put(5, 32);
-        plan.getSourceWazIndexToTargetSkillCount().put(5, convertedCommon.getSkillList().size());
+        attachProjectile(baseline, plan, 5, "tama05.waz", "◆凪：転移剣：横", 9);
+        attachProjectile(baseline, plan, 4, "tama04.waz", "◆凪：単発リフレクション", 8);
         var converted = new TsukuyomiConvertedBundle(); converted.setCommonProjectileAppendPlan(plan);
         converted.setPreparedBaselineBundle(baseline);
         context.setConvertedBundle(converted); context.setBaseline(baseline);
@@ -45,9 +32,34 @@ final class NagiCommonFixture {
             for (var phase : skill.getPhasesInfo()) for (var unit : phase.getSkillUnitCollection())
                 for (var value : unit.getSkillInfoObjectList()) if (value instanceof CEventEffect effect)
                     for (var sub : effect.getCeventEffectUnitList()) if (sub.getData() instanceof CEventWazaSelect reference
-                            && Integer.valueOf(5).equals(reference.getWazFileNo())) {
-                        reference.setWazFileNo(9); reference.setWazSequenceNo(32 + reference.getWazSequenceNo());
+                            && plan.getSourceWazIndexToTargetIndex().containsKey(reference.getWazFileNo())) {
+                        int sourceGroup = reference.getWazFileNo();
+                        reference.setWazFileNo(plan.getSourceWazIndexToTargetIndex().get(sourceGroup));
+                        reference.setWazSequenceNo(plan.getSourceWazIndexToTargetSkillBase().get(sourceGroup) + reference.getWazSequenceNo());
                     }
+    }
+
+    private static void attachProjectile(TsukuyomiBsdxBaselineBundle baseline, BheCommonProjectileAppendPlan plan,
+                                         int sourceGroup, String file, String identity, int targetGroup) throws Exception {
+        var raw = (com.giga.nexas.dto.bhe.waz.Waz) new BheBinService().parse(
+                "src/main/resources/game/bhe/waz/" + file, "windows-31j").getData();
+        Waz converted = new BheToBsdxWazConverter().convert(raw);
+        Waz.Skill donor = converted.getSkillList().stream().filter(s -> s != null && identity.equals(s.getSkillNameJapanese()))
+                .findFirst().orElseThrow();
+        Waz single = new Waz();
+        single.getSkillList().add(donor);
+        new BheInfoCollectionObjectGraphRewriter().rewrite(single, "NagiCommonFixture");
+        JsonNode tree = JSON.valueToTree(single.getSkillList().get(0));
+        relocate(tree);
+        converted.getSkillList().set(converted.getSkillList().indexOf(donor), JSON.treeToValue(tree, Waz.Skill.class));
+        Waz host = new Waz();
+        for (int i = 0; i < 32; i++) host.getSkillList().add(new Waz.Skill());
+        plan.getSourceWazIndexToTargetSkillBase().put(sourceGroup, host.getSkillList().size());
+        host.getSkillList().addAll(converted.getSkillList());
+        baseline.getWazByFileName().put(file, host);
+        plan.getSourceWazIndexToTargetIndex().put(sourceGroup, targetGroup);
+        plan.getSourceWazIndexToTargetFileName().put(sourceGroup, file);
+        plan.getSourceWazIndexToTargetSkillCount().put(sourceGroup, converted.getSkillList().size());
     }
 
     private static void relocate(JsonNode node) {
