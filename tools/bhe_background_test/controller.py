@@ -193,7 +193,7 @@ def accept_template_output(save_root, plan, readbacks, payload):
                            player_meka=following['player_meka'], equipment_ids=following['equipment_ids'])
 
 
-def _hell_contract(replay_slot, scenario='hell554'):
+def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None):
     if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
         raise ValueError('Hell replay slot must be an integer in 1..100')
     if type(scenario) is not str or scenario not in HELL_SCENARIOS:
@@ -213,13 +213,21 @@ def _hell_contract(replay_slot, scenario='hell554'):
                     equipment_ids=[-1] * 9 + [135, 136, 137, -1, -1],
                     expected_actors=[{'slot': 0, 'team': 1, 'meka': 113}] +
                                     [{'slot': i, 'team': 2, 'meka': meka} for i, meka in enumerate(enemies, 1)])
+    if equipment_ids is not None:
+        if scenario != 'snow-pair':
+            raise ValueError('Explicit Hell equipment is supported only for the existing pair scene')
+        equipment = _template_contract(replay_slot, 113, equipment_ids)['equipment_ids']
+        if equipment[9] < 0:
+            raise ValueError('Hell pair input requires an equipped ordinary Dash A weapon')
+        plan.update(equipment_ids=equipment, attack_weapon=equipment[9])
     return plan
 
 
 def _checked_hell_plan(plan):
     if not isinstance(plan, dict):
         raise ValueError('Unexpected Hell plan')
-    expected = _hell_contract(plan.get('replay_slot'), plan.get('scenario', 'hell554'))
+    expected = _hell_contract(plan.get('replay_slot'), plan.get('scenario', 'hell554'),
+                              plan.get('equipment_ids') if 'attack_weapon' in plan else None)
     if plan != expected or json.dumps(plan, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError('Unexpected Hell plan')
     return expected
@@ -234,8 +242,8 @@ def _hell_path(replay_path):
     return path
 
 
-def make_hell_plan(save_root, replay_slot=3, *, scenario='hell554'):
-    plan = _hell_contract(replay_slot, scenario)
+def make_hell_plan(save_root, replay_slot=3, *, scenario='hell554', equipment_ids=None):
+    plan = _hell_contract(replay_slot, scenario, equipment_ids)
     path = _hell_path(Path(save_root) / ('HellReplay%03d.dat' % replay_slot))
     if path.exists():
         raise ValueError(f'Hell output {path.name} already exists; preserve it and choose an empty slot')
@@ -273,18 +281,25 @@ def summarize_hell_scenario(plan, result):
         return None
     result = result or {}
     attempts = (result.get('inputPlan') or {}).get('attempts') or []
-    activations = result.get('observed135Activations') or []
+    weapon = requested.get('attack_weapon', 135)
+    generic_activations = result.get('observedWeaponActivations')
+    activations = ([item for item in generic_activations if item.get('active') == weapon]
+                   if generic_activations is not None else
+                   (result.get('observed135Activations') or []) if weapon == 135 else [])
     sent = [attempt for attempt in attempts if attempt.get('sent') is True]
     outside_at_input = any(attempt.get('outsideCount', 0) > 0 for attempt in sent)
     moving_at_input = bool(sent) and all(attempt.get('movementWitness') for attempt in sent)
-    return {'scenario': scenario, 'input_attempts': attempts, 'observed_135_activations': activations,
+    return {'scenario': scenario, 'requested_weapon': weapon, 'input_attempts': attempts,
+            'observed_weapon_activations': activations,
+            **({'observed_135_activations': activations} if weapon == 135 else {}),
+            'input_requests_without_observed_activation': max(0, len(sent) - len(activations)),
             'outside_actor_observed_at_input': outside_at_input,
             'moving_enemy_observed_before_input': moving_at_input,
-            'conditions_met': (len(sent) == 2 and len(activations) == 2
-                               and (scenario != 'snow-group' or outside_at_input and moving_at_input)),
+            'conditions_met': (len(activations) == 2 and
+                               (len(sent) >= 2 and moving_at_input if scenario == 'snow-group' else len(sent) == 2)),
             'record_end_objects': result.get('recordEndObjects'),
             'scene_exit_objects': result.get('sceneExitObjects'),
-            'effect_acceptance': 'Requires review of actual per-victim HP/state samples; input conditions alone are not group-freeze acceptance.'}
+            'effect_acceptance': 'Requires review of actual per-victim HP/state and inside/outside positions at impact; input conditions alone are not effect acceptance.'}
 
 
 def script_for_case(exe_path, replay_path, plan):
@@ -307,7 +322,8 @@ def script_for_case(exe_path, replay_path, plan):
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         if path != save / ('HellReplay%03d.dat' % requested['replay_slot']):
             raise ValueError('Hell output must belong to the executable case private Save directory')
-        actual = make_hell_plan(save, requested['replay_slot'], scenario=requested.get('scenario', 'hell554'))
+        actual = make_hell_plan(save, requested['replay_slot'], scenario=requested.get('scenario', 'hell554'),
+                                equipment_ids=requested['equipment_ids'] if 'attack_weapon' in requested else None)
     elif batch:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         replay_paths = [check_no_links(save / ('Replay%03d.dat' % item['replay_slot'])) for item in plan.get('rounds', [])]

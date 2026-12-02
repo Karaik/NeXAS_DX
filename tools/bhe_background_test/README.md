@@ -125,16 +125,22 @@ python -B tools/bhe_background_test/run.py prepare-hell --case <新frida-backgro
 python -B tools/bhe_background_test/run.py run --case <同一新case>
 ```
 
-`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
+`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-hell --case frida-background-snow-pair-01 --from-case <已结束且Hell配装已核的case> --scenario snow-pair --replay 3 --exe <候选EXE> --pac <候选PAC>
 python -B tools/bhe_background_test/run.py run --case frida-background-snow-pair-01
 ```
 
-雪月花场景以普通方向键接近最近两名异队活体，距离均在170内且高差不超过80、玩家空闲时停稳后短按A；首次尝试至少经过30个真实录制counter，接近／就绪最多等待180。第二次尝试在第一次之后至少420个counter进行，之后保持中性，等待原生胜负／死亡、录像保存及退出。条件不满足记录未发送原因。每15个counter记录各机体实际HP、位置、state/control及全场对象数量，并单独记录`active`进入135；发送两次按键不算实际出招两次。报告`hell_scenario`保留两种记录及退出对象数；`snow-group`还记录输入时是否存在320范围外的敌人，后续移动仍须看实际样本。录制、保存和退出成功但未实见两次135（或group未见范围外对象）时`run`返回2。全场对象数包含敌方弹幕，不能直接当作雪月花残留；这些条件通过也不替代逐目标冻结验收。
+同一row2可用`prepare-hell --scenario snow-pair --equipment <14个槽>`明确指定其它正常配装，观察武装从Dash A槽（索引9）读取；省略时旧135计划字节与行为不变。此选项暂不改变554或row1配置。134双敌计划的14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,134,63,1,-1,-1]`，仍走相同接近、A输入、逐敌HP／位置采样和原生退出，新增通用`background_hell_weapon_activation`／`observedWeaponActivations`记录实际134；135旧事件与报告字段保留。配装必须先由普通训练菜单保存，再以该私有Save进入Hell；Hell菜单仍实读核对完整14槽，不写存档字段。Dash B63只是配装项，134与63的独立候选资源包不得据此叠加。
 
-`snow-group`发送A还要求至少一名近敌在最近15个counter内实际平面位移达到8单位，且当前与上一counter坐标不同；依据敌人的世界坐标，不把玩家走近造成的距离变化当作敌人移动。`movementWitness`保存该敌人及前后counter／坐标。没有移动见证会留下`no_recent_enemy_motion`，不发送该次攻击，也不把之后的站定动作当作冻结证明。`snow-pair`与默认554策略不受此条件影响。
+`snow-pair`保留双敌入口：方向键接近最近两名异队活体，两者均在170内、高差不超过80且玩家空闲时，稳定6个counter后短按A；首次至少经过30个录制counter。每轮接近／就绪最多等待180，第二次尝试在第一次之后至少420个counter进行，随后保持中性等待原生结算。
+
+`snow-group`用于观察一名明确移动中的近敌及范围外对照。它优先接近最近一名有位移见证且高差不超过80的敌人；没有移动见证时接近最近敌人并继续等待。只需该敌人在170内，不追踪双敌中点，也不以当时是否存在范围外敌人决定能否按A。远处可发送18个counter的普通D搜索冲刺，松开后至少60个counter才可再次搜索冲刺；近距时提前松D，再独立短按A。A要求玩家活着、无active武装且control为0，但不等待固定state0，也不因仍处于搜索冲刺恢复状态而永远不提供正常输入。D与A不会同时按下。
+
+`snow-group`的移动见证要求同一敌人在最近15个counter内平面位移至少8单位，且当前与上一counter坐标不同；`movementWitness`保留对象身份、counter和坐标，玩家走近本身不算敌人移动。首次A至少经过30个counter；发送后4个counter松开。若未观察到135，原生state改变或control恢复可用后可重试；持续可用且state不变时至少间隔30个counter；未接受的A不消耗两次实际出招机会。观察到135后至少420个counter再寻找下一次机会，实见两次135后保持中性。每180个counter记录尚未满足条件，仍受原有总录制／运行预算约束。
+
+每15个counter记录所有机体的实际HP、世界坐标、state/control及对象数量，并单独记录`active`进入计划武装（默认135，显式row2配装可为134）。报告保留输入请求、实际激活及尚未对应激活的请求数；发送A不算出招成功。输入时的320范围外计数仅供参考，真正范围内外对照、移动中断及伤害必须按实际命中时的敌人状态和释放场位置核查。录制、保存及退出成功但未观察到两次计划武装激活或group没有移动见证时，`run`返回2；入口条件通过仍不等于冻结验收。全场对象数包含敌方弹幕，不能直接当作雪月花残留。`snow-pair`和默认554策略不受group单敌及重试规则影响。
 
 模式使用普通游戏输入，让原生录制器记录实际32位edge／held；工具只读解析游戏保存的100／3852头HellReplay，保留其高字节标志，不用训练录像生成器改写。观察器的`combat_record_input`与减热事件按实际counter关联；最终保存后还须逐帧比较观察span与文件，不能以计划输入代替游戏实际记录。
 

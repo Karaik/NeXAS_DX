@@ -62,29 +62,36 @@ function hellApproachFriend(actors,player) {
   if(dx*dx+dy*dy<=48**2) return 0;
   return (Math.abs(dx)>24?(dx>0?4:64):0)|(Math.abs(dy)>24?(dy>0?16:1):0);
 }
-function hellEnemySituation(actors,player) {
+function hellEnemySituation(actors,player,targetCount=2,preferTarget=()=>false) {
   const own=actors.find(actor=>actor.actor===player),empty={ready:false,held:0,targets:[],outsideCount:0};
   if(!own||own.hp<=0) return {...empty,reason:'player_unavailable'};
   const distance=a=>(a.xRaw-own.xRaw)**2+(a.yRaw-own.yRaw)**2;
   const enemies=actors.filter(a=>a.actor!==player&&a.team!==own.team&&a.hp>0);
   const eligible=enemies.filter(a=>Math.abs(a.zRaw-own.zRaw)<=80).sort((a,b)=>distance(a)-distance(b));
-  const pair=eligible.slice(0,2),targets=pair.map(a=>({actor:a.actor,slot:a.slot,meka:a.meka,
+  const preferred=targetCount===1?eligible.find(preferTarget):null;
+  const pair=preferred?[preferred]:eligible.slice(0,targetCount);
+  const targets=pair.map(a=>({actor:a.actor,slot:a.slot,meka:a.meka,
     hp:a.hp,xRaw:a.xRaw,yRaw:a.yRaw,zRaw:a.zRaw,distance:Math.sqrt(distance(a))}));
   const outsideCount=enemies.filter(a=>distance(a)>320**2||Math.abs(a.zRaw-own.zRaw)>320).length;
-  if(pair.length<2) return {...empty,targets,outsideCount,reason:'fewer_than_two_grounded_enemies'};
+  if(pair.length<targetCount) return {...empty,targets,outsideCount,
+    reason:targetCount===1?'no_grounded_enemy':'fewer_than_two_grounded_enemies'};
   if(own.active!==-1||own.control!==0) return {...empty,targets,outsideCount,reason:'player_busy'};
   if(pair.every(a=>distance(a)<=170**2)) return {ready:true,held:0,targets,outsideCount,reason:'in_range_ready'};
-  const dx=(pair[0].xRaw+pair[1].xRaw)/2-own.xRaw,dy=(pair[0].yRaw+pair[1].yRaw)/2-own.yRaw;
+  const other=pair[pair.length-1];
+  const dx=(pair[0].xRaw+other.xRaw)/2-own.xRaw,dy=(pair[0].yRaw+other.yRaw)/2-own.yRaw;
   const held=(Math.abs(dx)>16?(dx>0?4:64):0)|(Math.abs(dy)>16?(dy>0?16:1):0);
   return {ready:false,held,targets,outsideCount,reason:held?'approaching':'targets_separated'};
 }
 class HellInputSchedule {
-  constructor(startCounter=0,scenario='hell554') {
+  constructor(startCounter=0,scenario='hell554',attackWeapon=135) {
     if(!Number.isInteger(startCounter)||startCounter<0) throw new Error('Invalid input start counter');
     if(!['hell554','snow-pair','snow-group'].includes(scenario)) throw new Error('Unknown Hell input scenario');
     this.startCounter=startCounter;this.counter=startCounter-1;this.previousHeld=0;this.cached={edge:0,held:0};
     this.scenario=scenario;this.attempts=[];this.availableAt=startCounter;this.holdUntil=-1;this.settleSince=null;
+    this.attackWeapon=attackWeapon;
     this.enemyMotion=new Map();
+    this.nextObservationAt=startCounter+180;this.dashUntil=-1;this.dashRetryAt=startCounter;
+    this.observed135Counters=[];this.previousActive=null;this.retryAt=startCounter;this.attemptState=null;
   }
   rememberEnemyMotion(counter,actors,player) {
     const own=actors.find(a=>a.actor===player),seen=new Set();
@@ -115,27 +122,66 @@ class HellInputSchedule {
     return witness;
   }
   snowHeld(counter,actors,player) {
+    if(this.scenario==='snow-group') return this.groupHeld(counter,actors,player);
+    if(this.attackWeapon===134&&this.attempts.length===0) {
+      // The carrier follows Sou through the 36-frame windup. Throw before the two enemies close.
+      if(counter<this.startCounter+4) return 0;
+      const own=actors.find(a=>a.actor===player),situation=hellEnemySituation(actors,player);
+      const sent=Boolean(own&&own.hp>0&&own.active===-1&&own.control===0&&situation.targets.length===2);
+      this.attempts.push({attempt:1,counter,sent,requestedWeapon:134,targets:situation.targets,
+        outsideCount:situation.outsideCount,reason:sent?'opening_throw':'opening_throw_unavailable'});
+      this.availableAt=counter+420;
+      if(sent) this.holdUntil=counter+4;
+      return sent?0x100:0;
+    }
     if(counter<this.holdUntil) return 0x100;
     if(this.attempts.length>=2||counter<this.availableAt) return 0;
     const situation=hellEnemySituation(actors,player);
-    const moving=this.scenario==='snow-group'?this.movementWitness(situation.targets,counter):null;
     if(!situation.ready) this.settleSince=null;
     else if(this.settleSince===null) this.settleSince=counter;
-    if(this.scenario==='snow-group'&&situation.ready&&!moving) situation.reason='no_recent_enemy_motion';
-    const sent=situation.ready&&counter-this.settleSince>=6&&counter-this.availableAt>=30&&
-      (this.scenario!=='snow-group'||moving!==null);
+    const sent=situation.ready&&counter-this.settleSince>=6&&counter-this.availableAt>=30;
     if(sent||counter-this.availableAt>=180) {
-      this.attempts.push({attempt:this.attempts.length+1,counter,sent,requestedWeapon:135,
-        reason:situation.reason,targets:situation.targets,outsideCount:situation.outsideCount,
-        ...(this.scenario==='snow-group'?{movementWitness:moving}:{})});
+      this.attempts.push({attempt:this.attempts.length+1,counter,sent,requestedWeapon:this.attackWeapon,
+        reason:situation.reason,targets:situation.targets,outsideCount:situation.outsideCount});
       this.availableAt=counter+420;this.settleSince=null;
       if(sent) {this.holdUntil=counter+4;return 0x100;}
       return 0;
     }
     return situation.held;
   }
+  groupHeld(counter,actors,player) {
+    if(counter<this.holdUntil) return 0x100;
+    if(this.observed135Counters.length>=2||counter<this.availableAt) return 0;
+    const own=actors.find(a=>a.actor===player);
+    const situation=hellEnemySituation(actors,player,1,a=>this.movementWitness([a],counter)!==null);
+    const free=own&&own.hp>0&&own.active===-1&&own.control===0;
+    if(!free) this.attemptState=null;
+    if(this.dashUntil>=0) {
+      if(counter<this.dashUntil&&free&&!situation.ready) return 0x800;
+      this.dashUntil=-1;this.dashRetryAt=counter+60;
+      if(this.previousHeld&0x800) return 0;
+    }
+    const moving=this.movementWitness(situation.targets,counter);
+    if(situation.ready&&!moving) situation.reason='no_recent_enemy_motion';
+    const retryReady=counter>=this.retryAt||free&&own.state!==this.attemptState&&counter>this.holdUntil;
+    const sent=situation.ready&&moving!==null&&counter-this.startCounter>=30&&retryReady;
+    if(sent||counter>=this.nextObservationAt) {
+      this.attempts.push({attempt:this.attempts.length+1,counter,sent,requestedWeapon:this.attackWeapon,
+        reason:situation.reason,targets:situation.targets,outsideCount:situation.outsideCount,movementWitness:moving});
+      this.nextObservationAt=counter+180;
+      if(sent) {
+        this.retryAt=counter+30;this.attemptState=own.state;this.holdUntil=counter+4;return 0x100;
+      }
+    }
+    if(free&&![3,4].includes(own.state)&&situation.reason==='approaching'&&
+       situation.targets[0].distance>220&&counter>=this.dashRetryAt) {
+      this.dashUntil=counter+18;return 0x800;
+    }
+    return situation.held;
+  }
   summary() {
-    return {scenario:this.scenario,requestedWeapon:this.scenario==='hell554'?null:135,
+    return {scenario:this.scenario,requestedWeapon:this.scenario==='hell554'?null:this.attackWeapon,
+      ...(this.scenario==='snow-group'?{observed135Counters:[...this.observed135Counters]}:{}),
       attempts:this.attempts.map(x=>({...x,targets:x.targets.map(a=>({...a}))}))};
   }
   forCounter(counter,actors,player) {
@@ -144,7 +190,15 @@ class HellInputSchedule {
     if(counter<this.counter) throw new Error('Native recording counter moved backward');
     if(this.counter>=0&&counter>this.counter+1) throw new Error('Native recording counter skipped an input decision');
     if(counter===this.counter) return {...this.cached};
-    if(this.scenario==='snow-group'&&this.attempts.length<2) this.rememberEnemyMotion(counter,actors,player);
+    if(this.scenario==='snow-group') {
+      const own=actors.find(a=>a.actor===player);
+      if(own&&own.active===135&&this.previousActive!==null&&this.previousActive!==135) {
+        this.observed135Counters.push(counter);this.availableAt=counter+420;
+        this.nextObservationAt=this.availableAt+180;
+      }
+      if(own) this.previousActive=own.active;
+      if(this.observed135Counters.length<2) this.rememberEnemyMotion(counter,actors,player);
+    }
     const relative=counter-this.startCounter,phase=relative%600;
     // The first pass leaves early Cool Gain free of B/C followups and later approach input.
     let held;
@@ -175,9 +229,10 @@ if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_friendlies')
     player:null,initial:null,schedule:new HellInputSchedule(),lastCounter:-1,row:null,
     file:null,fileStable:0,promptAccepted:false,saveAccepted:false,finalCounter:null,
     playerDeathObserved:false,playerDeathCounter:null,playerDepartureObserved:false,
-    previousActive:null,observed135Activations:[],recordEndObjects:null};
+    previousActive:null,observedWeaponActivations:[],observed135Activations:[],recordEndObjects:null};
 }
 function bgHellIsSnow() { return backgroundPlan.scenario==='snow-pair'||backgroundPlan.scenario==='snow-group'; }
+function bgHellAttackWeapon() { return backgroundPlan.attack_weapon??135; }
 function bgHellObjectCounts() { return {meka:bgU32(0x86CE70),tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)}; }
 function bgHellMenuIs(value) { return bgGlobal(0x876F58).readU64().toString()===String(value); }
 function bgHellStage(stage,now,budget) {
@@ -273,7 +328,7 @@ function bgHellRecordingInput() {
       actors=bgHellReadActors();
       hellVerifyActors(actors,backgroundPlan.expected_actors,player,backgroundPlan.scenario||'Hell554');
       bgHellState.player=player;
-      bgHellState.schedule=new HellInputSchedule(counter,backgroundPlan.scenario||'hell554');
+      bgHellState.schedule=new HellInputSchedule(counter,backgroundPlan.scenario||'hell554',bgHellAttackWeapon());
       bgHellState.previousActive=actors.find(actor=>actor.actor===player).active;
       bgHellState.initial={stageRow:bgU32(0xCA7538),stageRank:bgU32(0xCA7540),map:backgroundPlan.map,
         player,equipment:bgTemplateEquipment(),actors,counter,inputStartCounter:counter};
@@ -284,9 +339,13 @@ function bgHellRecordingInput() {
     const attemptsBefore=bgHellState.schedule.attempts.length;
     if(bgHellIsSnow()&&!neutral&&counter!==bgHellState.lastCounter) {
       const own=actors.find(actor=>actor.actor===player);
-      if(own&&own.active===135&&bgHellState.previousActive!==135) {
-        const observed={counter,actor:player,active:135,group:own.group,skill:own.skill};
-        bgHellState.observed135Activations.push(observed);bgEmit('background_hell_135_activation',observed);
+      const weapon=bgHellAttackWeapon();
+      if(own&&own.active===weapon&&bgHellState.previousActive!==weapon) {
+        const observed={counter,actor:player,active:weapon,group:own.group,skill:own.skill};
+        bgHellState.observedWeaponActivations.push(observed);bgEmit('background_hell_weapon_activation',observed);
+        if(weapon===135) {
+          bgHellState.observed135Activations.push(observed);bgEmit('background_hell_135_activation',observed);
+        }
       }
       if(own) bgHellState.previousActive=own.active;
     }
@@ -473,6 +532,7 @@ function bgHellPoll(sys,now) {
       playerDeathCounter:bgHellState.playerDeathCounter,
       path:backgroundPlan.output_path,observedFile:bgHellState.file,readbackRequired:true};
     if(bgHellIsSnow()) Object.assign(bgStats.result,{scenario:backgroundPlan.scenario,inputPlan:bgHellState.schedule.summary(),
+      observedWeaponActivations:bgHellState.observedWeaponActivations,
       observed135Activations:bgHellState.observed135Activations,recordEndObjects:bgHellState.recordEndObjects,
       sceneExitObjects:bgHellObjectCounts()});
     bgEmit('background_complete',{...bgStats});bgQuit(0);

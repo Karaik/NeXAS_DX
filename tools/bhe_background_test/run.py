@@ -45,6 +45,8 @@ def main():
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
     hell.add_argument('--scenario', choices=HELL_SCENARIOS, default='hell554',
                       help='Keep Hell554 by default; snow-pair selects row2, snow-group selects row1')
+    hell.add_argument('--equipment', type=int, nargs=14, metavar='ID',
+                      help='Optional complete row2 loadout; observe the weapon in Dash A (slot9)')
     preview = modes.add_parser('prepare-preview', help="Visit one actor's weapon previews in the normal equipment menu")
     preview.add_argument('--case', required=True)
     preview.add_argument('--from-case', required=True)
@@ -68,7 +70,7 @@ def main():
         if args.mode == 'prepare-preview':
             plan = make_preview_plan(args.actor, args.weapons, args.item_timeout)
         elif args.mode == 'prepare-hell':
-            plan = make_hell_plan(save, args.replay, scenario=args.scenario)
+            plan = make_hell_plan(save, args.replay, scenario=args.scenario, equipment_ids=args.equipment)
         elif args.mode == 'prepare-templates':
             spec = check_no_links(args.plan)
             if not spec.is_relative_to(PROJECT_ROOT):

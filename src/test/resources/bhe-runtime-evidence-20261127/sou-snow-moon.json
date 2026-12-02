@@ -1259,6 +1259,677 @@
         "ownForegroundSamples": 0
       },
       "eventsSha256": "b175d0f13652aa5b31ec670c1c1b6489bcac2baf2cede35e1733dedb7700d02c"
+    },
+    {
+      "case": "frida-background-20261127-snow-group",
+      "kind": "original_eight_enemy_scene_approach_failed",
+      "status": "failed_before_any_135_start",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "scene": {
+        "stageRow": 1,
+        "stageRank": 6,
+        "map": 27,
+        "equipment": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          135,
+          136,
+          137,
+          -1,
+          -1
+        ],
+        "counter": 181
+      },
+      "roster": [
+        {
+          "slot": 0,
+          "team": 1,
+          "meka": 113,
+          "hp": 2000
+        },
+        {
+          "slot": 1,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 2,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 3,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 4,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 5,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 6,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 7,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 8,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        }
+      ],
+      "inputAttempts": [
+        {
+          "type": "background_hell_input_attempt",
+          "attempt": 1,
+          "counter": 361,
+          "sent": false,
+          "requestedWeapon": 135,
+          "reason": "approaching",
+          "targets": [
+            {
+              "actor": "0x2619b4a0",
+              "slot": 8,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1715,
+              "yRaw": 1608,
+              "zRaw": 0,
+              "distance": 395.6829528808594
+            },
+            {
+              "actor": "0x261707e0",
+              "slot": 5,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1517,
+              "yRaw": 1361,
+              "zRaw": 0,
+              "distance": 468.67047119140625
+            }
+          ],
+          "outsideCount": 8,
+          "movementWitness": null
+        },
+        {
+          "type": "background_hell_input_attempt",
+          "attempt": 2,
+          "counter": 961,
+          "sent": false,
+          "requestedWeapon": 135,
+          "reason": "approaching",
+          "targets": [
+            {
+              "actor": "0x261681b8",
+              "slot": 1,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1590,
+              "yRaw": 1279,
+              "zRaw": 0,
+              "distance": 345.46923828125
+            },
+            {
+              "actor": "0x2616bb48",
+              "slot": 2,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 828,
+              "yRaw": 1173,
+              "zRaw": 0,
+              "distance": 426.1842346191406
+            }
+          ],
+          "outsideCount": 8,
+          "movementWitness": {
+            "actor": "0x2616bb48",
+            "slot": 2,
+            "meka": 63,
+            "fromCounter": 946,
+            "toCounter": 961,
+            "from": [
+              843,
+              1158,
+              0
+            ],
+            "to": [
+              828,
+              1173,
+              0
+            ],
+            "previousCounter": 960,
+            "previous": [
+              829,
+              1172,
+              0
+            ],
+            "distanceSquared": 450,
+            "stepDistanceSquared": 2
+          }
+        }
+      ],
+      "observed135Activations": [],
+      "actual135Starts": [],
+      "inputObservation": {
+        "frames": 7201,
+        "first": 0,
+        "last": 7200,
+        "contiguous": true,
+        "aHeldFrames": 0,
+        "dHeldFrames": 0,
+        "savedReplayVerified": false,
+        "boundary": "No native outcome or recording-save completion was observed. Any replay inherited from the seed is not this failed run."
+      },
+      "failure": "Hell recording input: Hell recording reached its finite frame budget without normal completion",
+      "finalSample": {
+        "counter": 7185,
+        "playerHp": 1157,
+        "enemyHp": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "objects": {
+          "meka": 9,
+          "tama": 16,
+          "script": 0
+        }
+      },
+      "naturalCompletion": false,
+      "effectAccepted": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": "background_controller_failed",
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "stage": "hell_recording",
+        "foregroundSamples": 7694,
+        "ownForegroundSamples": 0,
+        "blockedWindowCalls": 2,
+        "buffers": 14808,
+        "plays": 14391,
+        "mutedPlays": 14391,
+        "volumeWrites": 163904,
+        "successfulPlays": 14391
+      },
+      "eventsSha256": "328d080581bd97d45ec93c2c73f521067b8099164279d20baf5761a83acdd8fa",
+      "lesson": "Walking toward the two nearest enemies was insufficient; at961 the pair was on opposite sides. Expired180-counter windows consumed both attempts and disabled later opportunities. The replacement schedule uses only ordinary D/direction inputs, cluster selection and persistent opportunities; this run remains failed."
+    },
+    {
+      "case": "frida-background-20261127-snow-group-dash",
+      "kind": "original_eight_enemy_scene_search_dash_approach",
+      "status": "failed_before_any_135_start",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "scene": {
+        "stageRow": 1,
+        "stageRank": 6,
+        "map": 27,
+        "equipment": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          135,
+          136,
+          137,
+          -1,
+          -1
+        ],
+        "counter": 181
+      },
+      "roster": {
+        "player": 113,
+        "enemySlots": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "enemyMeka": 63,
+        "distinctEnemyPointers": 8
+      },
+      "inputObservation": {
+        "frames": 7201,
+        "range": [
+          0,
+          7200
+        ],
+        "contiguous": true,
+        "aHeldFrames": 0,
+        "dHeldFrames": 1080,
+        "dPulseCount": 60,
+        "firstDPulsesExclusive": [
+          [
+            181,
+            199
+          ],
+          [
+            294,
+            312
+          ],
+          [
+            453,
+            471
+          ]
+        ],
+        "observedInputSha256": "ee16fef97893fa6a974d0af3ccc193ed7f8c5a53dc494268f885204cfd2b3be5",
+        "savedReplayVerified": false,
+        "boundary": "No native recording-save completion or HellReplay003.dat exists for this run. Seed Replay003.dat is a separate inherited training replay and is not accepted as this recording."
+      },
+      "observed135Activations": [],
+      "actual135Starts": [],
+      "enemyDamageEvents": 0,
+      "ordinaryDashWitness": {
+        "snapshots": [
+          {
+            "counter": 195,
+            "playerXYZ": [
+              1252,
+              2200,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              4,
+              0
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1141,
+                  1679,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  3,
+                  0,
+                  12
+                ],
+                "distance": 532.6932
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1678,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  3,
+                  0,
+                  12
+                ],
+                "distance": 522.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1202,
+                  1800,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  0,
+                  14,
+                  0,
+                  4
+                ],
+                "distance": 403.1129
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1851,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  14
+                ],
+                "distance": 349.0
+              }
+            ]
+          },
+          {
+            "counter": 210,
+            "playerXYZ": [
+              1252,
+              1990,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              5,
+              10
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1127,
+                  1629,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  12
+                ],
+                "distance": 382.0288
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1618,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  -1,
+                  -1,
+                  26
+                ],
+                "distance": 372.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1202,
+                  1800,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  0,
+                  14,
+                  1,
+                  4
+                ],
+                "distance": 196.4688
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1803,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  14
+                ],
+                "distance": 187.0
+              }
+            ]
+          },
+          {
+            "counter": 225,
+            "playerXYZ": [
+              1252,
+              1915,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              5,
+              25
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1109,
+                  1584,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  12
+                ],
+                "distance": 360.569
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1566,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  12
+                ],
+                "distance": 349.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1191,
+                  1773,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  19
+                ],
+                "distance": 154.5477
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1754,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  2,
+                  6
+                ],
+                "distance": 161.0
+              }
+            ]
+          }
+        ],
+        "sameMovingEnemySlot": 7,
+        "enemyWorldY": [
+          1851,
+          1803,
+          1754
+        ],
+        "playerWorldY": [
+          2200,
+          1990,
+          1915
+        ],
+        "distance": [
+          349,
+          187,
+          161
+        ],
+        "conclusion": "Ordinary D plus native movement genuinely reduced distance to a retreating enemy. At225 slots4/7 were154.55/161 away and slots1/2 were360.57/349 away, but player remainedstate3/skill5. No A was sent, so no inside/outside effect comparison or freeze acceptance follows.",
+        "nearestSecondEnemyAtNormalStateSample": [
+          4695,
+          171.8284
+        ],
+        "samplingBoundary": "Normal-state closest pair is a15-counter sample observation, not an exhaustive per-counter minimum."
+      },
+      "failure": "Hell recording input: Hell recording reached its finite frame budget without normal completion",
+      "finalPlayerHp": 43,
+      "finalSample": {
+        "counter": 7185,
+        "enemyHp": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "objects": {
+          "meka": 9,
+          "tama": 28,
+          "script": 0
+        }
+      },
+      "naturalCompletion": false,
+      "effectAccepted": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": "background_controller_failed",
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "stage": "hell_recording",
+        "foregroundSamples": 7694,
+        "ownForegroundSamples": 0,
+        "blockedWindowCalls": 2,
+        "buffers": 17055,
+        "plays": 16620,
+        "mutedPlays": 16620,
+        "volumeWrites": 197687,
+        "successfulPlays": 16620
+      },
+      "eventsSha256": "a8e96926dc6d6d62531e5d749cd11d934bfb5ee73557c34b2f92b5517e859bf6",
+      "conclusion": "Both genuine cast opportunities remained available throughout the run, but none satisfied the ordinary-state/range/moving-enemy conditions before the finite7200-counter budget. This is an entry failure, not a Snow Moon effect-fidelity failure or successful group-freeze test.",
+      "inputAttemptSummary": {
+        "count": 38,
+        "sent": 0,
+        "counterRange": [
+          361,
+          7085
+        ],
+        "reasonCounts": {
+          "approaching": 36,
+          "player_busy": 2
+        },
+        "selectedObservations": [
+          {
+            "counter": 361,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 8,
+            "targetSlots": [
+              4,
+              1
+            ],
+            "distances": [
+              348.323,
+              514.709
+            ],
+            "movingSlot": null
+          },
+          {
+            "counter": 2923,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 6,
+            "targetSlots": [
+              5,
+              2
+            ],
+            "distances": [
+              180.679,
+              210.238
+            ],
+            "movingSlot": 2
+          },
+          {
+            "counter": 7085,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 8,
+            "targetSlots": [
+              8,
+              6
+            ],
+            "distances": [
+              448.326,
+              624.866
+            ],
+            "movingSlot": 8
+          }
+        ],
+        "fullObservations": "target/snow-flare-audit-20261127/snow-group-dash-result.json and the hash-bound original events.jsonl"
+      }
     }
   ],
   "pending": [
@@ -1271,7 +1942,7 @@
     "recoveryRed": "1failure,0errors: final NEXT entered appended3",
     "recoveryGreen": "7tests,0failures,0errors",
     "ordinaryChargeRed": "1failure,0errors: normal held budget84 collapsed to80",
-    "gameHandoff": "No snow game remains running; parent owns game slot while C compiles.",
+    "gameHandoff": "snow-group-dash failed at the recording budget and was cleaned up; parent was immediately given the game slot for Sou153 actual training. No snow game remains running.",
     "candidateC": {
       "tests": 35,
       "failures": 0,
@@ -1321,5 +1992,48 @@
       "successfulPlays": 726
     },
     "batchBoundary": "The full combined batch all_rounds_naturally_closed is false because of Sou63 replay slots21/22/23. Only135 slots31/32/33 are accepted here; these three rounds all naturally closed."
+  },
+  "testEntryPreparation": {
+    "case": "frida-background-20261127-snow-one-moving",
+    "status": "prepared_not_launched",
+    "scenario": "snow-group",
+    "scope": "Only tools/bhe_background_test and this small evidence were edited; original game values, enemyAI and both failed runs remain preserved.",
+    "purpose": "Row2 already proved two independent victims damaged in one release. Row1 now seeks one demonstrably moving close enemy plus an outside comparison reviewed at actual impact.",
+    "entryPolicy": {
+      "targetsRequired": 1,
+      "preferredTarget": "nearest grounded enemy with a real world-displacement witness; otherwise approach the nearest enemy",
+      "rangeAtInput": 170,
+      "outsideAtInputIsGate": false,
+      "fixedPlayerStateIsGate": false,
+      "aRequires": "alive, active=-1, control=0, recent enemy motion; releaseD before ordinaryA",
+      "retry": "An unacceptedA does not consume a successful cast. Retry after a native state change or control recovery, otherwise after30counters in the same available state.",
+      "stop": "Two actual135active transitions, at least420counters apart; then neutral to native outcome within the existing finite budget."
+    },
+    "offlineChecks": {
+      "initialRedFailures": 4,
+      "recoveryRedFailures": 1,
+      "finalTests": 88,
+      "failures": 0,
+      "errors": 0,
+      "jsSyntax": "passed",
+      "diffWhitespace": "passed",
+      "log": "target/snow-flare-audit-20261127/hell-one-moving-final-green.log"
+    },
+    "fixedOldTrajectoryReplay": {
+      "path": "target/snow-flare-audit-20261127/hell-one-moving-trace-replay.json",
+      "inputRequests": 18,
+      "firstRequest": {
+        "counter": 225,
+        "sourceSnapshotCounter": 225,
+        "sourcePlayerState": 3,
+        "targetSlot": 4,
+        "distance": 154.5477272560163,
+        "outsideCount": 2,
+        "motionDerivedFromCoarseSnapshots": true
+      },
+      "observed135Counters": [],
+      "boundary": "No game was started. Missing counters retain the most recent actual15-counter snapshot; no interpolation is used. The motion history therefore has coarse steps. This checks decision behavior on the old trajectory only, and cannot predict movement, START, damage or acceptance after different inputs."
+    },
+    "runtimeAcceptance": false
   }
 }
