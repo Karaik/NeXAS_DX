@@ -57,6 +57,44 @@ class SouCursedBladeSingleTargetTest {
     private int sequence;
 
     @Test
+    void certifiedBaseHeightsPreserveTheCylindricalBoundaryAndOnlyUnprovedPairsFallBack() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        for (int level = 0; level < 3; level++) {
+            final int selected = level;
+            Waz.Skill helper = f.main().getSkillList().stream()
+                    .filter(s -> ("DX_SOU_CURSED_GROUND_" + ENGLISH.get(selected)).equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+            int radius = 150 + level * 50, maximum = sampleFrames(f, level).size();
+            int[][] accepted = {{0,0},{0,radius},{radius,0},{0,-radius},{-radius,0},{1,radius},{radius,1},{radius,radius}};
+            for (int[] heights : accepted) {
+                assertTrue(Math.abs(heights[0] - heights[1]) <= radius);
+                assertEquals(maximum, runSampler(helper, ENTRY.get(level), tick -> new Sample(true, heights[0], heights[1], radius)),
+                        "certified base-height pair " + Arrays.toString(heights));
+            }
+            int[][] rejected = {{0,radius+1},{radius+1,0},{0,-radius-1},{-radius-1,0}};
+            for (int[] heights : rejected) {
+                assertTrue(Math.abs(heights[0] - heights[1]) > radius);
+                assertEquals(0, runSampler(helper, ENTRY.get(level), tick -> new Sample(true, heights[0], heights[1], radius)),
+                        "an anchored pair beyond the vertical boundary must not create a sample");
+            }
+            int[][] unproved = {{radius+1,radius+1},{-1,-1},{radius, radius+1},{-radius,radius}};
+            for (int[] heights : unproved) {
+                assertEquals(-1, runSampler(helper, ENTRY.get(level), tick -> new Sample(true, heights[0], heights[1], radius)),
+                        "both nonzero without a supported certificate retain the old fallback");
+                assertEquals(0, runSampler(helper, ENTRY.get(level), tick -> new Sample(true, heights[0], heights[1], radius+1)),
+                        "horizontal rejection wins before an unknown height can trigger a slash fallback");
+                assertEquals(0, runSampler(helper, ENTRY.get(level), tick -> new Sample(false, heights[0], heights[1], 0)));
+            }
+            List<Integer> frames = sampleFrames(f, level);
+            int mixed = runSampler(helper, ENTRY.get(level), tick ->
+                    new Sample(true, 0, frames.indexOf(tick) % 2 == 0 ? -radius : radius + 1, radius));
+            assertEquals((maximum + 1) / 2, mixed, "each actual sample independently accepts or rejects its base heights");
+            ActionEnd recovery = followThroughRecovery(family(f.main(), level), level, mixed);
+            assertTrue(recovery.ended()); assertEquals(mixed, recovery.slashes()); assertEquals(1, recovery.recoveries());
+        }
+    }
+
+    @Test
     void recoveryEndsTheActionBeforeAnyAppendedFirstSlashCanRestartIt() throws Exception {
         Fixture f = fixture();
         SouCursedBladeSingleTargetFixer.fix(f.context());
@@ -158,8 +196,8 @@ class SouCursedBladeSingleTargetTest {
             assertEquals(0, consume(family(f.main(), level), level, 0, true));
             assertEquals(0, consume(family(f.main(), level), level, all, false), "a removed target cannot be attacked");
             int unknownHeight = runSampler(helper, ENTRY.get(level), tick ->
-                    new Sample(true, tick == frames.get(1) ? 1 : 0, 0, 0));
-            assertEquals(-1, unknownHeight, "nonzero base height is explicitly outside this intermediate candidate");
+                    new Sample(true, tick == frames.get(1) ? radius + 1 : 0, tick == frames.get(1) ? radius + 1 : 0, 0));
+            assertEquals(-1, unknownHeight, "an unproved pair of nonzero base heights retains the old fallback");
             assertEquals(1, consume(family(f.main(), level), level, unknownHeight, true), "unsupported height retains the old single slash");
         }
         writeWaz(f.main(), "ground-capture-candidate");
@@ -249,6 +287,7 @@ class SouCursedBladeSingleTargetTest {
                 case 2 -> value <= expected;
                 case 4 -> value < expected;
                 case 5 -> value > expected;
+                case 6 -> value >= expected && value <= condition.getParamList().get(1);
                 default -> throw new AssertionError("unsupported comparison " + path);
             };
         }

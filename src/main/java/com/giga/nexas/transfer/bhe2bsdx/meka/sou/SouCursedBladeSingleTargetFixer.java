@@ -17,8 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 単一の保存ROCKを地上で採集する中間候補。原採集時刻の範囲判定で得た回数だけ消費する。
- * 非零高度または時刻飛びは従来の単発へ戻す。多対象の履歴と再照準は未対応。
+ * 単一の保存ROCKを、基点高度から範囲内と証明できる条件で採集する中間候補。
+ * 未証明の両側非零高度または時刻飛びは従来の単発へ戻す。多対象の履歴と再照準は未対応。
  */
 final class SouCursedBladeSingleTargetFixer {
     private static final List<Signature> FAMILY = List.of(
@@ -43,11 +43,21 @@ final class SouCursedBladeSingleTargetFixer {
             List<Waz.Skill> repaired = null;
             for (Signature family : FAMILY) {
                 LocatedSkill located = findTarget(target, family);
-                if (targetChanges(located.skill(), 2).stream().noneMatch(SouCursedBladeSingleTargetFixer::isNext)) continue;
-                Waz.Skill caller = copy(located.skill());
-                endRecovery(caller);
-                if (repaired == null) repaired = new ArrayList<>(target.getSkillList());
-                repaired.set(located.index(), caller);
+                if (targetChanges(located.skill(), 2).stream().anyMatch(SouCursedBladeSingleTargetFixer::isNext)) {
+                    Waz.Skill caller = copy(located.skill());
+                    endRecovery(caller);
+                    if (repaired == null) repaired = new ArrayList<>(target.getSkillList());
+                    repaired.set(located.index(), caller);
+                }
+                for (int index = 0; index < target.getSkillList().size(); index++) {
+                    Waz.Skill helper = target.getSkillList().get(index);
+                    if (helper == null || !helperName(family).equals(helper.getSkillNameEnglish())) continue;
+                    Waz.Skill upgraded = upgradeHeightPredicates(helper);
+                    if (upgraded != helper) {
+                        if (repaired == null) repaired = new ArrayList<>(target.getSkillList());
+                        repaired.set(index, upgraded);
+                    }
+                }
             }
             if (repaired != null) target.setSkillList(repaired);
             return;
@@ -95,7 +105,7 @@ final class SouCursedBladeSingleTargetFixer {
         return new SamplePlan(frames, start.getInt4(), entry, new Window(repeat.getStartFrame(), repeat.getEndFrame()), end + 1);
     }
 
-    /** Intermediate candidate: unchanged saved ROCK and both base heights zero at every sample. */
+    /** Keep the original sample states and add only certified base-height comparisons. */
     private static Waz.Skill sampler(Signature signature, SamplePlan plan) {
         Waz.Skill helper = new Waz.Skill();
         helper.setSkillNameJapanese("★蒼：呪装刀・地上採集：" + signature.japanese());
@@ -128,7 +138,58 @@ final class SouCursedBladeSingleTargetFixer {
         scalar(fallback, 0, -1);
         lifecycle(fallback, plan.end()).add(change(0, plan.end(), hold, unconditional()));
         appendPhase(helper, fallback);
-        return helper;
+        return upgradeHeightPredicates(helper);
+    }
+
+    /** Replace only legacy sampling predicates; all actor phases, counters and references retain their indices. */
+    private static Waz.Skill upgradeHeightPredicates(Waz.Skill original) {
+        Waz.Skill upgraded = null;
+        for (int phase = 0; phase < original.getPhasesInfo().size(); phase++) {
+            List<CEventChange> routes = targetChanges(original, phase);
+            if (routes.stream().anyMatch(c -> hasCondition(c, List.of(2, 3, 3, 6)))) continue;
+            CEventChange accepted = routes.stream().filter(c -> hasCondition(c, List.of(2, 3, 6, 2))).findFirst().orElse(null);
+            if (accepted == null) continue; // Accepted/held/fallback phases do not perform geometric sampling.
+            BsdxInfoCollection timing = accepted.getBsdxInfoCollectionList1().stream()
+                    .filter(c -> c.getTypeList().equals(List.of(2, 0, 1, 0))).findFirst().orElseThrow();
+            int frame = timing.getParamList().get(0);
+            int radius = accepted.getBsdxInfoCollectionList1().stream().filter(c -> c.getTypeList().equals(List.of(2, 3, 6, 2)))
+                    .findFirst().orElseThrow().getParamList().get(0);
+            CEventChange skipped = routes.stream().filter(c -> c.getBsdxInfoCollectionList1().size() == 1
+                    && hasCondition(c, List.of(2, 0, 1, 0))).findFirst().orElseThrow();
+            CEventChange unsupported = routes.stream().filter(c -> hasCondition(c, List.of(2, 3, 3, 1))).findFirst().orElseThrow();
+            List<CEventChange> replacement = List.of(
+                    withConditions(skipped, clock(frame, 0), term(List.of(2, 3, 6, 5), List.of(radius), List.of(2, 0), List.of(1, 0), 0)),
+                    withConditions(accepted, clock(frame, 0), heightRange(2, 0, radius), heightRange(1, 0, radius)),
+                    withConditions(accepted, clock(frame, 0), height(2, 0), heightRange(1, -radius, radius)),
+                    withConditions(accepted, clock(frame, 0), height(1, 0), heightRange(2, -radius, radius)),
+                    withConditions(unsupported, clock(frame, 0), height(2, 1), height(1, 1)));
+            List<SkillInfoObject> updated = new ArrayList<>();
+            boolean inserted = false;
+            for (CEventChange route : routes) {
+                if (hasCondition(route, List.of(2, 3, 3, 1)) || hasCondition(route, List.of(2, 3, 6, 2))) {
+                    if (!inserted) updated.addAll(replacement);
+                    inserted = true;
+                } else updated.add(copyChange(route));
+            }
+            if (upgraded == null) upgraded = copy(original);
+            targetSlot(upgraded, phase).setSkillInfoObjectList(updated);
+        }
+        return upgraded == null ? original : upgraded;
+    }
+
+    private static boolean hasCondition(CEventChange event, List<Integer> types) {
+        return event.getBsdxInfoCollectionList1().stream().anyMatch(c -> types.equals(c.getTypeList()));
+    }
+
+    private static CEventChange withConditions(CEventChange prototype, BsdxInfoCollection... conditions) {
+        CEventChange result = copyChange(prototype);
+        result.setFlag(conditions.length);
+        result.setBsdxInfoCollectionList1(new ArrayList<>(List.of(conditions)));
+        return result;
+    }
+
+    private static BsdxInfoCollection heightRange(int object, int low, int high) {
+        return term(List.of(2, 3, 3, 6), List.of(low, high), List.of(object, 0), List.of(), 0);
     }
 
     private static void installCaller(Waz.Skill caller, SamplePlan plan, int group, int helperIndex) {
