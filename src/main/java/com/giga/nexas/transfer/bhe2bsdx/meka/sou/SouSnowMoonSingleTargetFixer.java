@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Snow Moon resource candidate: one preparation field and one release field per cast.
+ * Snow Moon preparation area and charge routing. The final Sou pass splits each release into two owned controllers.
  * Native DX collision visits each victim once even when its four rectangles overlap.
  * The ordinary fresh-cast budget range is retained exactly; larger freeze budgets are
  * rounded down by at most 15 updates within one native maximum heat allocation.
@@ -116,6 +116,26 @@ final class SouSnowMoonSingleTargetFixer {
         context.getBaseline().getSpmByFileName().put(sprites.name(), newSprites);
     }
 
+    // Run after the other Sou customizers so upgrades and fresh builds preserve their allocated skill indices.
+    static void installTargetCapture(FollowupMekaContext context) {
+        if (context == null || context.getReboundWaz() == null) return;
+        Location location = resolve(context);
+        List<Integer> callers = MAIN.stream()
+                .map(signature -> findTarget(location.main(), signature, 0, location.main().getSkillList().size()).index())
+                .toList();
+        var publicIce = findTarget(location.host(), PUBLIC.get(1), location.sourceBase(), location.sourceEnd()).skill();
+        var publicField = findTarget(location.host(), PUBLIC.get(2), location.sourceBase(), location.sourceEnd()).skill();
+        var worm = findTarget(location.host(), new SourceSignature("★蒼：フレアシーカー：虫", "0334"),
+                location.sourceBase(), location.sourceEnd()).skill();
+        SpriteHost sprites = spriteHost(context, publicField);
+        Spm modified = SouSnowMoonTargetCapture.install(location.main(), callers, location.host(), location.hostGroup(),
+                location.sourceEnd(), sprites.spm(), publicIce, (CEventSprite) slot(worm, 1, 0).getSkillInfoObjectList().get(0));
+        if (modified != null) {
+            location.group().setParam(location.host().getSkillList().size());
+            context.getBaseline().getSpmByFileName().put(sprites.name(), modified);
+        }
+    }
+
     private static Location resolve(FollowupMekaContext context) {
         if (context.getConvertedBundle() == null || context.getConvertedBundle().getRawSourceBundle() == null
                 || context.getBaseline() == null || context.getConvertedBundle().getPreparedBaselineBundle() != context.getBaseline()
@@ -156,7 +176,7 @@ final class SouSnowMoonSingleTargetFixer {
                 || context.getGrpAppendPlan() == null || context.getGrpAppendPlan().getWazaGroupIndex() != mainGroup
                 || !Objects.equals(groups.get(mainGroup).getParam(), context.getReboundWaz().getSkillList().size()))
             throw invalid("Sou mainのgroup/件数が不一致です");
-        return new Location(context.getReboundWaz(), host, group, sourceBase, sourceEnd, rawMain, rawTama);
+        return new Location(context.getReboundWaz(), host, group, hostGroup, sourceBase, sourceEnd, rawMain, rawTama);
     }
 
     private static com.giga.nexas.dto.bhe.waz.Waz sourceWaz(Map<String, com.giga.nexas.dto.bhe.waz.Waz> files, String name) {
@@ -384,20 +404,20 @@ final class SouSnowMoonSingleTargetFixer {
         unit.setBuffer(1); unit.setData(data); return unit;
     }
 
-    private static BsdxInfoCollection predicate(List<Integer> types, List<Integer> parameters, List<Integer> objects) {
+    static BsdxInfoCollection predicate(List<Integer> types, List<Integer> parameters, List<Integer> objects) {
         BsdxInfoCollection result = new BsdxInfoCollection(); result.setInt1(0); result.setInt2(0);
         result.setTypeList(new ArrayList<>(types)); result.setParamList(new ArrayList<>(parameters));
         result.setIntList3(new ArrayList<>(objects)); result.setIntList4(new ArrayList<>()); return result;
     }
 
-    private static CEventChange change(int start, int end, int entry, BsdxInfoCollection condition) {
+    static CEventChange change(int start, int end, int entry, BsdxInfoCollection condition) {
         CEventChange result = new CEventChange(34); result.setStartFrame(start); result.setEndFrame(end); result.setFlag(1); result.setInt1(0);
         result.setBsdxInfoCollectionList1(new ArrayList<>(List.of(condition)));
         BsdxInfoCollection target = predicate(List.of(0, 1), List.of(entry), List.of()); target.setInt1(16);
         result.setBsdxInfoCollectionList2(new ArrayList<>(List.of(target))); return result;
     }
 
-    private static SkillInfoUnknown loop(int start, int end) {
+    static SkillInfoUnknown loop(int start, int end) {
         SkillInfoUnknown value = new SkillInfoUnknown(255); value.setStartFrame(start); value.setEndFrame(end);
         value.setInt1(-1); value.setInt2(1); value.setInt3(-2); return value;
     }
@@ -406,24 +426,24 @@ final class SouSnowMoonSingleTargetFixer {
         return new ArrayList<>(source.stream().map(e -> copy(e, SkillInfoUnknown.class)).toList());
     }
 
-    private static Waz.Skill.SkillPhase blankPhase() {
+    static Waz.Skill.SkillPhase blankPhase() {
         Waz.Skill.SkillPhase phase = new Waz.Skill.SkillPhase();
         for (int i = 0; i < 72; i++) phase.getSkillUnitCollection().add(new SkillUnit(i, ""));
         return phase;
     }
 
-    private static Waz.Skill.SkillSuffix suffix(int phase) {
+    static Waz.Skill.SkillSuffix suffix(int phase) {
         var suffix = new Waz.Skill.SkillSuffix(); suffix.setInt1(phase); suffix.setInt2(0); return suffix;
     }
 
-    private static void replace(Waz.Skill skill, int phase, int number, List<? extends SkillInfoObject> events) {
+    static void replace(Waz.Skill skill, int phase, int number, List<? extends SkillInfoObject> events) {
         List<SkillUnit> units = skill.getPhasesInfo().get(phase).getSkillUnitCollection();
         SkillUnit target = units.stream().filter(u -> Objects.equals(u.getUnitQuantity(), number)).findFirst().orElse(null);
         if (target == null) { target = new SkillUnit(number, ""); units.add(target); }
         target.setSkillInfoObjectList(new ArrayList<>(events));
     }
 
-    private static void clear(Waz.Skill skill, int phase, int number) {
+    static void clear(Waz.Skill skill, int phase, int number) {
         replace(skill, phase, number, List.of()); slot(skill, phase, number).setSkillInfoUnknownList(new ArrayList<>());
     }
 
@@ -474,14 +494,14 @@ final class SouSnowMoonSingleTargetFixer {
         count.setInt2(1); count.setInt5(1);
     }
 
-    private static SkillUnit slot(Waz.Skill skill, int phase, int slot) {
+    static SkillUnit slot(Waz.Skill skill, int phase, int slot) {
         if (skill.getPhasesInfo() == null || phase < 0 || phase >= skill.getPhasesInfo().size()) throw invalid("Phase is missing");
         var matches = skill.getPhasesInfo().get(phase).getSkillUnitCollection().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList();
         if (matches.size() != 1) throw invalid("必要なslotが一意ではありません: " + slot);
         return matches.get(0);
     }
 
-    private static CEventEffect effect(Waz.Skill skill, int phase, int ordinal) {
+    static CEventEffect effect(Waz.Skill skill, int phase, int ordinal) {
         var events = slot(skill, phase, 48).getSkillInfoObjectList();
         if (events.size() <= ordinal || !(events.get(ordinal) instanceof CEventEffect effect) || !Integer.valueOf(19).equals(effect.getTypeId()))
             throw invalid("必要なEffectがありません");
@@ -496,12 +516,12 @@ final class SouSnowMoonSingleTargetFixer {
             throw invalid("Sou MEK雪月花参照が最終Lv3と一致しません");
     }
 
-    private static <T> T copy(T source, Class<T> type) {
+    static <T> T copy(T source, Class<T> type) {
         try { return JSON.readValue(JSON.writeValueAsBytes(source), type); }
         catch (IOException error) { throw new IllegalStateException("Sou雪月花の独立コピーに失敗", error); }
     }
 
-    private static IllegalStateException invalid(String reason) {
+    static IllegalStateException invalid(String reason) {
         return new IllegalStateException("Sou雪月花field拒否: " + reason);
     }
 
@@ -511,6 +531,6 @@ final class SouSnowMoonSingleTargetFixer {
     private record SourceBudget(int initialCounter, int initialBudget, int maximumIncrements, int ordinaryIncrements, int period,
                                 int prepareFrame, int releaseGate, int initialRadius, int maximumRadius, double growth) { }
     private record SpriteHost(String name, int group, Spm spm) { }
-    private record Location(Waz main, Waz host, WazaGroupGrp.WazaGroupEntry group, int sourceBase, int sourceEnd,
+    private record Location(Waz main, Waz host, WazaGroupGrp.WazaGroupEntry group, int hostGroup, int sourceBase, int sourceEnd,
                             com.giga.nexas.dto.bhe.waz.Waz rawMain, com.giga.nexas.dto.bhe.waz.Waz rawTama) { }
 }

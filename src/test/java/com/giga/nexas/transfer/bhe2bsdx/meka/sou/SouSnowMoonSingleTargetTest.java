@@ -72,6 +72,58 @@ class SouSnowMoonSingleTargetTest {
     }
 
     @Test
+    void chargedReleaseEmitsTwoOwnedControllersWithSeparateCaptureAndFiniteExpiry() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz main = readback(f.main(), "paired-main");
+        Waz host = readback(f.host(), "paired-host");
+        for (int level = 0; level < 3; level++) {
+            for (int phase = 3; phase < family(main, level).getPhasesInfo().size(); phase++) {
+                List<SkillInfoObject> shots = unit(family(main, level), phase, 48).getSkillInfoObjectList();
+                assertEquals(2, shots.size(), "each charge route has independent left and right controllers");
+                var left = (CEventEffect) shots.get(0);
+                var right = (CEventEffect) shots.get(1);
+                assertNotEquals(referenceObject(left).getWazSequenceNo(), referenceObject(right).getWazSequenceNo());
+                assertEquals(inner(left, 36, CEventVal.class).getInt4(), inner(right, 36, CEventVal.class).getInt4());
+                for (CEventEffect shot : List.of(left, right)) {
+                    assertEquals(1, shot.getInt1());
+                    assertEquals(1, inner(shot, 4, CEventValRandom.class).getInt5());
+                    Waz.Skill receiver = host.getSkillList().get(referenceObject(shot).getWazSequenceNo());
+                    assertEquals(8, receiver.getPhaseQuantity());
+                    var finish = (CEventChange) unit(receiver, 3, 71).getSkillInfoObjectList().get(0);
+                    assertEquals(List.of(0, 2), finish.getBsdxInfoCollectionList2().get(0).getTypeList());
+                    for (int entry : List.of(1, 2)) {
+                        assertEquals(1, unit(receiver, entry, 41).getSkillInfoObjectList().size());
+                        var capture = (CEventMove) unit(receiver, entry + 3, 14).getSkillInfoObjectList().get(0);
+                        assertEquals(List.of(11, 0), capture.getBsdxInfoCollectionList2().get(0).getIntList3());
+                        var track = (CEventMove) unit(receiver, entry + 5, 14).getSkillInfoObjectList().get(0);
+                        assertEquals(List.of(0), track.getBsdxInfoCollectionList2().get(0).getTypeList());
+                        assertEquals(1, unit(receiver, entry + 5, 41).getSkillInfoObjectList().size());
+                    }
+                    assertEquals(1, unit(receiver, 3, 41).getSkillInfoObjectList().size());
+                }
+            }
+        }
+        assertSourceFilesUnchanged(f);
+    }
+
+    @Test
+    void reentryRejectsAPairedControllerWhoseFinalHitWouldEnterCaptureAgain() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        Waz.Skill caller = family(f.main(), 2);
+        int branch = firstInput(caller, 1, 0, 4, true, false);
+        var right = f.host().getSkillList().get(referenceObject(effect(caller, branch, 1)).getWazSequenceNo());
+        var finish = (CEventChange) unit(right, 3, 71).getSkillInfoObjectList().get(0);
+        finish.getBsdxInfoCollectionList2().get(0).setTypeList(new ArrayList<>(List.of(0, 0)));
+        var priorMain = f.main().getSkillList();
+        var priorHost = f.host().getSkillList();
+        assertThrows(IllegalStateException.class, () -> SouSnowMoonSingleTargetFixer.installTargetCapture(f.context()));
+        assertSame(priorMain, f.main().getSkillList());
+        assertSame(priorHost, f.host().getSkillList());
+    }
+
+    @Test
     void originalRecoveryEndsInsteadOfFallingIntoAnAppendedReleaseBranch() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
@@ -89,7 +141,7 @@ class SouSnowMoonSingleTargetTest {
     }
 
     @Test
-    void releaseUsesTheLiveChargeCounterAndKeepsNormalTargetsFrozenBeyondTwentyFrames() throws Exception {
+    void releaseUsesTheLiveChargeCounterUntilTheCapturedHitBudgetExpires() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
         Waz parsedMain = readback(f.main(), "charge-main");
@@ -109,47 +161,99 @@ class SouSnowMoonSingleTargetTest {
             for (CEventEffect release : List.of(shortRelease, longRelease, maximumRelease)) {
                 int budget = inner(release, 36, CEventVal.class).getInt4();
                 Waz.Skill child = parsedHost.getSkillList().get(referenceObject(release).getWazSequenceNo());
-                int holdPhase = firstInput(child, 0, 0, budget, true, false);
-                assertTrue(holdPhase == 1 || holdPhase == 2);
-                assertEquals(-1, firstInput(child, holdPhase, 20, budget, true, false), "an ordinary live target must not take the old ATTR-to-TRUE exit");
-                CEventVal decrement = assertInstanceOf(CEventVal.class, unit(child, holdPhase, 35).getSkillInfoObjectList().get(0));
-                int remaining = budget, frame = 20;
-                while (firstInput(child, holdPhase, 20 + (frame - 20) % 120, remaining, true, false) < 0 && frame < 400) {
-                    remaining = applyScalar(decrement, remaining);
-                    frame++;
+                int opening = firstInput(child, 0, 0, budget, true, false);
+                assertTrue(opening == 1 || opening == 2);
+                int hold = opening + 5;
+                CEventVal decrement = assertInstanceOf(CEventVal.class, unit(child, hold, 35).getSkillInfoObjectList().get(0));
+                for (int contact = 1; contact <= 4; contact++) {
+                    int remaining = budget;
+                    for (var spent : unit(child, opening, 35).getSkillInfoObjectList()) {
+                        if (spent.getStartFrame() <= contact) remaining = applyScalar((CEventVal) spent, remaining);
+                    }
+                    int grace = decrement.getStartFrame();
+                    assertEquals(-1, firstInput(child, hold, grace, remaining, true, false),
+                            "a live victim must keep receiving the original held reaction");
+                    int clock = grace;
+                    for (int step = 0; remaining > 0 && step < budget; step++) {
+                        remaining = applyScalar(decrement, remaining);
+                        clock++;
+                    }
+                    assertEquals(0, remaining, "the native decrement must exhaust the budget");
+                    assertEquals(budget + 20, contact + 1 + clock, "capture must preserve the original expiry");
+                    assertEquals(3, firstInput(child, hold, grace, remaining, true, false));
+                    assertEquals(3, firstInput(child, hold, grace, budget, false, false));
                 }
-                assertEquals(budget + 20, frame, "the restored countdown must reach the original final strike finitely");
-                assertEquals(3, firstInput(child, holdPhase, 20, remaining, true, false));
-                assertEquals(3, firstInput(child, holdPhase, 20, budget, false, false), "a missing owner must still release the field");
             }
         }
     }
 
     @Test
-    void oneReleaseColliderCoversSeveralVictimsWithoutCountingOverlappingRectanglesAsExtraHits() throws Exception {
+    void bothOpeningHalvesCoverTheOriginalAreaAndKeepTheirOwnFiniteHit() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
-        CEventEffect emission = selectedRelease(family(f.main(), 2), 4);
-        Waz.Skill child = f.host().getSkillList().get(referenceObject(emission).getWazSequenceNo());
-        int holdPhase = firstInput(child, 0, 0, inner(emission, 36, CEventVal.class).getInt4(), true, false);
-        CEventSprite sprite = assertInstanceOf(CEventSprite.class, unit(child, holdPhase, 0).getSkillInfoObjectList().get(0));
-        String filename = f.context().getBaseline().getSpriteGroupGrp().getSpriteList().get(sprite.getSpmFileSequence()).getSpriteFileName();
-        Spm geometry = f.context().getBaseline().getSpmByFileName().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(filename)).findFirst().orElseThrow().getValue();
-        Path encoded = output.resolve("snow-area.spm");
+        Waz.Skill main = family(f.main(), 2);
+        int branch = firstInput(main, 1, 0, 4, true, false);
+        List<SkillInfoObject> shots = unit(main, branch, 48).getSkillInfoObjectList();
+        List<List<Spm.SPMHitArea>> sides = new ArrayList<>();
+        Path file = output.resolve("snow-area.spm");
         BsdxBinService service = new BsdxBinService();
-        service.generate(encoded.toString(), geometry, CHARSET);
-        Spm parsed = (Spm) service.parse(encoded.toString(), CHARSET).getData();
-        int pageIndex = parsed.getAnimData().get(sprite.getActionGroupNumber()).getPatData().get(sprite.getActionNumber()).getPageNo().get(0);
-        var areas = parsed.getPageData().get(pageIndex).getHitRects();
-        assertTrue(insideAnyArea(areas, -100, 0, 0), "a second victim away from the single lock must be in the actual collision region");
-        assertTrue(insideAnyArea(areas, 100, 0, 0));
-        assertTrue(insideAnyArea(areas, 0, 0, 0));
-        assertFalse(insideAnyArea(areas, 400, 0, 0));
-        assertFalse(insideAnyArea(areas, 0, 0, 400));
-        int[] victimX = {-100, 0, 100, 400};
-        assertEquals(3, Arrays.stream(victimX).filter(x -> insideAnyArea(areas, x, 0, 0)).count(), "native collision is any rectangle per victim, not one hit per rectangle");
-        assertEquals(1, inner(emission, 4, CEventValRandom.class).getInt5());
-        assertTrue(unit(child, holdPhase, 48).getSkillInfoObjectList().stream().map(CEventEffect.class::cast).noneMatch(e -> e.getInt1() == 1), "the area must not spawn another damaging ice actor on top of the same victim");
+        var legacyField = f.host().getSkillList().get(f.publicField());
+        var group = ((CEventSprite) unit(legacyField, 0, 0).getSkillInfoObjectList().get(0)).getSpmFileSequence();
+        String filename = f.context().getBaseline().getSpriteGroupGrp().getSpriteList().get(group).getSpriteFileName();
+        var geometry = f.context().getBaseline().getSpmByFileName().entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(filename)).findFirst().orElseThrow().getValue();
+        service.generate(file.toString(), geometry, CHARSET);
+        Spm parsed = (Spm) service.parse(file.toString(), CHARSET).getData();
+        for (SkillInfoObject row : shots) {
+            CEventEffect emission = (CEventEffect) row;
+            Waz.Skill child = f.host().getSkillList().get(referenceObject(emission).getWazSequenceNo());
+            CEventSprite sprite = (CEventSprite) unit(child, 1, 0).getSkillInfoObjectList().get(0);
+            assertEquals(group, sprite.getSpmFileSequence());
+            int page = parsed.getAnimData().get(sprite.getActionGroupNumber()).getPatData().get(sprite.getActionNumber()).getPageNo().get(0);
+            sides.add(parsed.getPageData().get(page).getHitRects());
+            assertEquals(1, inner(emission, 4, CEventValRandom.class).getInt5());
+            assertTrue(unit(child, 1, 48).getSkillInfoObjectList().stream().map(CEventEffect.class::cast).noneMatch(e -> e.getInt1() == 1));
+        }
+        assertEquals(2, sides.size());
+        assertTrue(insideAnyArea(sides.get(0), -100, 0, 0));
+        assertFalse(insideAnyArea(sides.get(0), 100, 0, 0));
+        assertTrue(insideAnyArea(sides.get(1), 100, 0, 0));
+        assertFalse(insideAnyArea(sides.get(1), -100, 0, 0));
+        assertTrue(sides.stream().anyMatch(side -> insideAnyArea(side, 0, 0, 0)));
+        assertTrue(sides.stream().noneMatch(side -> insideAnyArea(side, 400, 0, 0) || insideAnyArea(side, 0, 0, 400)));
+    }
+
+    @Test
+    void existingSingleAreaInstallationIsUpgradedAtItsActualTailWithoutChangingSharedAssets() throws Exception {
+        Fixture f = fixture();
+        SouSnowMoonSingleTargetFixer.fix(f.context());
+        CEventEffect legacy = selectedRelease(family(f.main(), 2), 4);
+        int left = referenceObject(legacy).getWazSequenceNo();
+        assertEquals(4, f.host().getSkillList().get(left).getPhaseQuantity());
+        var unrelated = copy(publicController(f), Waz.Skill.class);
+        unrelated.setSkillNameEnglish("UNRELATED_AFTER_ORIGINAL_SNOW");
+        f.host().getSkillList().add(unrelated);
+        syncHostCount(f);
+        int priorCount = f.host().getSkillList().size();
+        var originalShared = f.host().getSkillList().get(f.publicController());
+        JsonNode before = payload(originalShared);
+        var sprite = (CEventSprite) unit(f.host().getSkillList().get(left), 1, 0).getSkillInfoObjectList().get(0);
+        String spriteFile = f.context().getBaseline().getSpriteGroupGrp().getSpriteList().get(sprite.getSpmFileSequence()).getSpriteFileName();
+        var spriteEntry = f.context().getBaseline().getSpmByFileName().entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase(spriteFile)).findFirst().orElseThrow();
+        Spm previousGeometry = spriteEntry.getValue();
+        String previousSpriteDigest = digest(previousGeometry);
+        SouSnowMoonSingleTargetFixer.installTargetCapture(f.context());
+        assertNotSame(previousGeometry, f.context().getBaseline().getSpmByFileName().get(spriteEntry.getKey()));
+        assertEquals(previousSpriteDigest, digest(previousGeometry));
+        int branch = firstInput(family(f.main(), 2), 1, 0, 4, true, false);
+        var shots = unit(family(f.main(), 2), branch, 48).getSkillInfoObjectList();
+        assertEquals(left, referenceObject((CEventEffect) shots.get(0)).getWazSequenceNo());
+        assertTrue(referenceObject((CEventEffect) shots.get(1)).getWazSequenceNo() >= priorCount);
+        assertSame(unrelated, f.host().getSkillList().get(priorCount - 1));
+        assertSame(originalShared, f.host().getSkillList().get(f.publicController()));
+        assertEquals(before, payload(originalShared));
+        assertSourceFilesUnchanged(f);
     }
 
     @Test
