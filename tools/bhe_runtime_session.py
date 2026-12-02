@@ -1842,5 +1842,15 @@ def main(argv=None):
         return 1
 
 
+def run_cli(entry):
+    """Release the CLI's device manager while it can still reclaim its helper files."""
+    try:
+        return entry()
+    finally:
+        frida = sys.modules.get("frida")
+        if frida is not None:
+            frida.shutdown()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_cli(main))

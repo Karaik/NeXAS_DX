@@ -11,7 +11,7 @@ from bhe_background_test.controller import (make_plan, make_batch_plan, make_tem
                                             summarize_hell_scenario, HELL_SCENARIOS)
 from bhe_background_test.preview import make_preview_plan
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
-                                 launch_case, prepare_case, write_json)
+                                 launch_case, prepare_case, run_cli, write_json)
 
 
 def main():
@@ -169,4 +169,4 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    raise SystemExit(run_cli(main))
