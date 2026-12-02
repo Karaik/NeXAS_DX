@@ -58,12 +58,13 @@
     "first52": "../bhe-runtime-evidence-20261127/final-links-52.json",
     "additional18": "nagi18-to19.json",
     "additional23": "nagi23-to19.json",
-    "scope": "52件在同一基础资源和启动修正前的程序上实测，凪18在修正版基础包实测，凪23在此合并更新中实测。",
+    "scope": "32轮普通训练及凪的防反、返弹均已在同一份29文件试玩包完成。",
     "combinedCases": [
       "frida-background-20261203-nagi23-combined-214",
       "frida-background-20261203-nagi23-combined-216",
       "frida-background-20261203-nagi23-combined-218"
-    ]
+    ],
+    "sameDeliveryVerification": "combined54-gameplay.json"
   },
   "sou63": "sou-cursed-height.json",
   "souTraining": "../bhe-runtime-evidence-20261127/sou-153-training.json"
