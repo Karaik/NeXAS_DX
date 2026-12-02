@@ -475,18 +475,29 @@ class RuntimeSessionTests(unittest.TestCase):
                 stream.write(bytes.fromhex(instruction))
         case = self.prepare("driver-policy", save_seed_dir=self.seed, app_manifest_path=self.app_manifest)
         manifest = harness.verify_prepared(case, self.runtime)
-        with patch.object(harness, "native_path", side_effect=lambda value: str(value)):
+        local_data = self.root / "LocalAppData"
+        with patch.object(harness, "native_path", side_effect=lambda value: str(value)), \
+                patch.dict(os.environ, {"LOCALAPPDATA": str(local_data)}):
             source = harness.isolation_script(case, manifest)
         policy = source.split("\nfunction cloneObjectAttributes", 1)[0]
         paths = [str(self.driver / "nvAppTimestamps"), str(self.driver / "new-cache.bin"),
                  str(self.save / "Script.dat"), str(self.base / "Config.pac"), str(self.exe),
                  str(self.pac), str(self.seed / "Script.dat"), str(self.app_manifest),
-                 str(harness.PROJECT_ROOT / "unrelated.txt")]
+                 str(harness.PROJECT_ROOT / "unrelated.txt"),
+                 str(local_data / "AMD/DX9Cache/scene.bin"), str(local_data / "AMD/DX9Cache-other/scene.bin")]
         policy += "\nconst paths=" + json.dumps(paths) + ";"
-        policy += "\nconsole.log(JSON.stringify({writes:paths.map(permitted),driverAlias:aliasDriverState(paths[0]),saveAlias:permitted(aliasSavePath(paths[2]))}));"
+        policy += """
+console.log(JSON.stringify({
+  writes: paths.map(permitted),
+  driverAlias: aliasDriverState(paths[0]),
+  saveAlias: permitted(aliasSavePath(paths[2])),
+  dx9: paths.slice(-2).map(aliasDriverState)
+}));
+"""
         result = subprocess.run([node, "-"], input=policy, text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {
-            "writes": [False] * 9,
+            "writes": [False] * len(paths),
+            "dx9": ["\\??\\" + str(case / "driver-cache/DX9Cache/scene.bin"), None],
             "driverAlias": "\\??\\" + str(case / "driver-cache/Drs/nvAppTimestamps"), "saveAlias": True})
 
     def test_native_driver_cli_rejects_before_copying(self):
@@ -1009,6 +1020,24 @@ console.log('ok');
         ]) + ";\nconsole.log(JSON.stringify(paths.map(p=>{try{return permitted(p);}catch(e){return 'threw';}})));"
         result = subprocess.run([node, "-"], input=script, text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), [False] * 7)
+
+    def test_denied_driver_probes_are_counted_but_writes_and_unknown_devices_stop_the_run(self):
+        state = {"guard_violations": []}
+        denied = {"type": "guard_violation", "api": "NtCreateFile", "reason": "write rejected: unresolved",
+                  "access": "0xc0100080", "disposition": 1, "options": "0x60"}
+        for path in (r"\??\AmdLog", r"\??\NvAdminDevice", r"\??\NvAdminDevice"):
+            self.assertIsNone(harness._record_guard_event(state, dict(denied, path=path)))
+        self.assertEqual(state["denied_graphics_probes"], {r"\??\AmdLog": 1, r"\??\NvAdminDevice": 2})
+        self.assertEqual(state["guard_violations"], [])
+
+        probe = dict(denied, path=r"\??\AmdLog")
+        for change in ({"path": r"C:\AmdLog"}, {"path": r"\??\OtherDevice"}, {"disposition": 2},
+                       {"options": "0x1060"}, {"api": "NtWriteFile"}, {"access": "0x10000"},
+                       {"reason": "write rejected: external"}, {"type": "isolation_error"}):
+            event = dict(probe, **change)
+            with self.subTest(change=change):
+                self.assertEqual(harness._record_guard_event(state, event), event["type"])
+                self.assertEqual(state["guard_violations"][-1], event)
 
     def test_existing_directory_metadata_open_does_not_allow_creation_or_data_writes(self):
         node = shutil.which("node")

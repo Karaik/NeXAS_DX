@@ -33,5 +33,26 @@
     "eventsSha256": "73a05c53447f3359dfe3abe94958b40ea7f9232786a9580a4d05f72b96061e1c",
     "stateSha256": "ab6c6342cb206dcdfd313d8ccef4d70c3cb7ec5b76da49cc4073b0d5223ad73b"
   },
+  "deliveryRetest": {
+    "localDate": "2026-12-03",
+    "case": "frida-background-20261203-delivery-dx9",
+    "entry": "target/bhe-user-playable/game/BaldrSky.exe",
+    "all28FilesMatchedBuildReceipt": true,
+    "originalSaveFilesCopied": 78,
+    "seedMatchesOriginal": true,
+    "preview": {"meka": 113, "weapon": 0, "startTick": 460, "readyTick": 516, "enemyHpBefore": 6000, "enemyHpAfter": 5880},
+    "returnedFromEquipmentMenu": true,
+    "exitCode": 0,
+    "exceptionCount": 0,
+    "externalWriteRequests": 0,
+    "userSaveUnchanged": true,
+    "ownedProcessExited": true,
+    "guardCleanup": true,
+    "mutedPlays": 56,
+    "totalPlays": 56,
+    "gameForegroundSamples": 0,
+    "totalForegroundSamples": 527,
+    "testInputCopyBytesReclaimed": 5805744495
+  },
   "limits": "实机在隔离目录读取用户存档的逐字节副本。该修复保护日文排版的字符边界，旧中文标题的字形仍取决于游戏代码页。"
 }

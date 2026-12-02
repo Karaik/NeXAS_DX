@@ -28,6 +28,7 @@ CRT_OFFSET = 0x2789F8
 SAVE_SUFFIX = Path("GIGA/BALDRSKY_DIVEX/Save")
 NVIDIA_DRS_SOURCE = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "NVIDIA Corporation/Drs"
 NVIDIA_DRS_COPY = Path("driver-cache/Drs")
+AMD_DX9_CACHE_COPY = Path("driver-cache/DX9Cache")
 NVIDIA_CAPTURE_LOG_SOURCE = Path(r"C:\ProgramData\NVIDIA Corporation\ShadowPlay\CaptureCore.log")
 NVIDIA_CAPTURE_LOG_COPY = Path("driver-cache/ShadowPlay/CaptureCore.log")
 CRYPTNET_CACHE_SOURCE = Path(r"C:\Users\30250\AppData\LocalLow\Microsoft\CryptnetUrlCache")
@@ -137,6 +138,8 @@ def case_temp_environment(case):
         raise ValueError("Temporary output is outside the managed case")
     temp = check_no_links(case / "tmp")
     temp.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("LOCALAPPDATA"):
+        check_no_links(case / AMD_DX9_CACHE_COPY).mkdir(parents=True, exist_ok=True)
     keys = ("TEMP", "TMP", "TMPDIR", "PYTHONDONTWRITEBYTECODE")
     previous = {key: os.environ.get(key) for key in keys}
     previous_temp = tempfile.tempdir
@@ -738,6 +741,10 @@ function normalize(value) { return canonicalPath(value).toLowerCase(); }
 const allowed = config.allowed.map(normalize);
 const protectedRoots = (config.protected || []).map(normalize);
 const repositoryRoots = (config.repository || []).map(normalize);
+const driverRoots = [
+  ...(config.driverStateSources || []).map(source => [normalize(source), config.driverStateTarget]),
+  ...(config.dx9CacheSources || []).map(source => [normalize(source), config.dx9CacheTarget])
+];
 function writeScope(path) {
   if (typeof path !== 'string' || path.length === 0 || path.includes('\0')) return 'unresolved';
   let raw = path.replace(/\//g, '\\');
@@ -790,10 +797,9 @@ function aliasSavePath(path) {
 function aliasDriverState(path) {
   const canonical = canonicalPath(path);
   const name = canonical.toLowerCase();
-  for (const source of config.driverStateSources || []) {
-    const root = normalize(source);
+  for (const [root, target] of driverRoots) {
     if (name === root || name.startsWith(root + '\\'))
-      return config.driverStateTarget + canonical.slice(root.length);
+      return target + canonical.slice(root.length);
   }
   return null;
 }
@@ -945,6 +951,10 @@ def isolation_script(case, manifest):
               "setupApiFiles": [{"sources": [str(SETUPAPI_INF_SOURCE / name), native_path(SETUPAPI_INF_SOURCE / name)],
                                  "target": "\\??\\" + str(case / SETUPAPI_CACHE_COPY / name)}
                                 for name in SETUPAPI_CACHE_FILES]}
+    if local_data := os.environ.get("LOCALAPPDATA"):
+        dx9_cache = check_no_links(Path(local_data) / "AMD/DX9Cache")
+        config.update(dx9CacheSources=[str(dx9_cache), native_path(dx9_cache)],
+                      dx9CacheTarget="\\??\\" + str(case / AMD_DX9_CACHE_COPY))
     return isolation_policy(config) + isolation_structures() + exception_observer() + r'''
 const hooks = [];
 const pidls = new Set();
@@ -1222,6 +1232,25 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
    setupApiFiles: config.setupApiFiles,
   policy: 'repository-only case writes; external disk writes and original inputs protected; exceptions never handled'});
 '''
+
+
+def _record_guard_event(state, payload):
+    """Return a fatal reason for the host, or count an already denied graphics probe."""
+    kind = payload["type"]
+    path = payload.get("path")
+    # QueryDosDevice identified both names as graphics devices. The driver asks to open
+    # the existing non-directory object synchronously, with read/write and attribute access.
+    # NtCreateFile has already returned STATUS_ACCESS_DENIED for this request.
+    if (kind == "guard_violation" and payload.get("api") == "NtCreateFile"
+            and path in (r"\??\AmdLog", r"\??\NvAdminDevice")
+            and payload.get("reason") == "write rejected: unresolved"
+            and payload.get("disposition") == 1 and payload.get("options") == "0x60"
+            and payload.get("access") == "0xc0100080"):
+        counts = state.setdefault("denied_graphics_probes", {})
+        counts[path] = counts.get(path, 0) + 1
+        return None
+    state["guard_violations"].append(payload)
+    return kind
 
 
 def _collected_combat_closed(snapshot):
@@ -1516,8 +1545,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 state["exception_count"] += 1
                 state["last_exception"] = payload
             elif kind in ("guard_violation", "isolation_error"):
-                state["guard_violations"].append(payload)
-                failure = kind
+                failure = _record_guard_event(state, payload) or failure
             if message.get("type") == "error" or event["event"] == "isolation_install_failed":
                 failure = "isolation_install_failed"
             if event["event"] == "frida_detached":
