@@ -38,7 +38,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Real source/public-role regression; bounded carrier births do not prove public520 liveness or runtime hits. */
+/** Real BHE sources, private DX target allocation, fallback timing and native binary regeneration. */
 @Execution(ExecutionMode.SAME_THREAD)
 class SouFlareSeekerSingleTargetTest {
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -125,6 +125,157 @@ class SouFlareSeekerSingleTargetTest {
         assertSame(sameMain, f.main().getSkillList()); assertSame(sameHost, f.host().getSkillList()); assertSame(sameCarrier, privateCarrier(f));
         assertEquals(before, snapshot(f));
         assertSourceFilesUnchanged(f);
+    }
+
+    @Test
+    void assignedWormHasOneLaunchFrameBeforeTheTargetMonitorAndPreservesTheOriginalImpact() throws Exception {
+        Fixture f = fixture();
+        SouFlareSeekerSingleTargetFixer.fix(f.context());
+        var carrier = privateCarrier(f);
+        var origin = follow(f, effect(carrier, 2, 1));
+        assertEquals("SOU134_LOCK_ORIGIN", origin.getSkillNameEnglish());
+        var search = unit(origin, 1, 48);
+        var packets = new ArrayList<CEventEffect>();
+        packets.add(effect(origin, 0, 0));
+        packets.addAll(search.getSkillInfoObjectList().stream().map(CEventEffect.class::cast).toList());
+        var originalArea = f.raw().getCommonProjectileWazByFileName().get("tama05.waz")
+                .getSkillList().get(f.sourceCarrier());
+        var initial = originalArea.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .flatMap(u -> u.getSkillInfoObjectList().stream())
+                .filter(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam.class::isInstance)
+                .map(com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventFreeParam.class::cast)
+                .findFirst().orElseThrow().getUnitList().get(0).getData();
+        int budget = ((com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventVal) initial).getInt4();
+        assertEquals(budget, packets.size());
+        assertTrue(search.getSkillInfoUnknownList().isEmpty());
+        for (var packet : packets) {
+            assertEquals(0, packet.getStartFrame());
+            assertEquals(0, packet.getEndFrame());
+            var count = inner(packet, 4, CEventValRandom.class);
+            assertEquals(1, count.getInt2());
+            assertEquals(1, count.getInt5());
+        }
+        var primary = follow(f, packets.get(0));
+        var alternate = follow(f, packets.get(1));
+        assertEquals("SOU134_ROCK_MARK", primary.getSkillNameEnglish());
+        assertEquals("SOU134_NEAREST_MARK", alternate.getSkillNameEnglish());
+        assertEquals(1, packets.stream().skip(1).map(SouFlareSeekerSingleTargetTest::reference).distinct().count());
+        var worm = follow(f, effect(primary, 2, 0));
+        assertSame(worm, follow(f, effect(alternate, 2, 0)));
+        for (var marker : List.of(primary, alternate)) {
+            var arrival = unit(marker, 0, 71).getSkillInfoObjectList().get(0);
+            assertTrue(arrival.getStartFrame() > 0, "Select the target after reaching the intended search point");
+            var acquisition = ((CEventChange) arrival).getBsdxInfoCollectionList2().get(0).getParamList().get(0);
+            var position = (CEventTerm) unit(marker, acquisition, 11).getSkillInfoObjectList().get(0);
+            assertEquals(List.of(marker == primary ? 1 : 7, 0), position.getBsdxInfoCollectionList().get(0).getIntList3());
+            var admission = unit(marker, acquisition, 71).getSkillInfoObjectList().get(0);
+            assertTrue(admission.getStartFrame() > position.getEndFrame());
+            for (int decision : marker == primary ? List.of(1, 10) : List.of(1, 10, 11)) {
+                var changes = unit(marker, decision, 71).getSkillInfoObjectList().stream().map(CEventChange.class::cast).toList();
+                var fallback = changes.get(changes.size() - 1);
+                assertEquals(List.of(0), fallback.getBsdxInfoCollectionList1().get(0).getTypeList());
+                assertTrue(changes.subList(0, changes.size() - 1).stream()
+                        .allMatch(route -> route.getEndFrame() < fallback.getStartFrame()),
+                        "A same-frame unconditional fallback prevented real in-range targets from being assigned");
+            }
+            var shot = effect(marker, 2, 0);
+            var leave = assertInstanceOf(CEventChange.class, unit(marker, 2, 71).getSkillInfoObjectList().get(0));
+            assertEquals(0, shot.getStartFrame());
+            assertEquals(0, shot.getEndFrame());
+            assertTrue(leave.getStartFrame() > shot.getEndFrame(), "A 0-frame change can skip the only launch tick");
+        }
+        var sourceWorm = f.host().getSkillList().get(f.publicChild());
+        var fallback = unit(origin, 2, 48).getSkillInfoObjectList();
+        assertEquals(budget - 1, fallback.size());
+        for (int index = 0; index < fallback.size(); index++) {
+            var scatter = (CEventEffect) fallback.get(index);
+            assertEquals(index, scatter.getStartFrame());
+            assertEquals(index, scatter.getEndFrame());
+            assertSame(sourceWorm, follow(f, scatter));
+            assertTrue(scatter.getCeventEffectUnitList().stream().noneMatch(u -> u.getUnitSlotNum() == 36),
+                    "The public worm must take its original scalar-zero scatter route");
+        }
+        for (var marker : List.of(primary, alternate)) {
+            var scatter = effect(marker, 9, 0);
+            assertSame(sourceWorm, follow(f, scatter));
+            assertEquals(0, scatter.getStartFrame());
+            assertEquals(0, scatter.getEndFrame());
+            assertTrue(unit(marker, 9, 48).getSkillInfoUnknownList().isEmpty());
+        }
+        for (int phase : List.of(3, 4, 5)) {
+            assertEquals(digest(unit(sourceWorm, phase, 48)), digest(unit(worm, phase, 48)));
+            assertTrue(unit(worm, phase, 71).getSkillInfoUnknownList().isEmpty());
+        }
+        assertEquals(digest(sourceWorm.getPhasesInfo().get(6)), digest(worm.getPhasesInfo().get(6)));
+        assertEquals(digest(sourceWorm.getPhasesInfo().get(7)), digest(worm.getPhasesInfo().get(7)));
+    }
+
+    @Test
+    void upgradingALegacyPrivateCarrierKeepsItsIndexCallersAndLaterHostSkills() throws Exception {
+        Fixture f = fixture();
+        int oldIndex = f.host().getSkillList().size();
+        var legacy = copy(publicCarrier(f), Waz.Skill.class);
+        legacy.setSkillNameJapanese("★蒼：フレアシーカー・単一対象");
+        legacy.setSkillNameEnglish("DX_SOU_FLARE_SEEKER_SINGLE_TARGET");
+        var launch = effect(legacy, 2, 1);
+        launch.setStartFrame(0);
+        launch.setEndFrame(0);
+        launch.setInt3(4);
+        var quantity = inner(launch, 4, CEventValRandom.class);
+        quantity.setInt2(1);
+        quantity.setInt5(1);
+        f.host().getSkillList().add(legacy);
+        for (int level = 0; level < 3; level++)
+            referenceObject(effect(family(f.main(), level), 0, 0)).setWazSequenceNo(oldIndex);
+        var later = copy(publicCarrier(f), Waz.Skill.class);
+        later.setSkillNameJapanese("検証用：後続弾");
+        later.setSkillNameEnglish("TEST_FOLLOWING_CARRIER");
+        f.host().getSkillList().add(later);
+        syncHostCount(f);
+        var originalCallers = f.main().getSkillList();
+        var publicChild = f.host().getSkillList().get(f.publicChild());
+        var publicPayload = digest(publicChild);
+
+        SouFlareSeekerSingleTargetFixer.fix(f.context());
+        assertSame(originalCallers, f.main().getSkillList());
+        assertEquals(oldIndex, privateIndex(f));
+        assertSame(later, f.host().getSkillList().get(oldIndex + 1));
+        assertSame(publicChild, f.host().getSkillList().get(f.publicChild()));
+        assertEquals(publicPayload, digest(publicChild));
+        assertEquals("SOU134_LOCK_ORIGIN", follow(f, effect(privateCarrier(f), 2, 1)).getSkillNameEnglish());
+        assertEquals(f.host().getSkillList().size(), f.context().getBaseline().getWazaGroupGrp().getWazaList().get(f.hostGroup()).getParam());
+        var upgradedList = f.host().getSkillList();
+        SouFlareSeekerSingleTargetFixer.fix(f.context());
+        assertSame(upgradedList, f.host().getSkillList());
+    }
+
+    @Test
+    void sameFrameFallbackIsUpgradedInPlaceInAnEarlierTargetFamily() throws Exception {
+        Fixture f = fixture();
+        SouFlareSeekerSingleTargetFixer.fix(f.context());
+        var carrier = privateCarrier(f);
+        var origin = follow(f, effect(carrier, 2, 1));
+        var fixed = follow(f, effect(origin, 0, 0));
+        var choices = unit(fixed, 1, 71).getSkillInfoObjectList();
+        var legacy = (CEventChange) choices.get(choices.size() - 1);
+        legacy.setStartFrame(1);
+        legacy.setEndFrame(1);
+        int oldSize = f.host().getSkillList().size();
+        SouFlareSeekerSingleTargetFixer.fix(f.context());
+        var repaired = follow(f, effect(origin, 0, 0));
+        var repairedChoices = unit(repaired, 1, 71).getSkillInfoObjectList();
+        var fallback = repairedChoices.get(repairedChoices.size() - 1);
+        assertEquals(2, fallback.getStartFrame());
+        assertEquals(2, fallback.getEndFrame());
+        assertEquals(oldSize, f.host().getSkillList().size());
+        assertSame(carrier, privateCarrier(f));
+        assertSame(origin, follow(f, effect(carrier, 2, 1)));
+    }
+
+    private static Waz.Skill follow(Fixture f, CEventEffect packet) {
+        var destination = referenceObject(packet);
+        assertEquals(f.hostGroup(), destination.getWazFileNo());
+        return f.host().getSkillList().get(destination.getWazSequenceNo());
     }
 
     private Fixture fixture() throws Exception {

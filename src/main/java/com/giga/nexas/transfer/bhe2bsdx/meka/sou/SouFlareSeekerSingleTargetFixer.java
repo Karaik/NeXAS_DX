@@ -7,6 +7,7 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventValRandom;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.BheCommonProjectileResources;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
@@ -20,7 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Souフレアシーカーの三callerを私有Lv3載体に結び、多鎖999の生成辺だけを一発へ限定する。 */
+/** Souの三callerを私有Lv3載体へ結び、元の予算内で各対象を採集する。既存の載体IDを引き継ぐ。 */
 final class SouFlareSeekerSingleTargetFixer {
     private static final String PRIVATE_JP = "★蒼：フレアシーカー・単一対象";
     private static final String PRIVATE_EN = "DX_SOU_FLARE_SEEKER_SINGLE_TARGET";
@@ -60,38 +61,93 @@ final class SouFlareSeekerSingleTargetFixer {
         if (actualBomb.index() != Math.addExact(location.bomb().base(), rawBomb.index())) throw invalid("Bomb後継のsource slice位置が不一致です");
         validateTargetShape(actualBomb.skill(), BOMB);
 
-        Waz.Skill prototype = publicSkills.get(2).skill();
         LocatedSkill installed = findPrivate(location);
         int privateIndex = installed == null ? location.host().getSkillList().size() : installed.index();
-        Waz.Skill expectedCarrier = buildCarrier(prototype);
-        if (installed != null) {
-            validateTargetShape(installed.skill(), new SourceSignature(PRIVATE_JP, PRIVATE_EN));
-
-        }
         List<LocatedSkill> callers = new ArrayList<>();
-        List<Waz.Skill> candidates = new ArrayList<>();
-        for (int level = 0; level < MAIN.size(); level++) {
-            LocatedSkill actual = findTarget(location.main(), MAIN.get(level), 0, location.main().getSkillList().size());
-            validateTargetShape(actual.skill(), MAIN.get(level));
-
-            Waz.Skill candidate = copy(actual.skill(), Waz.Skill.class);
-            if (installed == null) patchMain(candidate, privateIndex);
-
-            callers.add(actual); candidates.add(candidate);
+        for (SourceSignature signature : MAIN) {
+            LocatedSkill caller = findTarget(location.main(), signature, 0, location.main().getSkillList().size());
+            validateTargetShape(caller.skill(), signature);
+            callers.add(caller);
         }
         validateMek(context, callers.get(2).index());
-        // Stable identity allows later legitimate private appends; verified repeats publish nothing.
-        if (installed != null) return;
-        List<Waz.Skill> newMain = new ArrayList<>(location.main().getSkillList());
-        for (int i = 0; i < callers.size(); i++) newMain.set(callers.get(i).index(), candidates.get(i));
-        List<Waz.Skill> newHost = new ArrayList<>(location.host().getSkillList());
-        newHost.add(expectedCarrier);
-        int count = Math.addExact(location.host().getSkillList().size(), 1);
-        if (newHost.size() != count || privateIndex != count - 1) throw invalid("候補の私有追加位置が一致しません");
-        // No reads, callbacks, or validation remain after this point.
-        location.main().setSkillList(newMain);
-        location.host().setSkillList(newHost);
-        location.group().setParam(count);
+
+        List<Integer> assigned = new ArrayList<>();
+        for (String name : SouFlareSeekerTargets.NAMES) {
+            int index = -1;
+            for (int i = location.sourceEnd(); i < location.host().getSkillList().size(); i++) {
+                Waz.Skill skill = location.host().getSkillList().get(i);
+                if (skill != null && name.equals(skill.getSkillNameEnglish())) {
+                    if (index >= 0) throw invalid("Duplicate assigned-target helper: " + name);
+                    index = i;
+                }
+            }
+            if (index >= 0) assigned.add(index);
+        }
+        int group = reference(effect(publicSkills.get(2).skill(), 2, 1)).getWazFileNo();
+        List<Waz.Skill> newMain = null;
+        for (var caller : callers) {
+            var target = reference(effect(caller.skill(), 0, 0));
+            if (target.getWazFileNo() != group) throw invalid("Unexpected Flare Seeker projectile host");
+            if (target.getWazSequenceNo() == privateIndex) continue;
+            if (newMain == null) newMain = new ArrayList<>(location.main().getSkillList());
+            var rebound = copy(caller.skill(), Waz.Skill.class);
+            reference(effect(rebound, 0, 0)).setWazSequenceNo(privateIndex);
+            newMain.set(caller.index(), rebound);
+        }
+        List<Waz.Skill> newHost = null;
+        if (!assigned.isEmpty()) {
+            if (installed == null || assigned.size() != SouFlareSeekerTargets.NAMES.size())
+                throw invalid("Incomplete assigned-target helper family");
+            var origin = reference(effect(installed.skill(), 2, 1));
+            if (origin.getWazFileNo() != group || !origin.getWazSequenceNo().equals(assigned.get(3)))
+                throw invalid("The private carrier does not launch its target collector");
+            var host = location.host().getSkillList();
+            if (host.get(assigned.get(0)).getPhaseQuantity() < 11 || host.get(assigned.get(1)).getPhaseQuantity() < 12
+                    || host.get(assigned.get(3)).getPhaseQuantity() < 3) {
+                // Older local four-helper packages used the same role identities before the scatter budget was restored.
+                var carrier = buildCarrier(publicSkills.get(2).skill());
+                var ids = new SouFlareSeekerTargets.Indices(assigned.get(0), assigned.get(1), assigned.get(2), assigned.get(3));
+                var helpers = SouFlareSeekerTargets.install(carrier, publicSkills.get(3).skill(), group, ids,
+                        SouFlareSeekerTargets.limits(rawPublic.get(2).skill()));
+                newHost = new ArrayList<>(host);
+                newHost.set(privateIndex, carrier);
+                for (int i = 0; i < assigned.size(); i++) newHost.set(assigned.get(i), helpers.get(i));
+            } else {
+                for (int role = 0; role < 2; role++) {
+                    int index = assigned.get(role);
+                    var current = host.get(index);
+                    var repaired = SouFlareSeekerTargets.restoreDecisionWindow(current, role == 1);
+                    if (current != repaired) {
+                        if (newHost == null) newHost = new ArrayList<>(host);
+                        newHost.set(index, repaired);
+                    }
+                }
+            }
+        } else {
+            // Keep the installed carrier's absolute index and append new roles after any later private skills.
+            var carrier = installed == null ? buildCarrier(publicSkills.get(2).skill()) : copy(installed.skill(), Waz.Skill.class);
+            int first = Math.addExact(location.host().getSkillList().size(), installed == null ? 1 : 0);
+            var ids = new SouFlareSeekerTargets.Indices(first, first + 1, first + 2, first + 3);
+            var helpers = SouFlareSeekerTargets.install(carrier, publicSkills.get(3).skill(), group, ids,
+                    SouFlareSeekerTargets.limits(rawPublic.get(2).skill()));
+            newHost = new ArrayList<>(location.host().getSkillList());
+            if (installed == null) newHost.add(carrier);
+            else newHost.set(privateIndex, carrier);
+            newHost.addAll(helpers);
+        }
+        // Publish only after all branch generation, reference reads and copies have succeeded.
+        if (newMain != null) location.main().setSkillList(newMain);
+        if (newHost != null) {
+            location.host().setSkillList(newHost);
+            location.group().setParam(newHost.size());
+        }
+    }
+
+    private static CEventWazaSelect reference(CEventEffect packet) {
+        var entries = packet.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == 3).toList();
+        if (entries.size() != 1 || !(entries.get(0).getData() instanceof CEventWazaSelect ref))
+            throw invalid("Flare Seeker projectile reference is missing");
+        return ref;
     }
 
     private static Location resolve(FollowupMekaContext context) {
@@ -236,15 +292,6 @@ final class SouFlareSeekerSingleTargetFixer {
         return carrier;
     }
 
-    private static void patchMain(Waz.Skill main, int privateIndex) {
-        CEventEffect caller = effect(main, 0, 0);
-        var references = caller.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(3).equals(u.getUnitSlotNum())).toList();
-        if (references.size() != 1 || !Integer.valueOf(1).equals(references.get(0).getBuffer())
-                || !(references.get(0).getData() instanceof com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect reference))
-            throw invalid("主callerのWAZ参照が不正です");
-        reference.setWazSequenceNo(privateIndex);
-    }
-
     private static SkillUnit slot(Waz.Skill skill, int phase, int slot) {
         if (skill.getPhasesInfo() == null || phase < 0 || phase >= skill.getPhasesInfo().size()) throw invalid("Phase is missing");
         var matches = skill.getPhasesInfo().get(phase).getSkillUnitCollection().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList();
@@ -267,13 +314,13 @@ final class SouFlareSeekerSingleTargetFixer {
             throw invalid("Sou MEKフレアシーカー参照が最終Lv3と一致しません");
     }
 
-    private static <T> T copy(T source, Class<T> type) {
+    static <T> T copy(T source, Class<T> type) {
         try { return JSON.readValue(JSON.writeValueAsBytes(source), type); }
         catch (IOException error) { throw new IllegalStateException("Souフレアシーカーの独立コピーに失敗", error); }
     }
 
     private static IllegalStateException invalid(String reason) {
-        return new IllegalStateException("Souフレアシーカーsingle-target拒否: " + reason);
+        return new IllegalStateException("Souフレアシーカーの対象変換を拒否: " + reason);
     }
 
     private record SourceSignature(String japanese, String english) { }
