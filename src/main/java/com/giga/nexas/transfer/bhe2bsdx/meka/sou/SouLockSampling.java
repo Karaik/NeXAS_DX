@@ -33,7 +33,7 @@ final class SouLockSampling {
         return effect;
     }
 
-    private static void effectUnit(CEventEffect effect, int number, SkillInfoObject data) {
+    static void effectUnit(CEventEffect effect, int number, SkillInfoObject data) {
         CEventEffect.CEventEffectUnit unit = new CEventEffect.CEventEffectUnit();
         unit.setUnitSlotNum(number); unit.setCeventEffectUnitQuantity(number); unit.setBuffer(1); unit.setData(data);
         effect.getCeventEffectUnitList().add(unit);

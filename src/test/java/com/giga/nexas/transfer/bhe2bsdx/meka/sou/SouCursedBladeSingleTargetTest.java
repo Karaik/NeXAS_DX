@@ -57,6 +57,67 @@ class SouCursedBladeSingleTargetTest {
     private int sequence;
 
     @Test
+    void aDistinctFinalRegistrationRedirectsOnlyTheLastOriginalSlash() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        var before = f.main().getSkillList().stream().filter(s -> "JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var originalHit = payload(SouLockSampling.unit(before.getPhasesInfo().get(1), 41).getSkillInfoObjectList());
+        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        var caller = f.main().getSkillList().stream().filter(s -> "JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var sampler = f.main().getSkillList().stream()
+                .filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var directed = caller.getPhasesInfo().stream().filter(phase -> phase.getSkillUnitCollection().stream()
+                .filter(u -> u.getUnitQuantity() == 8).flatMap(u -> u.getSkillInfoObjectList().stream())
+                .anyMatch(event -> event instanceof com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventTerm angle
+                        && angle.getBsdxInfoCollectionList().get(0).getIntList4().equals(List.of(19, 0)))).toList();
+        assertEquals(1, directed.size(), "one genuine last slash tracks the saved second target");
+        assertEquals(originalHit, payload(SouLockSampling.unit(directed.get(0), 41).getSkillInfoObjectList()));
+        var sourceLast = sampleFrames(f, 2).get(sampleFrames(f, 2).size() - 1);
+        assertTrue(sampler.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
+                .filter(u -> u.getUnitQuantity() == 71).flatMap(u -> u.getSkillInfoObjectList().stream())
+                .map(CEventChange.class::cast).anyMatch(e ->
+                        e.getBsdxInfoCollectionList1().stream().anyMatch(t -> t.getTypeList().equals(List.of(2, 0, 1, 0))
+                                && t.getParamList().equals(List.of(sourceLast))) &&
+                        e.getBsdxInfoCollectionList1().stream().anyMatch(t -> t.getTypeList().equals(List.of(2, 3, 6, 5))
+                                && t.getIntList3().equals(List.of(10, 0)) && t.getIntList4().equals(List.of(1, 0))
+                                && t.getParamList().equals(List.of(0)))));
+        int maximum = sampleFrames(f, 2).size();
+        int markBit = Integer.highestOneBit(maximum) << 1;
+        int markedPhase = caller.getPhasesInfo().indexOf(directed.get(0));
+        for (int count = 1; count <= maximum; count++) {
+            var ordinary = slashRoute(caller, count);
+            assertEquals(count, ordinary.size());
+            assertFalse(ordinary.contains(markedPhase));
+            if (count > 1) {
+                var marked = slashRoute(caller, count + markBit);
+                assertEquals(count, marked.size());
+                assertEquals(markedPhase, marked.get(marked.size() - 1));
+                assertEquals(1, marked.stream().filter(p -> p == markedPhase).count());
+            }
+        }
+        int index = f.main().getSkillList().indexOf(caller);
+        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        assertSame(caller, f.main().getSkillList().get(index));
+    }
+
+    private static List<Integer> slashRoute(Waz.Skill caller, int captured) {
+        var targetInRange = new Sample(true, 0, 0, 100);
+        int start = ENTRY.get(2), counter = 0;
+        var begin = select(caller, 0, start, new Terms(start, counter, captured, true, targetInRange));
+        int phase = destination(caller, begin, 0);
+        List<Integer> route = new ArrayList<>();
+        while (phase >= 0 && phase != 2) {
+            assertTrue(route.size() < 7, "the route must consume its finite registration count");
+            route.add(phase);
+            counter = applyScalar(caller, phase, counter);
+            var next = select(caller, phase, REENTRY.get(2), new Terms(0, counter, captured, true, targetInRange));
+            if (next == null) break;
+            phase = destination(caller, next, phase);
+        }
+        return route;
+    }
+
+    @Test
     void certifiedBaseHeightsPreserveTheCylindricalBoundaryAndOnlyUnprovedPairsFallBack() throws Exception {
         Fixture f = fixture();
         SouCursedBladeSingleTargetFixer.fix(f.context());
@@ -285,6 +346,7 @@ class SouCursedBladeSingleTargetTest {
                 case 0 -> value == expected;
                 case 1 -> value != expected;
                 case 2 -> value <= expected;
+                case 3 -> value >= expected;
                 case 4 -> value < expected;
                 case 5 -> value > expected;
                 case 6 -> value >= expected && value <= condition.getParamList().get(1);

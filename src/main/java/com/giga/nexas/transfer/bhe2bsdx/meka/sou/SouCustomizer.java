@@ -28,6 +28,7 @@ public final class SouCustomizer implements FollowupMekaCustomizer {
         SouSkillGlitchFixer.INSTANCE.fix(context);
         SouHumanCannonCounterFixer.fix(context);
         SouCursedBladeSingleTargetFixer.fix(context);
+        SouCursedBladeSecondTargetFixer.fix(context);
         SouSnowMoonSingleTargetFixer.fix(context);
         SouFlareSeekerSingleTargetFixer.fix(context);
         SouCoolGainReturnProtocolFixer.fix(context);
