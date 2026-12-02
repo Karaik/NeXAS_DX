@@ -42,6 +42,23 @@ class NaotoSixVariantsTest {
     }
 
     @Test
+    void burstKeepsTheRecoveryRouteWhenTheDonorLoopTimingChanges() throws Exception {
+        Fixture f = fixture();
+        Waz.Skill donor = skill(f.waz(), "GATRING4");
+        var routes = events(donor, 1, 71, CEventChange.class);
+        for (var route : routes) {
+            route.setStartFrame(route.getStartFrame() + 2);
+            route.setEndFrame(route.getEndFrame() + 2);
+        }
+        JsonNode donorBefore = tree(donor);
+        NaotoCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        var burstRoutes = events(skill(f.waz(), "DX_MACHINEGUN_THREE_BURST"), 1, 71, CEventChange.class);
+        assertEquals(1, burstRoutes.size());
+        assertEquals(tree(routes.get(1).getBsdxInfoCollectionList2()), tree(burstRoutes.get(0).getBsdxInfoCollectionList2()));
+        assertEquals(donorBefore, tree(donor));
+    }
+
+    @Test
     void allSixAndPrivateRiseSurviveReapplyCp932AndRealGenerateParse() throws Exception {
         Fixture f = fixture(); NaotoCustomizer.INSTANCE.customizeBeforeWrite(f.context());
         JsonNode onceMek = JSON.valueToTree(f.mek()), onceWaz = JSON.valueToTree(f.waz());

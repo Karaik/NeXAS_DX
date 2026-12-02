@@ -107,9 +107,14 @@ final class NaotoAdditionalVariants {
 
                     var heat = at(value, 1, 40, CEventVal.class, 0, 0);
                     setVal(heat, 0);
-                    var routes = changes(value, 1); if (routes.size() != 2 || routes.stream().anyMatch(c -> !frames(c, 3, 3))) throw invalid("MGの循環窓が変更された");
+                    var routes = changes(value, 1);
+                    if (routes.size() != 2) throw invalid("MGの循環と終了の二つの遷移が必要");
                     CEventChange loop = routes.get(0), exit = routes.get(1);
-                    if (!Integer.valueOf(3).equals(loop.getFlag()) || loop.getBsdxInfoCollectionList1().size() != 3) throw invalid("MGの複合循環が変更された");
+                    // BSDX Change destination 16: [0,1](1) returns to firing phase 1; [0,0] advances to recovery.
+                    if (!hasPhaseDestination(loop, List.of(0, 1), List.of(1))
+                            || !hasPhaseDestination(exit, List.of(0, 0), List.of())) {
+                        throw invalid("MGの循環先または終了先を特定できない");
+                    }
 
                     framesTo(exit, 12, 12);
                     unit(value, 1, 71, false).setSkillInfoObjectList(new ArrayList<>(List.of(exit)));
@@ -137,6 +142,14 @@ final class NaotoAdditionalVariants {
     }
 
     private static void appendOne(Mek mek, Waz waz, Waz.Skill source, String sourceName, String sequence, String name, String en, int heat, String description, Consumer<Waz.Skill> edit, Mek.MekWeaponInfo... donors) { CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, source, sourceName, sequence), source, name, en, heat, description, edit, donors); }
+    private static boolean hasPhaseDestination(CEventChange route, List<Integer> type, List<Integer> parameters) {
+        var destinations = route.getBsdxInfoCollectionList2();
+        if (destinations == null || destinations.size() != 1) return false;
+        var target = destinations.get(0);
+        return target != null && Integer.valueOf(16).equals(target.getInt1())
+                && type.equals(target.getTypeList()) && parameters.equals(target.getParamList());
+    }
+
     private static Waz.Skill donor(Waz waz, String jp, String en, int phases) {
         return skill(waz, jp, en, phases);
     }
