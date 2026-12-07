@@ -57,12 +57,12 @@ class SouCursedBladeSingleTargetTest {
     private int sequence;
 
     @Test
-    void aDistinctFinalRegistrationRedirectsOnlyTheLastOriginalSlash() throws Exception {
+    void installedLastTargetGraphUpgradesWithoutChangingOriginalHitOrOtherSkills() throws Exception {
         Fixture f = fixture();
         SouCursedBladeSingleTargetFixer.fix(f.context());
         var before = f.main().getSkillList().stream().filter(s -> "JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
         var originalHit = payload(SouLockSampling.unit(before.getPhasesInfo().get(1), 41).getSkillInfoObjectList());
-        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        SouCursedBladeSecondTargetFixer.installLegacyLastSample(f.main(), f.mainGroup());
         var caller = f.main().getSkillList().stream().filter(s -> "JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
         var sampler = f.main().getSkillList().stream()
                 .filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
@@ -96,8 +96,20 @@ class SouCursedBladeSingleTargetTest {
             }
         }
         int index = f.main().getSkillList().indexOf(caller);
-        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        SouCursedBladeSecondTargetFixer.installLegacyLastSample(f.main(), f.mainGroup());
         assertSame(caller, f.main().getSkillList().get(index));
+        var oldSkills = new ArrayList<>(f.main().getSkillList());
+        int samplerIndex = oldSkills.indexOf(sampler);
+        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        assertEquals(oldSkills.size(), f.main().getSkillList().size());
+        assertEquals(142, f.main().getSkillList().get(index).getPhasesInfo().size());
+        assertEquals(138, f.main().getSkillList().get(samplerIndex).getPhasesInfo().size());
+        for (int i = 0; i < oldSkills.size(); i++) if (i != index && i != samplerIndex) assertSame(oldSkills.get(i), f.main().getSkillList().get(i));
+        for (var phase : f.main().getSkillList().get(index).getPhasesInfo()) {
+            var hits = phase.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 41).findFirst();
+            if (hits.isPresent()) assertEquals(originalHit, payload(hits.get().getSkillInfoObjectList()));
+        }
+        assertSourceFilesUnchanged(f);
     }
 
     private static List<Integer> slashRoute(Waz.Skill caller, int captured) {
@@ -495,6 +507,234 @@ class SouCursedBladeSingleTargetTest {
         assertEquals(2, changes(japaneseNearMiss, 1).size(), "matching English alone is insufficient to delete a branch");
         assertEquals(2, changes(englishNearMiss, 1).size(), "matching Japanese alone is insufficient to delete a branch");
         assertSourceFilesUnchanged(f);
+    }
+
+
+    @Test
+    void sampledTwoTargetHistoryKeepsEveryAdmissionAtItsActualTick() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        var caller = family(f.main(), 2);
+        var sampler = f.main().getSkillList().stream().filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        assertEquals(138, sampler.getPhasesInfo().size(), "the installed graph must retain all six registration decisions");
+        assertEquals(85, sampleHistory(sampler, new int[]{3,3,3,3,3,3}, true));
+        assertEquals(65, sampleHistory(sampler, new int[]{1,1,1,1,1,3}, true), "a final-tick arrival owns only the final registration");
+        assertEquals(64, sampleHistory(sampler, new int[]{3,3,3,3,3,3}, false), "one actor cannot be registered as both identities");
+        for (int scenario = 0; scenario < 4096; scenario++) {
+            int[] mask = new int[6], last = {-1,-1};
+            List<Integer> expected = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                mask[i] = (scenario >> (2*i)) & 3;
+                if (mask[i] == 0) continue;
+                int side = mask[i] == 1 ? 0 : mask[i] == 2 ? 1 : last[0] <= last[1] ? 0 : 1;
+                expected.add(side); last[side] = i;
+            }
+            int code = sampleHistory(sampler, mask, true);
+            List<Integer> actual = new ArrayList<>();
+            if (code > 0) for (char bit : Integer.toBinaryString(code).substring(1).toCharArray()) actual.add(bit - '0');
+            assertEquals(expected, actual, "sample validity " + Arrays.toString(mask));
+        }
+        for (int code = 2; code <= 127; code++) {
+            var route = slashRoute(caller, code);
+            String expected = Integer.toBinaryString(code).substring(1);
+            assertEquals(expected.length(), route.size());
+            int counter = 0;
+            for (int i = 0; i < route.size(); i++) {
+                counter = applyScalar(caller, route.get(i), counter);
+                assertEquals(expected.charAt(i) == '1', counter < 0, "saved target order for code " + code);
+                assertEquals(payload(unit(caller,1,41)), payload(unit(caller,route.get(i),41)));
+            }
+        }
+        assertEquals(List.of(8,1,1,1,1,1), slashRoute(caller, 64), "a single target keeps the original six-slash path");
+        assertSourceFilesUnchanged(f);
+    }
+
+    /** Evaluate admission separately from the native-observed next-tick carry boundary. */
+    private static int sampleHistory(Waz.Skill helper, int[] masks, boolean distinct) {
+        int value = 0;
+        for (int i = 0; i < 6; i++) {
+            int frame = samplingTerms(helper, i, false).stream().filter(t -> t.getTypeList().equals(List.of(2,0,1,0)))
+                    .findFirst().orElseThrow().getParamList().get(0);
+            var admission = selectHistory(helper, i+1, 0, frame, value, masks[i], distinct);
+            if (admission == null) {
+                var skipped = selectHistory(helper, i+1, 1, frame+1, value, masks[i], distinct);
+                assertNotNull(skipped, "an empty sample must advance on f+1 without appending a registration");
+                assertEquals(i == 5 ? 7 : i+2, destination(helper, skipped, i+1));
+                continue;
+            }
+            int accepted = destination(helper, admission, i+1);
+            assertTrue(accepted >= 12 && accepted < 138);
+            value = applyScalar(helper, accepted, value);
+            var carry = selectHistory(helper, accepted, 1, frame+1, value, masks[i], distinct);
+            assertNotNull(carry, "accepted code must advance when the next native update observes parent f+1");
+            assertEquals(i == 5 ? 7 : i+2, destination(helper, carry, accepted));
+        }
+        return value;
+    }
+
+    private static CEventChange selectHistory(Waz.Skill helper, int phase, int localClock, int parentClock,
+                                              int value, int mask, boolean distinct) {
+        for (var event : changes(helper, phase)) {
+            if (localClock < event.getStartFrame() || localClock > event.getEndFrame()) continue;
+            if (event.getBsdxInfoCollectionList1().stream().allMatch(t -> historyCondition(t,parentClock,value,mask,distinct))) return event;
+        }
+        return null;
+    }
+
+    private static boolean historyCondition(BsdxInfoCollection t, int parentClock, int code, int mask, boolean distinct) {
+        var path = t.getTypeList();
+        boolean result;
+        if (path.equals(List.of(0))) result = true;
+        else if (path.equals(List.of(2,1,0))) result = false;
+        else if (path.equals(List.of(2,1,13))) result = true;
+        else if (path.equals(List.of(2,8,9))) result = false;
+        else {
+            int value;
+            if (path.subList(0,3).equals(List.of(2,0,1))) value = parentClock;
+            else if (path.subList(0,3).equals(List.of(2,0,0))) value = t.getIntList3().equals(List.of(2,0)) ? 0 : code;
+            else if (path.subList(0,3).equals(List.of(2,3,3))) value = 0;
+            else if (path.subList(0,3).equals(List.of(2,3,6))) {
+                if (t.getIntList3().equals(List.of(10,0)) && t.getIntList4().equals(List.of(1,0))) value = distinct ? 160 : 0;
+                else value = (mask & (t.getIntList4().equals(List.of(1,0)) ? 1 : 2)) != 0 ? 100 : 500;
+            } else throw new AssertionError("Unexpected history predicate " + path);
+            int expected = t.getParamList().get(0);
+            result = switch (path.get(3)) {
+                case 0 -> value == expected; case 1 -> value != expected; case 2 -> value <= expected;
+                case 3 -> value >= expected; case 4 -> value < expected; case 5 -> value > expected;
+                case 6 -> value >= expected && value <= t.getParamList().get(1);
+                default -> throw new AssertionError("Unexpected comparison");
+            };
+        }
+        return t.getInt2() == 0 ? result : !result;
+    }
+
+
+    @Test
+    void freshSingleTargetAndParsedLastTargetInstallationsProduceTheSameHistory() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        Waz fresh = copy(f.main(), Waz.class), previous = copy(f.main(), Waz.class);
+        SouCursedBladeSecondTargetFixer.installLegacyLastSample(previous, f.mainGroup());
+        var codec = new BsdxBinService();
+        Path legacy = output.resolve("last-target.waz");
+        codec.generate(legacy.toString(), previous, CHARSET);
+        previous = (Waz)codec.parse(legacy.toString(), CHARSET).getData();
+        SouCursedBladeSecondTargetFixer.install(fresh, f.mainGroup());
+        SouCursedBladeSecondTargetFixer.install(previous, f.mainGroup());
+        byte[] expected = writeWaz(fresh, "fresh-history");
+        assertArrayEquals(expected, writeWaz(previous, "upgraded-history"));
+        Path generated = output.resolve("history.waz");
+        codec.generate(generated.toString(), previous, CHARSET);
+        Waz parsed = (Waz)codec.parse(generated.toString(), CHARSET).getData();
+        var skills = parsed.getSkillList();
+        SouCursedBladeSecondTargetFixer.install(parsed, f.mainGroup());
+        assertSame(skills, parsed.getSkillList(), "a verified repeat must not reallocate the skill table");
+        assertArrayEquals(expected, writeWaz(parsed, "history-again"));
+        assertSourceFilesUnchanged(f);
+    }
+
+    @Test
+    void sourceSamplingCurvesChangeRegistrationWhileInstalledCustomEffectsRemainUntouched() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        SouCursedBladeSecondTargetFixer.installLegacyLastSample(f.main(), f.mainGroup());
+        Waz firstCurve = copy(f.main(), Waz.class), secondCurve = copy(f.main(), Waz.class);
+        var firstHelper = historyHelper(firstCurve);
+        changeSample(firstHelper, 0, true, null, 50);
+        changeSample(firstHelper, 1, true, 28, null);
+        SouCursedBladeSecondTargetFixer.install(firstCurve, f.mainGroup());
+        assertEquals(42, sampleHistory(historyHelper(firstCurve), new int[]{3,3,3,3,3,3}, true));
+        assertEquals(List.of(23,29,33,38,43,48), carryClocks(historyHelper(firstCurve)));
+
+        var secondHelper = historyHelper(secondCurve);
+        changeSample(secondHelper, 0, true, null, 150);
+        changeSample(secondHelper, 1, true, 29, null);
+        changeSample(secondHelper, 5, true, null, 300);
+        SouCursedBladeSecondTargetFixer.install(secondCurve, f.mainGroup());
+        assertEquals(85, sampleHistory(historyHelper(secondCurve), new int[]{3,3,3,3,3,3}, true));
+        assertEquals(List.of(23,30,33,38,43,48), carryClocks(historyHelper(secondCurve)));
+        var emitter = (com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect)unit(family(secondCurve,2),0,48).getSkillInfoObjectList().get(0);
+        var offset = emitter.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum()==10)
+                .map(u -> (com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventValRandom)u.getData()).findFirst().orElseThrow();
+        assertEquals(200, offset.getInt2()); assertEquals(200, offset.getInt5());
+
+        var codec = new BsdxBinService();
+        Path generated = output.resolve("customizable-history.waz");
+        codec.generate(generated.toString(), secondCurve, CHARSET);
+        Waz parsed = (Waz)codec.parse(generated.toString(), CHARSET).getData();
+        var visual = unit(family(parsed,2),1,48).getSkillInfoObjectList().stream()
+                .filter(com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect.class::isInstance)
+                .map(com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect.class::cast)
+                .filter(e -> e.getInt1()==0).findFirst().orElseThrow();
+        var added = copy(visual, com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect.class);
+        added.setStartFrame(2); added.setEndFrame(37);
+        SouLockSampling.unit(historyHelper(parsed).getPhasesInfo().get(7),48).getSkillInfoObjectList().add(added);
+        byte[] expected = writeWaz(parsed,"custom-effect");
+        var skills = parsed.getSkillList();
+        SouCursedBladeSecondTargetFixer.install(parsed, f.mainGroup());
+        assertSame(skills, parsed.getSkillList(), "installed history is validated, never regenerated");
+        assertArrayEquals(expected, writeWaz(parsed,"custom-effect-preserved"));
+        codec.generate(generated.toString(), parsed, CHARSET);
+        parsed = (Waz)codec.parse(generated.toString(), CHARSET).getData();
+        SouCursedBladeSecondTargetFixer.install(parsed, f.mainGroup());
+        assertArrayEquals(expected, writeWaz(parsed,"custom-effect-parsed-again"));
+
+        Waz invalidSource = copy(f.main(), Waz.class);
+        changeSample(historyHelper(invalidSource), 1, true, 21, null);
+        var before = digest(invalidSource);
+        assertThrows(IllegalStateException.class, () -> SouCursedBladeSecondTargetFixer.install(invalidSource, f.mainGroup()));
+        assertEquals(before, digest(invalidSource));
+    }
+
+    private static Waz.Skill historyHelper(Waz waz) {
+        return waz.getSkillList().stream().filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+    }
+
+    private static List<BsdxInfoCollection> samplingTerms(Waz.Skill helper, int sample, boolean legacy) {
+        return changes(helper, legacy ? sample*2 : sample+1).stream().filter(e -> e.getBsdxInfoCollectionList1().stream()
+                .anyMatch(t -> t.getTypeList().equals(List.of(2,3,6,legacy ? 5 : 2))
+                        && t.getIntList3().equals(List.of(2,0)) && t.getIntList4().equals(List.of(1,0))))
+                .findFirst().orElseThrow().getBsdxInfoCollectionList1();
+    }
+
+    private static void changeSample(Waz.Skill helper, int sample, boolean legacy, Integer frame, Integer radius) {
+        for (var term : samplingTerms(helper, sample, legacy)) {
+            if (frame != null && term.getTypeList().equals(List.of(2,0,1,0))) term.setParamList(new ArrayList<>(List.of(frame)));
+            if (radius != null && term.getTypeList().subList(0,3).equals(List.of(2,3,6))) term.setParamList(new ArrayList<>(List.of(radius)));
+        }
+    }
+
+    private static List<Integer> carryClocks(Waz.Skill helper) {
+        return changes(helper,12).stream().flatMap(e -> e.getBsdxInfoCollectionList1().stream())
+                .filter(t -> t.getTypeList().equals(List.of(2,0,1,0))).map(t -> t.getParamList().get(0)).toList();
+    }
+
+    @Test
+    void corruptHistoryRoutesAndMissingSlotsAreRejectedWithoutMutatingInputs() throws Exception {
+        Fixture f = fixture();
+        SouCursedBladeSingleTargetFixer.fix(f.context());
+        SouCursedBladeSecondTargetFixer.install(f.main(), f.mainGroup());
+        assertAll(
+                () -> assertHistoryRejected(f.main(), f.mainGroup(), waz -> {
+                    var helper = waz.getSkillList().stream().filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+                    changes(helper, 12).get(4).setBsdxInfoCollectionList2(new ArrayList<>(List.of(SouLockSampling.destination(7))));
+                }),
+                () -> assertHistoryRejected(f.main(), f.mainGroup(), waz -> {
+                    var helper = waz.getSkillList().stream().filter(s -> "DX_SOU_CURSED_GROUND_JUSOUTOU03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+                    helper.getPhasesInfo().get(12).getSkillUnitCollection().removeIf(u -> u.getUnitQuantity() == 35);
+                }),
+                () -> assertHistoryRejected(f.main(), f.mainGroup(), waz ->
+                        family(waz, 2).getPhasesInfo().get(0).getSkillUnitCollection().removeIf(u -> u.getUnitQuantity() == 48)));
+    }
+
+    private static void assertHistoryRejected(Waz valid, int group, java.util.function.Consumer<Waz> corrupt) throws Exception {
+        Waz changed = copy(valid, Waz.class);
+        corrupt.accept(changed);
+        var before = digest(changed);
+        var error = assertThrows(RuntimeException.class, () -> SouCursedBladeSecondTargetFixer.install(changed, group));
+        assertEquals(before, digest(changed), "validation must never synthesize missing input slots");
+        assertInstanceOf(IllegalStateException.class, error);
     }
 
     private Fixture fixture() throws Exception {

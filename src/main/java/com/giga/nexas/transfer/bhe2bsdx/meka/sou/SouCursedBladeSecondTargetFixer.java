@@ -14,7 +14,7 @@ import java.util.Objects;
 
 import static com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouLockSampling.*;
 
-/** A selected second enemy may own the final existing Lv3 slash if it qualifies at the final sampling tick. */
+/** Preserve sampled Lv3 target order while retaining the installed last-target graph as an upgrade basis. */
 final class SouCursedBladeSecondTargetFixer {
     private static final int MINE = 0, ROCK = 1, PARENT = 2, ENEMY = 7, POS = 10, LAST = 14;
     private static final int LAST_POSITION = 19;
@@ -30,6 +30,19 @@ final class SouCursedBladeSecondTargetFixer {
     }
 
     static void install(Waz waz, int group) {
+        if (SouCursedBladeRegistrationHistory.installed(waz)) {
+            SouCursedBladeRegistrationHistory.install(waz, group);
+            return;
+        }
+        // Both builders copy their owned skills; publish only after the whole upgrade succeeds.
+        Waz staged = new Waz("sou");
+        staged.setSkillList(new ArrayList<>(waz.getSkillList()));
+        installLegacyLastSample(staged, group);
+        SouCursedBladeRegistrationHistory.install(staged, group);
+        waz.setSkillList(staged.getSkillList());
+    }
+
+    static void installLegacyLastSample(Waz waz, int group) {
         var skills = waz.getSkillList();
         var primary = named(skills, "JUSOUTOU03");
         var sampler = named(skills, "DX_SOU_CURSED_GROUND_JUSOUTOU03");
@@ -62,7 +75,9 @@ final class SouCursedBladeSecondTargetFixer {
     }
 
     private static Waz.Skill named(List<Waz.Skill> skills, String identity) {
-        return skills.stream().filter(Objects::nonNull).filter(s -> identity.equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        return skills.stream().filter(Objects::nonNull).filter(s -> identity.equals(s.getSkillNameEnglish()))
+                .filter(s -> !"JUSOUTOU03".equals(identity) || "呪装刀Lv3".equals(s.getSkillNameJapanese()))
+                .findFirst().orElseThrow();
     }
 
     private static <T> List<T> events(Waz.Skill.SkillPhase phase, int slot, Class<T> type) {
