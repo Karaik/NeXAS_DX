@@ -1,0 +1,270 @@
+{
+  "weapon": 83,
+  "name": "ロックオンミサイル",
+  "caseDate": "2026-12-07",
+  "originalBuild": "run_20261203_050131_891_754b5c4a",
+  "originalCaller": "Sou.mek[83] -> sou.waz W295 L_MISSILE03, frame 18 -> tama02.waz 2/246",
+  "originalEarlyExit": {
+    "binary": "tama02.waz",
+    "sha256": "5363b56c069706f258dd55c7e83229995afbdf2389efbb41dd083e8577039da0",
+    "level3EventFileOffset": "0x11e2b7",
+    "phase": 0,
+    "frame": 55,
+    "condition": "PARENT/UNCONDITIONAL",
+    "destination": "TURN/END",
+    "nextFrame": 56,
+    "nextDestination": "TURN/NEXT"
+  },
+  "sourceAcquisition": {
+    "bheFile": "src/main/resources/game/bhe/waz/tama02.waz",
+    "sights": [145, 146, 147],
+    "missile": 149,
+    "sourceSlots": [66, 67, 68, 69],
+    "levelMaximumRadius": [150, 225, 300],
+    "firstSample": 5,
+    "sampleInterval": [13, 10, 7],
+    "maximumRegistrations": [4, 6, 8],
+    "cutoff": 55,
+    "onRelease": 56,
+    "cancel": "PARENT ACTION_NOKEALL"
+  },
+  "finalCandidate": {
+    "verifiedLocalDate": "2026-12-08",
+    "package": "target/bhe-tmp/sou83-20261207/candidate2/Update6.pac",
+    "sha256": "9e67551b069d0d1e24d947d5106dd6cf8e373d25d3207738338deb18ddb67ecf",
+    "members": {
+      "sou.waz": "6330ea26cf7452688228433bf9c087ab3c407c9f8f3c3cc9919ef504797c8567",
+      "WazaGroup.grp": "12f58436d06cc80619412ad9e64d6c9e3c8da975b7cd5b2576d8861908edf682"
+    },
+    "inputSou": "target/bhe-tmp/sou95-20261207/formal-rotation-output",
+    "hostMissile": "2/248",
+    "assignedMissile": "120/739",
+    "sight": "120/736",
+    "collector": "120/737",
+    "marker": "120/738",
+    "reenteredAfterBinaryReadback": true,
+    "previousCandidateUpgradeMatchedFreshBytes": true,
+    "pacUnpackVerified": true,
+    "upgradedFromFirstCandidateSouWazSha256": "6330ea26cf7452688228433bf9c087ab3c407c9f8f3c3cc9919ef504797c8567",
+    "inputSouSha256": "f0f5605fcdf0e2736ff749db9ac5608ecc6f10c26d6aac92b054cc6409a6a234"
+  },
+  "finalSingle": {
+    "case": "frida-background-20261207-sou83-centered-training",
+    "rawEventsSha256": "be251dff71873531a35a5b4483dcd7712de2513f99c5e26c79705535048728a7",
+    "captureSha256": "3dbc1d0a84d8951b44c28386cd406b0c48e621d4f3f73a29a308f10145d20f60",
+    "sameCloseAndFarNativeReplaysAsInitialSingle": true,
+    "capturedFrames": 1315,
+    "concurrentReadsRejected": 7,
+    "rounds": [
+      {
+        "replaySlot": 2,
+        "startFrame": 40,
+        "playerStartDistance": 48,
+        "sightTrackX": [2354, 2854],
+        "targetX": 2402,
+        "sightEntries": [0],
+        "shots": 0,
+        "firstObservedShotFrames": [],
+        "damageFrameAmountHpAfter": [],
+        "totalHpLoss": 0,
+        "end": [660, 6000, 0, 0],
+        "inputSha256": "ac40e2e9bb37d6874c4d69919d692bec8caa2ff79cc205eeb8b45fbee20ba0e2",
+        "replaySha256": "3d7890722d361e44d9465b89eeb0ecf7385ac20eb1f260effb90cd3fbaa89719"
+      },
+      {
+        "replaySlot": 29,
+        "startFrame": 66,
+        "playerStartDistance": 352,
+        "sightTrackX": [2050, 2550],
+        "targetX": 2402,
+        "sightEntries": [0, 1],
+        "shots": 8,
+        "firstObservedShotFrames": [145, 146, 147, 148, 149, 150, 151, 152],
+        "damageFrameAmountHpAfter": [
+          [165, 45, 5955],
+          [168, 44, 5911],
+          [170, 44, 5867],
+          [173, 43, 5824],
+          [173, 42, 5782],
+          [196, 42, 5740],
+          [216, 41, 5699]
+        ],
+        "totalHpLoss": 301,
+        "end": [660, 5699, 0, 0],
+        "inputSha256": "250261c898f81a4d4e2cddd08635e6ab2d9b646b4566b1b4535f16808e4d5e4b",
+        "replaySha256": "7baf3e2966eae5c38245be322474e0d037535ed2db0207f34a3d67e384a4a41a"
+      }
+    ],
+    "process": {
+      "status": "exited",
+      "exitCode": 0,
+      "externalWrites": 0,
+      "exceptions": 1,
+      "reclaimedBytes": 5806027751,
+      "retainedChangedInputs": [],
+      "cleanupErrors": []
+    },
+    "endColumns": ["nativeCounter", "enemyHp", "tama", "script"]
+  },
+  "finalPair": {
+    "case": "frida-background-20261207-sou83-centered-pair",
+    "rawEventsSha256": "463a8cacff0ee337d2a6ffa40f6f389e43fd9f61afb02c76b970e1f22245051c",
+    "captureSha256": "a2b20fbadbe7a94b0f023ccc4e632201d1bd8561c1f2b6a36e8d022f84a6a060",
+    "nativeEquipment": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 83, 63, 1, -1, -1],
+    "map": 57,
+    "caseFiles": {
+      "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+      "Update3.pac": "370a75b2e30b8b883bf63906c25e400bc2b88eb1aadd337e105176635d667934",
+      "Update6.pac": "9e67551b069d0d1e24d947d5106dd6cf8e373d25d3207738338deb18ddb67ecf",
+      "Update7.pac": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4"
+    },
+    "testScene": "Native Hell250 row 2 with the isolated static-target stage overlay. Both normal A activations occurred in the same scene.",
+    "nonzeroInputs": [
+      {
+        "start": 200,
+        "endExclusive": 266,
+        "button": "up"
+      },
+      {
+        "start": 310,
+        "endExclusive": 314,
+        "button": "A"
+      },
+      {
+        "start": 710,
+        "endExclusive": 714,
+        "button": "A"
+      }
+    ],
+    "referenceReplayFrames": 1889,
+    "recordedReplayFrames": 1900,
+    "sameInputPrefix": true,
+    "extraNeutralFrames": 11,
+    "inputSha256": "6c52caf54630f9e3ad68ea70f90cc657aec32e5dfeb5047c8c317b50db59a28c",
+    "capturedFrames": 665,
+    "concurrentReadsRejected": 0,
+    "rounds": [
+      {
+        "inputFrame": 310,
+        "sightAtSample": {
+          "counter": 335,
+          "xyz": [1205, 984, 0],
+          "enemiesXYZandPlanarDistance": [
+            [1030, 850, 0, 220.41],
+            [1190, 850, 0, 134.84]
+          ]
+        },
+        "collectorScalars": [0, 1, 2, 3, 4, 5, 6, 7, 8, -1],
+        "hpBeforeAfter": [
+          [1200, 872],
+          [2000, 1724]
+        ],
+        "projectileBindings": [
+          [390, "0x26681e00", "0x26673cb8", "0x25fb2098", 1],
+          [391, "0x26683708", "0x266755c0", "0x266a9008", 2],
+          [392, "0x26685010", "0x266787d0", "0x25fb2098", 1],
+          [393, "0x2668b430", "0x2667a0d8", "0x266a9008", 2],
+          [394, "0x26686918", "0x2667b9e0", "0x25fb2098", 1],
+          [395, "0x2670cb50", "0x26676ec8", "0x266a9008", 2],
+          [396, "0x26711668", "0x2667d2e8", "0x25fb2098", 1],
+          [397, "0x26702f68", "0x2667ebf0", "0x266a9008", 2]
+        ]
+      },
+      {
+        "inputFrame": 710,
+        "sightAtSample": {
+          "counter": 735,
+          "xyz": [1267, 876, 0],
+          "enemiesXYZandPlanarDistance": [
+            [885, 713, 0, 415.32],
+            [1325, 833, 0, 72.2]
+          ]
+        },
+        "collectorScalars": [0, 1, 2, 3, 4, 5, 6, 7, 8, -1],
+        "hpBeforeAfter": [
+          [872, 872],
+          [1724, 1384]
+        ],
+        "projectileBindings": [
+          [790, "0x26683708", "0x266755c0", "0x266a9008", 2],
+          [791, "0x2667ebf0", "0x26670aa8", "0x266a9008", 2],
+          [792, "0x26685010", "0x2667a0d8", "0x266a9008", 2],
+          [793, "0x26686918", "0x26676ec8", "0x266a9008", 2],
+          [794, "0x2668b430", "0x2667b9e0", "0x266a9008", 2],
+          [795, "0x3e695030", "0x266787d0", "0x266a9008", 2],
+          [796, "0x3e6a3178", "0x2667d2e8", "0x266a9008", 2],
+          [797, "0x3e6a7c90", "0x26681e00", "0x266a9008", 2]
+        ]
+      }
+    ],
+    "process": {
+      "status": "exited",
+      "exitCode": 0,
+      "externalWrites": 0,
+      "exceptions": 1,
+      "reclaimedBytes": 5806036501,
+      "retainedChangedInputs": [],
+      "cleanupErrors": []
+    },
+    "lastSceneSample": {
+      "counter": 1890,
+      "objects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      }
+    },
+    "bindingColumns": ["firstObservedCounter", "missile120/739", "directParentMarker120/738", "markerSavedVictim", "victimSlot"],
+    "testSeed": {
+      "source": "Private copy of the native 95 equipment template from frida-background-20261203-sou95-pair-template. Dash A was changed offline in the copy, then verified in the native Hell equipment screen before combat.",
+      "verifiedConfigLayouts": ["frida-background-20261203-sou95-pair-template", "frida-background-20261203-sou63-two-template", "frida-background-20261203-sou134-heat-template", "frida-background-20261125-84"],
+      "sourceSha256": "9d186e4027c5e75d6cadd26de5465442fd19c1c2fb2a92fe3a6e98e0a9ba5110",
+      "seedSha256": "8ae28bffc9a1471f89c4445bcf8ff80f16fe5f73656705f096d704e6fc4bf035",
+      "changedDecodedByteOffsets": [1019592, 1019712],
+      "valueChange": [95, 83],
+      "copiedFiles": 165,
+      "unchangedOtherFiles": 164
+    },
+    "recordedGameReplay": "HellReplay005.dat"
+  },
+  "limits": [
+    "Lv3 was tested in the native game. Lv1 and Lv2 were verified from real source assets and via binary serialization.",
+    "The sampler tries the current target and the enemy nearest the moving sight; a fallback is checked one frame later. Arbitrary-enemy BHE registration history, the original lock cursor and lock sound remain unverified.",
+    "The no-lock and dual-target controls cover the observed geometry. Moving/elevated enemies and the original interruption condition were not exercised in these runs."
+  ],
+  "history": {
+    "firstCandidateSha256": "d1aa9b81c5f1a84cd1e5681eb30a09e83529e2bd822dfd0b6c4cafcaf3f7682e",
+    "single": {
+      "case": "frida-background-20261207-sou83-candidate1-training",
+      "rawEventsSha256": "53616d7ce0d8d17f9928d10b32c95ff84c5e8fad40e7b2e947dcc06a2caae8a6",
+      "shots": [0, 8],
+      "damage": [0, 260]
+    },
+    "firstPair": {
+      "case": "frida-background-20261207-sou83-seeded-pair",
+      "rawEventsSha256": "0916800e12336390462fac727eec7d5835ce7d34de4c48f67cc053be27bd571f",
+      "captureSha256": "f19975bc1a252485a3feeb9111eb18baa7291bedb28e1bc9d5b7263f324c7bce",
+      "firstShot": {
+        "sight": [1205, 984],
+        "collector": [649, 559],
+        "primary": [1030, 850],
+        "other": [1190, 850],
+        "registered": [8, 0],
+        "shotsAssigned": [8, 0],
+        "hpLoss": [218, 85]
+      },
+      "secondShot": {
+        "sight": [1249, 915],
+        "collector": [631, 586],
+        "distancesToEnemies": [436, 227],
+        "registrations": 0,
+        "shots": 0
+      },
+      "finding": "The first collector stayed at launch instead of following the sight. Damage on the second enemy did not establish a second assignment."
+    },
+    "failedSetup": {
+      "case": "frida-background-20261207-sou83-candidate1-pair",
+      "reason": "The 95 seed failed the native 14-slot equipment gate before entering combat."
+    }
+  }
+}

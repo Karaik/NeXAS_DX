@@ -36,6 +36,7 @@ public final class SouCustomizer implements FollowupMekaCustomizer {
         SouNightmarePartyMotionFixer.fix(context);
         SouHomingLaserLockFixer.fix(context);
         SouSnowMoonSingleTargetFixer.installTargetCapture(context);
+        SouLockOnMissileFixer.fix(context);
     }
 
     @Override
