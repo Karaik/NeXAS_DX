@@ -54,5 +54,40 @@
     "totalForegroundSamples": 527,
     "testInputCopyBytesReclaimed": 5805744495
   },
+  "installedDecemberRetest": {
+    "localDate": "2026-12-08",
+    "case": "frida-background-20261208-installed-startup",
+    "entry": "target/bhe-user-playable/game/BaldrSky.exe",
+    "gameFileCount": 29,
+    "allGameFilesMatchInstalledManifest": true,
+    "userSaveFilesCopied": 78,
+    "menuPreviewWeapons": [
+      0,
+      63,
+      95,
+      134,
+      135,
+      152
+    ],
+    "previewMenuExited": true,
+    "exitCode": 0,
+    "ownedProcessExited": true,
+    "originalSaveUnchanged": true,
+    "externalWrites": 0,
+    "systemExceptionsObserved": [
+      {
+        "type": "system",
+        "module": "KERNELBASE.dll",
+        "offset": "0x16d444"
+      }
+    ],
+    "inputCopyBytesReclaimed": 5806247758,
+    "eventsSha256": "10049f52ffaca7190289354fe90dfdfe2b8f0c5a1b3b45ae88cae150ac8a75c4",
+    "gameFiles": {
+      "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+      "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "Update4.pac": "34b1e1cdc31649d1a3e9da8e5186d01a6109e5d5d382ad0f3b93c036aa550d1e"
+    }
+  },
   "limits": "实机在隔离目录读取用户存档的逐字节副本。该修复保护日文排版的字符边界，旧中文标题的字形仍取决于游戏代码页。"
 }
