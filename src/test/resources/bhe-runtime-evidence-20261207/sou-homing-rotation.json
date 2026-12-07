@@ -1,0 +1,368 @@
+{
+  "schema": "nexas.sou-homing-rotation/v1",
+  "verified": "2026-12-07",
+  "equipped": {
+    "menuSlot": 95,
+    "sourceSkill": 331,
+    "identity": "H_LASER03"
+  },
+  "package": {
+    "exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+    "fullUpdate3": "370a75b2e30b8b883bf63906c25e400bc2b88eb1aadd337e105176635d667934",
+    "snapshotUpdate4": "34b1e1cdc31649d1a3e9da8e5186d01a6109e5d5d382ad0f3b93c036aa550d1e",
+    "candidateUpdate6": "7778d6b541dc628a9211f2c83d36147350f0012e2eae43de465c55c7e3201507",
+    "sou.waz": "f0f5605fcdf0e2736ff749db9ac5608ecc6f10c26d6aac92b054cc6409a6a234",
+    "WazaGroup.grp": "c28d805c2e2d67badcfa16a19c8450addee0f9cba961433cd4e7ff844cc8da3b",
+    "fixtureUpdate7": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4",
+    "formalOutputByteIdentical": true
+  },
+  "sourceRule": "BHE W331 samples every 3f from 8f, one record per sample, radius cap600; flags2 first prefers an unregistered enemy, then reuses candidates according to registration history. Derived from raw W331 and BHE 75DCC0/736950/736840/736C10.",
+  "implementedRule": "Retain finite registration count; capture one distinct qualifying secondary at source sample14/radius270; alternate primary ROCK and saved secondary for the volley. A 0f Effect keeps a full update before its 1f transition. Private marker remains for the 57f steering window after its caller ends.",
+  "columns": {
+    "shots": [
+      "birthCounter",
+      "group",
+      "skill",
+      "spawnRockSlot",
+      "parentSavedPosSlot",
+      "impactEntryCounter"
+    ],
+    "hits": [
+      "counter",
+      "victimSlot",
+      "damage"
+    ]
+  },
+  "pair": {
+    "case": "frida-background-20261207-sou95-rotation1-pair",
+    "eventsSha256": "fce7cbdad786a9855fe87712bafd2867fab09d4ddd70b210567b0ed528cd0e3d",
+    "exitCode": 0,
+    "systemExceptions": 1,
+    "exceptionModule": "KERNELBASE.dll",
+    "externalWrites": 0,
+    "gameForegroundSamples": 0,
+    "foregroundSamples": 2588,
+    "mutedPlays": 171,
+    "plays": 171,
+    "reclaimedBytes": 5806535587,
+    "sourceAndOriginalSaveUnchanged": true,
+    "captureSha256": "5a880714d5a79df6877c1952473e108e1175772f69c4a43edb059ef7d7f3bc4b",
+    "acceptedSamples": 629,
+    "casts": [
+      {
+        "acceptedCounters": [
+          226,
+          365
+        ],
+        "shots": [
+          [
+            244,
+            4,
+            304,
+            1,
+            null,
+            246
+          ],
+          [
+            247,
+            120,
+            731,
+            1,
+            2,
+            249
+          ],
+          [
+            248,
+            4,
+            304,
+            1,
+            null,
+            250
+          ],
+          [
+            251,
+            120,
+            731,
+            1,
+            2,
+            253
+          ],
+          [
+            252,
+            4,
+            304,
+            1,
+            null,
+            254
+          ],
+          [
+            255,
+            120,
+            731,
+            1,
+            2,
+            257
+          ],
+          [
+            256,
+            4,
+            304,
+            1,
+            null,
+            258
+          ]
+        ],
+        "hits": [
+          [
+            245,
+            2,
+            27
+          ],
+          [
+            248,
+            2,
+            27
+          ],
+          [
+            249,
+            2,
+            27
+          ],
+          [
+            252,
+            2,
+            27
+          ],
+          [
+            253,
+            2,
+            27
+          ],
+          [
+            256,
+            2,
+            27
+          ],
+          [
+            257,
+            2,
+            27
+          ]
+        ],
+        "totalDamage": 189,
+        "lastMarkerCounter": 363
+      },
+      {
+        "acceptedCounters": [
+          676,
+          815
+        ],
+        "shots": [
+          [
+            694,
+            4,
+            304,
+            1,
+            null,
+            696
+          ],
+          [
+            697,
+            120,
+            731,
+            1,
+            2,
+            699
+          ],
+          [
+            698,
+            4,
+            304,
+            1,
+            null,
+            700
+          ],
+          [
+            701,
+            120,
+            731,
+            1,
+            2,
+            703
+          ],
+          [
+            702,
+            4,
+            304,
+            1,
+            null,
+            704
+          ],
+          [
+            705,
+            120,
+            731,
+            1,
+            2,
+            707
+          ],
+          [
+            706,
+            4,
+            304,
+            1,
+            null,
+            708
+          ]
+        ],
+        "hits": [
+          [
+            695,
+            2,
+            27
+          ],
+          [
+            698,
+            2,
+            27
+          ],
+          [
+            699,
+            2,
+            27
+          ],
+          [
+            702,
+            2,
+            27
+          ],
+          [
+            703,
+            2,
+            27
+          ],
+          [
+            706,
+            2,
+            27
+          ],
+          [
+            707,
+            2,
+            27
+          ]
+        ],
+        "totalDamage": 189,
+        "lastMarkerCounter": 813
+      }
+    ],
+    "rawInputSha256": "1d33a814942b0f92615c89bf5307fbfdacdf8a320b544b19eead286cc9095a75",
+    "recordEndObjects": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "sceneExitObjects": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    }
+  },
+  "single": {
+    "case": "frida-background-20261207-sou95-rotation1-single",
+    "eventsSha256": "aad8f757c713cf480c32cdbecfc5a357760b7eb7a1fb087f6d952723193111f0",
+    "exitCode": 0,
+    "systemExceptions": 1,
+    "exceptionModule": "KERNELBASE.dll",
+    "externalWrites": 0,
+    "gameForegroundSamples": 0,
+    "foregroundSamples": 1656,
+    "mutedPlays": 92,
+    "plays": 92,
+    "reclaimedBytes": 5806526837,
+    "sourceAndOriginalSaveUnchanged": true,
+    "captureSha256": "74cb1c7a7f4d89b8ed9b69955899b154f11d88e6fbd6fe60e44f2ed33daf8802",
+    "acceptedSamples": 1271,
+    "rejectedReads": {
+      "SampleRejected: TAMA ring changed during traversal": 1,
+      "SampleRejected: Cool Gain projectile fields changed during traversal": 7
+    },
+    "rounds": [
+      {
+        "slot": 1,
+        "inputSha256": "54aee5027865e38d33c54564b992e837a787c623e106358f1e1f88cd6f3913e6",
+        "observedShots": 16,
+        "damage": 432,
+        "endHp": 5568,
+        "endTama": 0,
+        "endScript": 0,
+        "naturallyClosed": true,
+        "lifecycleExited": true,
+        "acceptedCounterRange": [
+          2,
+          399
+        ],
+        "missingCountersInsideRange": [
+          280,
+          281,
+          282
+        ]
+      },
+      {
+        "slot": 2,
+        "inputSha256": "dcb8b8ee895840067edaa33f12792f4a18d8220ce5ca98c83e970edf6b022aac",
+        "observedShots": 6,
+        "damage": 162,
+        "endHp": 5838,
+        "endTama": 0,
+        "endScript": 0,
+        "naturallyClosed": true,
+        "lifecycleExited": true,
+        "acceptedCounterRange": [
+          3,
+          399
+        ],
+        "missingCountersInsideRange": []
+      },
+      {
+        "slot": 3,
+        "inputSha256": "124fac984303d8259dd2ff6161dffabda5db049f3eb955951d889264eb5fc53c",
+        "observedShots": 0,
+        "damage": 0,
+        "endHp": 6000,
+        "endTama": 0,
+        "endScript": 0,
+        "naturallyClosed": true,
+        "lifecycleExited": true,
+        "acceptedCounterRange": [
+          1,
+          479
+        ],
+        "missingCountersInsideRange": []
+      }
+    ]
+  },
+  "validation": {
+    "javaTests": 8,
+    "covers": [
+      "old single-lock installation upgrade",
+      "known one-secondary installed graph upgraded in place",
+      "2..21 ticket conservation and alternation",
+      "0f legacy launch migration",
+      "binary roundtrip and repeated installation",
+      "arbitrary actual public group/skill indices",
+      "untouched public beam and unrelated skills",
+      "reject broken target/binding"
+    ],
+    "realOneSecondaryUpgradeMatchesTestedRotation": true,
+    "tunableRelayTiming": "改变发射和恢复窗口后再生成、回读并重入，保留编辑后的资源。相邻专项共28项通过。"
+  },
+  "limits": [
+    "One secondary target is captured once; this is not BHE arbitrary-enemy per-sample history or reselection after target death.",
+    "The two close targets intercept beams within one movement update; sustained distant tracking and changing secondary targets remain unverified.",
+    "Pair input bytes are identical to the native baseline; pair header/seed blocks are not identical, so total-damage comparisons do not control RNG.",
+    "The pair all hit the right-side actor even though public beam ROCK remains the primary; target assignment is established through private parent-marker linkage and the unchanged targeting expression, not victim HP alone.",
+    "Each case recorded one unclassified KERNELBASE system exception and exited normally.",
+    "The training read-only capture rejected 8 concurrent-changing reads and has explicit counter gaps; shot totals and sealed native final state remain verified."
+  ]
+}
