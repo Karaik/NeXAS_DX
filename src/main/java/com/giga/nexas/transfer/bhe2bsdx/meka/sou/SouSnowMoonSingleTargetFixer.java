@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Snow Moon preparation area and charge routing. The final Sou pass splits each release into two owned controllers.
+ * Snow Moon preparation area and charge routing. The final Sou pass chooses one or two owned controllers.
  * Native DX collision visits each victim once even when its four rectangles overlap.
  * The ordinary fresh-cast budget range is retained exactly; larger freeze budgets are
  * rounded down by at most 15 updates within one native maximum heat allocation.

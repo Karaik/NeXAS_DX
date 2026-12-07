@@ -1,0 +1,940 @@
+{
+  "schema": "nexas.sou-snow-adaptive/v1",
+  "date": "2026-12-08",
+  "weapon": 135,
+  "identity": "SETUGEKKA",
+  "resources": {
+    "exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+    "baseUpdate3": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "mergedUpdate4": "34b1e1cdc31649d1a3e9da8e5186d01a6109e5d5d382ad0f3b93c036aa550d1e",
+    "allBudgetPlayedUpdate5": "05dbfe9f26b031356b9bc2e9e4c274db5ce7459ba3b5c8ab4998f4662fd3dd36",
+    "productionUpdate5": "f9d3a23528927646a49769cc938d1aec42a721e448c3e8b9177d641402e2057b",
+    "productionMembers": {
+      "Mark.spm": "22e71994d1a9f696bee4995df5f7c399ff951cbf57087786208259d16d9ce20c",
+      "sou.waz": "d52005815484d55248a5cc7cf5a34a2f89459524bb4fc0457ec1fce2f578d25d",
+      "tama05.waz": "b1a6436fdf59cbec409b56df9e6fe7f646bb00a33a75175cb1b53e2e05dcf20e",
+      "WazaGroup.grp": "cd7b1db85f62532a0917e346a6863d88dd7415ec1ed627ffa9da545b38fdbac1"
+    }
+  },
+  "static": {
+    "levels": {
+      "SETUGEKKA01": [
+        80,
+        81,
+        82,
+        83,
+        84,
+        96,
+        112,
+        128,
+        144,
+        160
+      ],
+      "SETUGEKKA02": [
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        200
+      ],
+      "SETUGEKKA03": [
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        96,
+        112,
+        128,
+        144,
+        160,
+        176,
+        192,
+        208,
+        224,
+        240,
+        256,
+        272,
+        288,
+        304,
+        320
+      ]
+    },
+    "exclusiveOptions": [
+      "one full area",
+      "V5 left and right",
+      "upper offset divider",
+      "lower offset divider"
+    ],
+    "hostSkillCountBeforeAndAfter": [
+      652,
+      914
+    ],
+    "selection": "Each level fixes its scout station at the central strip of its shortest source release. All 50 releases clip their own four source rectangles at that actual station; variable source range and height, actual charge passed to the receivers, both original hold branches and terminal damage are retained. The scout reports the least original inscribed range containing both distinct native POS/ROCK meka centers, including center-height difference. Unqualified evidence selects one full-area native attacker.",
+    "upgrade": "The actual merged V5 and the earlier played full-budget package separately produced byte-identical final archives; reentering the parsed final WAZ retained the same skill lists. Real unpack and a binary parse/generate round trip matched for all four members.",
+    "finalDifference": "12 non-damaging scout/router/station skills have one additional priority END on each of 627 phases when their root disappears or switches out of the corresponding Sou weapon. Removing precisely those extra events reproduces the played tama05.waz byte-for-byte; the other three complete files are identical. The final same-side short/long game comparison is recorded below.",
+    "tests": {
+      "junitClass": "SouSnowMoonSingleTargetTest",
+      "tests": 15,
+      "passed": 15,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "proof": "All 50 source budgets, exclusive routes, insufficient or null evidence, release budgets and timing, V5 migration, repeated parsed installation, public/unrelated data and root-action endings."
+    }
+  },
+  "columns": {
+    "actualAttackers": [
+      "cast",
+      "hostSkill",
+      "sourceBudget",
+      "selectedLayout",
+      "actor",
+      "trackedVictimSlots",
+      "lifetimeFrameSpan",
+      "openingClockZeroSamples",
+      "terminalClockZeroSamples",
+      "directParentAndRootAreSouThroughout"
+    ]
+  },
+  "sameSideShortLong": {
+    "case": "frida-background-20261208-snow-formal-cross",
+    "sha256": {
+      "events": "070979ad3a57ff2fe193ce0b04dc9fd55a3ad9ccc7850af2715e87782e994af9",
+      "observer": "f9822145f0756052f6de8829aec577f34bfaaea8f04aac31d21addb2f6a7d705",
+      "receipt": "472195bba98ee5c67afbe81bb5e1e34dbdf82fcea71abf745782cd84d4d66dcc",
+      "nativeReplay": "1e20d912e04a21b136e68276470a2d3ff49e9ef3dbbfdd3411de16ba5382080d"
+    },
+    "inputs": [
+      211,
+      661
+    ],
+    "active135": [
+      212,
+      662
+    ],
+    "frames": 1890,
+    "referenceOrdinaryInputFrames": 1889,
+    "ordinaryInputMatchedIncludingNeutralTail": true,
+    "roster": [
+      [
+        0,
+        "0xffc0648",
+        1,
+        113
+      ],
+      [
+        1,
+        "0x28336038",
+        2,
+        2
+      ],
+      [
+        2,
+        "0x28716050",
+        2,
+        3
+      ]
+    ],
+    "hpWindows": [
+      {
+        "interval": [
+          255,
+          270
+        ],
+        "before": [
+          2000,
+          1200,
+          2000
+        ],
+        "after": [
+          2000,
+          1125,
+          1925
+        ],
+        "loss": [
+          0,
+          75,
+          75
+        ]
+      },
+      {
+        "interval": [
+          360,
+          375
+        ],
+        "before": [
+          2000,
+          1125,
+          1925
+        ],
+        "after": [
+          2000,
+          964,
+          1764
+        ],
+        "loss": [
+          0,
+          161,
+          161
+        ]
+      },
+      {
+        "interval": [
+          720,
+          735
+        ],
+        "before": [
+          2000,
+          964,
+          1764
+        ],
+        "after": [
+          2000,
+          889,
+          1689
+        ],
+        "loss": [
+          0,
+          75,
+          75
+        ]
+      },
+      {
+        "interval": [
+          825,
+          840
+        ],
+        "before": [
+          2000,
+          889,
+          1689
+        ],
+        "after": [
+          2000,
+          719,
+          1519
+        ],
+        "loss": [
+          0,
+          170,
+          170
+        ]
+      }
+    ],
+    "actualAttackers": [
+      [
+        1,
+        784,
+        80,
+        "upper",
+        "0x286ef270",
+        [
+          1
+        ],
+        [
+          261,
+          369
+        ],
+        [
+          262
+        ],
+        [
+          362,
+          363,
+          364
+        ],
+        true
+      ],
+      [
+        1,
+        785,
+        80,
+        "upper",
+        "0x4114ad70",
+        [
+          2
+        ],
+        [
+          261,
+          369
+        ],
+        [
+          262
+        ],
+        [
+          362,
+          363,
+          364
+        ],
+        true
+      ],
+      [
+        2,
+        834,
+        90,
+        "upper",
+        "0x286ef270",
+        [
+          1
+        ],
+        [
+          721,
+          839
+        ],
+        [
+          722
+        ],
+        [
+          832,
+          833,
+          834
+        ],
+        true
+      ],
+      [
+        2,
+        835,
+        90,
+        "upper",
+        "0x286fbab0",
+        [
+          2
+        ],
+        [
+          721,
+          839
+        ],
+        [
+          722
+        ],
+        [
+          832,
+          833,
+          834
+        ],
+        true
+      ]
+    ],
+    "lastObservedNonDamagingBySkill": {
+      "783": 1454,
+      "781": 1453,
+      "780": 1452
+    },
+    "lastSnowObserved": 1454,
+    "firstLaterZeroTamaAndScript": 1455,
+    "recordEnd": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "sceneExit": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "stableTicks": 1910,
+    "unstableTicks": 0,
+    "exit": 0,
+    "externalWrites": 0,
+    "guardCleanupComplete": true
+  },
+  "nativeMovingHell250": {
+    "case": "frida-background-20261208-snow-formal-moving",
+    "sha256": {
+      "events": "072718d9867ecfccba01de5517d4ee64c9c8950d3ff3992fd279132c7d6ab215",
+      "observer": "acff764fdedf3b8997f738b57cba92e58b61a43c91e9f377d5d8e366e74935a2",
+      "receipt": "bc00fd930dc1dc7644dfa3f41473e89ca5b288c70a87f3ecef8be033e0a5955a",
+      "nativeReplay": "b7762a288cca84ee094671a70ac31c8e4947835b89f7dea870295a13e0bb052e"
+    },
+    "inputs": [
+      229,
+      740
+    ],
+    "active135": [
+      230,
+      741
+    ],
+    "frames": 6278,
+    "referenceOrdinaryInputFrames": 4878,
+    "ordinaryInputMatchedIncludingNeutralTail": true,
+    "roster": [
+      [
+        0,
+        "0x5d08fc8",
+        1,
+        113
+      ],
+      [
+        1,
+        "0x280ce010",
+        2,
+        2
+      ],
+      [
+        2,
+        "0x28246018",
+        2,
+        3
+      ]
+    ],
+    "hpWindows": [
+      {
+        "interval": [
+          270,
+          285
+        ],
+        "before": [
+          1980,
+          1200,
+          2000
+        ],
+        "after": [
+          1980,
+          1200,
+          1919
+        ],
+        "loss": [
+          0,
+          0,
+          81
+        ]
+      },
+      {
+        "interval": [
+          375,
+          390
+        ],
+        "before": [
+          1943,
+          1200,
+          1919
+        ],
+        "after": [
+          1943,
+          1200,
+          1816
+        ],
+        "loss": [
+          0,
+          0,
+          103
+        ]
+      }
+    ],
+    "actualAttackers": [
+      [
+        1,
+        788,
+        80,
+        "single",
+        "0x286c1df8",
+        [
+          2
+        ],
+        [
+          279,
+          387
+        ],
+        [
+          280
+        ],
+        [
+          380,
+          381,
+          382
+        ],
+        true
+      ],
+      [
+        2,
+        788,
+        80,
+        "single",
+        "0xfd75cd0",
+        [],
+        [
+          790,
+          795
+        ],
+        [
+          791
+        ],
+        [],
+        true
+      ]
+    ],
+    "lastObservedNonDamagingBySkill": {
+      "783": 1545,
+      "781": 1545,
+      "780": 778
+    },
+    "lastSnowObserved": 1545,
+    "firstLaterZeroTamaAndScript": 3000,
+    "recordEnd": {
+      "meka": 2,
+      "tama": 1,
+      "script": 0
+    },
+    "sceneExit": {
+      "meka": 2,
+      "tama": 1,
+      "script": 0
+    },
+    "stableTicks": 6285,
+    "unstableTicks": 0,
+    "exit": 0,
+    "externalWrites": 0,
+    "guardCleanupComplete": true
+  },
+  "movingGeometryColumns": [
+    "slot",
+    "x",
+    "y",
+    "z",
+    "hp",
+    "activeWeapon"
+  ],
+  "movingOpeningGeometry": [
+    {
+      "frame": 270,
+      "meka": [
+        [
+          0,
+          1068,
+          1027,
+          0,
+          1980,
+          135
+        ],
+        [
+          1,
+          823,
+          703,
+          0,
+          1200,
+          -1
+        ],
+        [
+          2,
+          1294,
+          894,
+          0,
+          2000,
+          10
+        ]
+      ]
+    },
+    {
+      "frame": 285,
+      "meka": [
+        [
+          0,
+          1068,
+          1027,
+          0,
+          1980,
+          135
+        ],
+        [
+          1,
+          950,
+          690,
+          0,
+          1200,
+          -1
+        ],
+        [
+          2,
+          1287,
+          860,
+          0,
+          1919,
+          10
+        ]
+      ]
+    },
+    {
+      "frame": 780,
+      "meka": [
+        [
+          0,
+          888,
+          1597,
+          73,
+          1730,
+          135
+        ],
+        [
+          1,
+          960,
+          1126,
+          0,
+          1200,
+          -1
+        ],
+        [
+          2,
+          1013,
+          1118,
+          0,
+          1816,
+          14
+        ]
+      ]
+    },
+    {
+      "frame": 795,
+      "meka": [
+        [
+          0,
+          888,
+          1597,
+          73,
+          1730,
+          135
+        ],
+        [
+          1,
+          960,
+          1126,
+          0,
+          1200,
+          -1
+        ],
+        [
+          2,
+          1013,
+          1118,
+          0,
+          1816,
+          -1
+        ]
+      ]
+    }
+  ],
+  "priorBoundaries": {
+    "stationarySameSide": {
+      "case": "frida-background-20261207-snow-adaptive-same",
+      "packageSha256": "b37c67d24cd721103826f07b964c8275bf203f9c4e999d7ab53c4ed7cad70246",
+      "eventsSha256": "2117aa929baf2d636d5f4d7d1b8782271300ae22c2c8247dad07e958119881ff",
+      "projectilesSha256": "7dc9f231afb4af7f33a7fe0a097001651ea7026a0e11089c7545f1d68002d0d1",
+      "gameReportSha256": "8606e32cec11a33e924f462299c01bab4abcbadc54d053beedb1b00adfe91f2a",
+      "nativeReplaySha256": "f1c6c097475b77f76d1feed777c5c9af081ebf5af6bbfac2a3c6c252f73e4450",
+      "hpLossesInSlotOrder": [
+        [
+          0,
+          75,
+          75
+        ],
+        [
+          0,
+          161,
+          161
+        ],
+        [
+          0,
+          75,
+          75
+        ],
+        [
+          0,
+          161,
+          161
+        ]
+      ],
+      "controllerToVictims": [
+        [
+          657,
+          [
+            1
+          ],
+          true
+        ],
+        [
+          658,
+          [
+            2
+          ],
+          true
+        ],
+        [
+          657,
+          [
+            1
+          ],
+          true
+        ],
+        [
+          658,
+          [
+            2
+          ],
+          true
+        ]
+      ],
+      "zeroSample": [
+        450,
+        {
+          "meka": 3,
+          "tama": 0,
+          "script": 0
+        }
+      ],
+      "exit": 0,
+      "externalWrites": 0
+    },
+    "stationaryOppositeUpperEdge": {
+      "case": "frida-background-20261207-snow-range-outer",
+      "packageSha256": "e1eb22ab7760732b2ef359e19c2528230530cfaadb810f56387b5a65c856fbac",
+      "eventsSha256": "715930228ecc6cd5b5c92f8647ea3bebe5a57c07caa978d0b922df85d3dc98d5",
+      "projectilesSha256": "c9570c1db7d81cea5d3c3f4802664a41b1599d480c381c5fd731737c13cea5b2",
+      "gameReportSha256": "29e74941fe1a20b3da8b45eae47deb1f0991f55198b374e97fa2f0af43721d33",
+      "nativeReplaySha256": "9cfc74482e65eb5c1adebc3631b23157f5fe431c1cf0cfeb7bbd699e6928c552",
+      "hpLossesInSlotOrder": [
+        [
+          0,
+          75,
+          75
+        ],
+        [
+          0,
+          161,
+          161
+        ],
+        [
+          0,
+          75,
+          75
+        ],
+        [
+          0,
+          161,
+          161
+        ]
+      ],
+      "controllerToVictims": [
+        [
+          566,
+          [
+            1
+          ],
+          true
+        ],
+        [
+          626,
+          [
+            2
+          ],
+          true
+        ],
+        [
+          566,
+          [
+            1
+          ],
+          true
+        ],
+        [
+          626,
+          [
+            2
+          ],
+          true
+        ]
+      ],
+      "zeroSample": [
+        450,
+        {
+          "meka": 3,
+          "tama": 0,
+          "script": 0
+        }
+      ],
+      "exit": 0,
+      "externalWrites": 0
+    },
+    "singleInRangeAndOneOutside": {
+      "case": "frida-background-20261207-snow-range-single-near",
+      "packageSha256": "e1eb22ab7760732b2ef359e19c2528230530cfaadb810f56387b5a65c856fbac",
+      "eventsSha256": "44b3c25b0dbf9929b96ccd83b49abeeef258118cfa3938e66280dfffb001c5c4",
+      "projectilesSha256": "e3b69ced575c7aafff55efb475b5bf83a59cb7f46a6ac40d277868b1b7cc27e0",
+      "gameReportSha256": "681fc2c908bacd447aadfb1ec979cdc17019accea8bc7608612139524a3a33e3",
+      "nativeReplaySha256": "ec72771a92907b000e2142653f04cd7b9592469a9ef21eefee14c8f31791c1cd",
+      "hpLossesInSlotOrder": [
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          161,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          161,
+          0
+        ]
+      ],
+      "controllerToVictims": [
+        [
+          656,
+          [
+            1
+          ],
+          true
+        ],
+        [
+          656,
+          [
+            1
+          ],
+          true
+        ]
+      ],
+      "zeroSample": [
+        450,
+        {
+          "meka": 3,
+          "tama": 0,
+          "script": 0
+        }
+      ],
+      "exit": 0,
+      "externalWrites": 0
+    }
+  },
+  "limits": "HP was sampled every 15 native recording counters. The formal stationary pair took 75+161 on short and 75+170 on long at 100 and 110 counters. The two uncontrolled native enemies did not both receive opening damage in the replayed moving case; one moved and received 81+103, the second release missed. Roster AI may diverge with the same ordinary inputs. Static coverage of all budgets does not establish per-victim gameplay for all budgets, crowded multi-target placements, moving pairs or unusual heights. A finite scout which fails to certify distinct targets can deliver only one delayed victim.",
+  "finalCleanupNative": {
+    "case": "frida-background-20261208-snow-guard-cross",
+    "resourceSha256": "f9d3a23528927646a49769cc938d1aec42a721e448c3e8b9177d641402e2057b",
+    "sha256": {
+      "events": "cd0f7c79513674a81dca9c12afae3600a91b88440ba3ae2fab2defdd118fd97c",
+      "observer": "1ad2f5be24b8c26c2fd7105cc8b47198140141a0dd95d3337f9bd69b888cb6c9",
+      "receipt": "f63e6fd94b9e1752e439e88c8ea6bf0bde70db3511722879a9e3cb7e1204016f",
+      "nativeReplay": "0c9a2fa5b6793c8e39b00862476891cdcd273c6264de294f3c0c14068d2527cc"
+    },
+    "comparedTo": "frida-background-20261208-snow-formal-cross",
+    "ordinaryInputDecodedEqual": true,
+    "attackPhasesBoundsAndTrackedSlotsEqual": true,
+    "allHpSamplesAtTheFourWindowsEqual": true,
+    "helperIntervals": [
+      {
+        "input": 211,
+        "firstHelper": 234,
+        "lastHelper": 321,
+        "firstNativeIdleAndNoHelper": 322,
+        "lastOwnerState": [
+          135,
+          120,
+          455,
+          2
+        ],
+        "nextOwnerActive": -1,
+        "nextOwnerGroupSkillPhase": [
+          120,
+          0,
+          0
+        ]
+      },
+      {
+        "input": 661,
+        "firstHelper": 684,
+        "lastHelper": 781,
+        "firstNativeIdleAndNoHelper": 782,
+        "lastOwnerState": [
+          135,
+          120,
+          455,
+          2
+        ],
+        "nextOwnerActive": -1,
+        "nextOwnerGroupSkillPhase": [
+          120,
+          0,
+          0
+        ]
+      }
+    ],
+    "activeScoutStationRouterSkills": [
+      780,
+      781,
+      783
+    ],
+    "playedLevel": "Lv3",
+    "castBudgets": [
+      80,
+      90
+    ],
+    "openingFrames": [
+      262,
+      722
+    ],
+    "terminalEntryFrames": [
+      362,
+      832
+    ],
+    "damagePerVictim": [
+      [
+        75,
+        161
+      ],
+      [
+        75,
+        170
+      ]
+    ],
+    "sourceRootAndDirectParentMatched": true,
+    "finalSnowVsPrevious": [
+      839,
+      1454
+    ],
+    "firstZeroTamaScriptVsPrevious": [
+      840,
+      1455
+    ],
+    "recordEnd": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "sceneExit": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "journal": {
+      "event": "end",
+      "reason": "owned process exited with zero",
+      "stable": 1890,
+      "unstable": 0,
+      "selectedTicks": 292
+    },
+    "exit": 0,
+    "externalWrites": 0,
+    "guardCleanupComplete": true,
+    "limit": "This game exercised the ordinary idle exit after both releases. Other levels and the other station direction use the same verified root guard, and a combat interruption before release was not observed in this case."
+  }
+}

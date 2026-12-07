@@ -56,6 +56,157 @@ class SouSnowMoonSingleTargetTest {
     private int sequence;
 
     @Test
+    void everySourceBudgetHasAFullAreaFallbackAndTwoExclusiveMeasuredDividers() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        int[] counts = {10, 14, 26};
+        for (int level = 0; level < 3; level++) {
+            var caller = family(f.main(), level);
+            var variants = caller.getPhasesInfo().stream().skip(3)
+                    .map(p -> p.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 48)
+                            .flatMap(u -> u.getSkillInfoObjectList().stream()).map(CEventEffect.class::cast).toList())
+                    .toList();
+            assertEquals(counts[level], variants.stream().filter(s -> s.size() == 1).count(),
+                    "every real charge has one whole-area release when a second actual victim is absent");
+            assertEquals(3L * counts[level], variants.stream().filter(s -> s.size() == 2).count());
+            var shotsByBudget = new java.util.TreeMap<Integer,List<List<CEventEffect>>>();
+            for (var shots : variants) {
+                int budget = inner(shots.get(0), 36, CEventVal.class).getInt4();
+                shotsByBudget.computeIfAbsent(budget, unused -> new ArrayList<>()).add(shots);
+                for (var shot : shots) {
+                    assertEquals(3, shot.getStartFrame());
+                    assertEquals(budget, inner(shot, 36, CEventVal.class).getInt4());
+                    assertEquals(1, inner(shot, 4, CEventValRandom.class).getInt5());
+                    var child = f.host().getSkillList().get(referenceObject(shot).getWazSequenceNo());
+                    assertEquals(1, unit(child, 3, 41).getSkillInfoObjectList().size());
+                }
+            }
+            assertEquals(counts[level], shotsByBudget.size());
+            for (var modes : shotsByBudget.values())
+                assertEquals(List.of(1,2,2,2), modes.stream().map(List::size).sorted().toList());
+        }
+    }
+
+    @Test
+    void nativeChargeRouterRejectsAnUnqualifiedOrOutOfRangeSecondTargetAtEveryBudget() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        for (int level = 0; level < 3; level++) {
+            var caller = family(f.main(), level);
+            var rules = unit(caller, 1, 71).getSkillInfoObjectList().stream().map(CEventChange.class::cast).toList();
+            int count = rules.size() / 5;
+            for (int rank = 0; rank < count; rank++) {
+                int offset = 5 * rank;
+                int counter = rank == 0 ? 4 : rules.get(offset - 5).getBsdxInfoCollectionList1().get(0).getParamList().get(0) + 1;
+                int single = rules.get(offset + 3).getBsdxInfoCollectionList2().get(0).getParamList().get(0);
+                assertEquals(single, selectedAdaptivePhase(rules, counter, null));
+                assertEquals(single, selectedAdaptivePhase(rules, counter, 0));
+                for (int layout = 1; layout <= 3; layout++) {
+                    int preferred = rules.get(offset + layout - 1).getBsdxInfoCollectionList2().get(0).getParamList().get(0);
+                    assertEquals(preferred, selectedAdaptivePhase(rules, counter, SouSnowMoonTargetScout.code(layout, rank, count)));
+                    assertEquals(preferred, selectedAdaptivePhase(rules, counter, SouSnowMoonTargetScout.code(layout, 0, count)));
+                    if (rank + 1 < count) {
+                        assertEquals(single, selectedAdaptivePhase(rules, counter, SouSnowMoonTargetScout.code(layout, rank + 1, count)));
+                    }
+                }
+            }
+        }
+    }
+
+    private static int selectedAdaptivePhase(List<CEventChange> rules, int charge, Integer certificate) {
+        for (CEventChange rule : rules) {
+            boolean ok = true;
+            for (var c : rule.getBsdxInfoCollectionList1()) {
+                var types = c.getTypeList();
+                var args = c.getParamList();
+                boolean value;
+                if (types.equals(List.of(0))) value = true;
+                else if (types.equals(List.of(2, 0, 0, 2)) && c.getIntList3().equals(List.of(0, 0)))
+                    value = charge <= args.get(0);
+                else if (types.equals(List.of(2, 1, 0)) && c.getIntList3().equals(List.of(14, 0)))
+                    value = certificate == null;
+                else if (types.equals(List.of(2, 0, 0, 6)) && c.getIntList3().equals(List.of(14, 0)))
+                    value = certificate != null && args.get(0) <= certificate && certificate <= args.get(1);
+                else throw new AssertionError("Unexpected release predicate " + c);
+                ok &= c.getInt2() == 0 ? value : !value;
+            }
+            if (ok) return rule.getBsdxInfoCollectionList2().get(0).getParamList().get(0);
+        }
+        throw new AssertionError("Missing release for charge " + charge + " and certificate " + certificate);
+    }
+
+    @Test
+    void allNonDamagingObserversEndWhenTheirActualOwningSnowActionEnds() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        for (int level = 0; level < 3; level++) {
+            var owner = family(f.main(), level);
+            var expected = List.of(f.context().getReboundMek().getMekBasicInfo().getWazFileSequence(),
+                    f.main().getSkillList().indexOf(owner));
+            var observers = f.host().getSkillList().stream().filter(s -> s != null && s.getSkillNameEnglish() != null
+                    && s.getSkillNameEnglish().endsWith("_" + owner.getSkillNameEnglish())
+                    && (s.getSkillNameEnglish().startsWith("DX_SOU_SNOW_SCOUT_")
+                        || s.getSkillNameEnglish().startsWith("DX_SOU_SNOW_ROUTER_")
+                        || s.getSkillNameEnglish().contains("_STATION_"))).toList();
+            assertEquals(4, observers.size());
+            for (var observer : observers) for (int phase = 0; phase < observer.getPhaseQuantity(); phase++) {
+                var changes = unit(observer, phase, 71).getSkillInfoObjectList();
+                var rule = (CEventChange) changes.get(0);
+                assertEquals(1, rule.getInt1(), "OR terminates for a missing root or a changed owning weapon");
+                assertEquals(List.of(0,2), rule.getBsdxInfoCollectionList2().get(0).getTypeList());
+                assertEquals(2, rule.getBsdxInfoCollectionList1().size());
+                var absent = rule.getBsdxInfoCollectionList1().get(0);
+                var changed = rule.getBsdxInfoCollectionList1().get(1);
+                assertEquals(List.of(2,1,0), absent.getTypeList());
+                assertEquals(List.of(3,0), absent.getIntList3());
+                assertEquals(List.of(2,1,13), changed.getTypeList());
+                assertEquals(List.of(3,0), changed.getIntList3());
+                assertEquals(expected, changed.getParamList());
+                assertEquals(1, changed.getInt2());
+                for (var other : changes) assertTrue(other.getEndFrame() <= rule.getEndFrame());
+            }
+        }
+    }
+
+    @Test
+    void upgradesAlreadyPairedV5ThenKeepsTheParsedGraphOnReentry() throws Exception {
+        Fixture f = fixture();
+        SouSnowMoonSingleTargetFixer.fix(f.context());
+        var callers = IntStream.range(0, 3).mapToObj(level -> f.main().getSkillList().indexOf(family(f.main(), level))).toList();
+        var field = (CEventSprite) unit(f.host().getSkillList().get(f.publicField()), 0, 0).getSkillInfoObjectList().get(0);
+        String spriteName = f.context().getBaseline().getSpriteGroupGrp().getSpriteList().get(field.getSpmFileSequence()).getSpriteFileName();
+        var spriteEntry = f.context().getBaseline().getSpmByFileName().entrySet().stream()
+                .filter(entry -> entry.getKey().equalsIgnoreCase(spriteName)).findFirst().orElseThrow();
+        int source = BheCommonProjectileResources.commonProjectileWazFiles().indexOf("tama05.waz");
+        var plan = f.context().getConvertedBundle().getCommonProjectileAppendPlan();
+        int sourceEnd = plan.getSourceWazIndexToTargetSkillBase().get(source) + plan.getSourceWazIndexToTargetSkillCount().get(source);
+        var worm = f.host().getSkillList().stream().filter(s -> "0334".equals(s.getSkillNameEnglish())
+                && "★蒼：フレアシーカー：虫".equals(s.getSkillNameJapanese())).findFirst().orElseThrow();
+        var contact = (CEventSprite) unit(worm, 1, 0).getSkillInfoObjectList().get(0);
+        Spm v5 = SouSnowMoonTargetCapture.installHalves(f.main(), callers, f.host(), f.hostGroup(), sourceEnd,
+                spriteEntry.getValue(), publicController(f), contact);
+        assertNotNull(v5);
+        spriteEntry.setValue(v5);
+        syncHostCount(f);
+        int previousSize = f.host().getSkillList().size();
+        int previousFirst = referenceObject(effect(family(f.main(), 2), 3, 0)).getWazSequenceNo();
+        assertNull(SouSnowMoonTargetCapture.installHalves(f.main(), callers, f.host(), f.hostGroup(), sourceEnd,
+                v5, publicController(f), contact));
+
+        SouSnowMoonSingleTargetFixer.installTargetCapture(f.context());
+        assertTrue(f.host().getSkillList().size() > previousSize);
+        assertEquals(previousFirst, referenceObject(effect(family(f.main(), 2), 3, 0)).getWazSequenceNo());
+        var finalMain = f.main().getSkillList();
+        var finalHost = f.host().getSkillList();
+        var finalShape = spriteEntry.getValue();
+        assertNotSame(v5, finalShape);
+        SouSnowMoonSingleTargetFixer.installTargetCapture(f.context());
+        assertSame(finalMain, f.main().getSkillList());
+        assertSame(finalHost, f.host().getSkillList());
+        assertSame(finalShape, spriteEntry.getValue());
+    }
+
+    @Test
     void ordinaryFreshCastChargeMustNotCollapseIntoTheShortTapBudget() throws Exception {
         Fixture f = fixture();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
@@ -80,7 +231,8 @@ class SouSnowMoonSingleTargetTest {
         for (int level = 0; level < 3; level++) {
             for (int phase = 3; phase < family(main, level).getPhasesInfo().size(); phase++) {
                 List<SkillInfoObject> shots = unit(family(main, level), phase, 48).getSkillInfoObjectList();
-                assertEquals(2, shots.size(), "each charge route has independent left and right controllers");
+                if (shots.size() == 1) continue; // Covered separately by the full-area, unqualified release test.
+                assertEquals(2, shots.size(), "a certified pair has independent controllers");
                 var left = (CEventEffect) shots.get(0);
                 var right = (CEventEffect) shots.get(1);
                 assertNotEquals(referenceObject(left).getWazSequenceNo(), referenceObject(right).getWazSequenceNo());
@@ -318,6 +470,8 @@ class SouSnowMoonSingleTargetTest {
         boolean value;
         if (c.getTypeList().equals(List.of(0))) value = true;
         else if (c.getTypeList().equals(List.of(2, 0, 0, 2))) value = scalar <= c.getParamList().get(0);
+        // The original half-area assertions deliberately select the certified opposite-side branch.
+        else if (c.getTypeList().equals(List.of(2, 0, 0, 6)) && c.getIntList3().equals(List.of(14, 0))) value = true;
         else if (c.getTypeList().equals(List.of(2, 1, 0))) value = !parentAlive;
         else if (c.getTypeList().equals(List.of(2, 8, 7))) value = !parentAlive || parentTurn;
         else if (c.getTypeList().equals(List.of(2, 1, 13))) value = parentAlive && sameSkill;

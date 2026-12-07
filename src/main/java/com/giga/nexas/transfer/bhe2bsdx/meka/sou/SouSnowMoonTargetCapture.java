@@ -16,8 +16,8 @@ import java.util.TreeMap;
 import static com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouSnowMoonSingleTargetFixer.*;
 
 /**
- * Each half-area retains one touched victim. Enemies crowding the same half can all take the
- * opening hit while only one receives that half's delayed terminal hit.
+ * Preserve the released V5 capture graphs and upgrade their charge branches to use certified targets.
+ * Each surviving ordinary attack follows a real enemy touched by its own controller.
  */
 final class SouSnowMoonTargetCapture {
     private static final String RIGHT = "_RIGHT";
@@ -31,6 +31,23 @@ final class SouSnowMoonTargetCapture {
     private SouSnowMoonTargetCapture() { }
 
     static Spm install(Waz main, List<Integer> callers, Waz host, int hostGroup, int sourceEnd,
+                       Spm geometry, Waz.Skill publicIce, CEventSprite contactSprite) {
+        if (SouSnowMoonAdaptiveRelease.installed(main, callers, host, hostGroup, sourceEnd, geometry)) {
+            return SouSnowMoonAdaptiveRelease.upgradeObserverCleanup(main, callers, host, hostGroup, sourceEnd) ? geometry : null;
+        }
+        var stagedMain = new Waz();
+        var stagedHost = new Waz();
+        stagedMain.setSkillList(main.getSkillList());
+        stagedHost.setSkillList(host.getSkillList());
+        Spm halves = installHalves(stagedMain, callers, stagedHost, hostGroup, sourceEnd, geometry, publicIce, contactSprite);
+        Spm result = SouSnowMoonAdaptiveRelease.install(stagedMain, callers, stagedHost, hostGroup, sourceEnd,
+                halves == null ? geometry : halves);
+        main.setSkillList(stagedMain.getSkillList());
+        host.setSkillList(stagedHost.getSkillList());
+        return result;
+    }
+
+    static Spm installHalves(Waz main, List<Integer> callers, Waz host, int hostGroup, int sourceEnd,
                        Spm geometry, Waz.Skill publicIce, CEventSprite contactSprite) {
         List<Route> routes = new ArrayList<>();
         Set<Integer> releases = new HashSet<>();
@@ -101,7 +118,7 @@ final class SouSnowMoonTargetCapture {
         return newGeometry;
     }
 
-    private static boolean endsAfterCapture(Waz.Skill receiver) {
+    static boolean endsAfterCapture(Waz.Skill receiver) {
         if (receiver.getPhasesInfo().size() < FIRST_HOLD + 2) return false;
         // An older experimental NEXT here re-entered capture and repeated the terminal hit.
         return slot(receiver, 3, 71).getSkillInfoObjectList().stream()
@@ -109,7 +126,7 @@ final class SouSnowMoonTargetCapture {
                 .anyMatch(turn -> turn.getInt1() == 16 && turn.getTypeList().equals(List.of(0, 2)));
     }
 
-    private static CEventWazaSelect reference(CEventEffect shot) {
+    static CEventWazaSelect reference(CEventEffect shot) {
         return shot.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == 3)
                 .map(u -> (CEventWazaSelect) u.getData()).findFirst().orElseThrow(() -> invalid("発射先がありません"));
     }
