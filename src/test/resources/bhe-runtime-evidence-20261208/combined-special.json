@@ -1,0 +1,497 @@
+{
+  "package": {
+    "exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+    "base": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "overlay": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a"
+  },
+  "roundColumns": ["slot", "kind", "targetMeka", "startFrameAndWeapon", "hitCount", "firstFrameAndDamage", "lastFrameAndDamage", "initialTargetHP", "finalTargetHP", "activeWeaponAtReplayEnd", "projectiles", "scripts", "naturallyClosed", "minus100HeatCalls [count,first(role/stage/frame),last(role/stage/frame)]"],
+  "training": {
+    "cursed": {
+      "case": "frida-background-20261208-combined-cursed",
+      "eventsSha256": "6c56e45c4717335a76232f4bd4bffa43af8e4ef6fd2b067302ba131fab192c77",
+      "exceptionsObserved": 1,
+      "exitCode": 0,
+      "returnedToTraining": 2,
+      "rows": [
+        [21, "cursed", 0, [[30, 63]], 6, [84, 45], [124, 33], 6000, 5766, -1, 0, 0, true, [0, null, null]],
+        [9, "cursed", 0, [[30, 65], [97, 63]], 1, [51, 150], [51, 150], 6000, 5850, -1, 0, 0, true, [0, null, null]]
+      ],
+      "ownedProcessAndGuardExited": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0
+    },
+    "missile": {
+      "case": "frida-background-20261208-combined-missile",
+      "eventsSha256": "d88410d5a4a77dcfe9c7fb4fb51652cf424b4e6a2fa47b91ede54517f705049e",
+      "exceptionsObserved": 1,
+      "exitCode": 0,
+      "returnedToTraining": 2,
+      "rows": [
+        [2, "missile", 0, [[40, 83]], 0, null, null, 6000, 6000, -1, 0, 0, true, [0, null, null]],
+        [29, "missile", 0, [[66, 83]], 7, [165, 45], [216, 41], 6000, 5699, -1, 0, 0, true, [0, null, null]]
+      ],
+      "ownedProcessAndGuardExited": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0
+    },
+    "special": {
+      "case": "frida-background-20261208-combined-special",
+      "eventsSha256": "7f0dcb7bf3f45b725d37c862fd6e68a37d2e8b214854538df3a6739b96e3bb97",
+      "exceptionsObserved": 1,
+      "exitCode": 0,
+      "returnedToTraining": 11,
+      "rows": [
+        [1, "flare-hot", 0, [[30, 134], [160, 120]], 112, [67, 75], [931, 47], 6000, 5169, -1, 0, 0, true, [0, null, null]],
+        [2, "heat-only", 0, [[160, 120]], 101, [187, 75], [787, 1], 6000, 5312, -1, 0, 0, true, [0, null, null]],
+        [3, "flare-cold", 0, [[30, 134], [1450, 134]], 2, [67, 75], [1491, 75], 6000, 5850, -1, 0, 0, true, [0, null, null]],
+        [4, "snow", 0, [[30, 135]], 2, [80, 75], [180, 161], 6000, 5764, -1, 0, 0, true, [0, null, null]],
+        [5, "snow", 0, [[30, 135]], 2, [90, 75], [200, 170], 6000, 5755, -1, 0, 0, true, [0, null, null]],
+        [6, "snow", 0, [[30, 135], [400, 135]], 4, [80, 75], [550, 161], 6000, 5528, -1, 0, 0, true, [0, null, null]],
+        [7, "laser", 0, [[30, 95]], 16, [112, 27], [143, 27], 6000, 5568, -1, 0, 0, true, [0, null, null]],
+        [8, "laser", 0, [[30, 95]], 6, [82, 27], [91, 27], 6000, 5838, -1, 0, 0, true, [0, null, null]],
+        [9, "laser", 0, [[130, 95]], 0, null, null, 6000, 6000, -1, 0, 0, true, [0, null, null]],
+        [10, "cooling", 0, [[30, 0], [90, 133], [150, 2]], 3, [38, 120], [169, 142], 6000, 5736, -1, 0, 0, true, [106, ["player", "enter", 135], ["player", "leave", 375]]],
+        [11, "cooling", 0, [[30, 0], [90, 133], [150, 2], [630, 0], [690, 133], [750, 2]], 9, [38, 120], [769, 150], 6000, 5573, -1, 0, 0, true, [212, ["player", "enter", 135], ["player", "leave", 975]]]
+      ],
+      "ownedProcessAndGuardExited": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0
+    },
+    "contact": {
+      "case": "frida-background-20261208-combined-contact",
+      "eventsSha256": "ac82a9ca9d19c1c84f25f814a066fbedad1252b28c6b370a506763e3eb70222b",
+      "exceptionsObserved": 1,
+      "exitCode": 0,
+      "returnedToTraining": 5,
+      "rows": [
+        [1, "contact", 46, [[32, 21]], 3, [65, 195], [128, 30], 360, 120, -1, 0, 0, true, [0, null, null]],
+        [3, "contact", 46, [[32, 27]], 1, [73, 270], [73, 270], 360, 90, -1, 0, 0, true, [0, null, null]],
+        [20, "contact", 18, [[55, 38]], 1, [97, 19], [97, 19], 7200, 7181, -1, 0, 0, true, [0, null, null]],
+        [28, "contact", 18, [[34, 57]], 1, [86, 282], [86, 282], 7200, 6918, -1, 0, 0, true, [0, null, null]],
+        [14, "contact", 46, [[156, 151]], 18, [186, 30], [392, 306], 360, 0, 151, 0, 0, false, [0, null, null]]
+      ],
+      "ownedProcessAndGuardExited": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0
+    }
+  },
+  "contact151": "The short replay defeated the hovering enemy and ended during the FC. Returning to training released the action. The prior longer recording observed the native reset at frame 642.",
+  "localDate": "2026-12-08",
+  "fields": {
+    "hpWindows": ["previousCounter", "observedCounter", "victimSlot", "hpLoss"],
+    "history": ["observedCounter", "parentClock", "code"],
+    "slashes": ["counter", "entry", "registeredRole", "registeredSlot", "observedBindingSlot", "directionObservation"]
+  },
+  "targetTrials": [
+    {
+      "case": "frida-background-20261208-sou63-combined-pair",
+      "diagnosticStageOverlay": true,
+      "loadedSha256": {
+        "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a",
+        "Update7.pac": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4"
+      },
+      "eventsSha256": "fe1fe6136332466e254185217d6f01f28d9595231a9cc7c395bcd94881516665",
+      "observerSha256": "2f4520d401191ee4839595c4a3855b101b98e4518041445b559e74652ef3481b",
+      "exceptionEvents": 1,
+      "exitCode": 0,
+      "externalWrites": 0,
+      "userSaveUnchanged": true,
+      "ownedProcessAndGuardExited": true,
+      "recordEndObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "releases": [
+        {
+          "weapon": 63,
+          "startCounter": 212,
+          "targetHpLoss": {
+            "1": 234,
+            "2": 31
+          },
+          "hpWindows": [
+            [265, 266, 1, 45],
+            [273, 274, 1, 42],
+            [285, 286, 1, 40],
+            [289, 290, 1, 38],
+            [302, 303, 1, 36],
+            [305, 306, 1, 33],
+            [312, 313, 2, 31]
+          ],
+          "queue": "PSPSPS",
+          "history": [
+            [213, 0, 0],
+            [235, 22, 2],
+            [240, 27, 5],
+            [245, 32, 10],
+            [250, 37, 21],
+            [255, 42, 42],
+            [260, 47, 85]
+          ],
+          "slashes": [
+            [264, 99, "P", 1, 1, [266, 2, 92160]],
+            [272, 67, "S", 2, 2, [274, 2, -92160]],
+            [280, 35, "P", 1, 1, [282, 2, 92160]],
+            [288, 27, "S", 2, 2, [290, 2, -92160]],
+            [296, 19, "P", 1, 1, [298, 2, 92160]],
+            [304, 17, "S", 2, 2, [306, 2, -92160]]
+          ],
+          "recovery": 351,
+          "playerIdle": 401,
+          "lastMarker": 400
+        },
+        {
+          "weapon": 63,
+          "startCounter": 662,
+          "targetHpLoss": {
+            "2": 161,
+            "1": 133
+          },
+          "hpWindows": [
+            [716, 717, 2, 45],
+            [724, 725, 2, 42],
+            [726, 727, 1, 40],
+            [734, 735, 2, 38],
+            [739, 740, 2, 36],
+            [741, 742, 1, 33],
+            [747, 748, 1, 31],
+            [757, 758, 1, 29]
+          ],
+          "queue": "PSPSPS",
+          "history": [
+            [663, 0, 0],
+            [685, 22, 2],
+            [690, 27, 5],
+            [695, 32, 10],
+            [700, 37, 21],
+            [705, 42, 42],
+            [710, 47, 85]
+          ],
+          "slashes": [
+            [714, 99, "P", 2, 2, [716, 2, 218978]],
+            [722, 67, "S", 1, 1, [724, 2, 75590]],
+            [730, 35, "P", 2, 2, [732, 2, -83706]],
+            [738, 27, "S", 1, 1, [740, 2, 91240]],
+            [746, 19, "P", 2, 2, [748, 2, -91930]],
+            [754, 17, "S", 1, 1, [756, 2, 91240]]
+          ],
+          "recovery": 801,
+          "playerIdle": 851,
+          "lastMarker": 850
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261207-sou83-combined-pair",
+      "diagnosticStageOverlay": true,
+      "loadedSha256": {
+        "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a",
+        "Update7.pac": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4"
+      },
+      "eventsSha256": "9462aa763d32b8637b752d61711a2ce630ee1e344a5d23158aa75233524de1b2",
+      "observerSha256": "5e414eb58e7cb8f90a9b59aedd507da449e795cfa725f460ebcc5637a4a44d02",
+      "exceptionEvents": 1,
+      "exitCode": 0,
+      "externalWrites": 0,
+      "userSaveUnchanged": true,
+      "ownedProcessAndGuardExited": true,
+      "recordEndObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "releases": [
+        {
+          "weapon": 83,
+          "startCounter": 311,
+          "targetHpLoss": {
+            "1": 332,
+            "2": 123
+          },
+          "hpWindows": [
+            [405, 406, 1, 45],
+            [406, 407, 1, 44],
+            [408, 409, 1, 43],
+            [414, 415, 2, 84],
+            [416, 417, 1, 81],
+            [418, 419, 1, 80],
+            [420, 421, 1, 39],
+            [437, 438, 2, 39]
+          ],
+          "observedCounts": {
+            "120/739": 8
+          },
+          "observedTargetCounts": {
+            "1": 4,
+            "2": 4
+          },
+          "unresolvedTargets": 0
+        },
+        {
+          "weapon": 83,
+          "startCounter": 711,
+          "targetHpLoss": {
+            "2": 342
+          },
+          "hpWindows": [
+            [815, 816, 2, 45],
+            [817, 818, 2, 44],
+            [820, 821, 2, 44],
+            [823, 824, 2, 43],
+            [825, 826, 2, 42],
+            [827, 828, 2, 83],
+            [844, 845, 2, 41]
+          ],
+          "observedCounts": {
+            "120/739": 8
+          },
+          "observedTargetCounts": {
+            "2": 8
+          },
+          "unresolvedTargets": 0
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261207-sou95-combined-pair",
+      "diagnosticStageOverlay": true,
+      "loadedSha256": {
+        "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a",
+        "Update7.pac": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4"
+      },
+      "eventsSha256": "197c3e68c1a5e85370f315f2644479b7cf3ad8b97bd6c90fba12359ac2e4ebfa",
+      "observerSha256": "229156f15453a8ccf73d1410b6b3cb96649a89c9ef44e7eb5d71d7156d5f02a1",
+      "exceptionEvents": 1,
+      "exitCode": 0,
+      "externalWrites": 0,
+      "userSaveUnchanged": true,
+      "ownedProcessAndGuardExited": true,
+      "recordEndObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "releases": [
+        {
+          "weapon": 95,
+          "startCounter": 212,
+          "targetHpLoss": {
+            "2": 189
+          },
+          "hpWindows": [
+            [244, 245, 2, 27],
+            [247, 248, 2, 27],
+            [248, 249, 2, 27],
+            [251, 252, 2, 27],
+            [252, 253, 2, 27],
+            [255, 256, 2, 27],
+            [256, 257, 2, 27]
+          ],
+          "observedCounts": {
+            "4/304": 4,
+            "120/731": 3
+          },
+          "observedTargetCounts": {
+            "1": 4,
+            "2": 3
+          },
+          "unresolvedTargets": 0
+        },
+        {
+          "weapon": 95,
+          "startCounter": 662,
+          "targetHpLoss": {
+            "2": 135,
+            "1": 54
+          },
+          "hpWindows": [
+            [694, 695, 2, 27],
+            [697, 698, 2, 27],
+            [698, 699, 2, 27],
+            [701, 702, 2, 27],
+            [705, 706, 2, 27],
+            [722, 723, 1, 27],
+            [724, 725, 1, 27]
+          ],
+          "observedCounts": {
+            "4/304": 4,
+            "120/731": 3
+          },
+          "observedTargetCounts": {
+            "1": 4,
+            "2": 3
+          },
+          "unresolvedTargets": 0
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261208-snow-combined-cross",
+      "diagnosticStageOverlay": true,
+      "loadedSha256": {
+        "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a",
+        "Update7.pac": "9d361386a1ef6b0d0335b2488f51fb7c6eed5a43f8721fb44af49cd2695764f8"
+      },
+      "eventsSha256": "38e92ee2d9752d97e048f8b645bcf8be604c468f9b6e40205885174c443f6e94",
+      "observerSha256": "9fd3db42001b03e43820bbf452fa0691d0da58a85b7fb23af626d71ff9bd32a3",
+      "exceptionEvents": 1,
+      "exitCode": 0,
+      "externalWrites": 0,
+      "userSaveUnchanged": true,
+      "ownedProcessAndGuardExited": true,
+      "recordEndObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 3,
+        "tama": 0,
+        "script": 0
+      },
+      "releases": [
+        {
+          "weapon": 135,
+          "startCounter": 212,
+          "targetHpLoss": {
+            "1": 236,
+            "2": 236
+          },
+          "hpWindows": [
+            [255, 270, 1, 75],
+            [255, 270, 2, 75],
+            [360, 375, 1, 161],
+            [360, 375, 2, 161]
+          ],
+          "playerIdle": {
+            "counterAfter": 323,
+            "inputFrame": 322,
+            "tick": 815
+          },
+          "observedCounts": {
+            "784": 1,
+            "785": 1
+          },
+          "observedTargetCounts": {
+            "1": 1,
+            "2": 1
+          },
+          "unresolvedTargets": 0,
+          "lastScoutInputFrame": 321,
+          "scoutsObservedAfterIdle": []
+        },
+        {
+          "weapon": 135,
+          "startCounter": 662,
+          "targetHpLoss": {
+            "1": 245,
+            "2": 245
+          },
+          "hpWindows": [
+            [720, 735, 1, 75],
+            [720, 735, 2, 75],
+            [825, 840, 1, 170],
+            [825, 840, 2, 170]
+          ],
+          "playerIdle": {
+            "counterAfter": 783,
+            "inputFrame": 782,
+            "tick": 1275
+          },
+          "observedCounts": {
+            "834": 1,
+            "835": 1
+          },
+          "observedTargetCounts": {
+            "1": 1,
+            "2": 1
+          },
+          "unresolvedTargets": 0,
+          "lastScoutInputFrame": 781,
+          "scoutsObservedAfterIdle": []
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261208-snow-combined-moving",
+      "diagnosticStageOverlay": false,
+      "loadedSha256": {
+        "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "76aad4f826afe81753fdde505d990bb9444b3ca1b6ebd1362b75bdcd6d6e1a9a"
+      },
+      "eventsSha256": "b28dc9d3b44e1b4fd98ad6a0ec3956a43160c9ab595325023aaa9c86aa1c1f99",
+      "observerSha256": "84f23d760c5ce577b0c2747f491aad84de7b4143282483f4ebc4d24c8626bede",
+      "exceptionEvents": 1,
+      "exitCode": 0,
+      "externalWrites": 0,
+      "userSaveUnchanged": true,
+      "ownedProcessAndGuardExited": true,
+      "recordEndObjects": {
+        "meka": 2,
+        "tama": 1,
+        "script": 2
+      },
+      "sceneExitObjects": {
+        "meka": 2,
+        "tama": 1,
+        "script": 0
+      },
+      "releases": [
+        {
+          "weapon": 135,
+          "startCounter": 230,
+          "targetHpLoss": {},
+          "hpWindows": [],
+          "playerIdle": null,
+          "observedCounts": {
+            "788": 1
+          },
+          "observedTargetCounts": {},
+          "unresolvedTargets": 1,
+          "lastScoutInputFrame": 339,
+          "scoutsObservedAfterIdle": []
+        },
+        {
+          "weapon": 135,
+          "startCounter": 741,
+          "targetHpLoss": {},
+          "hpWindows": [],
+          "playerIdle": null,
+          "observedCounts": {
+            "788": 1
+          },
+          "observedTargetCounts": {},
+          "unresolvedTargets": 1,
+          "lastScoutInputFrame": 850,
+          "scoutsObservedAfterIdle": []
+        }
+      ]
+    }
+  ],
+  "limits": ["The first four two-enemy trials use an additional stage-only layer with stationary targets. The fifth uses the standard moving enemies and only the player distribution files. Both casts missed in this moving run.", "Sou 63 and 95 directly retain a primary and one secondary. Actual impacts may be intercepted by another enemy in the attack path. The trials do not cover every geometry or arbitrary enemy reselection."]
+}
