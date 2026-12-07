@@ -71,8 +71,9 @@ final class SouSnowMoonTargetScout {
         }
     }
 
-    static boolean hasOwnerEnd(Waz.Skill skill, List<Integer> owner) {
+    static Waz.Skill ensureOwnerEnd(Waz.Skill skill, List<Integer> owner) {
         int guarded = 0;
+        Waz.Skill updated = skill;
         for (int phase = 0; phase < skill.getPhaseQuantity(); phase++) {
             var entries = slot(skill, phase, 71).getSkillInfoObjectList();
             if (entries.isEmpty()) throw invalid("雪月花の無傷捕捉器に終了規則がありません");
@@ -85,13 +86,21 @@ final class SouSnowMoonTargetScout {
                     && first.getBsdxInfoCollectionList2().get(0).getTypeList().equals(List.of(0, 2))
                     && missing.getTypeList().equals(List.of(2, 1, 0)) && missing.getIntList3().equals(List.of(ROOT, 0))
                     && missing.getInt2() == 0 && changed.getInt2() == 1 && changed.getIntList3().equals(List.of(ROOT, 0))
-                    && changed.getParamList().equals(owner)
-                    && entries.stream().allMatch(event -> event.getEndFrame() <= first.getEndFrame());
+                    && changed.getParamList().equals(owner);
             if (!valid) throw invalid("雪月花の捕捉器が異なる所有者を参照しています");
+            int latestEnd = entries.stream().mapToInt(SkillInfoObject::getEndFrame).max().orElseThrow();
+            if (first.getEndFrame() < latestEnd) {
+                if (updated == skill) updated = copy(skill, Waz.Skill.class);
+                slot(updated, phase, 71).getSkillInfoObjectList().get(0).setEndFrame(latestEnd);
+            }
             guarded++;
         }
         if (guarded != 0 && guarded != skill.getPhaseQuantity()) throw invalid("雪月花の所有者終了規則が不完全です");
-        return guarded != 0;
+        if (guarded == 0) {
+            updated = copy(skill, Waz.Skill.class);
+            addOwnerEnd(updated, owner);
+        }
+        return updated;
     }
     private Waz.Skill newSkill(String role, int phases) {
         var skill = new Waz.Skill();

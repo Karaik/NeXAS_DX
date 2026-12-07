@@ -137,10 +137,9 @@ final class SouSnowMoonAdaptiveRelease {
                 var old = updated.get(i);
                 if (old == null || old.getSkillNameEnglish() == null || !names.contains(old.getSkillNameEnglish())) continue;
                 if (!observed.add(old.getSkillNameEnglish())) throw invalid("雪月花の無傷捕捉器が重複しています");
-                if (!SouSnowMoonTargetScout.hasOwnerEnd(old, owner)) {
-                    var copy = copy(old, Waz.Skill.class);
-                    SouSnowMoonTargetScout.addOwnerEnd(copy, owner);
-                    updated.set(i, copy);
+                var observer = SouSnowMoonTargetScout.ensureOwnerEnd(old, owner);
+                if (old != observer) {
+                    updated.set(i, observer);
                     changed = true;
                 }
             }

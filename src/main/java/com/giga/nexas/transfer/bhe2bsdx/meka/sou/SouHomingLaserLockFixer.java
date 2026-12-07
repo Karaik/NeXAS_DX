@@ -245,7 +245,7 @@ final class SouHomingLaserLockFixer {
             int markerBit = Integer.highestOneBit(maximumTaggedCount);
             int samples = maximumTaggedCount - markerBit;
             if (originalSampler.getPhasesInfo().size() == samples * 2 + 7) {
-                retainLaunchFrame(target, originalSampler, group, installedBeamIndex);
+                retainLaunchFrame(target, originalSampler, group, installedBeamIndex, reference(beamEffect(originalCaller)));
                 return;
             }
             var basis = restoreOneShotBasis(originalCaller, originalSampler, group, installedBeamIndex, samples, markerBit);
@@ -444,24 +444,30 @@ final class SouHomingLaserLockFixer {
         skill.setPhaseQuantity(phases);
     }
 
-    private static void retainLaunchFrame(Waz target, Waz.Skill installedSampler, int group, int beam) {
+    private static void retainLaunchFrame(Waz target, Waz.Skill installedSampler, int group, int beam,
+                                          CEventWazaSelect publicBeam) {
         var copy = copy(installedSampler, Waz.Skill.class);
-        int assignedLaunches = 0;
+        // The installed rotation ends with the assigned relay, fallback relay, marker hold, and cleanup.
+        int firstRelay = copy.getPhasesInfo().size() - 4;
+        int hold = firstRelay + 2;
         boolean changed = false;
-        for (var phase : copy.getPhasesInfo()) {
-            var effects = phase.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 48)
-                    .flatMap(u -> u.getSkillInfoObjectList().stream())
-                    .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast).toList();
-            if (effects.isEmpty()) continue;
-            if (effects.size() != 1) throw new IllegalStateException("Unexpected homing relay effects");
-            var effect = effects.get(0);
-            var ref = reference(effect);
-            if (ref.getWazFileNo() == group && ref.getWazSequenceNo() == beam) assignedLaunches++;
-            var exits = routes(phase);
-            if (exits.size() != 1
-                    || exits.get(0).getBsdxInfoCollectionList1().size() != 1
-                    || !exits.get(0).getBsdxInfoCollectionList1().get(0).getTypeList().equals(List.of(0)))
-                throw new IllegalStateException("Expected one unconditional exit from the homing relay");
+        for (int index = firstRelay; index < hold; index++) {
+            var phase = copy.getPhasesInfo().get(index);
+            int expectedGroup = index == firstRelay ? group : publicBeam.getWazFileNo();
+            int expectedSkill = index == firstRelay ? beam : publicBeam.getWazSequenceNo();
+            var launches = unit(phase, 48).getSkillInfoObjectList().stream()
+                    .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
+                    .filter(effect -> effect.getInt1() == 1)
+                    .filter(effect -> {
+                        var ref = reference(effect);
+                        return ref.getWazFileNo() == expectedGroup && ref.getWazSequenceNo() == expectedSkill;
+                    }).toList();
+            if (launches.size() != 1) throw new IllegalStateException("Expected one bound beam in each homing relay");
+            var effect = launches.get(0);
+            var exits = routes(phase).stream()
+                    .filter(exit -> exit.getBsdxInfoCollectionList1().size() == 1
+                            && exit.getBsdxInfoCollectionList1().get(0).getTypeList().equals(List.of(0))).toList();
+            if (exits.size() != 1) throw new IllegalStateException("Expected one unconditional exit from the homing relay");
             var exit = exits.get(0);
             // DX can leave the phase before processing that frame's emission. Preserve the authored firing window.
             if (exit.getStartFrame() <= effect.getEndFrame()) {
@@ -471,7 +477,6 @@ final class SouHomingLaserLockFixer {
                 changed = true;
             }
         }
-        if (assignedLaunches != 1) throw new IllegalStateException("Sou homing assigned beam is not bound to its relay");
         if (changed) {
             var updated = new ArrayList<>(target.getSkillList());
             updated.set(updated.indexOf(installedSampler), copy);

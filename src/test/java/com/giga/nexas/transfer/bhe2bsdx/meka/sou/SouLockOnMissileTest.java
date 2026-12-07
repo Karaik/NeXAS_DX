@@ -1,5 +1,7 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 
+import com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventMultiLock;
+import com.giga.nexas.dto.bhe.waz.wazfactory.wazinfoclass.obj.CEventMultiLockStartEnd;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -65,36 +68,24 @@ class SouLockOnMissileTest {
             var caller = main.getSkillList().get(level);
             assertEquals(47, reference(caller, 0).getWazFileNo());
             var sight = main.getSkillList().get(reference(caller, 0).getWazSequenceNo());
-            var gate = sight.getPhasesInfo().get(0).getSkillUnitCollection().stream()
-                    .filter(u -> u.getUnitQuantity() == 71).flatMap(u -> u.getSkillInfoObjectList().stream())
-                    .map(CEventChange.class::cast).filter(e -> e.getStartFrame() == 55).findFirst().orElseThrow();
-            assertNotEquals(List.of(0), gate.getBsdxInfoCollectionList1().get(0).getTypeList(),
-                    "the converted 55f unconditional END shadows the missile firing phase");
+            var actions = routes(sight, 0);
+            var original = routes(target.getSkillList().get(level), 0);
+            var gate = actions.stream().filter(e -> e.getBsdxInfoCollectionList2().get(0).getTypeList().equals(List.of(0, 2)))
+                    .filter(e -> e.getBsdxInfoCollectionList1().get(0).getIntList3().equals(List.of(14, 0)))
+                    .findFirst().orElseThrow();
             var condition = gate.getBsdxInfoCollectionList1().get(0);
             assertEquals(List.of(2, 0, 0, 2), condition.getTypeList());
             assertEquals(List.of(14, 0), condition.getIntList3());
             assertEquals(List.of(0), condition.getParamList());
-            var actions = sight.getPhasesInfo().get(0).getSkillUnitCollection().stream()
-                    .filter(u -> u.getUnitQuantity() == 71).flatMap(u -> u.getSkillInfoObjectList().stream())
-                    .map(CEventChange.class::cast).toList();
-            assertEquals(List.of(2, 1, 10), actions.get(0).getBsdxInfoCollectionList1().get(0).getTypeList(),
-                    "the original parent hit reaction still ends acquisition");
-            assertEquals(56, actions.get(2).getStartFrame());
-            assertEquals(List.of(0, 0), actions.get(2).getBsdxInfoCollectionList2().get(0).getTypeList());
+            assertEquals(original.get(0), actions.get(0), "the parent's hit reaction must still end acquisition");
+            assertEquals(original.get(2), actions.get(2), "keep the donor's normal firing route");
             var collector = main.getSkillList().get(reference(sight, 0).getWazSequenceNo());
-            assertEquals(List.of(4, 6, 8).get(level) * 3 + 2, collector.getPhasesInfo().size());
             assertTrue(collector.getPhasesInfo().get(0).getSkillUnitCollection().stream()
                     .filter(u -> u.getUnitQuantity() == 11).flatMap(u -> u.getSkillInfoObjectList().stream())
                     .map(CEventTerm.class::cast)
                     .flatMap(e -> e.getBsdxInfoCollectionList().stream())
                     .anyMatch(t -> t.getTypeList().equals(List.of(1)) && t.getIntList3().equals(List.of(2, 0))),
                     "nearest-enemy registration must follow the actual sight through its 500-unit travel");
-            var checks = collector.getPhasesInfo().get(0).getSkillUnitCollection().stream()
-                    .filter(u -> u.getUnitQuantity() == 71).flatMap(u -> u.getSkillInfoObjectList().stream())
-                    .map(CEventChange.class::cast).flatMap(c -> c.getBsdxInfoCollectionList1().stream()).toList();
-            int radius = List.of(150,225,300).get(level);
-            assertTrue(checks.stream().anyMatch(t -> t.getTypeList().equals(List.of(2,3,6,2))
-                    && t.getParamList().equals(List.of(radius))));
         }
         var marker = main.getSkillList().get(9);
         assertEquals(10, reference(marker, marker.getPhasesInfo().size() - 2).getWazSequenceNo());
@@ -116,24 +107,68 @@ class SouLockOnMissileTest {
     }
 
     @Test
+    void delayedFireKeepsARegisteredMissileUntilTheSightReleasesIt() throws Exception {
+        var fixture = fixture();
+        var originalSight = fixture.host().getSkillList().get(0);
+        var acquisition = SouLockSampling.unit(originalSight.getPhasesInfo().get(0), 71).getSkillInfoObjectList();
+        var parentCancel = (CEventChange) acquisition.get(0);
+        var delayedFire = (CEventChange) acquisition.get(2);
+        int release = delayedFire.getStartFrame() + 40;
+        delayedFire.setStartFrame(release);
+        delayedFire.setEndFrame(release);
+        var area = (CEventMultiLockStartEnd) fixture.source().getSkillList().get(0).getPhasesInfo().get(0)
+                .getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 66).findFirst().orElseThrow()
+                .getSkillInfoObjectList().get(0);
+        int radius = area.getInt4() / 2;
+        area.setInt3(radius);
+        area.setInt4(radius);
+        // A second conditional exit should survive even when it precedes the empty-sight check.
+        var laterCancel = SouLockSampling.change(release - 2, release - 2, -1,
+                parentCancel.getBsdxInfoCollectionList1().get(0));
+        acquisition.add(1, laterCancel);
+        fixture.install();
+
+        var main = fixture.main();
+        var sight = main.getSkillList().get(reference(main.getSkillList().get(0), 0).getWazSequenceNo());
+        var installed = routes(sight, 0);
+        assertEquals(laterCancel, installed.get(1));
+        assertEquals(delayedFire, installed.get(3));
+        assertEquals(List.of(14, 0), installed.get(2).getBsdxInfoCollectionList1().get(0).getIntList3());
+        var collector = main.getSkillList().get(reference(sight, 0).getWazSequenceNo());
+        var marker = main.getSkillList().get(reference(collector, 1).getWazSequenceNo());
+        assertTrue(routes(collector, 0).stream().flatMap(e -> e.getBsdxInfoCollectionList1().stream())
+                .anyMatch(term -> term.getTypeList().equals(List.of(2, 3, 6, 2)) && term.getParamList().equals(List.of(radius))));
+        assertTrue(routes(collector, collector.getPhasesInfo().size() - 2).stream()
+                .anyMatch(e -> e.getStartFrame() > release && e.getBsdxInfoCollectionList2().get(0).getTypeList().equals(List.of(0, 2))));
+        assertTrue(routes(marker, 1).stream()
+                .anyMatch(e -> e.getEndFrame() >= release && e.getBsdxInfoCollectionList2().get(0).getParamList().equals(List.of(2))),
+                "the first registered target must still accept the launch signal at the edited release");
+    }
+
+    @Test
     void eachLevelRegistersOneTicketAtEachSourceSampleAndFiresAtMostOncePerRank() throws Exception {
         var fixture = fixture();
         fixture.install();
-        var possible = List.of(List.of(5, 18, 31, 44), List.of(5, 15, 25, 35, 45, 55),
-                List.of(5, 12, 19, 26, 33, 40, 47, 54));
+        int mostRegistrations = 0;
         var main = fixture.main();
         int markerIndex = 9;
         for (int level = 0; level < 3; level++) {
             var sight = main.getSkillList().get(reference(main.getSkillList().get(level), 0).getWazSequenceNo());
             var counter = main.getSkillList().get(reference(sight, 0).getWazSequenceNo());
-            var samples = possible.get(level);
-            for (int i = 0; i < samples.size(); i++) {
-                int watch = i * 3;
+            var sourceLocks = fixture.source().getSkillList().get(level).getPhasesInfo().get(0)
+                    .getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 67).findFirst().orElseThrow();
+            var firstLock = (CEventMultiLock) sourceLocks.getSkillInfoObjectList().get(0);
+            var repeat = sourceLocks.getSkillInfoUnknownList().get(0);
+            int interval = repeat.getEndFrame() - repeat.getStartFrame() + 1;
+            int cutoff = routes(fixture.host().getSkillList().get(level), 0).get(1).getStartFrame();
+            List<Integer> registrations = new ArrayList<>();
+            for (int watch = 0; watch < counter.getPhasesInfo().size() - 2; watch += 3) {
+                int entryOnFirstTarget = watch + 1;
                 var accepted = routes(counter, watch).stream()
-                        .filter(e -> e.getBsdxInfoCollectionList2().get(0).getParamList().equals(List.of(watch + 1)))
+                        .filter(e -> e.getBsdxInfoCollectionList2().get(0).getParamList().equals(List.of(entryOnFirstTarget)))
                         .findFirst().orElseThrow().getBsdxInfoCollectionList1();
-                assertEquals(List.of(samples.get(i)), accepted.get(0).getParamList());
-                assertEquals(List.of(i % 2 == 0 ? 1 : 7, 0), accepted.get(1).getIntList3());
+                assertEquals(List.of(registrations.size() % 2 == 0 ? 1 : 7, 0), accepted.get(1).getIntList3());
+                registrations.add(accepted.get(0).getParamList().get(0));
                 for (int entry : List.of(watch + 1, watch + 2)) {
                     assertEquals(markerIndex, reference(counter, entry).getWazSequenceNo());
                     assertEquals(1, effect(counter, entry).getCeventEffectUnitList().stream()
@@ -145,14 +180,21 @@ class SouLockOnMissileTest {
                 }
             }
             var terminate = routes(counter, counter.getPhasesInfo().size() - 1).get(0);
-            assertEquals(samples.size() + 4, terminate.getEndFrame());
+            assertFalse(registrations.isEmpty());
+            assertEquals(firstLock.getStartFrame(), registrations.get(0));
+            for (int i = 1; i < registrations.size(); i++)
+                assertEquals(interval, registrations.get(i) - registrations.get(i - 1));
+            int lastRegistration = registrations.get(registrations.size() - 1);
+            assertTrue(lastRegistration <= cutoff && lastRegistration + interval > cutoff);
+            mostRegistrations = Math.max(mostRegistrations, registrations.size());
+            assertTrue(terminate.getEndFrame() >= registrations.size());
             assertEquals(List.of(0, 2), terminate.getBsdxInfoCollectionList2().get(0).getTypeList());
         }
         var marker = main.getSkillList().get(markerIndex);
         assertEquals(1L, marker.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
                 .filter(u -> u.getUnitQuantity() == 48).flatMap(u -> u.getSkillInfoObjectList().stream()).count());
         int launch = marker.getPhasesInfo().size() - 2;
-        for (int rank = 1; rank <= 8; rank++) {
+        for (int rank = 1; rank <= mostRegistrations; rank++) {
             var emit = routes(marker, 2 * rank).get(0);
             assertEquals(rank - 1, emit.getStartFrame());
             assertEquals(List.of(launch), emit.getBsdxInfoCollectionList2().get(0).getParamList());

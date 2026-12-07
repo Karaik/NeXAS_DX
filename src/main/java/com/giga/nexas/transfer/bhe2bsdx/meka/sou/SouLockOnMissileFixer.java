@@ -21,7 +21,8 @@ final class SouLockOnMissileFixer {
     private static final String PREFIX = "DX_SOU_LMISSILE_";
     private static final String SHOT = PREFIX + "SHOT", MARK = PREFIX + "MARK";
     private static final int SELF = 0, ROCK = 1, PARENT = 2, ROOT = 3, ENEMY = 7, POS = 10, LAST = 14;
-    private static final int SIGHT_LIFE = 61, SHOT_LIFE = 185;
+    // Allow the collector and its ticket markers to receive the release signal on subsequent native updates.
+    private static final int RELEASE_GRACE = 5, SHOT_LIFE = 185;
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -91,7 +92,7 @@ final class SouLockOnMissileFixer {
                     offsets.removeIf(u -> List.of(8, 9, 10).contains(u.getUnitSlotNum()));
                     if (before - offsets.size() != 3) throw new IllegalStateException("Unknown installed sight origin");
                     var newCollector = copy(collector, Waz.Skill.class);
-                    followSight(newCollector);
+                    followSight(newCollector, releaseLifetime(newSight));
                     upgraded.set(originals.indexOf(sight), newSight);
                     upgraded.set(originals.indexOf(collector), newCollector);
                 }
@@ -104,6 +105,7 @@ final class SouLockOnMissileFixer {
         var updated = new ArrayList<>(originals);
         var helpers = new ArrayList<Waz.Skill>();
         var schedules = new ArrayList<List<Sample>>();
+        int longestSightLife = 0;
         CEventEffect launchTemplate = null;
         Waz.Skill publicMissile = null;
         int first = originals.size(), markerId = first + 6, missileId = first + 7;
@@ -119,12 +121,16 @@ final class SouLockOnMissileFixer {
             var sourceSight = raw.getSkillList().stream().filter(s -> label.equals(s.getSkillNameJapanese())).findFirst().orElseThrow();
             var sight = copy(publicSight, Waz.Skill.class);
             var sightRules = rules(sight.getPhasesInfo().get(0));
-            var noLocks = (CEventChange) sightRules.get(1);
-            var startFire = (CEventChange) sightRules.get(2);
-            if (sightRules.size() != 3 || !noLocks.getBsdxInfoCollectionList1().get(0).getTypeList().equals(List.of(0))
-                    || !noLocks.getBsdxInfoCollectionList2().get(0).getTypeList().equals(List.of(0, 2))
-                    || noLocks.getStartFrame() + 1 != startFire.getStartFrame())
-                throw new IllegalStateException("Unsupported Sou lock-on sight release");
+            // Conversion erased BHE's empty-lock predicate. Identify that END and the normal NEXT
+            // by their operands, so additional conditional cancels and authored timings survive.
+            var noLocks = unconditionalRoute(sightRules, List.of(0, 2));
+            var startFire = unconditionalRoute(sightRules, List.of(0, 0));
+            if (startFire.getStartFrame() < noLocks.getStartFrame()
+                    || (startFire.getStartFrame().equals(noLocks.getStartFrame())
+                        && sightRules.indexOf(startFire) < sightRules.indexOf(noLocks)))
+                throw new IllegalStateException("Sou missile fire precedes the empty-lock decision");
+            int sightLife = Math.addExact(startFire.getStartFrame(), RELEASE_GRACE);
+            longestSightLife = Math.max(longestSightLife, sightLife);
             var schedule = samples(sourceSight, noLocks.getStartFrame());
             schedules.add(schedule);
             var shot = effect(publicSight, 1);
@@ -152,16 +158,32 @@ final class SouLockOnMissileFixer {
             rules(fire).clear();
             rules(fire).add(change(schedule.size() + 6, schedule.size() + 6, -1, unconditional()));
             helpers.add(sight);
-            helpers.add(collector(level, schedule, mainGroup, markerId));
+            helpers.add(collector(level, schedule, mainGroup, markerId, sightLife));
         }
         int maxShots = schedules.stream().mapToInt(List::size).max().orElseThrow();
-        helpers.add(marker(mainGroup, missileId, launchTemplate, maxShots));
+        helpers.add(marker(mainGroup, missileId, launchTemplate, maxShots, longestSightLife));
         helpers.add(assignedMissile(publicMissile));
         updated.addAll(helpers);
         main.setSkillList(updated);
     }
 
-    private static Waz.Skill collector(int level, List<Sample> samples, int group, int markerId) {
+    private static CEventChange unconditionalRoute(List<SkillInfoObject> changes, List<Integer> destination) {
+        var matches = changes.stream().filter(CEventChange.class::isInstance).map(CEventChange.class::cast)
+                .filter(route -> route.getBsdxInfoCollectionList1().size() == 1
+                        && route.getBsdxInfoCollectionList1().get(0).getTypeList().equals(List.of(0))
+                        && route.getBsdxInfoCollectionList1().get(0).getInt2() == 0
+                        && route.getBsdxInfoCollectionList2().size() == 1
+                        && route.getBsdxInfoCollectionList2().get(0).getTypeList().equals(destination)).toList();
+        if (matches.size() != 1) throw new IllegalStateException("Ambiguous lock-on sight route: " + destination);
+        return matches.get(0);
+    }
+
+    private static int releaseLifetime(Waz.Skill sight) {
+        var fire = unconditionalRoute(rules(sight.getPhasesInfo().get(0)), List.of(0, 0));
+        return Math.addExact(fire.getStartFrame(), RELEASE_GRACE);
+    }
+
+    private static Waz.Skill collector(int level, List<Sample> samples, int group, int markerId, int sightLife) {
         Waz.Skill skill = new Waz.Skill();
         skill.setSkillNameEnglish(PREFIX + "COUNT" + level);
         skill.setSkillNameJapanese("蒼：ミサイル照準記録" + level);
@@ -171,13 +193,13 @@ final class SouLockOnMissileFixer {
             var watch = phase(skill);
             if (i == 0) scalar(watch, 0, 0);
             var routes = rules(watch);
-            routes.add(change(0, SIGHT_LIFE, -1, objectNull(PARENT, false)));
-            routes.add(change(0, SIGHT_LIFE, samples.size() * 3 + 1, scalarCondition(PARENT, 4, 0)));
+            routes.add(change(0, sightLife, -1, objectNull(PARENT, false)));
+            routes.add(change(0, sightLife, samples.size() * 3 + 1, scalarCondition(PARENT, 4, 0)));
             int first = i % 2 == 0 ? ROCK : ENEMY;
             int second = first == ROCK ? ENEMY : ROCK;
-            register(routes, sample.frame(), sample.radius(), first, waiting + 1);
-            register(routes, sample.frame() + 1, sample.radius(), second, waiting + 2);
-            routes.add(change(0, SIGHT_LIFE, next, clock(sample.frame() + 1, 5)));
+            register(routes, sample.frame(), sample.radius(), first, waiting + 1, sightLife);
+            register(routes, sample.frame() + 1, sample.radius(), second, waiting + 2, sightLife);
+            routes.add(change(0, sightLife, next, clock(sample.frame() + 1, 5)));
             for (int victim : List.of(first, second)) {
                 var record = phase(skill);
                 scalar(record, 1, 1);
@@ -189,35 +211,35 @@ final class SouLockOnMissileFixer {
         }
         var untilRelease = phase(skill);
         int release = skill.getPhasesInfo().size();
-        rules(untilRelease).add(change(0, SIGHT_LIFE, -1, objectNull(PARENT, false)));
-        rules(untilRelease).add(change(0, SIGHT_LIFE, release, scalarCondition(PARENT, 4, 0)));
-        rules(untilRelease).add(change(SIGHT_LIFE, SIGHT_LIFE, -1, unconditional()));
+        rules(untilRelease).add(change(0, sightLife, -1, objectNull(PARENT, false)));
+        rules(untilRelease).add(change(0, sightLife, release, scalarCondition(PARENT, 4, 0)));
+        rules(untilRelease).add(change(sightLife, sightLife, -1, unconditional()));
         var released = phase(skill);
         scalar(released, 0, -1);
         rules(released).add(change(samples.size() + 4, samples.size() + 4, -1, unconditional()));
-        followSight(skill);
+        followSight(skill, sightLife);
         return skill;
     }
 
-    private static void followSight(Waz.Skill collector) {
+    private static void followSight(Waz.Skill collector, int sightLife) {
         // The sight travels 500 units before the first registration. ENEMY resolves from the collecting object.
         for (var phase : collector.getPhasesInfo()) {
-            unit(phase, 11).getSkillInfoObjectList().add(position(PARENT, 0, SIGHT_LIFE));
+            unit(phase, 11).getSkillInfoObjectList().add(position(PARENT, 0, sightLife));
         }
     }
 
-    private static void register(List<SkillInfoObject> routes, int frame, int radius, int object, int entry) {
+    private static void register(List<SkillInfoObject> routes, int frame, int radius, int object, int entry, int sightLife) {
         var distance = term(List.of(2, 3, 6, 2), List.of(radius), List.of(PARENT, 0), List.of(object, 0), 0);
         for (var heights : List.of(
                 List.of(heightRange(PARENT, 0, radius), heightRange(object, 0, radius)),
                 List.of(heightRange(PARENT, 0, 0), heightRange(object, -radius, radius)),
                 List.of(heightRange(object, 0, 0), heightRange(PARENT, -radius, radius)))) {
-            routes.add(change(0, SIGHT_LIFE, entry, clock(frame, 0), objectNull(object, true), distance,
+            routes.add(change(0, sightLife, entry, clock(frame, 0), objectNull(object, true), distance,
                     heights.get(0), heights.get(1)));
         }
     }
 
-    private static Waz.Skill marker(int group, int missile, CEventEffect sourceShot, int maximum) {
+    private static Waz.Skill marker(int group, int missile, CEventEffect sourceShot, int maximum, int sightLife) {
         Waz.Skill skill = new Waz.Skill();
         skill.setSkillNameEnglish(MARK);
         skill.setSkillNameJapanese("蒼：ミサイル標的");
@@ -228,19 +250,19 @@ final class SouLockOnMissileFixer {
             int wait = rank * 2 - 1;
             rules(capture).add(change(1, 3, wait, scalarCondition(PARENT, 0, rank), objectNull(POS, true)));
             var pending = phase(skill);
-            follow(pending);
-            rules(pending).add(change(0, SIGHT_LIFE, -1, objectNull(PARENT, false)));
-            rules(pending).add(change(0, SIGHT_LIFE, -1, objectNull(POS, false)));
-            rules(pending).add(change(0, SIGHT_LIFE, wait + 1, scalarCondition(PARENT, 4, 0)));
-            rules(pending).add(change(SIGHT_LIFE, SIGHT_LIFE, -1, unconditional()));
+            follow(pending, Math.max(sightLife, SHOT_LIFE));
+            rules(pending).add(change(0, sightLife, -1, objectNull(PARENT, false)));
+            rules(pending).add(change(0, sightLife, -1, objectNull(POS, false)));
+            rules(pending).add(change(0, sightLife, wait + 1, scalarCondition(PARENT, 4, 0)));
+            rules(pending).add(change(sightLife, sightLife, -1, unconditional()));
             var delay = phase(skill);
-            follow(delay);
+            follow(delay, Math.max(rank, SHOT_LIFE));
             rules(delay).add(change(rank - 1, rank - 1, launch, objectNull(POS, true)));
             rules(delay).add(change(rank, rank, -1, unconditional()));
         }
         rules(capture).add(change(4, 4, -1, unconditional()));
         var firing = phase(skill);
-        follow(firing);
+        follow(firing, SHOT_LIFE);
         var shot = copy(sourceShot, CEventEffect.class);
         shot.setInt3(shot.getInt3() & ~32); // native DX has no BHE multi-lock queue to consume
         reference(shot).setWazFileNo(group);
@@ -254,7 +276,7 @@ final class SouLockOnMissileFixer {
         unit(firing, 48).getSkillInfoObjectList().add(shot);
         rules(firing).add(change(1, 1, launch + 1, unconditional()));
         var tail = phase(skill);
-        follow(tail);
+        follow(tail, SHOT_LIFE);
         rules(tail).add(change(0, SHOT_LIFE, -1, objectNull(LAST, false)));
         rules(tail).add(change(SHOT_LIFE, SHOT_LIFE, -1, unconditional()));
         return skill;
@@ -279,8 +301,8 @@ final class SouLockOnMissileFixer {
         return result;
     }
 
-    private static void follow(Waz.Skill.SkillPhase phase) {
-        unit(phase, 11).getSkillInfoObjectList().add(position(-1, 0, SHOT_LIFE));
+    private static void follow(Waz.Skill.SkillPhase phase, int throughFrame) {
+        unit(phase, 11).getSkillInfoObjectList().add(position(-1, 0, throughFrame));
     }
 
     private static CEventTerm position(int selector, int start, int end) {

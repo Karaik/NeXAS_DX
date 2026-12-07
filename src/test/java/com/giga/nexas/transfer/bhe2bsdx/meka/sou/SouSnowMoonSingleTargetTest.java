@@ -58,30 +58,40 @@ class SouSnowMoonSingleTargetTest {
     @Test
     void everySourceBudgetHasAFullAreaFallbackAndTwoExclusiveMeasuredDividers() throws Exception {
         Fixture f = fixture();
+        SouSnowMoonSingleTargetFixer.fix(f.context());
+        var sourceCallers = IntStream.range(0, ENGLISH.size()).mapToObj(level -> family(f.main(), level)).toList();
         SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
-        int[] counts = {10, 14, 26};
         for (int level = 0; level < 3; level++) {
+            var source = sourceCallers.get(level);
+            Map<Integer, Integer> framesByBudget = new HashMap<>();
+            for (var item : unit(source, 1, 71).getSkillInfoObjectList()) {
+                var route = (CEventChange) item;
+                int phase = route.getBsdxInfoCollectionList2().get(0).getParamList().get(0);
+                var shot = effect(source, phase, 0);
+                framesByBudget.put(inner(shot, 36, CEventVal.class).getInt4(), shot.getStartFrame());
+            }
+            assertFalse(framesByBudget.isEmpty());
             var caller = family(f.main(), level);
             var variants = caller.getPhasesInfo().stream().skip(3)
                     .map(p -> p.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 48)
                             .flatMap(u -> u.getSkillInfoObjectList().stream()).map(CEventEffect.class::cast).toList())
                     .toList();
-            assertEquals(counts[level], variants.stream().filter(s -> s.size() == 1).count(),
+            assertEquals(framesByBudget.size(), variants.stream().filter(s -> s.size() == 1).count(),
                     "every real charge has one whole-area release when a second actual victim is absent");
-            assertEquals(3L * counts[level], variants.stream().filter(s -> s.size() == 2).count());
+            assertEquals(3L * framesByBudget.size(), variants.stream().filter(s -> s.size() == 2).count());
             var shotsByBudget = new java.util.TreeMap<Integer,List<List<CEventEffect>>>();
             for (var shots : variants) {
                 int budget = inner(shots.get(0), 36, CEventVal.class).getInt4();
                 shotsByBudget.computeIfAbsent(budget, unused -> new ArrayList<>()).add(shots);
                 for (var shot : shots) {
-                    assertEquals(3, shot.getStartFrame());
+                    assertEquals(framesByBudget.get(budget), shot.getStartFrame());
                     assertEquals(budget, inner(shot, 36, CEventVal.class).getInt4());
                     assertEquals(1, inner(shot, 4, CEventValRandom.class).getInt5());
                     var child = f.host().getSkillList().get(referenceObject(shot).getWazSequenceNo());
                     assertEquals(1, unit(child, 3, 41).getSkillInfoObjectList().size());
                 }
             }
-            assertEquals(counts[level], shotsByBudget.size());
+            assertEquals(framesByBudget.keySet(), shotsByBudget.keySet());
             for (var modes : shotsByBudget.values())
                 assertEquals(List.of(1,2,2,2), modes.stream().map(List::size).sorted().toList());
         }
@@ -166,6 +176,29 @@ class SouSnowMoonSingleTargetTest {
                 for (var other : changes) assertTrue(other.getEndFrame() <= rule.getEndFrame());
             }
         }
+    }
+
+    @Test
+    void anExtendedScoutPhaseKeepsItsAuthoredWindowAndOwnerCleanupOnReentry() throws Exception {
+        Fixture f = fixture();
+        SouCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        String name = SouSnowMoonTargetScout.routerName(family(f.main(), 2).getSkillNameEnglish());
+        var skills = f.host().getSkillList();
+        var original = skills.stream().filter(s -> s != null && name.equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        int index = skills.indexOf(original);
+        var rules = unit(original, 0, 71).getSkillInfoObjectList();
+        int previousEnd = rules.get(0).getEndFrame();
+        int authoredEnd = previousEnd + 12;
+        rules.get(rules.size() - 1).setEndFrame(authoredEnd);
+        SouSnowMoonSingleTargetFixer.installTargetCapture(f.context());
+        var upgraded = f.host().getSkillList().get(index);
+        var updated = unit(upgraded, 0, 71).getSkillInfoObjectList();
+        assertEquals(authoredEnd, updated.get(0).getEndFrame());
+        assertEquals(authoredEnd, updated.get(updated.size() - 1).getEndFrame());
+        assertEquals(previousEnd, rules.get(0).getEndFrame());
+        assertEquals(rules.size(), updated.size());
+        SouSnowMoonSingleTargetFixer.installTargetCapture(f.context());
+        assertSame(upgraded, f.host().getSkillList().get(index));
     }
 
     @Test

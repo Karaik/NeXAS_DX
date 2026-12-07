@@ -138,6 +138,31 @@ class SouHomingLaserLockTest {
     }
 
     @Test
+    void anExtraEmissionInTheAcquisitionPhaseKeepsItsOwnRoutesOnReentry() throws Exception {
+        var context = targetContext();
+        SouHomingLaserLockFixer.fix(context);
+        var main = context.getReboundWaz();
+        var sampler = main.getSkillList().stream()
+                .filter(s -> "DX_SOU_HOMING_LASER_LOCKS".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var caller = main.getSkillList().stream()
+                .filter(s -> "H_LASER03".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var publicShot = events(caller, 2, 48, CEventEffect.class).stream()
+                .filter(e -> e.getInt1() == 1).findFirst().orElseThrow();
+        var authored = new com.fasterxml.jackson.databind.ObjectMapper().convertValue(publicShot, CEventEffect.class);
+        authored.setStartFrame(2);
+        authored.setEndFrame(2);
+        SouLockSampling.unit(sampler.getPhasesInfo().get(0), 48).getSkillInfoObjectList().add(authored);
+        var codec = new BsdxBinService();
+        var before = temp.resolve("authored-acquisition.waz");
+        codec.generate(before.toString(), main, "windows-31j");
+        context.setReboundWaz((Waz)codec.parse(before.toString(), "windows-31j").getData());
+        SouHomingLaserLockFixer.fix(context);
+        var after = temp.resolve("reapplied-acquisition.waz");
+        codec.generate(after.toString(), context.getReboundWaz(), "windows-31j");
+        assertEquals(-1L, Files.mismatch(before, after));
+    }
+
+    @Test
     void anInstalledZeroFrameRelayIsRepairedWithoutReallocatingItsBeam() throws Exception {
         var context = targetContext();
         SouHomingLaserLockFixer.fix(context);
