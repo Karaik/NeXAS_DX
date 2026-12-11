@@ -78,13 +78,13 @@ class PlayableWeaponLoadoutsTest {
                 List.of("ダガー・刻み", "アサシンダガー・速刺", "サイドステップ・地走"),
                 List.of("アサシンダガー", "サイドステップキック", "バスターブリッジ"),
                 List.of("パルス・三点射", "狙撃・一射離脱", "マインスイーパ：攻"),
-                List.of("マイン・置き逃げ", "スモークディスチャージャー", "サマーソルト"), "リベリオンホーク");
+                List.of("マイン・援護射撃", "スモークディスチャージャー", "サマーソルト"), "リベリオンホーク");
     }
 
     @Test
     void frejaUsesRangedAndDashRowsForTheirIntendedWeaponIdentities() throws Exception {
         assertDefaultRows("freja",
-                List.of("スピア・留め突き", "斬り上げ・低空", "バックキック・退避"),
+                List.of("スピア・留め突き", "斬り上げ・低空", "バックキック・火線"),
                 List.of("ラッシュ", "スピア", "叩き付け"),
                 List.of("ジャベリン・二段投擲", "火炎弾・扇射", "必殺ジャベリン"),
                 List.of("スイング・双薙ぎ", "踏み付け", "火炎放射ビット"), "武幻剛乱舞");
@@ -93,17 +93,17 @@ class PlayableWeaponLoadoutsTest {
     @Test
     void nagiUsesRangedAndDashRowsForTheirIntendedWeaponIdentities() throws Exception {
         assertDefaultRows("nagi",
-                List.of("瞬間ディフレクト", "斬上げ・接続", "乱れ突き・三連"),
+                List.of("踏み込み斬り", "斬上げ・接続", "乱れ突き・三連"),
                 List.of("転移突き・追撃", "シールド：開始", "シールド：終了"),
                 List.of("転移ケイジブレイド", "シールド：多発リフレクション", "防壁展開"),
-                List.of("盾打ち・反攻", "シールド：転移", "単発リフレクト・解放"), "エクスカリバー");
+                List.of("盾打ち・突進", "シールド：転移", "シールドショット"), "エクスカリバー");
     }
 
     @Test
     void misakiUsesRangedAndDashRowsForTheirIntendedWeaponIdentities() throws Exception {
         assertDefaultRows("misaki",
                 List.of("鉱石・二拍射", "転移手・挟撃", "掴む"),
-                List.of("上昇体当たり", "転移手・二度招き", "血晶剣・帰着"),
+                List.of("上昇体当たり", "転移手・連打", "血晶剣・帰着"),
                 List.of("鉱石発射", "血晶槍・短束", "床召還・重ね置き"),
                 List.of("転移手：サーチビターン", "抱きしめる", "あたためる"), "運命の赤い糸");
     }
@@ -132,14 +132,14 @@ class PlayableWeaponLoadoutsTest {
                 List.of("キック・導弾追撃", "ミサイルアサルト", "キック"),
                 List.of("キャタピラ：開始", "キャタピラ：前進", "キャタピラ：終了"),
                 List.of("サインミサイル・二拍", "肩ミサイル・圧制", "照準砲撃・制動"),
-                List.of("交互砲撃・離脱", "対空砲火・収束", "冷却ビット"), "瀧本流導弾格闘術");
+                List.of("交互砲撃・離脱", "集中砲火・収束", "冷却ビット"), "瀧本流導弾格闘術");
     }
 
     @Test
     void motokiUsesRangedAndDashRowsForTheirIntendedWeaponIdentities() throws Exception {
         assertDefaultRows("motoki",
                 List.of("ワンツー・離脱", "ドリル・確定突き", "排熱弾・即発"),
-                List.of("飛行形態：開始", "飛行形態：ソニックブーム", "集中爆撃・帰投"),
+                List.of("飛行形態：開始", "飛行形態：ソニックブーム", "集中爆撃・直撃"),
                 List.of("ガンポッド・三連点射", "妨害ミサイル", "ビーム"),
                 List.of("飛行形態：終了", "ビーム・短照射", "ハリケーン"), "竜巻");
     }
@@ -224,14 +224,14 @@ class PlayableWeaponLoadoutsTest {
     private List<String> additionalWeapons(String role) {
         return switch (role) {
             case "tsukuyomi" -> List.of("袈裟・一閃", "打突・留め", "逆風・返し", "一威・止刃", "銃撃・離脱", "切返・二連");
-            case "yuri" -> List.of("ダガー・刻み", "アサシンダガー・速刺", "サイドステップ・地走", "パルス・三点射", "狙撃・一射離脱", "マイン・置き逃げ");
-            case "freja" -> List.of("スピア・留め突き", "斬り上げ・低空", "バックキック・退避", "ジャベリン・二段投擲", "火炎弾・扇射", "スイング・双薙ぎ");
-            case "nagi" -> List.of("瞬間ディフレクト", "斬上げ・接続", "盾打ち・反攻", "転移突き・追撃", "乱れ突き・三連", "単発リフレクト・解放");
-            case "misaki" -> List.of("転移手・挟撃", "鉱石・二拍射", "転移手・二度招き", "血晶槍・短束", "血晶剣・帰着", "床召還・重ね置き");
+            case "yuri" -> List.of("ダガー・刻み", "アサシンダガー・速刺", "サイドステップ・地走", "パルス・三点射", "狙撃・一射離脱", "マイン・援護射撃");
+            case "freja" -> List.of("スピア・留め突き", "斬り上げ・低空", "バックキック・火線", "ジャベリン・二段投擲", "火炎弾・扇射", "スイング・双薙ぎ");
+            case "nagi" -> List.of("踏み込み斬り", "斬上げ・接続", "盾打ち・突進", "転移突き・追撃", "乱れ突き・三連", "シールドショット");
+            case "misaki" -> List.of("転移手・挟撃", "鉱石・二拍射", "転移手・連打", "血晶槍・短束", "血晶剣・帰着", "床召還・重ね置き");
             case "naoto" -> List.of("ワンツー・コンファーム", "フック・リターン", "クロー・起動突き", "ダウンネイル・収納", "マシンガン・三点射", "炸裂弾・交差連射");
             case "katou" -> List.of("トンファー・二連打", "トンファー・踏込肘", "トンファー・引き肘", "蹴崩し・追い肘", "トンファー・叩き納め", "ミサイル・二段牽制");
-            case "wilhelm" -> List.of("交互砲撃・離脱", "キック・導弾追撃", "サインミサイル・二拍", "肩ミサイル・圧制", "照準砲撃・制動", "対空砲火・収束");
-            case "motoki" -> List.of("集中爆撃・帰投", "ワンツー・離脱", "ドリル・確定突き", "排熱弾・即発", "ガンポッド・三連点射", "ビーム・短照射");
+            case "wilhelm" -> List.of("交互砲撃・離脱", "キック・導弾追撃", "サインミサイル・二拍", "肩ミサイル・圧制", "照準砲撃・制動", "集中砲火・収束");
+            case "motoki" -> List.of("集中爆撃・直撃", "ワンツー・離脱", "ドリル・確定突き", "排熱弾・即発", "ガンポッド・三連点射", "ビーム・短照射");
             default -> throw new IllegalArgumentException("未定义测试角色: " + role);
         };
     }

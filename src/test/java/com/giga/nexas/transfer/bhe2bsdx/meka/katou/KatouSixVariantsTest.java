@@ -58,6 +58,56 @@ class KatouSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void equippedActionsAttackFromTheirEntryAndAllowAnOrdinaryFollowupOnMiss() throws Exception {
+        Fixture f = fixture();
+        KatouCustomizer.INSTANCE.customizeBeforeWrite(f.context);
+        for (int row = f.weaponCount; row < f.mek.getMekWeaponInfoMap().size(); row++) {
+            var weapon = f.mek.getMekWeaponInfoMap().get(row);
+            var action = f.waz.getSkillList().get(weapon.getWazSequence());
+            var hits = events(action, 0, 41, CEventHit.class);
+            var shots = events(action, 0, 48, CEventEffect.class).stream().filter(e -> e.getInt1() == 1).toList();
+            int first = java.util.stream.Stream.concat(
+                    hits.stream().filter(h -> (h.getAttackTargetType() & 1) != 0), shots.stream())
+                    .mapToInt(SkillInfoObject::getStartFrame).min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            int gate = events(action, 0, 47, CEventVal.class).stream()
+                    .filter(v -> Integer.valueOf(1).equals(v.getInt4())).mapToInt(SkillInfoObject::getStartFrame)
+                    .min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            assertTrue(first <= gate, weapon.getWeaponName());
+            assertTrue(events(action, 0, 71, CEventChange.class).stream().anyMatch(c -> c.getStartFrame() > gate
+                    && c.getBsdxInfoCollectionList2().stream().anyMatch(d -> List.of(0, 2).equals(d.getTypeList()))));
+            if (hits.isEmpty()) assertEquals(0, first, weapon.getWeaponName());
+            else assertTrue(events(action, 0, 18, CEventValRandom.class).stream()
+                    .anyMatch(v -> v.getStartFrame() <= first && v.getInt2() > 0), weapon.getWeaponName());
+        }
+    }
+
+    @Test
+    void twoStageLauncherOpensWithTheReboundStraightShellAndThenFiresItsMissile() throws Exception {
+        Fixture f = fixture();
+        KatouCustomizer.INSTANCE.customizeBeforeWrite(f.context);
+        var launcher = named(f.waz, "DX_MISSILE_TWO_BURST");
+        var cannon = named(f.waz, "N_MISSILE04");
+        var missile = named(f.waz, "0002");
+        var shots = events(launcher, 0, 48, CEventEffect.class);
+        assertEquals(2, shots.size());
+        assertTrue(shots.get(0).getStartFrame() < shots.get(1).getStartFrame());
+        var straight = events(cannon, 2, 48, CEventEffect.class).get(0);
+        var guided = events(missile, 1, 48, CEventEffect.class).get(0);
+        assertEquals(projectile(straight), projectile(shots.get(0)));
+        assertEquals(projectile(guided), projectile(shots.get(1)));
+    }
+
+    private static Waz.Skill named(Waz waz, String english) {
+        return waz.getSkillList().stream().filter(s -> english.equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+    }
+
+    private static List<Integer> projectile(CEventEffect effect) {
+        var reference = effect.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == 3)
+                .map(u -> (CEventWazaSelect) u.getData()).findFirst().orElseThrow();
+        return List.of(reference.getWazFileNo(), reference.getWazSequenceNo());
+    }
+
     private static void assertSix(Mek mek, Waz waz, int originalWeapons) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
         assertTrue(count - originalWeapons >= 6);

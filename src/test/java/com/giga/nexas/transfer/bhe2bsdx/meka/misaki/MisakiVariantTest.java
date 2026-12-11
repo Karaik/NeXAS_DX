@@ -46,11 +46,13 @@ class MisakiVariantTest {
         List<CEventEffect> actual = effects(skill(f.waz(), EN));
         assertEquals(frontCount + rearEffects.size(), actual.size());
         for (int i = 0; i < frontCount; i++) {
-            assertEquals(JSON.valueToTree(select(frontEffects.get(i))), JSON.valueToTree(select(actual.get(i))));
+            if (i < 2) assertEquals("DX_MISAKI_QUICK_CHOP", f.waz().getSkillList().get(select(actual.get(i)).getWazSequenceNo()).getSkillNameEnglish());
+            else assertEquals(JSON.valueToTree(select(frontEffects.get(i))), JSON.valueToTree(select(actual.get(i))));
             assertNotSame(frontEffects.get(i).getCeventEffectUnitList(), actual.get(i).getCeventEffectUnitList());
         }
         for (int i = 0; i < rearEffects.size(); i++) {
-            assertEquals(JSON.valueToTree(select(rearEffects.get(i))), JSON.valueToTree(select(actual.get(frontCount + i))));
+            if (i < 2) assertEquals("DX_MISAKI_QUICK_CHOP", f.waz().getSkillList().get(select(actual.get(frontCount + i)).getWazSequenceNo()).getSkillNameEnglish());
+            else assertEquals(JSON.valueToTree(select(rearEffects.get(i))), JSON.valueToTree(select(actual.get(frontCount + i))));
             assertNotSame(rearEffects.get(i).getCeventEffectUnitList(), actual.get(frontCount + i).getCeventEffectUnitList());
         }
         select(actual.get(frontCount)).setWazSequenceNo(999);
@@ -91,6 +93,7 @@ class MisakiVariantTest {
             }
         }
         Waz common = new BheToBsdxWazConverter().convert(rawCommon);
+        new BheInfoCollectionObjectGraphRewriter().rewrite(common, "Misaki prepared common projectiles");
         TsukuyomiRawSourceBundle rawBundle = new TsukuyomiRawSourceBundle(); rawBundle.getCommonProjectileWazByFileName().put("tama05.waz", rawCommon);
         TsukuyomiPackageBundle bundle = new TsukuyomiPackageBundle(); bundle.getWazByFileName().put("tama05.waz", common);
         BheCommonProjectileAppendPlan plan = new BheCommonProjectileAppendPlan();

@@ -13,6 +13,7 @@ import java.util.*;
 import java.util.function.Consumer;
 
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.*;
 
 /** この役割だけの追加分を独立コピー上で検証し、成功した表だけ公開する。 */
 final class TsukuyomiAdditionalVariants {
@@ -30,70 +31,146 @@ final class TsukuyomiAdditionalVariants {
 
         Mek.MekWeaponInfo sheathWeapon = weapon(mek, waz, sheath, "納刀", "0003");
 
-        int group = mek.getMekBasicInfo().getWazFileSequence();
-        int sheathIndex = waz.getSkillList().indexOf(sheath);
         CEventValRandom gravityTemplate = at(swift, 1, 21, CEventValRandom.class, 0, 0);
 
-        append(mek, waz, "打突", "0001", "NAGE", 1, "打突・留め", "DX_DATOTSU_HOLD", 5,
-                "低く踏み込んで打突を放ち、相手の近くで足を止める。命中後は別の技へつなぐか、納刀して次の攻めを選べる。", copy -> {
-                    replace(at(copy, 1, 18, CEventValRandom.class, 9, 31), List.of(0, 20, 0, 0, 4, 0));
-                    replace(at(copy, 1, 18, CEventValRandom.class, 40, 48), List.of(0, 6, 0, 0, 8, 0));
+        append(mek, waz, "袈裟", "PUNCH", "PUNCH", 1, "袈裟・一閃", "DX_KESA_ISSEN", 2,
+                "正面へ踏み込み、袈裟に斬る。振り抜いたところで次の武装を出せる。追撃せずにいると納刀する。", copy -> {
+                    var stride = singleEvent(copy, 1, 18, CEventValRandom.class);
+                    replace(stride, List.of(0, 40, 0, 0, 8, 0));
+                    stride.setStartFrame(4);
+                    var hit = singleEvent(copy, 1, 41, CEventHit.class);
+                    directHit(hit, 55, hit.getStartFrame(), hit.getEndFrame());
+                    cancel(copy, 1, hit.getEndFrame() + 1, gate);
+                    retimePhase(copy, 0, f -> f <= 10 ? f / 2 : 5 + Math.min(f - 10, 3) * 2 + Math.max(f - 13, 0) / 4);
+                }, sheathWeapon);
+
+        append(mek, waz, "打突", "0001", "NAGE", 1, "打突・留め", "DX_DATOTSU_HOLD", 2,
+                "短く踏み込んで正面を突き、相手の手前で止まる。突き終わりに次の斬撃を重ねられる。", copy -> {
+                    // The original plays eight running poses before it even raises the blade.
+                    var running = at(copy, 1, 0, CEventSprite.class, 9, 10);
+                    events(copy, 1, 0).removeIf(e -> e instanceof CEventSprite s && s != running
+                            && Objects.equals(s.getActionGroupNumber(), running.getActionGroupNumber()));
+                    running.setEndFrame(27);
+                    replace(at(copy, 1, 18, CEventValRandom.class, 9, 31), List.of(0, 30, 0, 0, 10, 0));
+                    replace(at(copy, 1, 18, CEventValRandom.class, 40, 48), List.of(0, 10, 0, 0, 2, 0));
                     replace(at(copy, 1, 19, CEventValRandom.class, 9, 31), List.of(0, 0, 0, 0, 0, 0));
                     replace(at(copy, 1, 19, CEventValRandom.class, 42, 42), List.of(1, 0, 0, 0, 0, 0));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 0, 0));
-                    directHit(at(copy, 1, 41, CEventHit.class, 43, 50), 75, 43, 50);
-                    cancel(copy, 1, 51, gate);
-                    CEventChange exit = at(copy, 1, 71, CEventChange.class, 76, 76);
-
-                    exit.getBsdxInfoCollectionList2().get(0).setParamList(new ArrayList<>(List.of(group, sheathIndex)));
+                    directHit(at(copy, 1, 41, CEventHit.class, 43, 50), 70, 43, 50);
+                    cancel(copy, 1, 49, gate);
+                    retimePhase(copy, 0, f -> f <= 43 ? f / 6 : 7 + Math.min(f - 43, 8) + Math.max(f - 51, 0) / 4);
                 }, sheathWeapon);
 
-        append(mek, waz, "一威", "0005", "SWORD_KAITEN", 2, "一威・止刃", "DX_ICHII_BRAKE", 6,
-                "一威の踏み込みを抑え、斬った後に相手を追い越しにくくする。近い間合いを保ち、袈裟や打突へ攻めをつなぐ。", copy -> {
-                    replace(at(copy, 2, 18, CEventValRandom.class, 8, 10), List.of(0, 28, 0, 0, 4, 0));
+        append(mek, waz, "一威", "0005", "SWORD_KAITEN", 2, "一威・止刃", "DX_ICHII_BRAKE", 3,
+                "踏み込んで横一文字に斬り、刃を止める。正面の敵を捉えた位置から、そのまま次の攻撃へ移れる。", copy -> {
+                    // Enter the slash itself. The donor's first phase only looks for an enemy in range.
+                    copy.getSkillSuffixList().remove(0);
+                    CEventTerm facing = singleEvent(copy, 2, 15, CEventTerm.class);
+                    facing.setStartFrame(0);
+                    facing.setEndFrame(5);
+                    replace(at(copy, 2, 18, CEventValRandom.class, 0, 5), List.of(0, 16, 0, 0, 6, 0));
+                    replace(at(copy, 2, 18, CEventValRandom.class, 8, 10), List.of(0, 16, 0, 0, 4, 0));
                     replace(at(copy, 2, 18, CEventValRandom.class, 11, 24), List.of(1, 0, 0, 0, 0, 0));
                     gravity(at(copy, 2, 21, CEventValRandom.class, 20, 20));
                     add(copy, 2, 21, constant(gravityTemplate, 2, 11, 50));
-                    directHit(at(copy, 2, 41, CEventHit.class, 7, 10), 120, 7, 10);
+                    directHit(at(copy, 2, 41, CEventHit.class, 7, 10), 105, 7, 15);
+                    CEventVal release = singleEvent(copy, 2, 47, CEventVal.class);
+                    release.setInt2(1);
+                    release.setInt4(1);
+                    retimePhase(copy, 1, f -> f <= 15 ? f * 3 / 4 : 11 + (f - 15) / 5);
+                }, sheathWeapon);
 
-                });
-
-        append(mek, waz, "逆風", "0003", "SWORD_TATE", 3, "逆風・返し", "DX_GYAKUFU_RETURN", 6,
-                "斬り上げた後の攻めを選びやすくした逆風。空中では跳ね上がりを抑えて返し、低い位置の相手を狙う。", copy -> {
-                    directHit(at(copy, 1, 41, CEventHit.class, 24, 27), 100, 24, 27);
+        append(mek, waz, "逆風", "0003", "SWORD_TATE", 3, "逆風・返し", "DX_GYAKUFU_RETURN", 2,
+                "踏み込みながら正面を斬り上げ、命中すると低い返し斬りを重ねる。どちらの斬撃からも次の武装へつなげられる。", copy -> {
+                    CEventValRandom approach = at(copy, 1, 18, CEventValRandom.class, 17, 23);
+                    replace(approach, List.of(0, 28, 0, 0, 12, 0));
+                    approach.setStartFrame(8);
+                    directHit(at(copy, 1, 41, CEventHit.class, 24, 27), 90, 24, 31);
                     cancel(copy, 1, 28, gate);
                     gravity(at(copy, 1, 21, CEventValRandom.class, 0, 0));
                     replace(at(copy, 2, 19, CEventValRandom.class, 14, 16), List.of(0, 12, 0, 0, 4, 0));
-                    directHit(at(copy, 2, 41, CEventHit.class, 10, 11), 90, 10, 11);
+                    directHit(at(copy, 2, 41, CEventHit.class, 10, 11), 80, 10, 16);
+                    var cancelSlot = copy.getPhasesInfo().get(1).getSkillUnitCollection().stream()
+                            .filter(u -> u.getUnitQuantity() == 47).findFirst().orElseThrow();
+                    cancelSlot.getSkillInfoUnknownList().clear();
+                    singleEvent(copy, 2, 47, CEventVal.class).setEndFrame(11);
+                    cancel(copy, 2, 12, gate);
+                    cancel(copy, 3, 0, gate);
+                    retimePhase(copy, 0, f -> f <= 24 ? f / 4 : 6 + (f - 24) / 2);
+                    retimePhase(copy, 1, 1, 2);
+                    retimePhase(copy, 2, 1, 4);
+                    // The return slash can descend while sheathing. Waiting for landing holds the weapon on a tap.
+                    var landing = copy.getPhasesInfo().get(1).getSkillUnitCollection().stream()
+                            .filter(u -> u.getUnitQuantity() == 71).findFirst().orElseThrow();
+                    var recovery = copy(singleEvent(sheath, 1, 71, CEventChange.class), CEventChange.class);
+                    recovery.setStartFrame(11);
+                    recovery.setEndFrame(11);
+                    landing.getSkillInfoUnknownList().clear();
+                    landing.setSkillInfoObjectList(new ArrayList<>(List.of(recovery)));
+                }, sheathWeapon);
 
-                });
-
-        append(mek, waz, "銃撃", "G_LAUNCHER04", "0008", 3, "銃撃・離脱", "DX_GUNSHOT_RETREAT", 7,
-                "一発撃った後に短く退き、刀を振る間合いを取り直す。射撃後に別の技へ移ることもできるが、背後の壁には注意。", copy -> {
-
+        append(mek, waz, "銃撃", "G_LAUNCHER04", "0008", 3, "銃撃・離脱", "DX_GUNSHOT_RETREAT", 2,
+                "正面へすばやく撃ち、発射後に一歩退く。弾が飛ぶ間に刀や次の射撃を出せる。", copy -> {
                     gravity(at(copy, 3, 21, CEventValRandom.class, 18, 18));
-                    if (!events(copy, 3, 18).isEmpty()) throw invalid("銃撃の後退slotが既に使用されています");
-                    CEventValRandom originalLift = at(copy, 2, 19, CEventValRandom.class, 18, 25);
-
-                    CEventValRandom retreat = constant(originalLift, 3, 18, 0);
+                    CEventValRandom retreat = constant(gravityTemplate, 3, 18, 0);
                     retreat.setEndFrame(25);
-                    retreat.setInt2(-12);
+                    retreat.setInt2(-8);
                     add(copy, 3, 18, retreat);
+                    retimePhase(copy, 1, 1, 4);
+                    retimePhase(copy, 2, 1, 4);
                 });
 
-        append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 8,
-                "重い切り返しを二拍に分け、刃の届く位置を続けて攻める。重い二撃を続けて叩き込み、撃ち終わりは射撃や別の斬撃へ移れる。", copy -> {
+        append(mek, waz, "切返", "0004", "KIRIKAESHI", 1, "切返・二連", "DX_KIRIKAESHI_DOUBLE", 3,
+                "短く踏み込み、正面を素早く二度薙ぐ。二撃目に合わせて次の武装へ切り替えられる。", copy -> {
                     CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
-                    directHit(hit, 120, 54, 65);
-                    hit.setHitCount(2); hit.setHitInterval(7);
-                    replace(at(copy, 1, 18, CEventValRandom.class, 54, 59), List.of(0, 4, 0, 0, 8, 0));
-                    replace(at(copy, 1, 18, CEventValRandom.class, 60, 63), List.of(0, 24, 0, 0, 8, 0));
-                    cancel(copy, 1, 66, gate);
+                    directHit(hit, 100, 54, 65);
+                    hit.setHitCount(2);
+                    hit.setHitInterval(3);
+                    CEventValRandom step = at(copy, 1, 18, CEventValRandom.class, 54, 59);
+                    replace(step, List.of(0, 24, 0, 0, 8, 0));
+                    step.setStartFrame(24);
+                    replace(at(copy, 1, 18, CEventValRandom.class, 60, 63), List.of(0, 12, 0, 0, 4, 0));
+                    cancel(copy, 1, 62, gate);
+                    retimePhase(copy, 0, f -> f <= 54 ? f / 9 : 6 + Math.min(f - 54, 12) + Math.max(f - 66, 0) / 5);
+                }, sheathWeapon);
 
-                });
-
-        // No new rows escape until every donor and every already-present variant has passed validation.
+        // Add the private recovery after copying the original phase layout, before publishing any rows.
+        for (int i = targetMek.getMekWeaponInfoMap().size(); i < mek.getMekWeaponInfoMap().size(); i++) {
+            var action = waz.getSkillList().get(mek.getMekWeaponInfoMap().get(i).getWazSequence());
+            if (!"DX_GUNSHOT_RETREAT".equals(action.getSkillNameEnglish())) shortSheath(action, sheath, gate);
+        }
         publishAppended(targetMek, targetWaz, mek, waz);
+    }
+
+    private static void shortSheath(Waz.Skill skill, Waz.Skill sheath, CEventVal gate) {
+        int entry = skill.getSkillSuffixList().size();
+        for (var phase : skill.getPhasesInfo()) {
+            int afterStrike = phase.getSkillUnitCollection().stream()
+                    .filter(u -> u.getUnitQuantity() == 41).flatMap(u -> u.getSkillInfoObjectList().stream())
+                    .mapToInt(SkillInfoObject::getEndFrame).max().orElse(2) + 2;
+            for (var unit : phase.getSkillUnitCollection()) {
+                if (unit.getUnitQuantity() != 71) continue;
+                for (var event : unit.getSkillInfoObjectList()) {
+                    CEventChange change = (CEventChange) event;
+                    var route = change.getBsdxInfoCollectionList2().get(0);
+                    if (!List.of(1).equals(route.getTypeList())) continue;
+                    route.setTypeList(new ArrayList<>(List.of(0, 1)));
+                    route.setParamList(new ArrayList<>(List.of(entry)));
+                    change.setStartFrame(afterStrike);
+                    change.setEndFrame(afterStrike);
+                }
+            }
+        }
+        // NEXT from the short local sheath exhausts this weapon's own entry list.
+        int last = skill.getPhasesInfo().size();
+        var suffix = new Waz.Skill.SkillSuffix();
+        suffix.setInt1(last);
+        suffix.setInt2(0);
+        skill.getSkillSuffixList().add(suffix);
+        skill.getPhasesInfo().add(copy(sheath.getPhasesInfo().get(0), Waz.Skill.SkillPhase.class));
+        skill.setPhaseQuantity(last + 1);
+        cancel(skill, last + 1, 0, gate);
+        retimePhase(skill, last, 1, 6);
     }
 
     private static void publishAppended(Mek targetMek, Waz targetWaz, Mek stagedMek, Waz stagedWaz) {
@@ -130,7 +207,10 @@ final class TsukuyomiAdditionalVariants {
         Waz.Skill source = skill(waz, sourceName, sourceEnglish, phases);
 
         var sourceWeapon = weapon(mek, waz, source, sourceName, sequence);
-        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, edit, materials);
+        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, value -> {
+            edit.accept(value);
+            clearActionHeat(value);
+        }, materials);
     }
 
     private static <T> T copy(T source, Class<T> type) {

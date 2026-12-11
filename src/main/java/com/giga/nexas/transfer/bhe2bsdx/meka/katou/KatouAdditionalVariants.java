@@ -2,20 +2,17 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.katou;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
-import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.function.Consumer;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction;
 
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
 
-/** Katou専用の五武装。原架勢・肘・収納への参照は双名と現在のWAZ位置から束縛する。 */
+/** カトウの追加武装。踏み込みと実際の攻撃姿勢を同じ私有アクションに配置する。 */
 final class KatouAdditionalVariants {
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -39,108 +36,84 @@ final class KatouAdditionalVariants {
     }
 
     private static void appendStaged(Mek mek, Waz waz) {
-        Waz.Skill entry = donor(waz, "トンファー：トンファー接近", "S_HAMMER07", 2);
-        Waz.Skill elbow = donor(waz, "トンファー：トンファーエルボー", "STRAIGHT04", 1);
-        Waz.Skill kick = donor(waz, "サッカーボールキック", "LOWKICK04", 1);
-        Waz.Skill slam = donor(waz, "トンファー：トンファー振り下ろし", "S_HAMMER08", 2);
-        Waz.Skill missile = donor(waz, "ミサイルランチャー", "0002", 3);
-        Waz.Skill stance = donor(waz, "トンファー：構え中", "0010", 2), storage = donor(waz, "トンファー：収納", "0009", 1);
+        var entry = skill(waz, "トンファー：トンファー接近", "S_HAMMER07", 2);
+        var elbow = skill(waz, "トンファー：トンファーエルボー", "STRAIGHT04", 1);
+        var kick = skill(waz, "サッカーボールキック", "LOWKICK04", 1);
+        var slam = skill(waz, "トンファー：トンファー振り下ろし", "S_HAMMER08", 2);
+        var missile = skill(waz, "ミサイルランチャー", "0002", 3);
+        var cannon = skill(waz, "キャノン砲", "N_MISSILE04", 4);
         var elbowWeapon = weapon(mek, waz, elbow, "トンファーエルボー", "0001");
-        var stanceWeapon = weapon(mek, waz, stance, "トンファー構え中", "0007");
-        var storageWeapon = weapon(mek, waz, storage, "トンファー収納", "0008");
-        int group = mek.getMekBasicInfo().getWazFileSequence(), stanceIndex = waz.getSkillList().indexOf(stance), elbowIndex = waz.getSkillList().indexOf(elbow), storageIndex = waz.getSkillList().indexOf(storage);
+        var cannonWeapon = weapon(mek, waz, cannon, "キャノン砲", "0005");
 
-        appendOne(mek, waz, entry, "トンファー接近", "0009", "トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", 7,
-                "間合いを詰め、踏み込みを止めてから肘を打ち込む。近づきすぎる前に切り替えることもでき、振り下ろしからの追撃に使いたい。", value -> {
-                    CEventValRandom drive = at(value, 0, 18, CEventValRandom.class, 34, 38); setSix(drive, List.of(0, 96, 0, 0, 24, 0));
-                    var routes = changes(value, 0); if (routes.size() < 3) throw invalid("接近出口数が変更された");
-                    CEventChange distance = routes.get(1), timeout = routes.get(2);
-
-                     distance.getBsdxInfoCollectionList1().get(0).setParamList(new ArrayList<>(List.of(110)));
-                    framesTo(timeout, 44, 44); next(timeout);
-                    CEventValRandom g = at(value, 0, 21, CEventValRandom.class, 0, 0); setSix(g, List.of(0, 50, 0, 0, 50, 0));
-                    clip(value, 0, 44);
-
-                    CEventChange follow = at(value, 1, 71, CEventChange.class, 8, 8); jump(follow, group, elbowIndex);
-                    restore(value, 1, 0);
-                }, elbowWeapon, stanceWeapon);
-
-        appendOne(mek, waz, elbow, "トンファーエルボー", "0001", "トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", 5,
-                "肘を打ち込み、出し切ると後方へ下がってトンファーを収納する。短い追撃から攻めを終え、間合いを取り直したい。", value -> {
-
-                    CEventChange end = at(value, 0, 71, CEventChange.class, 38, 38); jump(end, group, storageIndex);
-                    speed(value, 0, 24, 31, -24); speed(value, 0, 32, 32, 0);
-                }, storageWeapon);
-
-        appendOne(mek, waz, kick, "サッカーボールキック", "PUNCH", "蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", 7,
-                "蹴りが命中したときだけ肘で追い打ちする。空振りでは追撃せず、当てた後の短い攻めを重視する。", value -> {
-
-                    if (changes(value, 0).size() != 1) throw invalid("蹴りに未確認の出口がある");
-                    CEventChange onHit = new CEventChange(0x22); onHit.setSlotNum(71); framesTo(onHit, 37, 43); onHit.setFlag(1); onHit.setInt1(0);
-                    var hitCondition = collection(0, List.of(2, 6, 0, 0), List.of(0)); hitCondition.setIntList3(new ArrayList<>(List.of(0, 0)));
-                    onHit.setBsdxInfoCollectionList1(new ArrayList<>(List.of(hitCondition))); jump(onHit, group, elbowIndex);
-                    unit(value, 0, 71, false).getSkillInfoObjectList().add(0, onHit);
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, entry, "トンファー接近", "0009"), entry,
+                "トンファー・踏込肘", "DX_TONFA_ENTRY_ELBOW", 2,
+                "踏み込んで正面の敵に肘を打ち込む。肘を伸ばしたところから次の武装につなげられる。", target -> {
+                    var action = PrivateWeaponAction.begin(target, 6, 12);
+                    action.step(0, 5, 28);
+                    action.pose(entry, 0, 26, 0, 1);
+                    elbowStrike(action, elbow, 2);
                 }, elbowWeapon);
 
-        appendOne(mek, waz, slam, "トンファー振り下ろし", "0011", "トンファー・叩き納め", "DX_TONFA_SLAM_STOW", 11,
-                "トンファーを振り下ろし、姿勢を戻してから収納する。最後の打撃を出した後は追撃へ切り替えられ、出し切れば構えを解く。", value -> {
-                    for (int p : List.of(0, 1)) {
-                        int attackFrame = p == 0 ? 44 : 28, lastHit = p == 0 ? 52 : 36, oldEnd = p == 0 ? 90 : 74, newEnd = p == 0 ? 65 : 49;
-                        CEventHit strike = at(value, p, 41, CEventHit.class, attackFrame, lastHit); strike.setSelfStunFrame(0);
-                        CEventValRandom originalGravity = at(value, p, 21, CEventValRandom.class, attackFrame, p == 0 ? 44 : 58);
-                        framesTo(originalGravity, attackFrame, attackFrame); setSix(originalGravity, List.of(0, 50, 0, 0, 50, 0));
-                        CEventVal sd = at(value, p, 47, CEventVal.class, 0, oldEnd); framesTo(sd, 0, lastHit);
-                        restore(value, p, 0); restore(value, p, lastHit + 1); gate(value, p, lastHit + 1);
-                        CEventChange end = at(value, p, 71, CEventChange.class, oldEnd, oldEnd); framesTo(end, newEnd, newEnd); jump(end, group, storageIndex);
-                    }
-                    CEventChange landed = at(value, 1, 71, CEventChange.class, 40, 74); landed.setEndFrame(49); jump(landed, group, storageIndex);
-                    // Preserve the final recovery sprite instead of cutting it away at the shorter exit.
-                    for (var e : unit(value, 0, 0, false).getSkillInfoObjectList()) { if (frames(e, 53, 82)) framesTo(e, 53, 57); else if (frames(e, 83, 90)) framesTo(e, 58, 65); }
-                    for (var e : unit(value, 1, 0, false).getSkillInfoObjectList()) if (e.getStartFrame() >= 37) compressRecovery(e, 37, 19, 13);
-                    for (var e : unit(value, 1, 0, false).getSkillInfoUnknownList()) if (e.getStartFrame() >= 37) compressRecovery(e, 37, 19, 13);
-                }, storageWeapon);
-
-        appendOne(mek, waz, missile, "ミサイルランチャー", "MISSILE", "ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", 6,
-                "ミサイルを二度に分けて発射する。長押しで撃ち続けず、二射目の後は踏み込みや近距離攻撃へ切り替える。", value -> {
-
-                    var routes = changes(value, 1); if (routes.size() != 2) throw invalid("ミサイル循環数が変更された");
-                    CEventChange repeat = at(value, 1, 71, CEventChange.class, 12, 12);
-
-                    framesTo(repeat, 25, 25); next(repeat); unit(value, 1, 71, false).setSkillInfoObjectList(new ArrayList<>(List.of(repeat)));
-                    var source = effects(value, 1); if (source.size() != 2) throw invalid("弾と口焔の組が変更された"); List<SkillInfoObject> launches = new ArrayList<>();
-                    for (int frame : List.of(9, 21)) for (var e : source) { var copied = copy(e, CEventEffect.class); framesTo(copied, frame, frame); launches.add(copied); }
-                    unit(value, 1, 48, false).setSkillInfoObjectList(launches);
-                    CEventVal unlock = at(value, 1, 47, CEventVal.class, 9, 9); framesTo(unlock, 22, 22);
-                    CEventSprite hold = at(value, 1, 0, CEventSprite.class, 0, 8); hold.setEndFrame(25);
+        CharacterWeaponVariants.append(mek, waz, elbowWeapon, elbow,
+                "トンファー・引き肘", "DX_TONFA_RECOIL_ELBOW", 2,
+                "小さく踏み込んで肘を突き出す。出し切ると一歩引き、肘を当てた直後は別の武装につなげられる。", target -> {
+                    var action = PrivateWeaponAction.begin(target, 5, 12);
+                    action.step(0, 3, 22);
+                    action.pose(elbow, 0, 3, 0, 0);
+                    elbowStrike(action, elbow, 1);
+                    action.step(8, 10, -12);
                 });
+
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, kick, "サッカーボールキック", "PUNCH"), kick,
+                "蹴崩し・追い肘", "DX_KICK_CONFIRM_ELBOW", 3,
+                "前へ踏み込んで蹴り、続けて肘を突き出す。蹴りから別の武装に切り替えることもできる。", target -> {
+                    var action = PrivateWeaponAction.begin(target, 5, 15);
+                    action.step(0, 5, 24);
+                    action.pose(kick, 0, 34, 0, 1);
+                    action.pose(kick, 0, 37, 2, 3);
+                    action.pose(kick, 0, 39, 4, 5);
+                    action.pose(kick, 0, 41, 6, 6);
+                    action.strike(kick, 0, 37, 2, 6, 48);
+                    action.sound(kick, 0, 32, 1);
+                    elbowStrike(action, elbow, 7);
+                }, elbowWeapon);
+
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, slam, "トンファー振り下ろし", "0011"), slam,
+                "トンファー・叩き納め", "DX_TONFA_SLAM_STOW", 3,
+                "踏み込みざまにトンファーを振り下ろす。地上の敵を叩き、振り切る前から次の攻撃に移れる。", target -> {
+                    var action = PrivateWeaponAction.begin(target, 6, 13);
+                    action.step(0, 5, 25);
+                    action.pose(slam, 0, 41, 0, 1);
+                    action.pose(slam, 0, 44, 2, 4);
+                    action.pose(slam, 0, 47, 5, 7);
+                    action.pose(slam, 0, 50, 8, 9);
+                    action.pose(slam, 0, 53, 10, 13);
+                    action.strike(slam, 0, 44, 2, 9, 78);
+                    action.sound(slam, 0, 44, 2);
+                });
+
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, missile, "ミサイルランチャー", "MISSILE"), missile,
+                "ミサイル・二段牽制", "DX_MISSILE_TWO_BURST", 2,
+                "正面へ低く砲弾を撃ち、続けてミサイルを放つ。初弾を出した時点で次の武装へつなげられる。", target -> {
+                    var action = PrivateWeaponAction.begin(target, 1, 10);
+                    action.pose(missile, 0, 4, 0, 6);
+                    action.pose(missile, 2, 20, 7, 10);
+                    action.shot(cannon, 2, 3, 0, 0, 54, 0);
+                    action.sound(cannon, 2, 3, 0);
+                    action.projectile(missile, 1, 9, 0, 4);
+                    action.sound(missile, 0, 3, 4);
+                }, cannonWeapon);
     }
 
-    private static void appendOne(Mek mek, Waz waz, Waz.Skill source, String sourceName, String sequence, String name, String en, int heat, String description, Consumer<Waz.Skill> edit, Mek.MekWeaponInfo... donors) { CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, source, sourceName, sequence), source, name, en, heat, description, edit, donors); }
-    private static Waz.Skill donor(Waz waz, String jp, String en, int phases) {
-        return skill(waz, jp, en, phases);
+    private static void elbowStrike(PrivateWeaponAction action, Waz.Skill elbow, int start) {
+        action.pose(elbow, 0, 7, start, start + 1);
+        action.pose(elbow, 0, 9, start + 2, start + 3);
+        action.pose(elbow, 0, 11, start + 4, start + 5);
+        action.pose(elbow, 0, 13, start + 6, start + 8);
+        action.strike(elbow, 0, 7, start, start + 7, 44);
+        action.sound(elbow, 0, 6, start);
     }
-    private static <T extends SkillInfoObject> T at(Waz.Skill s, int p, int slot, Class<T> type, int start, int end) { return event(s, p + 1, slot, type, start, end, start, end); }
-    private static SkillUnit unit(Waz.Skill s, int p, int slot, boolean create) { var list = s.getPhasesInfo().get(p).getSkillUnitCollection(); var found = list.stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList(); if (found.size() > 1 || (found.isEmpty() && !create)) throw invalid("P" + p + " slot" + slot + " が一意ではない"); if (!found.isEmpty()) return found.get(0); var result = new SkillUnit(slot, "追加武装専用"); list.add(result); list.sort(Comparator.comparing(SkillUnit::getUnitQuantity)); return result; }
-    private static List<CEventEffect> effects(Waz.Skill s, int p) { return unit(s, p, 48, false).getSkillInfoObjectList().stream().map(e -> { if (!(e instanceof CEventEffect effect)) throw invalid("Effect型が変更された"); return effect; }).toList(); }
-    private static List<CEventChange> changes(Waz.Skill s, int p) { return unit(s, p, 71, false).getSkillInfoObjectList().stream().map(e -> { if (!(e instanceof CEventChange c)) throw invalid("Change型が変更された"); return c; }).toList(); }
-    private static SkillInfoObject effectData(CEventEffect e, int slot) { var found = e.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitSlotNum()) && Integer.valueOf(1).equals(u.getBuffer())).toList(); if (found.size() != 1 || found.get(0).getData() == null) throw invalid("Effect子槽が変更された"); return found.get(0).getData(); }
 
-    private static void jump(CEventChange c, int group, int skill) { c.setBsdxInfoCollectionList2(new ArrayList<>(List.of(collection(16, List.of(1), List.of(group, skill))))); }
-    private static void next(CEventChange c) { c.setBsdxInfoCollectionList2(new ArrayList<>(List.of(collection(16, List.of(0, 0), List.of())))); }
-
-    private static void setVal(CEventVal v, int number) { v.setInt1(0); v.setInt2(number); v.setInt3(0); v.setInt4(number); }
-
-    private static void setSix(CEventValRandom v, List<Integer> values) { v.setInt1(values.get(0)); v.setInt2(values.get(1)); v.setInt3(values.get(2)); v.setInt4(values.get(3)); v.setInt5(values.get(4)); v.setInt6(values.get(5)); }
-    private static void gravity(Waz.Skill s, int p, int frame) { var v = new CEventValRandom(2); v.setSlotNum(21); framesTo(v, frame, frame); setSix(v, List.of(0, 50, 0, 0, 50, 0)); add(s, p, 21, v); }
-    private static void modifier(Waz.Skill s, int p, int slot, int frame) { var v = new CEventVal(0); v.setSlotNum(slot); framesTo(v, frame, frame); setVal(v, 100); add(s, p, slot, v); }
-    private static void restore(Waz.Skill s, int p, int frame) { gravity(s, p, frame); modifier(s, p, 27, frame); modifier(s, p, 28, frame); }
-    private static void gate(Waz.Skill s, int p, int frame) { var v = new CEventVal(0); v.setSlotNum(47); framesTo(v, frame, frame); setVal(v, 1); add(s, p, 47, v); }
-    private static void speed(Waz.Skill s, int p, int start, int end, int value) { var v = new CEventValRandom(3); v.setSlotNum(18); framesTo(v, start, end); setSix(v, List.of(0, value, 0, 0, value, 0)); add(s, p, 18, v); }
-    private static void add(Waz.Skill s, int p, int slot, SkillInfoObject e) { var u = unit(s, p, slot, true); if (u.getSkillInfoObjectList().stream().anyMatch(v -> frames(v, e.getStartFrame(), e.getEndFrame()))) throw invalid("追加時刻が占有されている"); u.getSkillInfoObjectList().add(e); u.getSkillInfoObjectList().sort(Comparator.comparing(SkillInfoObject::getStartFrame)); }
-    private static void framesTo(SkillInfoObject e, int start, int end) { e.setStartFrame(start); e.setEndFrame(end); }
-    private static void clip(Waz.Skill s, int p, int end) { for (var u : s.getPhasesInfo().get(p).getSkillUnitCollection()) { for (var e : u.getSkillInfoObjectList()) { if (e.getStartFrame() > end) throw invalid("必要イベントが出口後にある"); e.setEndFrame(Math.min(e.getEndFrame(), end)); if (e instanceof CEventEffect effect) for (var child : effect.getCeventEffectUnitList()) if (child.getBuffer() != 0 && child.getData() != null) { int duration = e.getEndFrame() - e.getStartFrame(); if (child.getData().getStartFrame() > duration) throw invalid("相対子イベントが発射窓を越える"); child.getData().setEndFrame(Math.min(child.getData().getEndFrame(), duration)); } } for (var e : u.getSkillInfoUnknownList()) { if (e.getStartFrame() > end) throw invalid("ループが出口後にある"); e.setEndFrame(Math.min(e.getEndFrame(), end)); } } }
-    private static void compressRecovery(SkillInfoObject e, int origin, int oldFrames, int newFrames) { int start = origin + (e.getStartFrame() - origin) * newFrames / oldFrames; int end = Math.max(start, origin + (e.getEndFrame() - origin + 1) * newFrames / oldFrames - 1); framesTo(e, start, end); }
     private static <T> T copy(T value, Class<T> type) { try { return JSON.readValue(JSON.writeValueAsBytes(value), type); } catch (IOException e) { throw new IllegalStateException("Katou DTOコピー失敗", e); } }
     private static IllegalStateException invalid(String message) { return new IllegalStateException("Katou追加武装入力不符: " + message); }
-    private static BsdxInfoCollection collection(int root, List<Integer> types, List<Integer> params) { var c = new BsdxInfoCollection(); c.setInt1(root); c.setInt2(0); c.setTypeList(new ArrayList<>(types)); c.setParamList(new ArrayList<>(params)); return c; }
 }

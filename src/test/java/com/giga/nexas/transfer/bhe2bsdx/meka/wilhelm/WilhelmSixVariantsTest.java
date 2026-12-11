@@ -67,6 +67,30 @@ class WilhelmSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void equippedActionsAttackFromTheirEntryAndAllowAnOrdinaryFollowupOnMiss() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        for (int row = f.weaponCount; row < f.mek.getMekWeaponInfoMap().size(); row++) {
+            var weapon = f.mek.getMekWeaponInfoMap().get(row);
+            var action = f.waz.getSkillList().get(weapon.getWazSequence());
+            var hits = events(action, 0, 41, CEventHit.class);
+            var shots = events(action, 0, 48, CEventEffect.class).stream().filter(e -> e.getInt1() == 1).toList();
+            int first = java.util.stream.Stream.concat(
+                    hits.stream().filter(h -> (h.getAttackTargetType() & 1) != 0), shots.stream())
+                    .mapToInt(SkillInfoObject::getStartFrame).min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            int gate = events(action, 0, 47, CEventVal.class).stream()
+                    .filter(v -> Integer.valueOf(1).equals(v.getInt4())).mapToInt(SkillInfoObject::getStartFrame)
+                    .min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            assertTrue(first <= gate, weapon.getWeaponName());
+            assertTrue(events(action, 0, 71, CEventChange.class).stream().anyMatch(c -> c.getStartFrame() > gate
+                    && c.getBsdxInfoCollectionList2().stream().anyMatch(d -> List.of(0, 2).equals(d.getTypeList()))));
+            if (hits.isEmpty()) assertEquals(0, first, weapon.getWeaponName());
+            else assertTrue(events(action, 0, 18, CEventValRandom.class).stream()
+                    .anyMatch(v -> v.getStartFrame() <= first && v.getInt2() > 0), weapon.getWeaponName());
+        }
+    }
+
     private static void assertSix(Mek mek, Waz waz, int firstWeapon) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
         assertTrue(count - firstWeapon >= 6);

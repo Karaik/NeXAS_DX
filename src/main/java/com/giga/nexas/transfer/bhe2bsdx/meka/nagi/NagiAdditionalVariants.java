@@ -16,128 +16,125 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.retimePhase;
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
 
 /** Nagi専用の六武装バッチ。元技能と公共弾体を変更せず、全検査後に追加行だけ公開する。 */
 final class NagiAdditionalVariants {
-    private static final List<String> NEW_NAMES = List.of("斬上げ・接続", "乱れ突き・三連", "転移突き・追撃", "盾打ち・反攻", "単発リフレクト・解放");
+    private static final List<String> NEW_NAMES = List.of("斬上げ・接続", "乱れ突き・三連", "転移突き・追撃", "盾打ち・突進", "シールドショット");
     private static final List<String> NEW_ENGLISH = List.of("DX_NAGI_CLOSE_LAUNCH", "DX_NAGI_THREE_THRUST", "DX_NAGI_TRANSFER_LINK", "DX_NAGI_BASH_CONFIRM", "DX_NAGI_SINGLE_REFLECT");
     private static final String PROJECTILE_JP = "転移突き・継続弾", PROJECTILE_EN = "DX_NAGI_TRANSFER_PROJECTILE";
-    private static final String RETURN_JP = "◆凪：返り弾・足止め";
+    private static final String RETURN_JP = "◆凪：シールドショット弾";
     private static final String RETURN_EN = "DX_NAGI_PIN_RETURN";
-    private static final String RETURN_DESCRIPTION = "射撃を一度だけ返す。返り弾が地上の相手に当たると、押し戻しを抑えて足を止める。命中を見てダッシュで間合いを詰めよう。";
     private NagiAdditionalVariants() { }
 
-    static void releaseCounterArmor(Waz.Skill copy) {
-        setArmor(copy, 1, 0, 0);
-    }
-
     private static void appendStaged(Mek mek, Waz waz) {
+        var slash = donor(waz, "シールド：ディフレクト", "0016", 2);
         var launch = donor(waz, "斬り上げ", "CLOW06", 2);
         var thrust = donor(waz, "乱れ突き", "0002", 4);
         var transfer = donor(waz, "転移突き", "WARP_P1_04", 2);
         var bash = donor(waz, "シールド：シールドバッシュ", "HAMMER04", 4);
         var reflect = donor(waz, "シールド：単発リフレクション", "0017", 3);
-        var ending = donor(waz, "シールド：終了", "0015", 1);
-        var endingWeapon = weapon(mek, waz, ending, "シールド：終了", "0016");
-        var launchWeapon = weapon(mek, waz, launch, "斬り上げ", "0028");
+        int group = mek.getMekBasicInfo().getWazFileSequence();
 
-        int group = mek.getMekBasicInfo().getWazFileSequence(), endIndex = waz.getSkillList().indexOf(ending);
-
-        append(mek, waz, launch, "斬り上げ", "0028", 0, 6,
-                "近ければすぐに斬り上げ、離れていれば短く踏み込む。届かないときは打ち切り、命中から三連突きへつなぎたい。", s -> {
-            var close = at(s, 0, 71, CEventChange.class, 12, 23);
-
-            attack(at(s, 1, 41, CEventHit.class, 7, 21), 7, 21, 120).run();
-
-            attackEntries(s); window(close, 0, 23);
-            set(s, 0, 71, List.of(close, end(24))); speedZero(s, 0, 23);
-            gate(s, 1, 22, 31); set(s, 1, 71, List.of(end(32)));
-            clip(s, 0, 24); clip(s, 1, 32);
-        });
-        int launchIndex = waz.getSkillList().indexOf(skill(waz, NEW_NAMES.get(0), NEW_ENGLISH.get(0), 2));
-
-        append(mek, waz, thrust, "乱れ突き", "0020", 1, 5,
-                "短い準備から三度だけ突きを放ち、盾を解いて終える。押し続けても連打を繰り返さず、近距離の追撃に使う。", s -> {
-            var e = effects(s, 2);
-
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, slash, "シールド：ディフレクト", "0018"), slash,
+                "踏み込み斬り", "DX_QUICK_DEFLECT", 2,
+                "前に踏み込み、剣気をまとった刃で横一文字に斬る。斬り抜けた直後から次の武装へつなげられる。", s -> {
             attackEntries(s);
-            poses(s, 0, new int[]{0, 1, 2}, 0, 1, 2, 3, 4, 5);
-            poses(s, 1, new int[]{0, 1, 2}, 0, 1, 2, 3, 4, 5);
-            for (int p : List.of(0, 1)) { set(s, p, 71, List.of(input(5, 2))); counter(s, p); clip(s, p, 5); }
-            for (int i = 0; i < 3; i++) window(e.get(i), i * 3, i * 3);
-            poses(s, 2, new int[]{0, 2, 4, 6, 8, 10, 11}, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 8);
-            set(s, 2, 71, List.of(next(8))); counter(s, 2); clip(s, 2, 8);
-            poses(s, 3, new int[]{0, 1, 2, 3}, 0, 0, 1, 9, 10, 13, 14, 18);
-            set(s, 3, 18, List.of(six(3, 0, 0, 0, 0, 0, 0, 0, 0)));
-            gate(s, 3, 0, 9); counter(s, 3); set(s, 3, 71, List.of(jump(10, group, endIndex))); clip(s, 3, 10);
-        }, endingWeapon);
+            limitedRecovery(s, 0, 1, 1);
+            retimePhase(s, 1, 1, 4);
+            var cut = singleEvent(s, 2, 41, CEventHit.class);
+            cut.setInt13(0);
+            cut.setInt16(0);
+            cut.setSelfStunFrame(1);
+            window(singleEvent(s, 2, 15, CEventTerm.class), 0, 0);
+            var edge = copy(effects(thrust, 2).get(0), CEventEffect.class);
+            window(edge, cut.getStartFrame(), cut.getStartFrame());
+            unit(s, 1, 48).getSkillInfoObjectList().add(edge);
+            attack(cut, cut.getStartFrame(), Math.max(cut.getEndFrame(), 9), 150).run();
+            set(s, 1, 18, List.of(six(3, 0, 5, 0, 20, 0, 0, 12, 0),
+                    six(3, 6, 6, 0, 0, 0, 0, 0, 0)));
+            gate(s, 1, 6, 13);
+            set(s, 1, 71, List.of(end(14)));
+            clip(s, 1, 14);
+        }, weapon(mek, waz, thrust, "乱れ突き", "0020"));
 
-        append(mek, waz, transfer, "転移突き", "0035", 2, 8,
-                "転移の突きを早めに放ち、短く構え直す。斬上げや三連突きの追撃に使い、弾の命中を見て次の攻めを選ぶ。", s -> {
-            var e = effects(s, 0);
-
+        append(mek, waz, launch, "斬り上げ", "0028", 0, 2,
+                "短く踏み込んで正面を斬り上げる。刃が届いたら、浮いた相手に突きを重ねられる。", s -> {
             attackEntries(s);
-            poses(s, 0, new int[]{0, 1, 2, 3}, 0, 3, 4, 11, 12, 13, 14, 39);
-            window(at(s, 0, 6, CEventSpriteYure.class, 40, 62), 14, 36);
-            window(at(s, 0, 10, CEventValRandom.class, 20, 20), 8, 8);
-            window(at(s, 0, 52, CEventSe.class, 36, 36), 10, 10);
-            window(at(s, 0, 53, CEventVoice.class, 30, 30), 4, 4);
-            window(at(s, 0, 70, CEventVal.class, 55, 55), 29, 29);
-            for (var v : e) window(v, 14, 14);
-            gate(s, 0, 16, 38); set(s, 0, 71, List.of(next(39))); clip(s, 0, 39);
-            poses(s, 1, new int[]{0, 1, 2}, 0, 2, 3, 12, 13, 16);
-            set(s, 1, 71, List.of(end(16))); clip(s, 1, 16);
+            set(s, 0, 18, List.of(six(3, 0, 3, 0, 20, 0, 0, 16, 0)));
+            set(s, 0, 71, List.of(next(3)));
+            clip(s, 0, 3);
+            retimePhase(s, 1, 1, 2);
+            var blade = singleEvent(s, 2, 41, CEventHit.class);
+            blade.setInt13(0);
+            blade.setInt16(0);
+            blade.setSelfStunFrame(1);
+            gate(s, 1, 6, 13);
+            set(s, 1, 71, List.of(end(14)));
+            clip(s, 1, 14);
         });
 
-        append(mek, waz, bash, "シールド：シールドバッシュ", "0004", 3, 10,
-                "盾で踏み込み、命中したときだけ斬上げへつなぐ。空中では着地を待ち、着地できなければ攻撃せず盾を解く。", s -> {
-            var groundRoutes = unit(s, 0, 71).getSkillInfoObjectList().stream().map(e -> (CEventChange) e).toList();
-            var ground = groundRoutes.stream().filter(c -> List.of(2, 7, 16).equals(c.getBsdxInfoCollectionList1().get(0).getTypeList())).toList();
-            if (ground.size() != 1) throw invalid("盾打地面分支漂移");
-
-            var land = at(s, 2, 71, CEventChange.class, 8, 105);
-
-            attack(at(s, 3, 41, CEventHit.class, 4, 7), 4, 7, 300).run();
-
+        append(mek, waz, thrust, "乱れ突き", "0020", 1, 2,
+                "剣を前に突き出し、三発の刺突を続けて放つ。最後の一突きからすぐに動ける。", s -> {
             attackEntries(s);
-            set(s, 0, 71, List.of(ground.get(0), input(0, 2)));
-            poses(s, 1, new int[]{0, 1}, 0, 7, 8, 14);
-            window(at(s, 1, 18, CEventValRandom.class, 5, 20), 5, 12);
-            var stop = at(s, 1, 18, CEventValRandom.class, 21, 21); window(stop, 13, 13);
-            set(s, 1, 71, List.of(input(14, 3))); clip(s, 1, 14);
-            poses(s, 2, new int[]{0, 1}, 0, 7, 8, 91);
-            set(s, 2, 19, List.of(six(3, 0, 0, 0, 0, 0, 0, 0, 0)));
-            window(land, 8, 90); set(s, 2, 71, List.of(land, jump(91, group, endIndex))); clip(s, 2, 91);
-            poses(s, 3, new int[]{0, 1, 2, 3, 4, 5, 6}, 0, 2, 3, 4, 5, 6, 7, 14, 15, 17, 18, 21, 22, 24);
-            // Native MEKAHIT requires the current Hit: after clock7 collision,
-            // before clock8 retires slot41. An expired Hit leaves the shared cache unchanged.
-            set(s, 3, 71, List.of(route(7, 7, hit(), List.of(1), List.of(group, launchIndex)), jump(24, group, endIndex)));
-            gate(s, 3, 8, 23); clip(s, 3, 24);
-        }, launchWeapon, endingWeapon);
+            for (int p : List.of(0, 1)) limitedRecovery(s, p, 1, 2);
+            var strikes = effects(s, 2);
+            for (int i = 0; i < strikes.size(); i++) window(strikes.get(i), i * 2, i * 2);
+            poses(s, 2, new int[]{0, 2, 4, 6, 8, 10, 11}, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6);
+            set(s, 2, 18, List.of(six(3, 0, 5, 0, 12, 0, 0, 4, 0)));
+            gate(s, 2, 5, 6);
+            set(s, 2, 71, List.of(next(6)));
+            clip(s, 2, 6);
+            limitedRecovery(s, 3, 3, -1);
+            gate(s, 3, 0, 2);
+        });
 
-        append(mek, waz, reflect, "シールド：単発リフレクション", "0036", 4, 6,
-                RETURN_DESCRIPTION, s -> {
-            var guard = at(s, 0, 71, CEventChange.class, 5, 98);
+        append(mek, waz, transfer, "転移突き", "0035", 2, 2,
+                "転移させた剣を正面へ放つ。発射の直後から斬上げや次の射撃につなげられる。", s -> {
+            attackEntries(s);
+            retimePhase(s, 0, 1, 9);
+            retimePhase(s, 1, 1, 5);
+            int fired = 4;
+            for (var emitter : effects(s, 0)) window(emitter, fired, fired);
+            gate(s, 0, fired + 1, fired + 3);
+            set(s, 0, 71, List.of(next(fired + 4)));
+            gate(s, 1, 0, 3);
+            set(s, 1, 71, List.of(end(4)));
+            clip(s, 1, 4);
+        });
 
-            CEventVal on = at(s, 0, 36, CEventVal.class, 5, 5), off = at(s, 0, 36, CEventVal.class, 99, 99);
+        append(mek, waz, bash, "シールド：シールドバッシュ", "0004", 3, 2,
+                "盾を突き出して正面へ突進する。命中すれば斬上げへ移り、空振りでもすぐに構え直す。", s -> {
+            attackEntries(s);
+            set(s, 0, 71, List.of(input(0, 3)));
+            for (int p : List.of(1, 2)) limitedRecovery(s, p, 1, 3);
+            retimePhase(s, 3, 1, 2);
+            var shield = singleEvent(s, 4, 41, CEventHit.class);
+            shield.setInt13(0);
+            shield.setInt16(0);
+            shield.setSelfStunFrame(1);
+            attack(shield, shield.getStartFrame(), 6, 130).run();
+            set(s, 3, 18, List.of(six(3, 0, 5, 0, 24, 0, 0, 12, 0),
+                    six(3, 6, 6, 0, 0, 0, 0, 0, 0)));
+            var launchIndex = waz.getSkillList().indexOf(skill(waz, NEW_NAMES.get(0), NEW_ENGLISH.get(0), 2));
+            set(s, 3, 71, List.of(route(6, 6, hit(), List.of(1), List.of(group, launchIndex)), end(14)));
+            gate(s, 3, 7, 13);
+            clip(s, 3, 14);
+        }, weapon(mek, waz, launch, "斬り上げ", "0028"));
 
-            noCharge(s); for (int p = 0; p < 3; p++) physics(s, p);
-            poses(s, 0, new int[]{0, 1, 2}, 0, 4, 5, 17, 18, 32);
-            window(guard, 5, 17); window(off, 18, 18);
-            var entryArmor = val(0, 0, 0);
-            set(s, 0, 36, List.of(entryArmor, on, off));
-            set(s, 0, 71, List.of(guard, jump(24, group, endIndex))); gate(s, 0, 19, 23); clip(s, 0, 24);
-            poses(s, 2, new int[]{0, 1, 2, 3, 4, 5, 6, 7}, 0, 5, 6, 13, 14, 15, 16, 20, 21, 22, 23, 24, 25, 27, 28, 30);
-            window(at(s, 2, 6, CEventSpriteYure.class, 26, 61), 16, 20);
-            window(at(s, 2, 10, CEventValRandom.class, 23, 23), 14, 14);
-            window(at(s, 2, 52, CEventSe.class, 24, 24), 13, 13);
-            window(at(s, 2, 52, CEventSe.class, 72, 72), 21, 21);
-            window(at(s, 2, 53, CEventVoice.class, 26, 26), 14, 14);
-            window(at(s, 2, 70, CEventVal.class, 26, 26), 14, 14);
-            setArmor(s, 2, 14, 0); gate(s, 2, 15, 21);
-            set(s, 2, 71, List.of(jump(22, group, endIndex))); clip(s, 2, 22);
-        }, endingWeapon);
+        append(mek, waz, reflect, "シールド：単発リフレクション", "0036", 4, 2,
+                "盾から正面に衝撃弾を放つ。地上で当てると相手の足が止まり、踏み込んで追撃できる。", s -> {
+            attackEntries(s);
+            limitedRecovery(s, 0, 1, 1);
+            // The original return stays attached to the shield. Keep its launch position and facing only.
+            effects(s, 1).get(0).getCeventEffectUnitList().removeIf(u -> u.getUnitSlotNum() == 25);
+            set(s, 1, 71, List.of(next(1)));
+            retimePhase(s, 2, 1, 6);
+            set(s, 2, 71, List.of(end(9)));
+            gate(s, 2, 1, 8);
+            clip(s, 2, 9);
+        });
     }
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -145,94 +142,75 @@ final class NagiAdditionalVariants {
     static void appendAll(FollowupMekaContext context) {
         Mek mek = context.getReboundMek(); Waz waz = context.getReboundWaz();
 
-        Waz.Skill projectile = privateTransferProjectile(context);
-        Waz.Skill reflectedShot = privateReflectedShot(context);
-        Mek stagedMek = copy(mek, Mek.class); Waz stagedWaz = copy(waz, Waz.class);
-        boolean existing = removeNewBatch(stagedMek, stagedWaz);
-        NagiCustomizer.appendBase(stagedMek, stagedWaz);
+        Mek stagedMek = copy(mek, Mek.class);
+        Waz stagedWaz = copy(waz, Waz.class);
+        int startWeapon = stagedMek.getMekWeaponInfoMap().size();
+        int startSkill = stagedWaz.getSkillList().size();
+        var previous = stagedWaz.getSkillList().stream().filter(Objects::nonNull)
+                .filter(s -> "DX_QUICK_DEFLECT".equals(s.getSkillNameEnglish())).findFirst();
+        if (previous.isPresent()) {
+            startSkill = stagedWaz.getSkillList().indexOf(previous.get());
+            final int first = startSkill;
+            startWeapon = stagedMek.getMekWeaponInfoMap().entrySet().stream()
+                    .filter(e -> Objects.equals(e.getValue().getWazSequence(), first)).map(Map.Entry::getKey)
+                    .findFirst().orElseThrow(() -> invalid("斬撃の装備行がない"));
+            var oldSkills = stagedWaz.getSkillList();
+            int suffix = oldSkills.size() - startSkill;
+            if (startWeapon + 6 != stagedMek.getMekWeaponInfoMap().size() || (suffix != 7 && suffix != 8)
+                    || !PROJECTILE_EN.equals(oldSkills.get(startSkill + 6).getSkillNameEnglish())
+                    || (suffix == 8 && !RETURN_EN.equals(oldSkills.get(startSkill + 7).getSkillNameEnglish()))) {
+                throw invalid("既存の追加武装が末尾に揃っていない");
+            }
+            for (int i = 1; i < 6; i++) {
+                if (!NEW_ENGLISH.get(i - 1).equals(oldSkills.get(startSkill + i).getSkillNameEnglish())
+                        || !Objects.equals(stagedMek.getMekWeaponInfoMap().get(startWeapon + i).getWazSequence(), startSkill + i)) {
+                    throw invalid("既存の追加武装と技能の参照が一致しない");
+                }
+            }
+            oldSkills.subList(startSkill, oldSkills.size()).clear();
+            for (int i = 0; i < 6; i++) stagedMek.getMekWeaponInfoMap().remove(startWeapon + i);
+            var block = stagedMek.getMekMaterialBlock();
+            block.getTrailingEntries().subList(startWeapon, startWeapon + 6).clear();
+            block.getEntries().subList(block.getRegularEntries().size() + startWeapon, block.getEntries().size()).clear();
+        }
         appendStaged(stagedMek, stagedWaz);
-        int projectileIndex = stagedWaz.getSkillList().size();
-        stagedWaz.getSkillList().add(projectile);
+        var skills = stagedWaz.getSkillList();
         var transfer = skill(stagedWaz, NEW_NAMES.get(2), NEW_ENGLISH.get(2), 2);
-        var reference = (CEventWazaSelect) effectData(effects(transfer, 0).get(0), 3);
-        reference.setWazFileNo(stagedMek.getMekBasicInfo().getWazFileSequence());
-        reference.setWazSequenceNo(projectileIndex);
-        if (existing) {
-            installReflectedShot(mek, waz, reflectedShot);
-            return;
+        var shot = skill(stagedWaz, NEW_NAMES.get(4), NEW_ENGLISH.get(4), 3);
+        int group = stagedMek.getMekBasicInfo().getWazFileSequence();
+        for (var entry : List.of(Map.entry(effects(transfer, 0).get(0), privateTransferProjectile(context)),
+                Map.entry(effects(shot, 1).get(0), privateReflectedShot(context)))) {
+            var reference = (CEventWazaSelect) effectData(entry.getKey(), 3);
+            reference.setWazFileNo(group);
+            reference.setWazSequenceNo(skills.size());
+            skills.add(entry.getValue());
         }
-        installReflectedShot(stagedMek, stagedWaz, reflectedShot);
-        int oldWeapons = mek.getMekWeaponInfoMap().size(), oldSkills = waz.getSkillList().size();
-        Map<Integer, Mek.MekWeaponInfo> weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
-        for (int i = oldWeapons; i < stagedMek.getMekWeaponInfoMap().size(); i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
-        List<Waz.Skill> skills = new ArrayList<>(waz.getSkillList());
-        skills.addAll(stagedWaz.getSkillList().subList(oldSkills, stagedWaz.getSkillList().size()));
+        var weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
+        for (int i = startWeapon; i < startWeapon + 6; i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
+        var result = new ArrayList<>(waz.getSkillList().subList(0, startSkill));
+        result.addAll(skills.subList(startSkill, skills.size()));
         var block = mek.getMekMaterialBlock();
-        var regular = new ArrayList<>(block.getRegularEntries()); var trailing = new ArrayList<>(block.getTrailingEntries());
-        trailing.addAll(stagedMek.getMekMaterialBlock().getTrailingEntries().subList(oldWeapons, stagedMek.getMekWeaponInfoMap().size()));
-        var entries = new ArrayList<>(regular); entries.addAll(trailing);
-        // Publish the staged additions while preserving every original row/object.
-        mek.setMekWeaponInfoMap(weapons); waz.setSkillList(skills);
-        block.setRegularEntries(regular); block.setTrailingEntries(trailing); block.setEntries(entries);
-    }
-
-    private static boolean removeNewBatch(Mek mek, Waz waz) {
-        long names = mek.getMekWeaponInfoMap().values().stream().filter(w -> NEW_NAMES.contains(w.getWeaponName())).count();
-        long identities = waz.getSkillList().stream().filter(Objects::nonNull)
-                .filter(s -> s.getSkillNameJapanese() != null && NEW_NAMES.contains(s.getSkillNameJapanese())
-                        || s.getSkillNameEnglish() != null && NEW_ENGLISH.contains(s.getSkillNameEnglish())).count();
-        long helpers = waz.getSkillList().stream().filter(Objects::nonNull)
-                .filter(s -> PROJECTILE_JP.equals(s.getSkillNameJapanese()) || PROJECTILE_EN.equals(s.getSkillNameEnglish())).count();
-        var returns = waz.getSkillList().stream().filter(Objects::nonNull)
-                .filter(s -> RETURN_JP.equals(s.getSkillNameJapanese()) || RETURN_EN.equals(s.getSkillNameEnglish())).toList();
-        if (names == 0 && identities == 0 && helpers == 0 && returns.isEmpty()) return false;
-        if (!returns.isEmpty() && (returns.size() != 1 || returns.get(0) != waz.getSkillList().get(waz.getSkillList().size() - 1)
-                || !RETURN_JP.equals(returns.get(0).getSkillNameJapanese()) || !RETURN_EN.equals(returns.get(0).getSkillNameEnglish())))
-            throw invalid("私有返弾必须保持批次尾部身份");
-        if (names != 5 || identities != 5 || helpers != 1) throw invalid("新增五武装或私有突刺弾身份缺失、重复或只存在一半");
-        int firstWeapon = mek.getMekWeaponInfoMap().size() - 5, firstSkill = waz.getSkillList().size() - 6 - returns.size();
-        var b = mek.getMekMaterialBlock();
-        if (firstWeapon < 0 || firstSkill < 0 || b == null || b.getTrailingEntries().size() != mek.getMekWeaponInfoMap().size())
-            throw invalid("新增五武装尾表或Material布局不完整");
-        for (int i = 0; i < 5; i++) {
-            var w = mek.getMekWeaponInfoMap().get(firstWeapon + i); var s = waz.getSkillList().get(firstSkill + i);
-            if (w == null || !NEW_NAMES.get(i).equals(w.getWeaponName()) || !Integer.valueOf(firstSkill + i).equals(w.getWazSequence())
-                    || !NEW_NAMES.get(i).equals(s.getSkillNameJapanese()) || !NEW_ENGLISH.get(i).equals(s.getSkillNameEnglish()))
-                throw invalid("新增五武装必须保持完整双名、引用和尾部顺序");
-        }
-        Waz.Skill helper = waz.getSkillList().get(firstSkill + 5);
-        if (!PROJECTILE_JP.equals(helper.getSkillNameJapanese()) || !PROJECTILE_EN.equals(helper.getSkillNameEnglish()))
-            throw invalid("私有突刺弾必须保持批次尾部身份");
-        for (int i = 0; i < 5; i++) mek.getMekWeaponInfoMap().remove(firstWeapon + i);
-        waz.getSkillList().subList(firstSkill, waz.getSkillList().size()).clear();
-        b.getTrailingEntries().subList(firstWeapon, firstWeapon + 5).clear();
-        b.getEntries().subList(b.getRegularEntries().size() + firstWeapon, b.getEntries().size()).clear();
-        return true;
-    }
-
-    private static void installReflectedShot(Mek mek, Waz waz, Waz.Skill projectile) {
-        var shield = skill(waz, NEW_NAMES.get(4), NEW_ENGLISH.get(4), 3);
-        var row = weapon(mek, waz, shield, NEW_NAMES.get(4), "0036");
-        var emitter = (CEventWazaSelect) effectData(effects(shield, 1).get(0), 3);
-        int group = mek.getMekBasicInfo().getWazFileSequence();
-        List<Waz.Skill> skills = waz.getSkillList();
-        if (RETURN_EN.equals(skills.get(skills.size() - 1).getSkillNameEnglish())) {
-            if (!Objects.equals(emitter.getWazFileNo(), group)
-                    || !Objects.equals(emitter.getWazSequenceNo(), skills.size() - 1))
-                throw invalid("单发反射与私有返弹引用不一致");
-            return;
-        }
-        var expanded = new ArrayList<>(skills);
-        expanded.add(projectile);
-        emitter.setWazFileNo(group);
-        emitter.setWazSequenceNo(skills.size());
-        row.setWeaponDescription(RETURN_DESCRIPTION);
-        waz.setSkillList(expanded);
+        var trailing = new ArrayList<>(block.getTrailingEntries().subList(0, startWeapon));
+        trailing.addAll(stagedMek.getMekMaterialBlock().getTrailingEntries().subList(startWeapon, startWeapon + 6));
+        var entries = new ArrayList<>(block.getRegularEntries());
+        entries.addAll(trailing);
+        mek.setMekWeaponInfoMap(weapons);
+        waz.setSkillList(result);
+        block.setTrailingEntries(trailing);
+        block.setEntries(entries);
     }
 
     private static Waz.Skill privateReflectedShot(FollowupMekaContext context) {
         var projectile = copyCommonProjectile(context, "tama04.waz", "◆凪：単発リフレクション", "HADOUHOU10");
+        // The native reflection waits for an incoming object, then despawns if its owner changes action.
+        // Our equipped shot travels from the shield immediately and lives through the player's next input.
+        projectile.getPhasesInfo().get(0).getSkillUnitCollection().removeIf(u -> u.getUnitQuantity() != 0);
+        set(projectile, 0, 71, List.of(input(0, 2)));
+        projectile.getPhasesInfo().get(2).getSkillUnitCollection().removeIf(u -> u.getUnitQuantity() == 11);
+        set(projectile, 2, 18, List.of(six(3, 0, 0, 0, 32, 0, 0, 32, 0)));
+        set(projectile, 2, 71, List.of(route(21, 21, always(), List.of(4), List.of())));
         var hit = singleEvent(projectile, 3, 41, CEventHit.class);
+        attack(hit, hit.getStartFrame(), hit.getEndFrame(), 65).run();
         var ground = hit.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 17 && u.getBuffer() != 0)
                 .map(CEventHit.CEventHitUnit::getData).filter(CEventNokezori.class::isInstance)
                 .map(CEventNokezori.class::cast).toList();
@@ -304,9 +282,6 @@ final class NagiAdditionalVariants {
         CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, source, sourceName, sequence), source,
                 NEW_NAMES.get(variant), NEW_ENGLISH.get(variant), heat, description, editor, materials);
     }
-    private static <T extends SkillInfoObject> T at(Waz.Skill s, int p, int slot, Class<T> type, int start, int end) {
-        return event(s, p + 1, slot, type, start, end, start, end);
-    }
     private static SkillUnit unit(Waz.Skill s, int p, int slot) {
         var units = s.getPhasesInfo().get(p).getSkillUnitCollection();
         var found = units.stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList();
@@ -317,7 +292,6 @@ final class NagiAdditionalVariants {
     private static void set(Waz.Skill s, int p, int slot, List<? extends SkillInfoObject> events) {
         SkillUnit u = unit(s, p, slot); u.setSkillInfoObjectList(new ArrayList<>(events)); u.setSkillInfoUnknownList(new ArrayList<>());
     }
-    private static void clear(Waz.Skill s, int p, int... slots) { for (int slot : slots) s.getPhasesInfo().get(p).getSkillUnitCollection().removeIf(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())); }
     private static List<CEventEffect> effects(Waz.Skill s, int p) { return unit(s, p, 48).getSkillInfoObjectList().stream().map(e -> {
         if (!(e instanceof CEventEffect v)) throw invalid("Effect类型漂移"); return v;
     }).toList(); }
@@ -379,18 +353,11 @@ final class NagiAdditionalVariants {
     private static CEventChange next(int frame) { return route(frame, frame, always(), List.of(0, 0), List.of()); }
     private static CEventChange end(int frame) { return route(frame, frame, always(), List.of(0, 2), List.of()); }
     private static CEventChange input(int frame, int entry) { return route(frame, frame, always(), List.of(0, 1), List.of(entry)); }
-    private static CEventChange jump(int frame, int group, int index) { return route(frame, frame, always(), List.of(1), List.of(group, index)); }
-
     private static SkillInfoObject effectData(CEventEffect e, int slot) {
         var found = e.getCeventEffectUnitList().stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitSlotNum()) && Integer.valueOf(1).equals(u.getBuffer())).toList();
         if (found.size() != 1 || found.get(0).getData() == null) throw invalid("Effect内层槽位漂移"); return found.get(0).getData();
     }
 
-    private static CEventEffect movedEmitter(CEventEffect source, int frame, boolean single) {
-        var e = copy(source, CEventEffect.class); window(e, frame, frame);
-        if (single) for (var u : e.getCeventEffectUnitList()) window(u.getData(), 0, 0);
-        return e;
-    }
     private static void limitedRecovery(Waz.Skill s, int p, int frames, int nextEntry) {
         var pose = copy(sprites(s, p).get(0), CEventSprite.class); window(pose, 0, frames);
         s.getPhasesInfo().get(p).setSkillUnitCollection(new ArrayList<>());

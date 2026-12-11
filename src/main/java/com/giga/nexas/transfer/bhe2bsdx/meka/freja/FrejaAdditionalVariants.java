@@ -8,11 +8,15 @@ import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateProjectileReaction;
+
 import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.*;
 
 /** 既存の原技改造を保ち、この役割の追加六武装だけを一括公開する。 */
 final class FrejaAdditionalVariants {
@@ -21,7 +25,9 @@ final class FrejaAdditionalVariants {
 
     private FrejaAdditionalVariants() { }
 
-    static void appendAll(Mek targetMek, Waz targetWaz) {
+    static void appendAll(FollowupMekaContext context) {
+        var targetMek = context.getReboundMek();
+        var targetWaz = context.getReboundWaz();
         Mek mek = copy(targetMek, Mek.class);
         Waz waz = copy(targetWaz, Waz.class);
         Waz.Skill javelin = skill(waz, "ジャベリン", "G_BIT03", 1);
@@ -33,23 +39,31 @@ final class FrejaAdditionalVariants {
         Waz.Skill backkick = skill(waz, "バックキック", "0004", 2);
         CEventValRandom liftTemplate = at(backkick, 1, 19, CEventValRandom.class, 19, 26);
 
-        append(mek, waz, "スピア", "0002", "0003", 5, "スピア・留め突き", "DX_SPEAR_ANCHOR", 7,
-                "突き抜ける勢いを抑え、槍の届く間合いに留まるスピア。攻撃後は斬り上げやバックキックへ移り、距離を選び直せる。", copy -> {
+        append(mek, waz, "スピア", "0002", "0003", 5, "スピア・留め突き", "DX_SPEAR_ANCHOR", 3,
+                "正面へ踏み込み、長槍で突く。槍先を伸ばしたまま足を止め、次の斬撃へつなげられる。", copy -> {
+                    // Start with the native grounded thrust, including its forward step and spear hitbox.
+                    copy.getSkillSuffixList().subList(0, 4).clear();
+                    add(copy, 5, 21, constant(gravityTemplate, 2, 0, 50));
                     replace(at(copy, 3, 18, CEventValRandom.class, 1, 8), List.of(0, 32, 0, 0, 8, 0));
-                    replace(at(copy, 5, 18, CEventValRandom.class, 12, 15), List.of(0, 32, 0, 0, 8, 0));
-                    directHit(singleEvent(copy, 3, 41, CEventHit.class), 250, 3, 10);
-                    directHit(singleEvent(copy, 5, 41, CEventHit.class), 250, 16, 24);
+                    CEventValRandom stride = at(copy, 5, 18, CEventValRandom.class, 12, 15);
+                    stride.setStartFrame(3);
+                    replace(stride, List.of(0, 30, 0, 0, 8, 0));
+                    directHit(singleEvent(copy, 3, 41, CEventHit.class), 210, 3, 10);
+                    directHit(singleEvent(copy, 5, 41, CEventHit.class), 210, 16, 24);
 
                     cancel(copy, 3, 11, gate);
-                    cancel(copy, 5, 25, gate);
+                    cancel(copy, 5, 21, gate);
+                    retimePhase(copy, 4, f -> f <= 16 ? f / 4 : 4 + Math.min(f - 16, 8) + Math.max(f - 24, 0) / 5);
                 });
 
-        append(mek, waz, "斬り上げ", "SCYTHE04", "0005", 2, "斬り上げ・低空", "DX_UPPERCUT_LOW", 6,
-                "自機の跳ね上がりを抑えた斬り上げ。槍が届く高さを保ち、投擲や次の打撃へ攻めをつなぐ。高い相手を追い続ける技ではない。", copy -> {
+        append(mek, waz, "斬り上げ", "SCYTHE04", "0005", 2, "斬り上げ・低空", "DX_UPPERCUT_LOW", 3,
+                "低く踏み込んで前方を斬り上げる。自機は地面の近くに留まり、浮かせた相手を火炎弾や槍で追撃できる。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 33, 39), List.of(0, 8, 0, 0, 0, 0));
-                    replace(at(copy, 1, 18, CEventValRandom.class, 29, 32), List.of(0, 0, 0, 0, 8, 0));
+                    CEventValRandom stride = at(copy, 1, 18, CEventValRandom.class, 29, 32);
+                    stride.setStartFrame(13);
+                    replace(stride, List.of(0, 24, 0, 0, 8, 0));
                     replace(at(copy, 1, 18, CEventValRandom.class, 33, 51), List.of(0, 4, 0, 0, 0, 0));
-                    directHit(at(copy, 1, 41, CEventHit.class, 29, 44), 240, 29, 44);
+                    directHit(at(copy, 1, 41, CEventHit.class, 29, 44), 205, 29, 44);
                     add(copy, 1, 21, constant(gravityTemplate, 2, 0, 50));
                     CEventVal jumpEntry = at(copy, 1, 27, CEventVal.class, 0, 0);
                     CEventVal jumpRecovery = at(copy, 1, 27, CEventVal.class, 48, 48);
@@ -75,22 +89,24 @@ final class FrejaAdditionalVariants {
                     add(copy, 2, 27, modifier100(jumpEntry));
                     add(copy, 2, 28, modifier100(jumpEntry));
                     cancel(copy, 2, 0, gate);
-                    openOrdinaryAfterSd(copy, 159, 44);
-                    cancel(copy, 1, 45, gate);
+                    openOrdinaryAfterSd(copy, 159, 32);
+                    cancel(copy, 1, 33, gate);
+                    retimePhase(copy, 0, f -> f <= 29 ? f / 4 : 7 + (f - 29) / 2);
+                    retimePhase(copy, 1, 1, 4);
                 });
 
         Waz.Skill walking = skill(waz, "歩行01", "WALK01", 1);
         CEventTerm center = position(at(walking, 1, 48, CEventEffect.class, 15, 15));
         Waz.Skill flame = skill(waz, "火炎弾", "0005", 1);
-        append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・退避", "DX_BACKKICK_RETREAT", 5,
-                "後ろ蹴りと同時に正面へ火炎弾を一発放ち、後方へ退く。発射直後から次の武装へつなげられる。", copy -> {
+        append(mek, waz, "バックキック", "0004", "BLOW2", 2, "バックキック・火線", "DX_BACKKICK_RETREAT", 2,
+                "正面へ火炎弾を撃ち、後ろ蹴りで背後も払う。弾を撃ってから少し下がり、すぐ次の武装を出せる。", copy -> {
                     replace(at(copy, 1, 19, CEventValRandom.class, 19, 26), List.of(0, 0, 0, 0, 0, 0));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 3, 3));
                     gravity(at(copy, 1, 21, CEventValRandom.class, 46, 46));
                     CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
-                    directHit(hit, 300, hit.getStartFrame(), 32);
+                    directHit(hit, 250, hit.getStartFrame(), 32);
                     CEventValRandom pushOff = at(copy, 1, 18, CEventValRandom.class, 19, 36);
-                    replace(pushOff, List.of(0, 28, 0, 0, 4, 0));
+                    replace(pushOff, List.of(0, 12, 0, 0, 3, 0));
                     pushOff.setStartFrame(hit.getStartFrame() + 2);
                     CEventEffect cover = centeredFlame(realEffects(flame, 1).get(0), center);
                     cover.setStartFrame(hit.getStartFrame());
@@ -99,20 +115,31 @@ final class FrejaAdditionalVariants {
                     replace(at(copy, 1, 18, CEventValRandom.class, 37, 55), List.of(1, 0, 0, 0, 0, 0));
                     openOrdinaryAfterSd(copy, 132, hit.getStartFrame());
                     cancel(copy, 1, hit.getStartFrame() + 1, gate);
-                });
+                    retimePhase(copy, 0, 1, 5);
+                    retimePhase(copy, 1, 1, 4);
+                }, weapon(mek, waz, flame, "火炎弾", "SINMISSILE"));
 
-        append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 8,
-                "大きな薙ぎ払いを二拍に分けて放つ。重い二撃で届く位置を続けて攻め、撃ち終わりから次の武装へ移れる。", copy -> {
+        append(mek, waz, "スイング", "0003", "0004", 1, "スイング・双薙ぎ", "DX_SWING_DOUBLE", 3,
+                "踏み込んで正面を続けざまに二度薙ぐ。二撃目から投擲や次の斬撃につなげられる。", copy -> {
                     CEventHit hit = singleEvent(copy, 1, 41, CEventHit.class);
-                    directHit(hit, 180, 42, 51);
-                    hit.setHitCount(2); hit.setHitInterval(6);
-                    replace(at(copy, 1, 18, CEventValRandom.class, 37, 41), List.of(0, 8, 0, 0, 20, 0));
-                    cancel(copy, 1, 52, gate);
+                    directHit(hit, 155, 42, 51);
+                    hit.setHitCount(2);
+                    hit.setHitInterval(3);
+                    CEventValRandom stride = at(copy, 1, 18, CEventValRandom.class, 37, 41);
+                    stride.setStartFrame(20);
+                    replace(stride, List.of(0, 22, 0, 0, 10, 0));
+                    // Start the wind-up rumble with the first raised pose.
+                    events(copy, 1, 6).get(0).setStartFrame(8);
+                    CEventSe swingSound = at(copy, 1, 52, CEventSe.class, 41, 41);
+                    swingSound.setStartFrame(42);
+                    swingSound.setEndFrame(42);
+                    cancel(copy, 1, 48, gate);
+                    retimePhase(copy, 0, f -> f <= 42 ? f / 7 : 6 + Math.min(f - 42, 10) + Math.max(f - 52, 0) / 6);
 
                 });
 
-        append(mek, waz, "ジャベリン", "G_BIT03", "RIFLE", 1, "ジャベリン・二段投擲", "DX_JAVELIN_TWO", 5,
-                "ジャベリンを二度に分けて投げ、相手の動きを牽制する。二投目までやや隙があるため、離れた間合いで使い、投げ終わりから接近したい。", copy -> {
+        append(mek, waz, "ジャベリン", "G_BIT03", "RIFLE", 1, "ジャベリン・二段投擲", "DX_JAVELIN_TWO", 2,
+                "正面へ槍を立て続けに二本投げる。二投目が手を離れたら、すぐに次の武装を使える。", copy -> {
                     List<CEventEffect> shots = realEffects(copy, 1);
                     if (shots.size() != 1 || events(copy, 1, 48).size() != 1 || !events(copy, 1, 35).isEmpty())
                         throw invalid("ジャベリンの単発経路が変更されています");
@@ -122,11 +149,12 @@ final class FrejaAdditionalVariants {
                     add(copy, 1, 48, second);
                     CEventVal exitGate = cancelDonor(copy, 1, 13);
                     exitGate.setStartFrame(26); exitGate.setEndFrame(26);
+                    retimePhase(copy, 0, 1, 3);
 
                 });
 
-        append(mek, waz, "火炎弾", "0005", "SINMISSILE", 1, "火炎弾・扇射", "DX_FLAME_FAN", 6,
-                "左右へ広げた火炎弾に中央の一発を加え、前方を広く牽制する。離れた相手の移動を制限し、槍を振る間合いを作る。", copy -> {
+        append(mek, waz, "火炎弾", "0005", "SINMISSILE", 1, "火炎弾・扇射", "DX_FLAME_FAN", 2,
+                "正面とその左右へ同時に火炎弾を放つ。中央の弾で正面を押さえ、発射直後から槍で追える。", copy -> {
                     List<CEventEffect> shots = realEffects(copy, 1);
                     if (shots.size() != 2 || events(copy, 1, 48).size() != 4) throw invalid("火炎弾の実弾と装飾の組が変更されています");
                     CEventWazaSelect leftRef = reference(shots.get(0)), rightRef = reference(shots.get(1));
@@ -144,9 +172,25 @@ final class FrejaAdditionalVariants {
                     replace(direction(left), List.of(0, 0, 0, 0, 30, 0));
                     replace(direction(right), List.of(0, 0, 0, 0, -30, 0));
                     add(copy, 1, 48, centeredFlame(left, center));
+                    retimePhase(copy, 0, 1, 4);
 
                 });
 
+        if (mek.getMekWeaponInfoMap().size() > targetMek.getMekWeaponInfoMap().size()) {
+            var javelinBody = PrivateProjectileReaction.source(context, reference(realEffects(javelin, 1).get(0)));
+            var body = PrivateProjectileReaction.copy(context, reference(realEffects(flame, 1).get(0)),
+                    singleEvent(javelinBody, 1, 41, CEventHit.class), "◆フレイア：牽制火炎弾", "DX_FLAME_STAGGER_SHOT");
+            var kick = skill(waz, "バックキック・火線", "DX_BACKKICK_RETREAT", 2);
+            var fan = skill(waz, "火炎弾・扇射", "DX_FLAME_FAN", 1);
+            for (var shooter : List.of(kick, fan)) {
+                for (var effect : realEffects(shooter, 1)) {
+                    var shot = reference(effect);
+                    shot.setWazFileNo(mek.getMekBasicInfo().getWazFileSequence());
+                    shot.setWazSequenceNo(waz.getSkillList().size());
+                }
+            }
+            waz.getSkillList().add(body);
+        }
         publishAppended(targetMek, targetWaz, mek, waz);
     }
 
@@ -197,7 +241,7 @@ final class FrejaAdditionalVariants {
         int oldWeapons = targetMek.getMekWeaponInfoMap().size();
         int oldSkills = targetWaz.getSkillList().size();
         int appended = stagedMek.getMekWeaponInfoMap().size() - oldWeapons;
-        if (appended < 0 || stagedWaz.getSkillList().size() - oldSkills != appended)
+        if (appended < 0 || stagedWaz.getSkillList().size() - oldSkills != appended + (appended == 0 ? 0 : 1))
             throw invalid("追加された武装と主WAZの件数が一致しません");
         if (oldWeapons == stagedMek.getMekWeaponInfoMap().size()
                 && oldSkills == stagedWaz.getSkillList().size()) return;
@@ -227,7 +271,10 @@ final class FrejaAdditionalVariants {
         Waz.Skill source = skill(waz, sourceName, sourceEnglish, phases);
 
         var sourceWeapon = weapon(mek, waz, source, sourceName, sequence);
-        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, edit, materials);
+        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, value -> {
+            edit.accept(value);
+            clearActionHeat(value);
+        }, materials);
     }
 
     private static <T> T copy(T source, Class<T> type) {

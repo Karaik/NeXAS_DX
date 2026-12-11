@@ -12,6 +12,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheInfoCollectionObj
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProjectileHostFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,24 @@ class FrejaSixVariantsTest {
     }
 
     @Test
+    void doubleSweepKeepsTimeForTwoContactsInItsFastAttackWindow() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        var spear = f.waz().getSkillList().stream()
+                .filter(s -> "DX_SPEAR_ANCHOR".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        assertEquals(List.of(4), spear.getSkillSuffixList().stream().map(Waz.Skill.SkillSuffix::getInt1).toList(),
+                "the thrust must end on NEXT without running its airborne preparation again");
+        var swing = f.waz().getSkillList().stream()
+                .filter(s -> "DX_SWING_DOUBLE".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        var hit = swing.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).filter(CEventHit.class::isInstance)
+                .map(CEventHit.class::cast).findFirst().orElseThrow();
+        assertTrue(hit.getStartFrame() <= 8);
+        assertTrue(hit.getHitCount() >= 2 && hit.getHitInterval() > 0
+                && hit.getStartFrame() + hit.getHitInterval() <= hit.getEndFrame());
+    }
+
+    @Test
     void retreatKickCanStrikeBeforePushingOff() throws Exception {
         Fixture f = fixture();
         customize(f);
@@ -67,9 +86,19 @@ class FrejaSixVariantsTest {
                 .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
                 .filter(effect -> effect.getCeventEffectUnitList().stream().anyMatch(part ->
                         part.getData() instanceof CEventWazaSelect waza
-                                && Objects.equals(waza.getWazFileNo(), sourceMissile.getWazFileNo())
-                                && Objects.equals(waza.getWazSequenceNo(), sourceMissile.getWazSequenceNo()))).toList();
+                                && Objects.equals(waza.getWazFileNo(), f.mek().getMekBasicInfo().getWazFileSequence())
+                                && waza.getWazSequenceNo() >= f.originalSkills())).toList();
         assertEquals(1, launches.size(), "A single forward flame covers the rear kick");
+        CEventWazaSelect local = launches.get(0).getCeventEffectUnitList().stream().map(CEventEffect.CEventEffectUnit::getData)
+                .filter(CEventWazaSelect.class::isInstance).map(CEventWazaSelect.class::cast).findFirst().orElseThrow();
+        assertNotEquals(sourceMissile.getWazFileNo(), local.getWazFileNo());
+        var fan = f.waz().getSkillList().stream().filter(s -> "DX_FLAME_FAN".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        assertTrue(fan.getPhasesInfo().get(0).getSkillUnitCollection().stream().flatMap(u -> u.getSkillInfoObjectList().stream())
+                .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast).flatMap(e -> e.getCeventEffectUnitList().stream())
+                .map(CEventEffect.CEventEffectUnit::getData).filter(CEventWazaSelect.class::isInstance).map(CEventWazaSelect.class::cast)
+                .anyMatch(ref -> Objects.equals(ref.getWazFileNo(), local.getWazFileNo())
+                        && Objects.equals(ref.getWazSequenceNo(), local.getWazSequenceNo())));
+        assertTrue(launches.get(0).getStartFrame() <= 5, "a tap must cover a stationary opponent from the front");
         assertTrue(launches.get(0).getStartFrame() < pushOff.getStartFrame());
         assertEquals(launches.get(0).getStartFrame(), launches.get(0).getEndFrame());
     }
@@ -162,10 +191,11 @@ class FrejaSixVariantsTest {
         return f;
     }
 
-    private static void customize(Fixture f) {
+    private static void customize(Fixture f) throws Exception {
         FollowupMekaContext context = new FollowupMekaContext();
         context.setReboundMek(f.mek());
         context.setReboundWaz(f.waz());
+        ProjectileHostFixture.attach(context, 5, "tama05");
         FrejaCustomizer.INSTANCE.customizeBeforeWrite(context);
     }
 

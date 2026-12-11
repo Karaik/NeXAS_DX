@@ -85,6 +85,107 @@ class MotokiSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void equippedActionsAttackFromTheirEntryAndAllowAnOrdinaryFollowupOnMiss() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        for (int row = f.weaponCount; row < f.mek.getMekWeaponInfoMap().size(); row++) {
+            var weapon = f.mek.getMekWeaponInfoMap().get(row);
+            var action = f.waz.getSkillList().get(weapon.getWazSequence());
+            if (action.getSkillNameEnglish().equals("DX_FOCUSED_BOMB_RETURN"))
+                action = skill(f.waz, "DX_FOCUSED_BOMB_EXECUTION");
+            var hits = events(action, 0, 41, CEventHit.class);
+            var shots = events(action, 0, 48, CEventEffect.class).stream().filter(e -> e.getInt1() == 1).toList();
+            int first = java.util.stream.Stream.concat(
+                    hits.stream().filter(h -> (h.getAttackTargetType() & 1) != 0), shots.stream())
+                    .mapToInt(SkillInfoObject::getStartFrame).min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            int gate = events(action, 0, 47, CEventVal.class).stream()
+                    .filter(v -> Integer.valueOf(1).equals(v.getInt4())).mapToInt(SkillInfoObject::getStartFrame)
+                    .min().orElseThrow(() -> new AssertionError(weapon.getWeaponName()));
+            assertTrue(first <= gate, weapon.getWeaponName());
+            assertTrue(events(action, 0, 71, CEventChange.class).stream().anyMatch(c -> c.getStartFrame() > gate
+                    && c.getBsdxInfoCollectionList2().stream().anyMatch(d -> List.of(0, 2).equals(d.getTypeList()))));
+            if (hits.isEmpty() || !shots.isEmpty()) assertEquals(0, first, weapon.getWeaponName());
+            else assertTrue(events(action, 0, 18, CEventValRandom.class).stream()
+                    .anyMatch(v -> v.getStartFrame() <= first && v.getInt2() > 0), weapon.getWeaponName());
+        }
+    }
+
+    @Test
+    void onlyTheTripleBurstUsesThePrivateGroundReactionProjectile() throws Exception {
+        var f = fixture();
+        var originalCaller = skill(f.waz, "GATRING04");
+        var sourceShot = events(originalCaller, 1, 48, CEventEffect.class).get(0);
+        var sourceIndex = shotRef(sourceShot).getWazSequenceNo();
+        var source = f.context.getBaseline().getWazByFileName().get("tama01.waz").getSkillList().get(sourceIndex);
+        var originalReaction = reaction(events(source, 0, 41, CEventHit.class).get(0));
+        JsonNode before = tree(originalReaction);
+        customize(f);
+        var burst = skill(f.waz, "DX_MOTOKI_THREE_SHOT_GUNPOD");
+        var shots = events(burst, 0, 48, CEventEffect.class);
+        assertEquals(3, shots.size());
+        var first = shotRef(shots.get(0));
+        assertEquals(f.mek.getMekBasicInfo().getWazFileSequence(), first.getWazFileNo());
+        assertTrue(shots.stream().allMatch(s -> refers(s, first.getWazFileNo(), first.getWazSequenceNo())));
+        var privateBody = f.waz.getSkillList().get(first.getWazSequenceNo());
+        var privateHit = events(privateBody, 0, 41, CEventHit.class).get(0);
+        var fixed = reaction(privateHit);
+        var fromAirIntoGround = reaction(privateHit, 19);
+        assertEquals(fixed.getInt3(), fromAirIntoGround.getInt3());
+        assertTrue(fromAirIntoGround.getInt3() > 0);
+        assertNotSame(fixed, fromAirIntoGround);
+        var originalHit = events(source, 0, 41, CEventHit.class).get(0);
+        assertEquals(tree(reaction(originalHit, 18)), tree(reaction(privateHit, 18)));
+        var punch = skill(f.waz, "0017");
+        var expected = reaction(events(punch, 1, 41, CEventHit.class).get(0));
+        assertEquals(expected.getInt1(), fixed.getInt1());
+        assertTrue(fixed.getInt3() > originalReaction.getInt3());
+        assertTrue(fixed.getInt4() > originalReaction.getInt4());
+        assertTrue(fixed.getInt8() <= expected.getInt8());
+        assertEquals(originalReaction.getInt10(), fixed.getInt10());
+        assertNotSame(expected, fixed);
+        assertEquals(before, tree(originalReaction));
+        assertTrue(refers(sourceShot, 11, sourceIndex));
+        var bombing = skill(f.waz, "DX_FOCUSED_BOMB_EXECUTION");
+        assertTrue(events(bombing, 0, 48, CEventEffect.class).stream().anyMatch(s -> refers(s, 11, sourceIndex)));
+    }
+
+    @Test
+    void existingSixWeaponBatchAddsTheGunpodBodyAtTheEndWithoutRenumberingEquipment() throws Exception {
+        var f = fixture();
+        customize(f);
+        var burst = skill(f.waz, "DX_MOTOKI_THREE_SHOT_GUNPOD");
+        var oldPod = skill(f.waz, "GATRING04");
+        var originalRef = shotRef(events(oldPod, 1, 48, CEventEffect.class).get(0));
+        var sources = f.mek.getMekWeaponInfoMap().values().stream().map(Mek.MekWeaponInfo::getWazSequence).toList();
+        var helper = f.waz.getSkillList().remove(f.waz.getSkillList().size() - 1);
+        for (var shot : events(burst, 0, 48, CEventEffect.class)) {
+            var ref = shotRef(shot);
+            ref.setWazFileNo(originalRef.getWazFileNo());
+            ref.setWazSequenceNo(originalRef.getWazSequenceNo());
+        }
+        customize(f);
+        assertEquals(sources, f.mek.getMekWeaponInfoMap().values().stream().map(Mek.MekWeaponInfo::getWazSequence).toList());
+        int added = f.waz.getSkillList().size() - 1;
+        assertEquals(helper.getSkillNameEnglish(), f.waz.getSkillList().get(added).getSkillNameEnglish());
+        assertTrue(events(skill(f.waz, "DX_MOTOKI_THREE_SHOT_GUNPOD"), 0, 48, CEventEffect.class).stream()
+                .allMatch(s -> refers(s, f.mek.getMekBasicInfo().getWazFileSequence(), added)));
+    }
+
+    private static CEventWazaSelect shotRef(CEventEffect effect) {
+        return effect.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == 3)
+                .map(u -> (CEventWazaSelect) u.getData()).findFirst().orElseThrow();
+    }
+
+    private static CEventNokezori reaction(CEventHit hit) {
+        return reaction(hit, 17);
+    }
+
+    private static CEventNokezori reaction(CEventHit hit, int slot) {
+        return hit.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == slot)
+                .map(u -> (CEventNokezori) u.getData()).findFirst().orElseThrow();
+    }
+
     private static void assertSix(Mek mek, Waz waz, int firstWeapon) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
         assertTrue(count - firstWeapon >= 6);

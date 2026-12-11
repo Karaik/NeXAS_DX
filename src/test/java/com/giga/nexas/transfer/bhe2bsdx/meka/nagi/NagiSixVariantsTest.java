@@ -98,6 +98,14 @@ class NagiSixVariantsTest {
         int group = f.mek.getMekBasicInfo().getWazFileSequence();
         assertTrue(events(shield, 1, 48, CEventEffect.class).stream().anyMatch(effect ->
                 refers(effect, group, f.waz.getSkillList().indexOf(pin))));
+        CEventChange fire = events(shield, 0, 71, CEventChange.class).get(0);
+        assertEquals(List.of(0), fire.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertTrue(fire.getStartFrame() <= 2);
+        CEventChange activate = events(pin, 0, 71, CEventChange.class).get(0);
+        assertEquals(List.of(0), activate.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(2), activate.getBsdxInfoCollectionList2().get(0).getParamList());
+        assertTrue(events(pin, 2, 18, CEventValRandom.class).stream().anyMatch(speed -> speed.getInt5() > 0));
+        assertEquals(1, events(pin, 2, 71, CEventChange.class).size());
         var ground = groundReaction(pin);
         var originalGround = groundReaction(shared);
         assertTrue(ground.getInt3() > originalGround.getInt3());
@@ -105,6 +113,27 @@ class NagiSixVariantsTest {
         assertEquals(originalGround.getInt4(), ground.getInt4());
         assertEquals(oldShared, tree(shared));
         assertOriginals(f);
+    }
+
+    @Test
+    void thrustAndShieldBashAttackOnTheFirstPressInAirOrOnTheGround() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        Waz.Skill bash = skill(f.waz, "DX_NAGI_BASH_CONFIRM");
+        var entry = events(bash, 0, 71, CEventChange.class);
+        assertEquals(1, entry.size());
+        assertEquals(List.of(0), entry.get(0).getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(3), entry.get(0).getBsdxInfoCollectionList2().get(0).getParamList());
+        assertTrue(events(bash, 3, 41, CEventHit.class).get(0).getStartFrame() <= 5);
+        var thrust = skill(f.waz, "DX_NAGI_THREE_THRUST");
+        assertTrue(events(thrust, 0, 71, CEventChange.class).get(0).getStartFrame() <= 2);
+        assertEquals(3, events(thrust, 2, 48, CEventEffect.class).size());
+        var transfer = skill(f.waz, "DX_NAGI_TRANSFER_LINK");
+        assertTrue(events(transfer, 0, 48, CEventEffect.class).get(0).getStartFrame() <= 5);
+        var launch = skill(f.waz, "DX_NAGI_CLOSE_LAUNCH");
+        assertTrue(events(launch, 0, 71, CEventChange.class).stream().anyMatch(route ->
+                route.getStartFrame() <= 4 && List.of(0).equals(route.getBsdxInfoCollectionList1().get(0).getTypeList())
+                        && List.of(0, 0).equals(route.getBsdxInfoCollectionList2().get(0).getTypeList())));
     }
 
     private static CEventNokezori groundReaction(Waz.Skill projectile) {
@@ -115,7 +144,7 @@ class NagiSixVariantsTest {
 
     private static void assertSix(Mek mek, Waz waz, int firstWeapon) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
-        assertTrue(count - firstWeapon >= 6);
+        assertEquals(6, count - firstWeapon);
         assertTrue(count <= 153);
         Set<Integer> targets = new HashSet<>();
         Set<String> names = new HashSet<>();
@@ -128,6 +157,11 @@ class NagiSixVariantsTest {
             assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese());
             assertTrue(names.add(skill.getSkillNameEnglish()));
             assertEquals(0, weapon.getWeaponCategory());
+            assertTrue(weapon.getHeatMaxConsumption() <= 3, weapon.getWeaponName());
+            assertFalse(skill.getPhasesInfo().stream().flatMap(phase -> phase.getSkillUnitCollection().stream())
+                    .filter(unit -> unit.getUnitQuantity() == 40)
+                    .flatMap(unit -> unit.getSkillInfoObjectList().stream()).map(CEventVal.class::cast)
+                    .anyMatch(heat -> heat.getInt2() > 0 || heat.getInt4() > 0));
             assertFalse(weapon.getWeaponDescription().isBlank());
             cp932(weapon.getWeaponName()); cp932(weapon.getWeaponDescription());
         }

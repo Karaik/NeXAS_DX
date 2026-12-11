@@ -60,9 +60,59 @@ class MisakiSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void bothHandWeaponsStrikeWithThePrivateChopAndSwordReachesItsGroundStrike() throws Exception {
+        Fixture f = fixture();
+        MisakiCustomizer.INSTANCE.customizeBeforeWrite(f.context);
+        var group = f.mek.getMekBasicInfo().getWazFileSequence();
+        var skills = f.waz.getSkillList();
+        var chop = skills.stream().filter(s -> "DX_MISAKI_QUICK_CHOP".equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+        assertTrue(events(chop, 1, 41, CEventHit.class).get(0).getStartFrame() <= 8);
+        for (int offset : List.of(0, 2)) {
+            var parent = skills.get(f.mek.getMekWeaponInfoMap().get(f.weaponCount + offset).getWazSequence());
+            var entry = events(parent, 0, 71, CEventChange.class).get(0);
+            assertEquals(List.of(0), entry.getBsdxInfoCollectionList1().get(0).getTypeList());
+            assertTrue(entry.getStartFrame() <= 4);
+            var shot = events(parent, 1, 48, CEventEffect.class).get(0);
+            assertEquals(group, select(shot).getWazFileNo());
+            assertEquals(skills.indexOf(chop), select(shot).getWazSequenceNo());
+            assertEquals(0, ((CEventValRandom)effectData(shot, 10)).getInt5());
+        }
+        var sword = skills.get(f.mek.getMekWeaponInfoMap().get(f.weaponCount + 4).getWazSequence());
+        var attack = events(sword, 0, 71, CEventChange.class).get(0);
+        assertEquals(List.of(0), attack.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(3), attack.getBsdxInfoCollectionList2().get(0).getParamList());
+        assertTrue(attack.getStartFrame() <= 3);
+        assertTrue(events(sword, 3, 48, CEventEffect.class).get(0).getStartFrame() <= 5);
+        var ore = skills.get(f.mek.getMekWeaponInfoMap().get(f.weaponCount + 1).getWazSequence());
+        var spear = skills.get(f.mek.getMekWeaponInfoMap().get(f.weaponCount + 3).getWazSequence());
+        var spearRef = select(events(spear, 1, 48, CEventEffect.class).get(0));
+        assertEquals(group, spearRef.getWazFileNo());
+        var spearBody = skills.get(spearRef.getWazSequenceNo());
+        var spearHit = events(spearBody, 5, 41, CEventHit.class).get(0);
+        var ground = (CEventNokezori)spearHit.getCeventHitUnitList().stream()
+                .filter(u -> u.getUnitSlotNum() == 17).findFirst().orElseThrow().getData();
+        assertTrue(ground.getInt3() >= 16);
+        var airborneEmitter = spearHit.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 19)
+                .map(u -> (CEventNokezori)u.getData()).findFirst().orElseThrow();
+        assertEquals(ground.getInt3(), airborneEmitter.getInt3());
+        assertTrue(airborneEmitter.getInt2() > 0);
+        assertTrue(ground.getInt2() > 0);
+        var chopHit = events(chop, 1, 41, CEventHit.class).get(0);
+        assertEquals(chopHit.getInt3(), spearHit.getInt3());
+        assertEquals(chopHit.getInt2(), spearHit.getInt2());
+        for (var parent : List.of(ore, spear)) {
+            assertTrue(events(parent, 0, 71, CEventChange.class).get(0).getStartFrame() <= 4);
+        }
+        var floor = skills.get(f.mek.getMekWeaponInfoMap().get(f.weaponCount + 5).getWazSequence());
+        var marks = events(floor, 0, 48, CEventEffect.class);
+        assertEquals(2, marks.size());
+        assertTrue(marks.get(0).getStartFrame() <= 5);
+    }
+
     private static void assertSix(Mek mek, Waz waz, int originalWeapons) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
-        assertTrue(count - originalWeapons >= 6);
+        assertEquals(6, count - originalWeapons);
         assertTrue(count <= 153);
         Set<Integer> targets = new HashSet<>();
         var block = mek.getMekMaterialBlock();
@@ -74,6 +124,11 @@ class MisakiSixVariantsTest {
             var skill = waz.getSkillList().get(target);
             assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese());
             assertEquals(0, weapon.getWeaponCategory());
+            assertTrue(weapon.getHeatMaxConsumption() <= 3, weapon.getWeaponName());
+            assertFalse(skill.getPhasesInfo().stream().flatMap(phase -> phase.getSkillUnitCollection().stream())
+                    .filter(unit -> unit.getUnitQuantity() == 40)
+                    .flatMap(unit -> unit.getSkillInfoObjectList().stream()).map(CEventVal.class::cast)
+                    .anyMatch(heat -> heat.getInt2() > 0 || heat.getInt4() > 0));
             assertFalse(weapon.getWeaponDescription().isBlank());
             cp932(weapon.getWeaponName()); cp932(weapon.getWeaponDescription());
             var material = block.getTrailingEntries().get(row);
@@ -107,6 +162,7 @@ class MisakiSixVariantsTest {
             CEventWazaSelect target = select(e); if (Integer.valueOf(5).equals(target.getWazFileNo())) { target.setWazFileNo(9); target.setWazSequenceNo(32 + target.getWazSequenceNo()); }
         }
         Waz common = new BheToBsdxWazConverter().convert(rawCommon);
+        new BheInfoCollectionObjectGraphRewriter().rewrite(common, "Misaki prepared common projectiles");
         TsukuyomiRawSourceBundle rawBundle = new TsukuyomiRawSourceBundle(); rawBundle.getCommonProjectileWazByFileName().put("tama05.waz", rawCommon);
         TsukuyomiPackageBundle bundle = new TsukuyomiPackageBundle(); bundle.getWazByFileName().put("tama05.waz", common);
         BheCommonProjectileAppendPlan plan = new BheCommonProjectileAppendPlan();

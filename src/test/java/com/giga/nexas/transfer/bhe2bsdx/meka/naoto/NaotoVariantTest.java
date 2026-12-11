@@ -30,7 +30,7 @@ class NaotoVariantTest {
     @TempDir Path output;
 
     @Test
-    void realJabRoutesToTheSameMovedStraightAfterItsApprovedRework() throws Exception {
+    void realJabConfirmsIntoItsQuickPrivateStraightAndPreservesTheOriginal() throws Exception {
         Fixture f = fixture();
         int weapons = f.mek().getMekWeaponInfoMap().size(), skills = f.waz().getSkillList().size();
         JsonNode beforeSkills = JSON.valueToTree(f.waz().getSkillList());
@@ -48,11 +48,16 @@ class NaotoVariantTest {
             if (weapon.getWazSequence() != straightIndex)
                 assertEquals(beforeWeapons.get(Integer.toString(i)), JSON.valueToTree(weapon));
         }
-        CEventChange onHit = event(skill(f.waz(), EN), 1, 71, CEventChange.class, 11, 16);
+        var punch = skill(f.waz(), EN).getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .filter(u -> u.getUnitQuantity() == 41).flatMap(u -> u.getSkillInfoObjectList().stream())
+                .map(CEventHit.class::cast).findFirst().orElseThrow();
+        CEventChange onHit = event(skill(f.waz(), EN), 1, 71, CEventChange.class, punch.getStartFrame(), punch.getEndFrame());
         assertEquals(f.nativeOnHitCondition(), JSON.valueToTree(onHit.getBsdxInfoCollectionList1()),
                 "命中语义来自实际Yuri原版转换后的命中派生，不能凭数字猜条件");
-        assertEquals(JSON.valueToTree(event(skill(f.waz(), "STRAIGHT07"), 1, 41, CEventHit.class, 11, 16)),
-                JSON.valueToTree(event(skill(f.waz(), EN), 1, 41, CEventHit.class, 11, 16)));
+        assertTrue(punch.getStartFrame() < event(skill(f.waz(), "STRAIGHT07"), 1, 41, CEventHit.class, 11, 16).getStartFrame());
+        assertEquals(1, punch.getSelfStunFrame());
+        assertEquals(0, punch.getInt13().intValue());
+        assertEquals(0, punch.getInt16().intValue());
         assertEquals(rawMek, JSON.valueToTree(f.rawMek()));
         assertEquals(rawWaz, JSON.valueToTree(f.rawWaz()));
     }
@@ -78,7 +83,7 @@ class NaotoVariantTest {
         Waz.Skill copy = skill(waz, EN); Mek.MekWeaponInfo weapon = variantWeapon(mek);
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
         List<Integer> expected = List.of(mek.getMekBasicInfo().getWazFileSequence(),
-                waz.getSkillList().indexOf(skill(waz, "STRAIGHT04")));
+                waz.getSkillList().indexOf(skill(waz, "DX_NAOTO_QUICK_STRAIGHT")));
         assertTrue(copy.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
                 .flatMap(u -> u.getSkillInfoObjectList().stream()).filter(CEventChange.class::isInstance)
                 .map(CEventChange.class::cast).flatMap(c -> c.getBsdxInfoCollectionList2().stream())
@@ -108,7 +113,7 @@ class NaotoVariantTest {
         JsonNode condition = JSON.valueToTree(event(skill(yuri, "STRAIGHT04"), 3, 71, CEventChange.class, 46, 48).getBsdxInfoCollectionList1());
         return new Fixture(rawMek, rawWaz, mek, waz, condition);
     }
-    private static FollowupMekaContext context(Fixture f) { FollowupMekaContext c = new FollowupMekaContext(); c.setReboundMek(f.mek()); c.setReboundWaz(f.waz()); return c; }
+    private static FollowupMekaContext context(Fixture f) throws Exception { FollowupMekaContext c = new FollowupMekaContext(); c.setReboundMek(f.mek()); c.setReboundWaz(f.waz()); NaotoSixVariantsTest.attachAmmunition(c); return c; }
     private static Mek.MekWeaponInfo variantWeapon(Mek mek) {
         var result = mek.getMekWeaponInfoMap().values().stream().filter(w -> NAME.equals(w.getWeaponName())).findFirst().orElse(null);
         assertNotNull(result, "必须有命中确认装备"); return result;

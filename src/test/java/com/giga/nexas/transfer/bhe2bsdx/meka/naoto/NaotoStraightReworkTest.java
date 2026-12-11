@@ -44,8 +44,12 @@ class NaotoStraightReworkTest {
         assertTrue(directPower(improvedHit) > originalPower, "original finisher becomes stronger");
         assertTrue(f.weapon.getHeatMaxConsumption() < originalHeat, "maximum declared heat is lower");
         assertTrue(events(f.straight, 71).get(0).getStartFrame() < originalEnd, "natural recovery is shorter");
-        var route = event(skill(f.waz, "DX_HIT_CONFIRM_ONE_TWO"), 71, CEventChange.class, 11, 16);
-        assertEquals(List.of(233, 13), route.getBsdxInfoCollectionList2().get(0).getParamList());
+        var jab = skill(f.waz, "DX_HIT_CONFIRM_ONE_TWO");
+        var jabHit = (CEventHit)events(jab, 41).get(0);
+        var route = event(jab, 71, CEventChange.class, jabHit.getStartFrame(), jabHit.getEndFrame());
+        var quickStraight = skill(f.waz, "DX_NAOTO_QUICK_STRAIGHT");
+        assertEquals(List.of(233, f.waz.getSkillList().indexOf(quickStraight)), route.getBsdxInfoCollectionList2().get(0).getParamList());
+        assertTrue(events(quickStraight, 71).get(0).getStartFrame() < events(f.straight, 71).get(0).getStartFrame());
         for (int i = 0; i < oldSize; i++) if (i != 13) assertTrue(before.get(i).equals(tree(f.waz.getSkillList().get(i))), "unrelated original skill" + i);
         assertEquals(material, tree(f.mek.getMekMaterialBlock().getTrailingEntries().subList(0, material.size())));
         assertEquals(f.rawMekBefore, tree(f.rawMek)); assertEquals(f.rawWazBefore, tree(f.rawWaz));
@@ -122,6 +126,7 @@ class NaotoStraightReworkTest {
                     }
         mek.getMekBasicInfo().setWazFileSequence(233);
         FollowupMekaContext c = new FollowupMekaContext(); c.setReboundMek(mek); c.setReboundWaz(waz);
+        NaotoSixVariantsTest.attachAmmunition(c);
         return new Fixture(mek, waz, c, skill(waz, "STRAIGHT04"), mek.getMekWeaponInfoMap().get(1), rm, rw, tree(rm), tree(rw));
     }
     private static JsonNode tree(Object value) { return JSON.valueToTree(value); }

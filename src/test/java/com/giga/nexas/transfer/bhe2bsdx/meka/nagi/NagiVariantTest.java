@@ -2,7 +2,6 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.nagi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
@@ -26,12 +25,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class NagiVariantTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CHARSET = "windows-31j";
-    private static final String NAME = "瞬間ディフレクト";
+    private static final String NAME = "踏み込み斬り";
     private static final String ENGLISH = "DX_QUICK_DEFLECT";
     @TempDir Path output;
 
     @Test
-    void realDeflectAddsAShortGuardAndStrongerCounterWithoutEditingOriginals() throws Exception {
+    void slashUsesTheDeflectBladeWithoutWaitingForAnEnemyAttack() throws Exception {
         Fixture f = fixture();
         Waz.Skill original = skill(f.waz(), "0016");
         JsonNode originalSkills = JSON.valueToTree(f.waz().getSkillList());
@@ -57,22 +56,12 @@ class NagiVariantTest {
         Waz.Skill copy = skill(f.waz(), ENGLISH);
         CEventHit originalHit = event(original, 2, 41, CEventHit.class, 0);
         CEventHit copiedHit = event(copy, 2, 41, CEventHit.class, 0);
-        assertEquals(combatExceptPower(originalHit), combatExceptPower(copiedHit));
-        assertEquals(JSON.valueToTree(event(original, 2, 71, CEventChange.class, 0)),
-                JSON.valueToTree(event(copy, 2, 71, CEventChange.class, 0)));
-        assertEquals(values(event(original, 1, 36, CEventVal.class, 1)),
-                values(event(copy, 2, 36, CEventVal.class, 0)));
+        assertNotSame(originalHit.getCeventHitUnitList(), copiedHit.getCeventHitUnitList());
+        assertTrue(copiedHit.getStartFrame() < originalHit.getStartFrame());
         var originalChange = event(original, 1, 71, CEventChange.class, 0);
         var copiedChange = event(copy, 1, 71, CEventChange.class, 0);
-        assertEquals(JSON.valueToTree(originalChange.getBsdxInfoCollectionList1()),
-                JSON.valueToTree(copiedChange.getBsdxInfoCollectionList1()));
-        assertEquals(JSON.valueToTree(originalChange.getBsdxInfoCollectionList2()),
-                JSON.valueToTree(copiedChange.getBsdxInfoCollectionList2()));
-        assertNotSame(originalChange.getBsdxInfoCollectionList1(), copiedChange.getBsdxInfoCollectionList1());
-        assertNotSame(originalChange.getBsdxInfoCollectionList1().get(0), copiedChange.getBsdxInfoCollectionList1().get(0));
-        List<Integer> originalTypes = List.copyOf(originalChange.getBsdxInfoCollectionList1().get(0).getTypeList());
-        copiedChange.getBsdxInfoCollectionList1().get(0).getTypeList().set(0, 999);
-        assertEquals(originalTypes, originalChange.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertNotEquals(originalChange.getBsdxInfoCollectionList1().get(0).getTypeList(),
+                copiedChange.getBsdxInfoCollectionList1().get(0).getTypeList());
         assertEquals(sourceMek, JSON.valueToTree(f.sourceMek()));
         assertEquals(sourceWaz, JSON.valueToTree(f.sourceWaz()));
         assertArrayEquals(f.mekBytes(), Files.readAllBytes(mekPath()));
@@ -96,7 +85,10 @@ class NagiVariantTest {
                 .filter(e -> NAME.equals(e.getValue().getWeaponName())).findFirst().orElseThrow().getKey();
         var copy = block.getTrailingEntries().get(copyIndex);
         assertNotSame(source, copy);
-        assertEquals(JSON.valueToTree(source.getSpriteGroups()), JSON.valueToTree(copy.getSpriteGroups()));
+        for (int i = 0; i < source.getSpriteGroups().size(); i++) {
+            var needed = java.util.Arrays.stream(source.getSpriteGroups().get(i)).boxed().toList();
+            assertTrue(java.util.Arrays.stream(copy.getSpriteGroups().get(i)).boxed().toList().containsAll(needed));
+        }
         assertNotSame(source.getSpriteGroups(), copy.getSpriteGroups());
         for (int i = 0; i < source.getSpriteGroups().size(); i++) {
             assertNotSame(source.getSpriteGroups().get(i), copy.getSpriteGroups().get(i));
@@ -120,39 +112,35 @@ class NagiVariantTest {
     }
 
     private static void assertVariant(Mek mek, Waz waz) {
-        Waz.Skill source = skill(waz, "0016");
         Waz.Skill copy = skill(waz, ENGLISH);
         assertEquals(NAME, copy.getSkillNameJapanese());
         var weapon = weapon(mek, NAME);
         assertEquals(weapon(mek, "シールド：ディフレクト").getWeaponSequence(), weapon.getWeaponSequence());
         assertEquals(waz.getSkillList().indexOf(copy), weapon.getWazSequence());
-        CEventChange originalGuard = event(source, 1, 71, CEventChange.class, 0);
-        CEventChange shortGuard = event(copy, 1, 71, CEventChange.class, 0);
-        assertTrue(shortGuard.getEndFrame() >= shortGuard.getStartFrame());
-        assertTrue(shortGuard.getEndFrame() - shortGuard.getStartFrame()
-                < originalGuard.getEndFrame() - originalGuard.getStartFrame());
-        CEventVal armorOff = event(copy, 1, 36, CEventVal.class, 1);
-        assertTrue(armorOff.getStartFrame() > shortGuard.getEndFrame());
-        assertTrue(armorOff.getStartFrame() < event(source, 1, 36, CEventVal.class, 1).getStartFrame());
-        assertEquals(values(event(source, 1, 36, CEventVal.class, 1)), values(armorOff));
-        assertTrue(power(event(copy, 2, 41, CEventHit.class, 0))
-                > power(event(source, 2, 41, CEventHit.class, 0)));
+        var entry = event(copy, 1, 71, CEventChange.class, 0);
+        assertEquals(List.of(0), entry.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(1), entry.getBsdxInfoCollectionList2().get(0).getParamList());
+        assertTrue(entry.getStartFrame() <= 2);
+        var blade = event(copy, 2, 41, CEventHit.class, 0);
+        assertTrue(blade.getStartFrame() <= 6);
+        assertEquals(0, event(copy, 2, 15, CEventTerm.class, 0).getStartFrame());
+        var realThrust = event(skill(waz, "0002"), 3, 48, CEventEffect.class, 0);
+        var tip = copy.getPhasesInfo().get(1).getSkillUnitCollection().stream()
+                .filter(u -> u.getUnitQuantity() == 48).flatMap(u -> u.getSkillInfoObjectList().stream())
+                .map(CEventEffect.class::cast).filter(e -> e.getStartFrame().equals(blade.getStartFrame()))
+                .map(NagiVariantTest::emittedSkill).toList();
+        var bladeTip = tip.contains(emittedSkill(realThrust));
+        assertTrue(bladeTip);
+        assertEquals(1, blade.getSelfStunFrame());
+        assertEquals(0, blade.getInt13().intValue());
+        assertEquals(0, blade.getInt16().intValue());
+        assertTrue(event(copy, 2, 47, CEventVal.class, 0).getStartFrame() <= 9);
     }
 
-    private static int power(CEventHit hit) {
-        return ((CEventTerm) hit.getCeventHitUnitList().stream()
-                .filter(value -> Integer.valueOf(6).equals(value.getUnitSlotNum()))
-                .findFirst().orElseThrow().getData()).getBsdxInfoCollectionList().get(0).getParamList().get(0);
-    }
-
-    private static JsonNode combatExceptPower(CEventHit hit) {
-        JsonNode tree = JSON.valueToTree(hit);
-        for (JsonNode node : tree.get("ceventHitUnitList")) {
-            if (node.path("unitSlotNum").asInt(-1) == 6) {
-                ((ObjectNode) node).remove("data");
-            }
-        }
-        return tree;
+    private static List<Integer> emittedSkill(CEventEffect effect) {
+        var selection = (CEventWazaSelect) effect.getCeventEffectUnitList().stream()
+                .filter(u -> u.getUnitSlotNum() == 3).findFirst().orElseThrow().getData();
+        return List.of(selection.getWazFileNo(), selection.getWazSequenceNo());
     }
 
     private static Fixture fixture() throws Exception {
@@ -199,7 +187,6 @@ class NagiVariantTest {
                 .sorted(java.util.Comparator.comparingInt(SkillInfoObject::getStartFrame))
                 .toList().get(index);
     }
-    private static List<Integer> values(CEventVal e) { return List.of(e.getInt1(), e.getInt2(), e.getInt3(), e.getInt4()); }
     private record Fixture(com.giga.nexas.dto.bhe.mek.Mek sourceMek, com.giga.nexas.dto.bhe.waz.Waz sourceWaz,
                            Mek mek, Waz waz, byte[] mekBytes, byte[] wazBytes) { }
 }

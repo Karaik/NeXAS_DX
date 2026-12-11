@@ -4,12 +4,14 @@ import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventHit;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaCustomizer;
 
 import java.util.List;
 
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.retimePhase;
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
 
 public final class NaotoCustomizer implements FollowupMekaCustomizer {
@@ -24,22 +26,20 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
         Mek mek = requireMek(context, "Naoto");
         Waz waz = requireWaz(context, "Naoto");
         var movement = movement(mek, List.of(6, 12, 20, 18));
-        Waz.Skill jab = skill(waz, "ジャブ", "STRAIGHT07", 1);
         Waz.Skill straight = skill(waz, "ストレートパンチ", "STRAIGHT04", 1);
-        Mek.MekWeaponInfo source = weapon(mek, waz, jab, "ジャブ", "0001");
-        Mek.MekWeaponInfo donor = weapon(mek, waz, straight, "ストレートパンチ", "0003");
-        Integer group = mek.getMekBasicInfo().getWazFileSequence();
-        if (group == null || group < 0) throw drift("最终WAZ组缺失");
-        // 保留原Skill身份/索引，先准备完整时间轴，所有新增成功后再发布。
-        Runnable originalStraight = NaotoStraightRework.prepare(straight, donor);
-        int straightIndex = waz.getSkillList().indexOf(straight);
-        CharacterWeaponVariants.append(mek, waz, source, jab,
-                "ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", 8,
-                "ジャブの命中時だけストレートへつなぐ。空振りでは追撃せず、近距離の確認から次の展開を選ぶ。",
-                copy -> addHitConfirm(copy, group, straightIndex), donor);
-        NaotoAdditionalVariants.append(mek, waz);
+        var straightWeapon = weapon(mek, waz, straight, "ストレートパンチ", "0003");
+        Runnable originalStraight = NaotoStraightRework.prepare(straight, straightWeapon);
+        NaotoAdditionalVariants.append(mek, waz, context);
         originalStraight.run();
         movement.run();
+    }
+
+    static void appendJab(Mek mek, Waz waz, int quickStraight, Mek.MekWeaponInfo straightMaterial) {
+        var jab = skill(waz, "ジャブ", "STRAIGHT07", 1);
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, jab, "ジャブ", "0001"), jab,
+                "ワンツー・コンファーム", "DX_HIT_CONFIRM_ONE_TWO", 2,
+                "踏み込んで素早いジャブを放つ。命中すれば短いストレートが続き、空振りでもすぐに動ける。",
+                copy -> addHitConfirm(copy, mek.getMekBasicInfo().getWazFileSequence(), quickStraight), straightMaterial);
     }
 
     private static void addHitConfirm(Waz.Skill copy, int group, int straightIndex) {
@@ -50,8 +50,14 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
 
         CEventChange hit = new CEventChange(0x22);
         hit.setSlotNum(71);
-        hit.setStartFrame(11);
-        hit.setEndFrame(16);
+        retimePhase(copy, 0, 1, 3);
+        var punch = singleEvent(copy, 1, 41, CEventHit.class);
+        punch.setInt13(0);
+        punch.setInt16(0);
+        punch.setSelfStunFrame(1);
+        hit.setStartFrame(punch.getStartFrame());
+        hit.setEndFrame(punch.getEndFrame());
+        NaotoAdditionalVariants.openCancel(copy, 0, punch.getEndFrame() + 1);
         hit.setFlag(1);
         hit.setInt1(0);
         // 原版Yuri命中派生经当前Term重编译后的条件；本角色测试独立解析该原生样本对照。
@@ -68,7 +74,7 @@ public final class NaotoCustomizer implements FollowupMekaCustomizer {
         destination.getTypeList().add(1);
         destination.getParamList().addAll(List.of(group, straightIndex));
         hit.getBsdxInfoCollectionList2().add(destination);
-        // 保持原37f落空出口；只有命中条件成立才提前进入既有Straight。
+        // The confirmation is valid while the jab Hit is active. Its natural exit handles a whiff.
         unit.getSkillInfoObjectList().add(0, hit);
     }
 

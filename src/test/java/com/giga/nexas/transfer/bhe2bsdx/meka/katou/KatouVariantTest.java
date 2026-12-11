@@ -6,6 +6,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventHit;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventSprite;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.SkillInfoObject;
 import com.giga.nexas.service.BheBinService;
 import com.giga.nexas.service.BsdxBinService;
@@ -32,7 +33,7 @@ class KatouVariantTest {
     @TempDir Path output;
 
     @Test
-    void realTonfaPreservesSourceDataAndUsesTheReboundStorageSkill() throws Exception {
+    void ordinaryEntryHitsWithBothDonorStrikesAndPreservesSourceData() throws Exception {
         Fixture f = fixture();
         Waz.Skill original = skill(f.waz(), "T_AXE04");
         JsonNode sourceMek = JSON.valueToTree(f.sourceMek()), sourceWaz = JSON.valueToTree(f.sourceWaz());
@@ -50,17 +51,12 @@ class KatouVariantTest {
             assertEquals(originalWeapons.get(Integer.toString(i)), JSON.valueToTree(f.mek().getMekWeaponInfoMap().get(i)));
         }
         Waz.Skill copy = skill(f.waz(), ENGLISH);
-        assertEquals(JSON.valueToTree(event(original, 3, 41, CEventHit.class, 1, 5)),
-                JSON.valueToTree(event(copy, 3, 41, CEventHit.class, 1, 5)));
-        assertEquals(JSON.valueToTree(event(original, 5, 41, CEventHit.class, 1, 5)),
-                JSON.valueToTree(event(copy, 5, 41, CEventHit.class, 1, 5)));
-        CEventChange originalExit = event(original, 6, 71, CEventChange.class, 15, 15);
-        CEventChange copiedExit = event(copy, 6, 71, CEventChange.class, 15, 15);
-        assertNotSame(originalExit.getBsdxInfoCollectionList2().get(0).getParamList(),
-                copiedExit.getBsdxInfoCollectionList2().get(0).getParamList());
-        List<Integer> originalTarget = List.copyOf(originalExit.getBsdxInfoCollectionList2().get(0).getParamList());
-        copiedExit.getBsdxInfoCollectionList2().get(0).getParamList().set(1, 999);
-        assertEquals(originalTarget, originalExit.getBsdxInfoCollectionList2().get(0).getParamList());
+        var originalHit = event(original, 3, 41, CEventHit.class, 1, 5);
+        var copiedHit = strikes(copy).get(0);
+        assertNotSame(originalHit, copiedHit);
+        var sourcePower = originalHit.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 6).findFirst().orElseThrow();
+        var copyPower = copiedHit.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 6).findFirst().orElseThrow();
+        assertNotSame(sourcePower.getData(), copyPower.getData());
         assertEquals(sourceMek, JSON.valueToTree(f.sourceMek()));
         assertEquals(sourceWaz, JSON.valueToTree(f.sourceWaz()));
         assertArrayEquals(f.mekBytes(), Files.readAllBytes(mekPath()));
@@ -68,7 +64,7 @@ class KatouVariantTest {
     }
 
     @Test
-    void generatedVariantIncludesTheStorageMaterialAndIsIdempotent() throws Exception {
+    void generatedVariantIncludesItsStrikeMaterialAndIsIdempotent() throws Exception {
         Fixture f = fixture();
         KatouCustomizer.INSTANCE.customizeBeforeWrite(context(f));
         JsonNode onceMek = JSON.valueToTree(f.mek()), onceWaz = JSON.valueToTree(f.waz());
@@ -77,15 +73,11 @@ class KatouVariantTest {
         assertEquals(onceWaz, JSON.valueToTree(f.waz()));
         var block = f.mek().getMekMaterialBlock();
         int sourceIndex = weaponIndex(f.mek(), "トンファー連打");
-        int donorIndex = weaponIndex(f.mek(), "トンファー収納");
         var copy = block.getTrailingEntries().get(weaponIndex(f.mek(), NAME));
         assertNotSame(block.getTrailingEntries().get(sourceIndex), copy);
         for (int i = 0; i < copy.getSpriteGroups().size(); i++) {
             int[] values = copy.getSpriteGroups().get(i);
             for (int expected : block.getTrailingEntries().get(sourceIndex).getSpriteGroups().get(i)) {
-                assertTrue(java.util.Arrays.stream(values).anyMatch(v -> v == expected));
-            }
-            for (int expected : block.getTrailingEntries().get(donorIndex).getSpriteGroups().get(i)) {
                 assertTrue(java.util.Arrays.stream(values).anyMatch(v -> v == expected));
             }
         }
@@ -103,37 +95,42 @@ class KatouVariantTest {
     }
 
     @Test
-    void missingLoopNeverBindsTheRemainingEndEvent() throws Exception {
+    void missingDonorStrikeIsRejectedBeforePublishingTheTwoHitWeapon() throws Exception {
         for (int phase : List.of(3, 5)) {
             Fixture f = fixture();
             Waz.Skill original = skill(f.waz(), "T_AXE04");
-            CEventChange loop = event(original, phase, 71, CEventChange.class, 3, 3);
-            CEventChange end = event(original, phase, 71, CEventChange.class, 40, 40);
-            var changes = original.getPhasesInfo().get(phase - 1).getSkillUnitCollection().stream()
-                    .filter(u -> Integer.valueOf(71).equals(u.getUnitQuantity())).findFirst().orElseThrow()
-                    .getSkillInfoObjectList();
-            changes.remove(loop);
-            JsonNode beforeMek = JSON.valueToTree(f.mek()), beforeWaz = JSON.valueToTree(f.waz());
-
-            assertThrows(IllegalStateException.class,
-                    () -> KatouCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
-
-            assertEquals(beforeMek, JSON.valueToTree(f.mek()));
-            assertEquals(beforeWaz, JSON.valueToTree(f.waz()));
-            assertEquals(1, changes.size());
-            assertSame(end, changes.get(0));
+            var hit = event(original, phase, 41, CEventHit.class, 1, 5);
+            var events = original.getPhasesInfo().get(phase - 1).getSkillUnitCollection().stream()
+                    .filter(u -> u.getUnitQuantity() == 41).findFirst().orElseThrow().getSkillInfoObjectList();
+            events.remove(hit);
+            int beforeWeapons = f.mek().getMekWeaponInfoMap().size(), beforeSkills = f.waz().getSkillList().size();
+            assertThrows(IllegalStateException.class, () -> KatouCustomizer.INSTANCE.customizeBeforeWrite(context(f)));
+            assertEquals(beforeWeapons, f.mek().getMekWeaponInfoMap().size());
+            assertEquals(beforeSkills, f.waz().getSkillList().size());
         }
+    }
+
+    private static List<CEventHit> strikes(Waz.Skill skill) {
+        return skill.getPhasesInfo().get(0).getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 41)
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).map(CEventHit.class::cast).toList();
     }
 
     private static void assertVariant(Mek mek, Waz waz) {
         Waz.Skill copy = skill(waz, ENGLISH);
         assertEquals(waz.getSkillList().indexOf(copy), weapon(mek, NAME).getWazSequence());
-        List<Integer> expected = List.of(mek.getMekBasicInfo().getWazFileSequence(),
-                waz.getSkillList().indexOf(skill(waz, "0009")));
-        assertTrue(copy.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
-                .flatMap(u -> u.getSkillInfoObjectList().stream()).filter(CEventChange.class::isInstance)
-                .map(CEventChange.class::cast).flatMap(c -> c.getBsdxInfoCollectionList2().stream())
-                .anyMatch(target -> List.of(1).equals(target.getTypeList()) && expected.equals(target.getParamList())));
+        var hits = strikes(copy);
+        assertEquals(2, hits.size());
+        assertTrue(hits.get(0).getEndFrame() < hits.get(1).getStartFrame());
+        var poses = copy.getPhasesInfo().get(0).getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 0)
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).map(CEventSprite.class::cast).toList();
+        var original = skill(waz, "T_AXE04");
+        for (int i = 0; i < hits.size(); i++) {
+            var hit = hits.get(i);
+            var donorPose = event(original, i == 0 ? 3 : 5, 0, CEventSprite.class, 1, 2);
+            assertTrue(poses.stream().anyMatch(p -> p.getStartFrame() <= hit.getStartFrame()
+                    && p.getEndFrame() >= hit.getStartFrame() && p.getActionGroupNumber().equals(donorPose.getActionGroupNumber())
+                    && p.getActionNumber().equals(donorPose.getActionNumber())));
+        }
     }
     private static Fixture fixture() throws Exception {
         byte[] mekBytes = Files.readAllBytes(mekPath()), wazBytes = Files.readAllBytes(wazPath());

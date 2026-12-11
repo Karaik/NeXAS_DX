@@ -16,6 +16,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheInfoCollectionObj
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProjectileHostFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -133,7 +134,7 @@ class YuriCustomizerTest {
         JsonNode retimedOriginal = JSON.valueToTree(dagger);
         JsonNode source = JSON.valueToTree(fixture.sourceWaz());
 
-        assertDoesNotThrow(() -> YuriAdditionalVariants.append(fixture.mek(), fixture.waz()));
+        assertDoesNotThrow(() -> YuriAdditionalVariants.append(context(fixture)));
         assertEquals(retimedOriginal, JSON.valueToTree(dagger));
         CEventHit appended = event(skill(fixture.waz(), "アサシンダガー・速刺", "DX_ASSASSIN_QUICK"),
                 3, 41, CEventHit.class, 0);
@@ -157,10 +158,11 @@ class YuriCustomizerTest {
         return new Fixture(sourceMek, sourceWaz, mek, waz);
     }
 
-    private static FollowupMekaContext context(Fixture fixture) {
+    private static FollowupMekaContext context(Fixture fixture) throws Exception {
         FollowupMekaContext context = new FollowupMekaContext();
         context.setReboundMek(fixture.mek());
         context.setReboundWaz(fixture.waz());
+        ProjectileHostFixture.attach(context, 1, "tama01");
         return context;
     }
 

@@ -15,6 +15,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheInfoCollectionObj
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProjectileHostFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -169,7 +170,7 @@ class FrejaCustomizerTest {
         JsonNode retimedOriginal = JSON.valueToTree(spear);
         JsonNode source = JSON.valueToTree(fixture.sourceWaz());
 
-        assertDoesNotThrow(() -> FrejaAdditionalVariants.appendAll(fixture.mek(), fixture.waz()));
+        assertDoesNotThrow(() -> FrejaAdditionalVariants.appendAll(context(fixture)));
         assertEquals(retimedOriginal, JSON.valueToTree(spear));
         CEventHit appended = event(skill(fixture.waz(), "スピア・留め突き", "DX_SPEAR_ANCHOR"),
                 3, 41, CEventHit.class, 0);
@@ -218,10 +219,11 @@ class FrejaCustomizerTest {
         return new Fixture(sourceMek, sourceWaz, mek, waz);
     }
 
-    private static FollowupMekaContext context(Fixture fixture) {
+    private static FollowupMekaContext context(Fixture fixture) throws Exception {
         FollowupMekaContext context = new FollowupMekaContext();
         context.setReboundMek(fixture.mek());
         context.setReboundWaz(fixture.waz());
+        ProjectileHostFixture.attach(context, 5, "tama05");
         return context;
     }
 

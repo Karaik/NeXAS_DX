@@ -15,9 +15,10 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.retimePhase;
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
 
-/** Misaki追加五武装だけを検査してから公開する。公共弾と原武装は編集しない。 */
+/** 六つの装備と専用の手刀を、原武装の後にまとめて登録する。 */
 final class MisakiAdditionalVariants {
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -27,133 +28,220 @@ final class MisakiAdditionalVariants {
     static void append(Mek mek, Waz waz, FollowupMekaContext context) {
         Mek stagedMek = copy(mek, Mek.class);
         Waz stagedWaz = copy(waz, Waz.class);
+        int firstWeapon = mek.getMekWeaponInfoMap().size();
+        int firstSkill = waz.getSkillList().size();
+        var previous = stagedWaz.getSkillList().stream().filter(Objects::nonNull)
+                .filter(s -> "DX_PINCER_HANDS".equals(s.getSkillNameEnglish())).findFirst();
+        if (previous.isPresent()) {
+            firstSkill = stagedWaz.getSkillList().indexOf(previous.get());
+            firstWeapon -= 6;
+            int suffix = stagedWaz.getSkillList().size() - firstSkill;
+            if (firstWeapon < 0 || (suffix < 6 || suffix > 8)
+                    || (suffix >= 7 && !"DX_MISAKI_QUICK_CHOP".equals(stagedWaz.getSkillList().get(firstSkill + 6).getSkillNameEnglish()))) {
+                throw invalid("既存の転移手六武装が末尾に揃っていない");
+            }
+            for (int i = 0; i < 6; i++) {
+                if (!Objects.equals(stagedMek.getMekWeaponInfoMap().get(firstWeapon + i).getWazSequence(), firstSkill + i)) {
+                    throw invalid("既存武装の装備行と技能が対応しない");
+                }
+            }
+            stagedWaz.getSkillList().subList(firstSkill, stagedWaz.getSkillList().size()).clear();
+            for (int i = 0; i < 6; i++) stagedMek.getMekWeaponInfoMap().remove(firstWeapon + i);
+            var block = stagedMek.getMekMaterialBlock();
+            block.getTrailingEntries().subList(firstWeapon, firstWeapon + 6).clear();
+            block.getEntries().subList(block.getRegularEntries().size() + firstWeapon, block.getEntries().size()).clear();
+        }
         appendStaged(stagedMek, stagedWaz, context);
-        int weaponsBefore = mek.getMekWeaponInfoMap().size(), skillsBefore = waz.getSkillList().size();
-        int added = stagedMek.getMekWeaponInfoMap().size() - weaponsBefore;
-        if ((added != 0 && added != 5) || stagedWaz.getSkillList().size() - skillsBefore != added)
-            throw invalid("追加件数が対応しない");
-        if (added == 0) return;
-        Map<Integer, Mek.MekWeaponInfo> weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
-        for (int i = weaponsBefore; i < stagedMek.getMekWeaponInfoMap().size(); i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
-        List<Waz.Skill> skills = new ArrayList<>(waz.getSkillList());
-        skills.addAll(stagedWaz.getSkillList().subList(skillsBefore, stagedWaz.getSkillList().size()));
-        var material = copy(mek.getMekMaterialBlock(), Mek.MekMaterialBlock.class);
-        var regular = new ArrayList<>(mek.getMekMaterialBlock().getRegularEntries());
-        var trailing = new ArrayList<>(mek.getMekMaterialBlock().getTrailingEntries());
-        trailing.addAll(stagedMek.getMekMaterialBlock().getTrailingEntries().subList(weaponsBefore, weaponsBefore + added));
-        List<Mek.MekMaterialBlock.PluginEntry> entries = new ArrayList<>(regular); entries.addAll(trailing);
-        material.setRegularEntries(regular); material.setTrailingEntries(trailing); material.setEntries(entries);
-        mek.setMekWeaponInfoMap(weapons); mek.setMekMaterialBlock(material); waz.setSkillList(skills);
+        var weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
+        for (int i = firstWeapon; i < firstWeapon + 6; i++) weapons.put(i, stagedMek.getMekWeaponInfoMap().get(i));
+        var skills = new ArrayList<>(waz.getSkillList().subList(0, firstSkill));
+        skills.addAll(stagedWaz.getSkillList().subList(firstSkill, stagedWaz.getSkillList().size()));
+        var material = mek.getMekMaterialBlock();
+        var trailing = new ArrayList<>(material.getTrailingEntries().subList(0, firstWeapon));
+        trailing.addAll(stagedMek.getMekMaterialBlock().getTrailingEntries().subList(firstWeapon, firstWeapon + 6));
+        var entries = new ArrayList<>(material.getRegularEntries());
+        entries.addAll(trailing);
+        mek.setMekWeaponInfoMap(weapons);
+        waz.setSkillList(skills);
+        material.setTrailingEntries(trailing);
+        material.setEntries(entries);
     }
 
     private static void appendStaged(Mek mek, Waz waz, FollowupMekaContext context) {
-        Waz.Skill ore = donor(waz, "鉱石発射", "WARP_P1_08", 3);
-        Waz.Skill hands = donor(waz, "転移手：掴み", "WARP_P1_06", 4);
-        Waz.Skill spear = donor(waz, "本気：血水晶のヤリ", "BEAM04", 3);
-        Waz.Skill sword = donor(waz, "本気：血水晶のツルギ", "S_HAMMER06", 4);
-        Waz.Skill floor = donor(waz, "転移手：床召還", "G_BIT07", 1);
-        Reference oreBullet = common(context, "◆みさき：塊：本体", "0303");
-        Reference hand = common(context, "◆みさき：転移グラップ", "0276");
-        Reference trail = common(context, "◆みさき：転移グラップ発射口", "0277");
-        Reference spearBullet = common(context, "◆みさき：鉱石ヤリ", "0042");
-        Reference swordBullet = common(context, "◆みさき：ツルギ", "0319");
-        Reference floorBullet = common(context, "◆みさき：床召還", "0304");
+        var front = donor(waz, "転移手：前方ビターン", "WARP_P1_11", 3);
+        var rear = donor(waz, "転移手：後方ビターン", "WARP_P1_09", 3);
+        var ore = donor(waz, "鉱石発射", "WARP_P1_08", 3);
+        var hands = donor(waz, "転移手：掴み", "WARP_P1_06", 4);
+        var spear = donor(waz, "本気：血水晶のヤリ", "BEAM04", 3);
+        var sword = donor(waz, "本気：血水晶のツルギ", "S_HAMMER06", 4);
+        var floor = donor(waz, "転移手：床召還", "G_BIT07", 1);
 
-        appendOne(mek, waz, ore, "鉱石発射", "0017", "鉱石・二拍射", "DX_ORE_DOUBLE_TAP", 7,
-                "鉱石を二度に分けて放つ。二射目を出した後は早めに動きを戻し、転移手による挟撃や掴みの間合いを作る。", value -> {
+        var hand = common(context, "◆みさき：転移チョップ", "0279");
+        var chop = copy(hand.body, Waz.Skill.class);
+        chop.setSkillNameJapanese("◆みさき：速手刀");
+        chop.setSkillNameEnglish("DX_MISAKI_QUICK_CHOP");
+        retimePhase(chop, 0, 1, 3);
+        retimePhase(chop, 1, 1, 7);
+        var slash = singleEvent(chop, 2, 41, CEventHit.class);
+        slash.setInt13(0);
+        slash.setInt16(0);
+        slash.setSelfStunFrame(1);
+        int group = mek.getMekBasicInfo().getWazFileSequence();
+        int chopIndex = waz.getSkillList().size() + 6;
+        var frontWeapon = weapon(mek, waz, front, "転移手：前方ビターン", "0037");
+        var rearWeapon = weapon(mek, waz, rear, "転移手：後方ビターン", "0033");
 
-                    CEventEffect launch = onlyEffect(value, 1); requireLaunch(launch, oreBullet);
-                    CEventVal gate = at(value, 1, 47, CEventVal.class, 0, 0); framesTo(gate, 11, 11);
-                    CEventChange end = at(value, 1, 71, CEventChange.class, 30, 30); framesTo(end, 18, 18);
-                    CEventEffect second = copy(launch, CEventEffect.class); framesTo(second, 10, 10); unit(value, 1, 48, false).getSkillInfoObjectList().add(second);
+        CharacterWeaponVariants.append(mek, waz, frontWeapon, front, "転移手・挟撃", "DX_PINCER_HANDS", 2,
+                "正面の敵の足元に転移手を落とし、続いて反対側からも打つ。二撃目を放った直後に動ける。", value -> {
+            retimePhase(value, 0, 1, 6);
+            routeTo(value, 0, 2, 1);
+            retimePhase(value, 1, 1, 3);
+            var forward = effects(value, 1);
+            aimChop(forward.get(0), group, chopIndex, 0);
+            aimChop(forward.get(1), group, chopIndex, 38);
+            var additional = unit(value, 1, 48, false).getSkillInfoObjectList();
+            var back = effects(rear, 1);
+            for (int i = 0; i < back.size(); i++) {
+                var emitter = copy(back.get(i), CEventEffect.class);
+                framesTo(emitter, 4, 4);
+                if (i < 2) aimChop(emitter, group, chopIndex, i == 0 ? 0 : 38);
+                additional.add(emitter);
+            }
+            gate(value, 1, 5);
+            retimePhase(value, 2, 1, 5);
+            gate(value, 2, 0);
+        }, rearWeapon);
 
-                    // Preserve both recovery poses, including the final pose originally at20..25.
-                    for (var u : value.getPhasesInfo().get(2).getSkillUnitCollection()) {
-                        for (var event : u.getSkillInfoObjectList()) framesTo(event, event.getStartFrame() * 18 / 25, event.getEndFrame() * 18 / 25);
-                        for (var event : u.getSkillInfoUnknownList()) framesTo(event, event.getStartFrame() * 18 / 25, event.getEndFrame() * 18 / 25);
-                    }
-                });
+        var oreBullet = common(context, "◆みさき：塊：本体", "0303");
+        appendOne(mek, waz, ore, "鉱石発射", "0017", "鉱石・二拍射", "DX_ORE_DOUBLE_TAP",
+                "正面に鉱石を二発続けて放つ。二発目が出たら、転移手や血晶槍を重ねられる。", value -> {
+            retimePhase(value, 0, 1, 4);
+            retimePhase(value, 1, 1, 4);
+            var first = onlyEffect(value, 1);
+            requireLaunch(first, oreBullet);
+            var second = copy(first, CEventEffect.class);
+            framesTo(second, 4, 4);
+            unit(value, 1, 48, false).getSkillInfoObjectList().add(second);
+            unlock(value, 1, 5);
+            retimePhase(value, 2, 1, 4);
+            unlock(value, 2, 0);
+        });
 
-        appendOne(mek, waz, hands, "転移手：掴み", "0025", "転移手・二度招き", "DX_HAND_TWO_REACH", 9,
-                "転移手を最大二度送り、相手を捕らえる機会を作る。長押しで繰り返さず、捕らえた後は手を戻して次の攻めへ移る。", value -> {
-                    CEventChange entry = at(value, 0, 71, CEventChange.class, 40, 40);
-                    always(entry);
-                    for (int slot : List.of(27, 28)) { CEventVal modifier = at(value, 0, slot, CEventVal.class, 0, 17); setVal(modifier, 100); }
-                    for (int p : List.of(1, 2)) {
-                        var emitters = effects(value, p); if (emitters.size() != 2) throw invalid("掴み手と軌跡の組が変更された");
-                        requireLaunch(emitters.get(0), hand); requireLaunch(emitters.get(1), trail);
-                        var routes = changes(value, p); if (routes.size() != 3 || routes.stream().anyMatch(c -> !frames(c, 40, 40))) throw invalid("掴み分岐の窓が変更された");
+        appendOne(mek, waz, hands, "転移手：掴み", "0025", "転移手・連打", "DX_HAND_TWO_REACH",
+                "相手の正面に転移手を二度続けて叩き込む。最初の一撃から攻撃が続き、二撃目を放ったら動ける。", value -> {
+            for (int p = 0; p < 4; p++) {
+                retimePhase(value, p, 1, 8);
+                value.getPhasesInfo().get(p).getSkillUnitCollection().removeIf(u -> u.getUnitQuantity() == 35);
+            }
+            routeTo(value, 0, 2, 1);
+            for (int p : List.of(1, 2)) {
+                var strike = copy(effects(front, 1).get(0), CEventEffect.class);
+                aimChop(strike, group, chopIndex, 0);
+                unit(value, p, 48, false).getSkillInfoObjectList().set(0, strike);
+                routeTo(value, p, 4, p + 1);
+            }
+            gate(value, 2, 1);
+            gate(value, 3, 0);
+        }, frontWeapon);
 
-                        for (int i = 0; i < routes.size(); i++) {
-                            if (p == 2 || i > 0) always(routes.get(i));
-                            phase(routes.get(i), p == 1 && i > 0 ? 2 : 3);
-                        }
-                        restore(value, p, 0);
-                    }
-                    restore(value, 3, 0); gate(value, 2, 2);
-                });
+        var spearBullet = common(context, "◆みさき：鉱石ヤリ", "0042");
+        var piercing = copy(spearBullet.body, Waz.Skill.class);
+        piercing.setSkillNameJapanese("◆みさき：血晶槍・足止め");
+        piercing.setSkillNameEnglish("DX_MISAKI_STAGGER_SPEAR");
+        var oldHit = singleEvent(piercing, 6, 41, CEventHit.class);
+        // Keep the spear's timed collision and use the same complete native strike as the front hand.
+        var spearHit = copy(slash, CEventHit.class);
+        attack(spearHit, oldHit.getStartFrame(), oldHit.getEndFrame(), 24).run();
+        spearHit.setMinDamage(oldHit.getMinDamage());
+        spearHit.setHitCount(oldHit.getHitCount());
+        spearHit.setHitInterval(oldHit.getHitInterval());
+        // The engine selects 17 or 19 for a grounded victim according to the projectile's own height.
+        for (var hitSlot : spearHit.getCeventHitUnitList()) {
+            if (hitSlot.getUnitSlotNum() == 17 || hitSlot.getUnitSlotNum() == 19) {
+                var stagger = (CEventNokezori)hitSlot.getData();
+                stagger.setInt3(26);
+                stagger.setInt8(2);
+            }
+        }
+        unit(piercing, 5, 41, false).setSkillInfoObjectList(new ArrayList<>(List.of(spearHit)));
+        appendOne(mek, waz, spear, "本気：血水晶のヤリ", "0024", "血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR",
+                "血晶槍を正面へ短く連射する。狙いを中央に集め、射撃を終えたらすぐ次の武装へつなぐ。", value -> {
+            retimePhase(value, 0, 1, 5);
+            setVal(singleEvent(value, 1, 28, CEventVal.class), 100);
+            retimePhase(value, 1, 1, 6);
+            var volley = onlyEffect(value, 1);
+            requireLaunch(volley, spearBullet);
+            reference(volley).setWazFileNo(group);
+            reference(volley).setWazSequenceNo(chopIndex + 1);
+            setSix((CEventValRandom)effectData(volley, 29), List.of(0, 0, 0, 0, -2, 4));
+            setSix((CEventValRandom)effectData(volley, 10), List.of(0, 8, 0, 0, 8, 0));
+            unlock(value, 1, volley.getEndFrame());
+            retimePhase(value, 2, 1, 6);
+            setVal(singleEvent(value, 3, 28, CEventVal.class), 100);
+            gate(value, 2, 0);
+        });
 
-        appendOne(mek, waz, spear, "本気：血水晶のヤリ", "0024", "血晶槍・短束", "DX_CRYSTAL_SHORT_SPEAR", 7,
-                "血水晶のヤリを短く放ち、長く構えずに攻めを切り替える。持続よりも手数を重視し、鉱石や転移手と組み合わせたい。", value -> {
+        var swordBullet = common(context, "◆みさき：ツルギ", "0319");
+        appendOne(mek, waz, sword, "本気：血水晶のツルギ", "0022", "血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN",
+                "短く踏み込み、正面を血晶剣で斬る。地上からすぐに振り抜き、刃を戻しながら次の攻撃へ移れる。", value -> {
+            for (int p = 0; p < 3; p++) {
+                value.getPhasesInfo().get(p).getSkillUnitCollection().removeIf(u ->
+                        List.of(7, 19, 20, 21, 33, 36, 47, 48, 49, 54).contains(u.getUnitQuantity()));
+                routeTo(value, p, p == 0 ? 1 : 0, 3);
+            }
+            retimePhase(value, 3, 1, 5);
+            for (int slot : List.of(27, 28)) {
+                for (var event : unit(value, 3, slot, false).getSkillInfoObjectList()) setVal((CEventVal)event, 100);
+            }
+            var strike = effects(value, 3).get(0);
+            requireLaunch(strike, swordBullet);
+            setSix((CEventValRandom)effectData(strike, 10), List.of(0, 72, 0, 0, 72, 0));
+            setSix((CEventValRandom)effectData(strike, 11), List.of(0, 12, 0, 0, 12, 0));
+            unlock(value, 3, strike.getStartFrame() + 1);
+        });
 
-                    CEventEffect launch = onlyEffect(value, 1); requireLaunch(launch, spearBullet);
-                    for (var child : launch.getCeventEffectUnitList()) if (child.getBuffer() != 0 && child.getData() != null) {
-                         framesTo(child.getData(), 0, 16);
-                    }
-                    framesTo(launch, 2, 18);
-                    CEventVal oldGate = at(value, 1, 47, CEventVal.class, 2, 2); unit(value, 1, 47, false).getSkillInfoObjectList().remove(oldGate);
-                    CEventChange end = at(value, 1, 71, CEventChange.class, 60, 60); framesTo(end, 18, 18);
-
-                    for (var u : value.getPhasesInfo().get(2).getSkillUnitCollection()) {
-                        for (var event : u.getSkillInfoObjectList()) recoveryClock(event, 28, 8);
-                        for (var event : u.getSkillInfoUnknownList()) recoveryClock(event, 28, 8);
-                    }
-                    CEventVal oldMultiplier = at(value, 2, 28, CEventVal.class, 0, 0); setVal(oldMultiplier, 100);
-                    gravity(value, 2, 0); modifier(value, 2, 27, 0); gate(value, 2, 0);
-                });
-
-        appendOne(mek, waz, sword, "本気：血水晶のツルギ", "0022", "血晶剣・帰着", "DX_CRYSTAL_SWORD_RETURN", 12,
-                "血水晶のツルギで空中から間合いを詰め、着地後は姿勢を整える。長く追い続けず、届かなければ収束して次の行動へ移る。", value -> {
-
-                    var drive = at(value, 2, 18, CEventValRandom.class, 0, 100);
-                    setSix(drive, List.of(0, 36, 0, 0, 12, 0));
-                    var routes = changes(value, 2); if (routes.size() < 2) throw invalid("ツルギの空中出口が変更された");
-                    CEventChange landing = routes.get(1);
-
-                    phase(landing, 3);
-                    CEventValRandom g0 = at(value, 2, 21, CEventValRandom.class, 0, 0), gRise = at(value, 2, 21, CEventValRandom.class, 34, 64);
-
-                    setSix(g0, List.of(0, 50, 0, 0, 50, 0)); unit(value, 2, 21, false).getSkillInfoObjectList().remove(gRise);
-                    modifier(value, 2, 27, 0); modifier(value, 2, 28, 0);
-                    CEventVal sd = at(value, 2, 47, CEventVal.class, 0, 123);
-                    clip(value, 2, 72); framesTo(sd, 0, 71);
-                    for (var loop : unit(value, 2, 47, false).getSkillInfoUnknownList()) framesTo(loop, 0, 71);
-                    CEventChange timeout = copy(at(value, 3, 71, CEventChange.class, 78, 78), CEventChange.class); always(timeout); phase(timeout, 3); framesTo(timeout, 72, 72); unit(value, 2, 71, false).getSkillInfoObjectList().add(timeout);
-                    CEventValRandom gEnd = at(value, 3, 21, CEventValRandom.class, 39, 39); framesTo(gEnd, 0, 0); setSix(gEnd, List.of(0, 50, 0, 0, 50, 0));
-                    for (int slot : List.of(27, 28)) {
-                        CEventVal freeze = at(value, 3, slot, CEventVal.class, 0, 0), recover = at(value, 3, slot, CEventVal.class, 39, 39);
-                        setVal(freeze, 100); unit(value, 3, slot, false).getSkillInfoObjectList().remove(recover);
-                    }
-                    CEventVal endSd = at(value, 3, 47, CEventVal.class, 0, 78); framesTo(endSd, 0, 17); gate(value, 3, 18);
-
-                    var explosions = effects(value, 3).stream().filter(e -> Integer.valueOf(swordBullet.group).equals(reference(e).getWazFileNo())).toList();
-                    if (explosions.size() != 1) throw invalid("ツルギ爆点が一意ではない"); requireLaunch(explosions.get(0), swordBullet);
-                });
-
-        appendOne(mek, waz, floor, "転移手：床召還", "0034", "床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK", 13,
-                "敵の位置へ時間差で床召還を二度送り込む。二度目の発動後は早めに動きを戻し、掴みや転移手の間合いを作る。", value -> {
-                    CEventEffect launch = onlyEffect(value, 0); requireLaunch(launch, floorBullet);
-                    CEventVal unlock = at(value, 0, 47, CEventVal.class, 18, 18); framesTo(unlock, 35, 35);
-                    for (var u : value.getPhasesInfo().get(0).getSkillUnitCollection()) {
-                        for (var event : u.getSkillInfoObjectList()) shortenWait(event, 68, 42);
-                        for (var event : u.getSkillInfoUnknownList()) shortenWait(event, 68, 42);
-                    }
-                    CEventEffect second = copy(launch, CEventEffect.class); framesTo(second, 34, 34); unit(value, 0, 48, false).getSkillInfoObjectList().add(second);
-                });
+        var floorBullet = common(context, "◆みさき：床召還", "0304");
+        appendOne(mek, waz, floor, "転移手：床召還", "0034", "床召還・重ね置き", "DX_FLOOR_DOUBLE_MARK",
+                "正面の敵の足元に二度続けて転移手を出す。二つ目を置いた直後から、手が動く間に追撃できる。", value -> {
+            retimePhase(value, 0, 1, 5);
+            var first = onlyEffect(value, 0);
+            requireLaunch(first, floorBullet);
+            var second = copy(first, CEventEffect.class);
+            framesTo(second, first.getStartFrame() + 4, first.getStartFrame() + 4);
+            unit(value, 0, 48, false).getSkillInfoObjectList().add(second);
+            unlock(value, 0, second.getStartFrame() + 1);
+        });
+        waz.getSkillList().add(chop);
+        waz.getSkillList().add(piercing);
     }
 
-    private static void appendOne(Mek mek, Waz waz, Waz.Skill source, String sourceName, String sequence, String name, String english, int heat, String description, Consumer<Waz.Skill> edit) {
-        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, source, sourceName, sequence), source, name, english, heat, description, edit);
+    private static void aimChop(CEventEffect emitter, int group, int index, int distance) {
+        var reference = reference(emitter);
+        reference.setWazFileNo(group);
+        reference.setWazSequenceNo(index);
+        setSix((CEventValRandom)effectData(emitter, 10), List.of(0, distance, 0, 0, distance, 0));
+    }
+
+    private static void routeTo(Waz.Skill skill, int p, int frame, int destination) {
+        var change = changes(skill, p).get(0);
+        always(change);
+        phase(change, destination);
+        framesTo(change, frame, frame);
+        unit(skill, p, 71, false).setSkillInfoObjectList(new ArrayList<>(List.of(change)));
+    }
+
+    private static void unlock(Waz.Skill value, int p, int frame) {
+        var gate = singleEvent(value, p + 1, 47, CEventVal.class);
+        setVal(gate, 1);
+        framesTo(gate, frame, frame);
+        unit(value, p, 47, false).getSkillInfoUnknownList().clear();
+    }
+
+    private static void appendOne(Mek mek, Waz waz, Waz.Skill source, String sourceName, String sequence,
+                                  String name, String english, String description, Consumer<Waz.Skill> edit,
+                                  Mek.MekWeaponInfo... materials) {
+        CharacterWeaponVariants.append(mek, waz, weapon(mek, waz, source, sourceName, sequence), source,
+                name, english, 2, description, edit, materials);
     }
 
     private static Waz.Skill donor(Waz waz, String jp, String en, int phases) {
@@ -170,9 +258,8 @@ final class MisakiAdditionalVariants {
         List<Integer> matches = new ArrayList<>();
         for (int i = base; i < base + count; i++) { var s = files.get(0).getValue().getSkillList().get(i); if (s != null && jp.equals(s.getSkillNameJapanese()) && en.equals(s.getSkillNameEnglish())) matches.add(i); }
         if (matches.size() != 1) throw invalid("公共弾の双名が一意ではない: " + jp);
-        return new Reference(group, matches.get(0));
+        return new Reference(group, matches.get(0), files.get(0).getValue().getSkillList().get(matches.get(0)));
     }
-    private static <T extends SkillInfoObject> T at(Waz.Skill s, int p, int slot, Class<T> type, int start, int end) { return event(s, p + 1, slot, type, start, end, start, end); }
     private static SkillUnit unit(Waz.Skill s, int p, int slot, boolean create) {
         var list = s.getPhasesInfo().get(p).getSkillUnitCollection(); var matches = list.stream().filter(u -> Integer.valueOf(slot).equals(u.getUnitQuantity())).toList();
         if (matches.size() > 1 || (matches.isEmpty() && !create)) throw invalid("P" + p + " slot" + slot + " が一意ではない");
@@ -192,16 +279,10 @@ final class MisakiAdditionalVariants {
     private static void setVal(CEventVal v, int number) { v.setInt1(0); v.setInt2(number); v.setInt3(0); v.setInt4(number); }
 
     private static void setSix(CEventValRandom v, List<Integer> values) { v.setInt1(values.get(0)); v.setInt2(values.get(1)); v.setInt3(values.get(2)); v.setInt4(values.get(3)); v.setInt5(values.get(4)); v.setInt6(values.get(5)); }
-    private static void gravity(Waz.Skill s, int p, int frame) { var v = new CEventValRandom(2); v.setSlotNum(21); framesTo(v, frame, frame); setSix(v, List.of(0, 50, 0, 0, 50, 0)); add(s, p, 21, v); }
-    private static void modifier(Waz.Skill s, int p, int slot, int frame) { var v = new CEventVal(0); v.setSlotNum(slot); framesTo(v, frame, frame); setVal(v, 100); add(s, p, slot, v); }
-    private static void restore(Waz.Skill s, int p, int frame) { gravity(s, p, frame); modifier(s, p, 27, frame); modifier(s, p, 28, frame); }
     private static void gate(Waz.Skill s, int p, int frame) { var v = new CEventVal(0); v.setSlotNum(47); framesTo(v, frame, frame); setVal(v, 1); add(s, p, 47, v); }
     private static void add(Waz.Skill s, int p, int slot, SkillInfoObject event) { var u = unit(s, p, slot, true); if (u.getSkillInfoObjectList().stream().anyMatch(e -> frames(e, event.getStartFrame(), event.getEndFrame()))) throw invalid("追加先の時刻が占有されている"); u.getSkillInfoObjectList().add(event); u.getSkillInfoObjectList().sort(Comparator.comparing(SkillInfoObject::getStartFrame)); }
     private static void framesTo(SkillInfoObject e, int start, int end) { e.setStartFrame(start); e.setEndFrame(end); }
-    private static void recoveryClock(SkillInfoObject e, int oldStart, int newStart) { int a = e.getStartFrame(), b = e.getEndFrame(); int start = a < oldStart ? a * newStart / oldStart : a - oldStart + newStart; int end = b < oldStart ? Math.max(start, (b + 1) * newStart / oldStart - 1) : b - oldStart + newStart; framesTo(e, start, end); }
-    private static void shortenWait(SkillInfoObject e, int oldStart, int newStart) { int a = e.getStartFrame(), b = e.getEndFrame(); if (a >= oldStart) framesTo(e, a - oldStart + newStart, b - oldStart + newStart); else if (b >= newStart) e.setEndFrame(newStart - 1); }
-    private static void clip(Waz.Skill s, int p, int end) { for (var u : s.getPhasesInfo().get(p).getSkillUnitCollection()) { for (var e : u.getSkillInfoObjectList()) { if (e.getStartFrame() > end) throw invalid("出口より後の必要イベントがある"); e.setEndFrame(Math.min(e.getEndFrame(), end)); } for (var e : u.getSkillInfoUnknownList()) { if (e.getStartFrame() > end) throw invalid("出口より後のループがある"); e.setEndFrame(Math.min(e.getEndFrame(), end)); } } }
     private static <T> T copy(T value, Class<T> type) { try { return JSON.readValue(JSON.writeValueAsBytes(value), type); } catch (IOException e) { throw new IllegalStateException("Misaki DTOコピー失敗", e); } }
     private static IllegalStateException invalid(String message) { return new IllegalStateException("Misaki追加武装入力不符: " + message); }
-    private record Reference(int group, int skill) { }
+    private record Reference(int group, int skill, Waz.Skill body) { }
 }

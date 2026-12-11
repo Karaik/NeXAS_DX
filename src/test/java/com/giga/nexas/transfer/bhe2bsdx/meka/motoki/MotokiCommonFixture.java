@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.giga.nexas.dto.bsdx.waz.Waz;
+import com.giga.nexas.dto.bsdx.grp.groupmap.WazaGroupGrp;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
 import com.giga.nexas.service.BheBinService;
@@ -15,37 +16,58 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaCont
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiConvertedBundle;
 
-/** Real beam donor with relocated final indices, including its original FF payloads. */
+/** Real beam and gunpod donors with relocated final file and resource indices. */
 final class MotokiCommonFixture {
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     static void attach(FollowupMekaContext context) throws Exception {
-        var raw = (com.giga.nexas.dto.bhe.waz.Waz) new BheBinService().parse(
-                "src/main/resources/game/bhe/waz/tama04.waz", "windows-31j").getData();
-        Waz common = new BheToBsdxWazConverter().convert(raw);
-        Waz single = new Waz(); single.getSkillList().add(common.getSkillList().get(200));
-        new BheInfoCollectionObjectGraphRewriter().rewrite(single, "MotokiCommonFixture");
-        JsonNode finalTree = JSON.valueToTree(single.getSkillList().get(0)); relocate(finalTree);
-        common.getSkillList().set(200, JSON.treeToValue(finalTree, Waz.Skill.class));
-        Waz host = new Waz();
-        for (int i = 0; i < 48; i++) host.getSkillList().add(new Waz.Skill());
-        host.getSkillList().addAll(common.getSkillList());
-        var baseline = new TsukuyomiBsdxBaselineBundle(); baseline.getWazByFileName().put("tama04.waz", host);
+        var baseline = new TsukuyomiBsdxBaselineBundle();
+        baseline.setWazaGroupGrp(new WazaGroupGrp());
         var plan = new BheCommonProjectileAppendPlan();
-        plan.getSourceWazIndexToTargetIndex().put(4, 13);
-        plan.getSourceWazIndexToTargetFileName().put(4, "tama04.waz");
-        plan.getSourceWazIndexToTargetSkillBase().put(4, 48);
-        plan.getSourceWazIndexToTargetSkillCount().put(4, common.getSkillList().size());
-        var converted = new TsukuyomiConvertedBundle(); converted.setCommonProjectileAppendPlan(plan);
+        attachHost(context, baseline, plan, 4, "tama04", 13, 48, "◆礎：直進ビーム");
+        attachHost(context, baseline, plan, 1, "tama01", 11, 33, "◆礎：ガンポッド");
+        var converted = new TsukuyomiConvertedBundle();
+        converted.setCommonProjectileAppendPlan(plan);
         converted.setPreparedBaselineBundle(baseline);
-        context.setConvertedBundle(converted); context.setBaseline(baseline);
+        context.setConvertedBundle(converted);
+        context.setBaseline(baseline);
+    }
+
+    private static void attachHost(FollowupMekaContext context, TsukuyomiBsdxBaselineBundle baseline,
+                                   BheCommonProjectileAppendPlan plan, int sourceGroup, String code,
+                                   int targetGroup, int base, String japanese) throws Exception {
+        String file = code + ".waz";
+        var raw = (com.giga.nexas.dto.bhe.waz.Waz) new BheBinService().parse(
+                "src/main/resources/game/bhe/waz/" + file, "windows-31j").getData();
+        Waz common = new BheToBsdxWazConverter().convert(raw);
+        var source = common.getSkillList().stream().filter(s -> japanese.equals(s.getSkillNameJapanese()))
+                .findFirst().orElseThrow();
+        Waz single = new Waz();
+        single.getSkillList().add(source);
+        new BheInfoCollectionObjectGraphRewriter().rewrite(single, "MotokiCommonFixture");
+        JsonNode finalTree = JSON.valueToTree(source);
+        relocate(finalTree);
+        common.getSkillList().set(common.getSkillList().indexOf(source), JSON.treeToValue(finalTree, Waz.Skill.class));
+        Waz host = new Waz();
+        for (int i = 0; i < base; i++) host.getSkillList().add(new Waz.Skill());
+        host.getSkillList().addAll(common.getSkillList());
+        baseline.getWazByFileName().put(file, host);
+        var rows = baseline.getWazaGroupGrp().getWazaList();
+        while (rows.size() <= targetGroup) rows.add(new WazaGroupGrp.WazaGroupEntry());
+        var row = rows.get(targetGroup);
+        row.setExistFlag(1); row.setWazaCodeName(code); row.setWazaName(code); row.setWazaDisplayName(code);
+        row.setParam(host.getSkillList().size());
+        plan.getSourceWazIndexToTargetIndex().put(sourceGroup, targetGroup);
+        plan.getSourceWazIndexToTargetFileName().put(sourceGroup, file);
+        plan.getSourceWazIndexToTargetSkillBase().put(sourceGroup, base);
+        plan.getSourceWazIndexToTargetSkillCount().put(sourceGroup, common.getSkillList().size());
         for (var skill : context.getReboundWaz().getSkillList()) if (skill != null)
             for (var phase : skill.getPhasesInfo()) for (var unit : phase.getSkillUnitCollection())
                 for (var value : unit.getSkillInfoObjectList()) if (value instanceof CEventEffect effect)
-                    for (var sub : effect.getCeventEffectUnitList()) if (sub.getData() instanceof CEventWazaSelect reference
-                            && Integer.valueOf(4).equals(reference.getWazFileNo())) {
-                        reference.setWazFileNo(13); reference.setWazSequenceNo(48 + reference.getWazSequenceNo());
+                    for (var sub : effect.getCeventEffectUnitList()) if (sub.getData() instanceof CEventWazaSelect ref
+                            && Integer.valueOf(sourceGroup).equals(ref.getWazFileNo())) {
+                        ref.setWazFileNo(targetGroup); ref.setWazSequenceNo(base + ref.getWazSequenceNo());
                     }
     }
 

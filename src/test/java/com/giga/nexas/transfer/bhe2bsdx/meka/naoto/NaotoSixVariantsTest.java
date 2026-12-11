@@ -8,6 +8,9 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.service.BheBinService;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
+import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
+import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiConvertedBundle;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheInfoCollectionObjectGraphRewriter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.waz.BheToBsdxWazConverter;
@@ -78,9 +81,57 @@ class NaotoSixVariantsTest {
         assertSources(f);
     }
 
+    @Test
+    void clawsReachAnActiveHitQuicklyAndGunsFireBeforeTheyCanBeCancelled() throws Exception {
+        Fixture f = fixture();
+        NaotoCustomizer.INSTANCE.customizeBeforeWrite(f.context());
+        var jab = skill(f.waz, "DX_HIT_CONFIRM_ONE_TWO");
+        var hook = skill(f.waz, "DX_HOOK_RETURN");
+        var rise = skill(f.waz, FOLLOWUP);
+        var down = skill(f.waz, "DX_DOWN_NAIL_RETRACT");
+        for (var melee : List.of(jab, hook, rise, down)) {
+            assertTrue(events(melee, 0, 41, CEventHit.class).get(0).getStartFrame() <= 7, melee.getSkillNameJapanese());
+            assertTrue(events(melee, 0, 47, CEventVal.class).stream()
+                    .anyMatch(gate -> gate.getStartFrame() <= 13 && gate.getInt4() == 1));
+        }
+        var deploy = skill(f.waz, "DX_CLAW_DEPLOY_RISE");
+        for (int p : List.of(0, 1)) {
+            var entry = events(deploy, p, 71, CEventChange.class);
+            assertEquals(1, entry.size());
+            assertEquals(List.of(0), entry.get(0).getBsdxInfoCollectionList1().get(0).getTypeList());
+            assertEquals(List.of(233, f.waz.getSkillList().indexOf(rise)), entry.get(0).getBsdxInfoCollectionList2().get(0).getParamList());
+            assertTrue(entry.get(0).getStartFrame() <= 3);
+        }
+        for (String id : List.of("DX_MACHINEGUN_THREE_BURST", "DX_EXPLOSIVE_STAGGER")) {
+            var gun = skill(f.waz, id);
+            assertTrue(events(gun, 0, 71, CEventChange.class).get(0).getStartFrame() <= 5);
+            var rounds = events(gun, 1, 48, CEventEffect.class);
+            assertEquals(0, rounds.get(0).getStartFrame());
+            var ref = rounds.get(0).getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == 3)
+                    .map(u -> (CEventWazaSelect)u.getData()).findFirst().orElseThrow();
+            assertEquals(f.mek.getMekBasicInfo().getWazFileSequence(), ref.getWazFileNo());
+            var bullet = f.waz.getSkillList().get(ref.getWazSequenceNo());
+            var impact = events(bullet, 0, 41, CEventHit.class).get(0);
+            var ground = impact.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 17)
+                    .map(u -> (CEventNokezori)u.getData()).findFirst().orElseThrow();
+            assertTrue(ground.getInt3() >= 16);
+            var airborneEmitter = impact.getCeventHitUnitList().stream().filter(u -> u.getUnitSlotNum() == 19)
+                    .map(u -> (CEventNokezori)u.getData()).findFirst().orElseThrow();
+            assertEquals(ground.getInt3(), airborneEmitter.getInt3());
+            assertTrue(airborneEmitter.getInt2() > 0);
+            var hookHit = events(hook, 0, 41, CEventHit.class).get(0);
+            assertEquals(hookHit.getInt3(), impact.getInt3());
+            assertEquals(hookHit.getInt2(), impact.getInt2());
+            assertEquals(0, impact.getInt13().intValue());
+            assertEquals(0, impact.getInt16().intValue());
+            assertTrue(events(gun, 1, 47, CEventVal.class).get(0).getStartFrame() >= rounds.get(rounds.size() - 1).getStartFrame());
+            assertTrue(events(gun, 2, 71, CEventChange.class).get(0).getStartFrame() <= 8);
+        }
+    }
+
     private static void assertSix(Mek mek, Waz waz, int originalWeapons) throws Exception {
         int count = mek.getMekWeaponInfoMap().size();
-        assertTrue(count - originalWeapons >= 6);
+        assertEquals(6, count - originalWeapons);
         assertTrue(count <= 153);
         Set<Integer> targets = new HashSet<>();
         var block = mek.getMekMaterialBlock();
@@ -92,6 +143,11 @@ class NaotoSixVariantsTest {
             var skill = waz.getSkillList().get(target);
             assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese());
             assertEquals(0, weapon.getWeaponCategory());
+            assertTrue(weapon.getHeatMaxConsumption() <= 3, weapon.getWeaponName());
+            assertFalse(skill.getPhasesInfo().stream().flatMap(phase -> phase.getSkillUnitCollection().stream())
+                    .filter(unit -> unit.getUnitQuantity() == 40)
+                    .flatMap(unit -> unit.getSkillInfoObjectList().stream()).map(CEventVal.class::cast)
+                    .anyMatch(heat -> heat.getInt2() > 0 || heat.getInt4() > 0));
             assertFalse(weapon.getWeaponDescription().isBlank());
             cp932(weapon.getWeaponName()); cp932(weapon.getWeaponDescription());
             var material = block.getTrailingEntries().get(row);
@@ -126,7 +182,24 @@ class NaotoSixVariantsTest {
             if (List.of(1).equals(target.getTypeList()) && target.getParamList().size() == 2 && Integer.valueOf(15).equals(target.getParamList().get(0))) target.setParamList(new ArrayList<>(List.of(233, moved(target.getParamList().get(1)))));
         mek.getMekBasicInfo().setWazFileSequence(233);
         FollowupMekaContext context = new FollowupMekaContext(); context.setReboundMek(mek); context.setReboundWaz(waz);
+        attachAmmunition(context);
         return new Fixture(mek, waz, context, mek.getMekWeaponInfoMap().size(), waz.getSkillList().size(), tree(mek.getMekWeaponInfoMap()), tree(waz.getSkillList()), tree(mek.getMekMaterialBlock().getTrailingEntries()), raw, rawTrees, files);
+    }
+
+    static void attachAmmunition(FollowupMekaContext context) throws Exception {
+        var path = "src/main/resources/game/bhe/waz/tama01.waz";
+        var raw = (com.giga.nexas.dto.bhe.waz.Waz)new BheBinService().parse(path, CS).getData();
+        var rounds = new BheToBsdxWazConverter().convert(raw);
+        new BheInfoCollectionObjectGraphRewriter().rewrite(rounds, "Naoto common ammunition");
+        var baseline = new TsukuyomiBsdxBaselineBundle();
+        baseline.getWazByFileName().put("tama01.waz", rounds);
+        var plan = new BheCommonProjectileAppendPlan();
+        plan.getSourceWazIndexToTargetIndex().put(1, 1);
+        plan.getSourceWazIndexToTargetFileName().put(1, "tama01.waz");
+        var converted = new TsukuyomiConvertedBundle();
+        converted.setCommonProjectileAppendPlan(plan);
+        context.setBaseline(baseline);
+        context.setConvertedBundle(converted);
     }
 
     private static void assertOriginals(Fixture f) {

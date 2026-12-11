@@ -8,11 +8,15 @@ import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.CharacterWeaponVariants;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateProjectileReaction;
+
 import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 
 import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.ProtectedCharacterEdits.*;
+import static com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.PrivateWeaponAction.*;
 
 /** Yuri専用の六武装。既存の重做を基線に、追加分だけを独立したバッチとして公開する。 */
 final class YuriAdditionalVariants {
@@ -21,10 +25,15 @@ final class YuriAdditionalVariants {
 
     private YuriAdditionalVariants() { }
 
-    static void append(Mek mek, Waz waz) {
+    static void append(FollowupMekaContext context) {
+        var mek = context.getReboundMek();
+        var waz = context.getReboundWaz();
         Mek stagedMek = copy(mek, Mek.class);
         Waz stagedWaz = copy(waz, Waz.class);
         appendStaged(stagedMek, stagedWaz);
+        if (stagedMek.getMekWeaponInfoMap().size() > mek.getMekWeaponInfoMap().size()) {
+            installPulse(context, stagedMek, stagedWaz);
+        }
         publishNewRows(mek, waz, stagedMek, stagedWaz);
     }
 
@@ -32,7 +41,7 @@ final class YuriAdditionalVariants {
         int oldWeapons = mek.getMekWeaponInfoMap().size();
         int oldSkills = waz.getSkillList().size();
         int appended = stagedMek.getMekWeaponInfoMap().size() - oldWeapons;
-        if (appended < 0 || stagedWaz.getSkillList().size() - oldSkills != appended)
+        if (appended < 0 || stagedWaz.getSkillList().size() - oldSkills != appended + (appended == 0 ? 0 : 1))
             throw invalid("追加表の件数が対応していない");
         if (appended == 0) return; // 再実行でも、呼出元が保持する既存行の同一性は変えない。
         Map<Integer, Mek.MekWeaponInfo> weapons = new LinkedHashMap<>(mek.getMekWeaponInfoMap());
@@ -56,6 +65,28 @@ final class YuriAdditionalVariants {
         waz.setSkillList(skills);
     }
 
+    private static void installPulse(FollowupMekaContext context, Mek mek, Waz waz) {
+        var burst = skill(waz, "パルス・三点射", "DX_PULSE_THREE", 3);
+        var mine = skill(waz, "マイン・援護射撃", "DX_MINE_RETREAT", 2);
+        var reference = effectReference(realLaunch(burst, 2));
+        int sourceGroup = reference.getWazFileNo();
+        int sourceSkill = reference.getWazSequenceNo();
+        var kick = skill(waz, "サイドステップキック", "SIDESTEPKICK04", 2);
+        var body = PrivateProjectileReaction.copy(context, reference, singleEvent(kick, 1, 41, CEventHit.class),
+                "◆ユーリ：牽制パルス", "DX_PULSE_STAGGER_SHOT", 17, 19);
+        int local = waz.getSkillList().size();
+        for (var unit : List.of(unit(burst, 2, 48), unit(mine, 1, 48))) {
+            for (var event : unit.getSkillInfoObjectList()) {
+                var shot = effectReference((CEventEffect)event);
+                if (shot.getWazFileNo() == sourceGroup && shot.getWazSequenceNo() == sourceSkill) {
+                    shot.setWazFileNo(mek.getMekBasicInfo().getWazFileSequence());
+                    shot.setWazSequenceNo(local);
+                }
+            }
+        }
+        waz.getSkillList().add(body);
+    }
+
     private static void appendStaged(Mek mek, Waz waz) {
         var dagger = skill(waz, "ダガー", "0007", 1);
         var assassin = skill(waz, "アサシンダガー", "STRAIGHT04", 4);
@@ -68,123 +99,134 @@ final class YuriAdditionalVariants {
 
         CEventChange normalEnd = at(dagger, 1, 71, CEventChange.class, 43, 43);
 
-        appendOne(mek, waz, dagger, "PUNCH", "ダガー・刻み", "DX_DAGGER_LINK", 3,
-                "踏み込みを抑えて短いダガーを放ち、早めに次の武装へ移る。近くの相手を刻み、地上で攻めを組み立てる。", value -> {
-                    replaceSix(at(value, 1, 18, CEventValRandom.class, 11, 12), List.of(0, 28, 0, 0, 4, 0));
-
-                    requireRealLaunch(value, 1);
-
+        appendOne(mek, waz, dagger, "PUNCH", "ダガー・刻み", "DX_DAGGER_LINK", 2,
+                "短く踏み込んでダガーを刻む。刃を出した直後から次の武装へつなげられる。", value -> {
+                    CEventValRandom stride = at(value, 1, 18, CEventValRandom.class, 6, 10);
+                    replaceSix(stride, List.of(0, 24, 0, 0, 10, 0));
+                    replaceSix(at(value, 1, 18, CEventValRandom.class, 11, 12), List.of(0, 20, 0, 0, 4, 0));
+                    CEventEffect slash = realLaunch(value, 1);
                     CEventVal unlock = at(value, 1, 47, CEventVal.class, 20, 20);
-
-                    setFrames(unlock, 14, 14);
+                    setFrames(unlock, slash.getStartFrame() + 1, slash.getStartFrame() + 1);
+                    unlock.setInt4(1);
                     replaceGravity(value, 1, 0);
-
+                    retimePhase(value, 0, 1, 3);
                 });
 
-        appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 7,
-                "刺し込む直前の動きを速めたアサシンダガー。強い一撃を素早く差し込み、近距離で次のダガーへつなぐ。", value -> {
-
+        appendOne(mek, waz, assassin, "0004", "アサシンダガー・速刺", "DX_ASSASSIN_QUICK", 3,
+                "正面へ踏み込み、鋭い刺突を放つ。命中時は追撃の刃を残し、別の武装へ移れる。", value -> {
+                    // The preparation waits for both distance and a jump. Start with the strike itself.
+                    value.getSkillSuffixList().subList(0, 2).clear();
+                    var opening = at(value, 3, 18, CEventValRandom.class, 0, 0);
+                    replaceSix(opening, List.of(0, 30, 0, 0, 30, 0));
+                    var approach = at(value, 3, 18, CEventValRandom.class, 36, 43);
+                    replaceSix(approach, List.of(0, 18, 0, 0, 8, 0));
                     CEventHit hit = singleEvent(value, 3, 41, CEventHit.class);
-                    attack(hit, 44, 50, 180).run();
-
-                    CEventEffect decoration = at(value, 3, 48, CEventEffect.class, 0, 52);
-
-                    // この一つのEffectは全子項が親と同じ相対0..52窓を使う。Hit内部には降りない。
-                    for (var inner : decoration.getCeventEffectUnitList())
-                        setFrames(inner.getData(), inner.getData().getStartFrame() * 2 / 3,
-                                inner.getData().getEndFrame() * 2 / 3);
-                    compressTopLevel(value, 3, 2, 3);
+                    attack(hit, 44, 52, 150).run();
+                    hit.setInt13(0);
+                    hit.setInt16(0);
+                    hit.setSelfStunFrame(1); // The collision itself opens ordinary followups.
+                    addGate(value, 3, 48, ordinaryGate);
                     addConstant(value, 3, 21, 2, 0, 50);
+                    retimePhase(value, 2, f -> f <= 44 ? f / 7 : 6 + Math.min(f - 44, 8) + Math.max(f - 52, 0) / 5);
+                    retimePhase(value, 3, 1, 4);
                 });
 
-        appendOne(mek, waz, sidestep, "NAGE", "サイドステップ・地走", "DX_SIDESTEP_GROUND", 5,
-                "跳び上がらず、地面を横へ滑って蹴る。相手の近くに残りやすく、ダガーへのつなぎに向く。高く浮いた相手には届きにくい。", value -> {
-
-                    SkillUnit tracking = unit(value, 1, 20);
-                    if (!tracking.getSkillInfoUnknownList().isEmpty()) throw invalid("追尾跳躍slotに未審査のFFが存在する");
-                    value.getPhasesInfo().get(0).getSkillUnitCollection().remove(tracking);
+        appendOne(mek, waz, sidestep, "NAGE", "サイドステップ・地走", "DX_SIDESTEP_GROUND", 2,
+                "地面を滑って正面へ蹴りを入れる。相手の近くに残り、当たったところでダガーや射撃を重ねられる。", value -> {
+                    value.getPhasesInfo().get(0).getSkillUnitCollection().remove(unit(value, 1, 20));
                     replaceSix(at(value, 1, 19, CEventValRandom.class, 29, 46), List.of(0, 0, 0, 0, 0, 0));
                     addConstant(value, 1, 19, 3, 0, 0);
                     replaceSix(at(value, 2, 19, CEventValRandom.class, 0, 9), List.of(0, 0, 0, 0, 0, 0));
                     addConstant(value, 1, 21, 2, 0, 50);
                     replaceGravity(value, 2, 0);
-                    replaceSix(at(value, 1, 18, CEventValRandom.class, 14, 28), List.of(0, 40, 0, 0, 4, 0));
-                    attack(at(value, 1, 41, CEventHit.class, 18, 42), 18, 42, 130).run();
-                    CEventVal sd = at(value, 1, 47, CEventVal.class, 0, 53);
-
-                    if (!unit(value, 1, 47).getSkillInfoUnknownList().isEmpty())
-                        throw invalid("地走の取消slotに未審査のFFが存在する");
-                    sd.setEndFrame(42);
-                    addGate(value, 1, 43, ordinaryGate);
+                    CEventValRandom step = at(value, 1, 18, CEventValRandom.class, 14, 28);
+                    step.setStartFrame(8);
+                    replaceSix(step, List.of(0, 30, 0, 0, 8, 0));
+                    attack(at(value, 1, 41, CEventHit.class, 18, 42), 18, 42, 110).run();
+                    at(value, 1, 47, CEventVal.class, 0, 53).setEndFrame(20);
+                    addGate(value, 1, 21, ordinaryGate);
+                    addGate(value, 2, 0, ordinaryGate);
+                    retimePhase(value, 0, 1, 3);
+                    retimePhase(value, 1, 1, 3);
                 });
 
-        appendOne(mek, waz, pulse, "0001", "パルス・三点射", "DX_PULSE_THREE", 4,
-                "最大三発の短い連射で相手を牽制する。撃ち続けずに接近へ切り替えやすく、残量やボタンを離すタイミングによっては早く終わる。", value -> {
-                    CEventVal budget = at(value, 1, 35, CEventVal.class, 0, 0);
-
-                    requireRealLaunch(value, 2);
-
-                    CEventVal heat = at(value, 2, 40, CEventVal.class, 0, 0);
-                    heat.setInt4(0);
-                    budget.setInt4(3);
+        appendOne(mek, waz, pulse, "0001", "パルス・三点射", "DX_PULSE_THREE", 2,
+                "一度押すと正面へ三発続けて撃つ。一発目から他の武装へ切り替えられる。", value -> {
+                    at(value, 1, 35, CEventVal.class, 0, 0).setInt4(3);
+                    CEventEffect shot = realLaunch(value, 2);
+                    aimStraight(shot);
+                    // The two native budget tests still terminate the burst. A tap also fires all three.
+                    CEventChange repeat = (CEventChange) unit(value, 2, 71).getSkillInfoObjectList().get(0);
+                    repeat.getBsdxInfoCollectionList1().removeIf(t -> List.of(2, 4, 1).equals(t.getTypeList()));
+                    repeat.setFlag(repeat.getBsdxInfoCollectionList1().size());
+                    retimePhase(value, 0, 1, 6);
+                    retimePhase(value, 1, 1, 2);
+                    retimePhase(value, 2, 1, 5);
                 });
 
-        appendOne(mek, waz, sniper, "0002", "狙撃・一射離脱", "DX_SNIPER_SINGLE", 10,
-                "短く照準を合わせて一発放ち、発射後すぐ別の武装へつなげられる狙撃。照準中にボタンを離すと構えを解く。", value -> {
-
-                    requireRealLaunch(value, 2); // native aiming child remains at its original entry
-
-                    requireRealLaunch(value, 3);
-                    CEventVal heat = at(value, 3, 40, CEventVal.class, 3, 3);
-                    heat.setInt4(0);
-
-                    CEventEffect lateDecoration = at(value, 3, 48, CEventEffect.class, 40, 40);
-                    if (!Integer.valueOf(0).equals(effectReference(lateDecoration).getWazFileNo()))
-                        throw invalid("狙撃P3後半Effectが装飾ではない");
-
-                    shortenSniperAim(value);
-                    compressTopLevel(value, 1, 3, 5);
+        appendOne(mek, waz, sniper, "0002", "狙撃・一射離脱", "DX_SNIPER_SINGLE", 3,
+                "一度押すと正面へ狙撃弾を放つ。発射の直後から別の武装に切り替えられる。", value -> {
+                    // Use the ordinary shot on entry. Its recoil and muzzle flash still accompany the bullet.
+                    value.getSkillSuffixList().subList(0, 2).clear();
+                    value.getPhasesInfo().get(2).getSkillUnitCollection().remove(unit(value, 3, 35));
                     replaceSix(at(value, 3, 18, CEventValRandom.class, 3, 7), List.of(0, 0, 0, 0, 0, 0));
-                    unit(value, 3, 48).getSkillInfoObjectList().remove(lateDecoration);
+                    CEventEffect shot = realLaunch(value, 3);
+                    CEventEffect flash = unit(value, 3, 48).getSkillInfoObjectList().stream()
+                            .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
+                            .filter(e -> e != shot && Objects.equals(e.getStartFrame(), shot.getStartFrame()))
+                            .findFirst().orElseThrow();
+                    // Origin and flash share the shooter's gun mount even on a tap.
+                    CEventTerm muzzle = (CEventTerm) effectPart(flash, 7).getData();
+                    effectPart(shot, 7).setData(copy(muzzle, CEventTerm.class));
+                    var lateEffect = at(value, 3, 48, CEventEffect.class, 40, 40);
+                    unit(value, 3, 48).getSkillInfoObjectList().remove(lateEffect);
                     CEventChange end = copy(normalEnd, CEventChange.class);
-                    setFrames(end, 24, 24);
+                    setFrames(end, 12, 12);
                     unit(value, 3, 71).setSkillInfoObjectList(new ArrayList<>(List.of(end)));
+                    retimePhase(value, 3, 1, 5);
                 });
 
-        appendOne(mek, waz, mine, "0009", "マイン・置き逃げ", "DX_MINE_RETREAT", 5,
-                "地面に一枚のマインを残し、低い姿勢で間合いを外す。追ってくる相手を牽制し、離れた位置から射撃を組み立てる。", value -> {
+        appendOne(mek, waz, mine, "0009", "マイン・援護射撃", "DX_MINE_RETREAT", 2,
+                "正面へパルス弾を撃ちながら地雷を置く。撃ち終わりに次の武装へ移れ、残った地雷も爆発する。", value -> {
+                    CEventEffect drop = realLaunch(value, 1);
+                    CEventEffect shot = copy(realLaunch(pulse, 2), CEventEffect.class);
+                    aimStraight(shot);
+                    setFrames(shot, drop.getStartFrame(), drop.getStartFrame());
+                    unit(value, 1, 48).getSkillInfoObjectList().add(shot);
                     replaceSix(at(value, 1, 19, CEventValRandom.class, 10, 25), List.of(0, 0, 0, 0, 0, 0));
                     addConstant(value, 1, 19, 3, 0, 0);
                     replaceGravity(value, 1, 10);
                     addConstant(value, 1, 21, 2, 0, 50);
-                    requireRealLaunch(value, 1);
-
-                    replaceSix(at(value, 1, 18, CEventValRandom.class, 10, 25), List.of(0, 28, 0, 0, 0, 0));
+                    replaceSix(at(value, 1, 18, CEventValRandom.class, 10, 25), List.of(0, 8, 0, 0, 0, 0));
                     addConstant(value, 1, 18, 3, 26, 0);
+                    var recovery = at(value, 1, 47, CEventVal.class, 11, 46);
+                    recovery.setInt2(1);
+                    recovery.setInt4(1);
+                    addGate(value, 2, 0, ordinaryGate);
+                    retimePhase(value, 0, 1, 4);
+                    retimePhase(value, 1, 1, 4);
+                }, weapon(mek, waz, pulse, "パルスライフル", "0001"));
+    }
 
-                });
+    private static CEventEffect.CEventEffectUnit effectPart(CEventEffect effect, int slot) {
+        return effect.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == slot && u.getBuffer() == 1)
+                .findFirst().orElseThrow();
+    }
+
+    private static void aimStraight(CEventEffect shot) {
+        setSix((CEventValRandom) effectPart(shot, 29).getData(), List.of(0, 0, 0, 0, 0, 0));
+        setSix((CEventValRandom) effectPart(shot, 31).getData(), List.of(0, 32, 0, 0, 32, 0));
     }
 
     private static void appendOne(Mek mek, Waz waz, Waz.Skill source, String sequence,
                                   String name, String english, int heat, String description,
-                                  Consumer<Waz.Skill> edit) {
+                                  Consumer<Waz.Skill> edit, Mek.MekWeaponInfo... materials) {
 
         var sourceWeapon = weapon(mek, waz, source, source.getSkillNameJapanese(), sequence);
-        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, edit);
-    }
-
-    private static void shortenSniperAim(Waz.Skill value) {
-        var routes = unit(value, 2, 71).getSkillInfoObjectList();
-        var limits = routes.stream().filter(CEventChange.class::isInstance).map(CEventChange.class::cast)
-                .filter(c -> c.getStartFrame() > 0 && c.getStartFrame().equals(c.getEndFrame())).toList();
-        if (limits.size() != 1) throw invalid("狙撃の照準期限が一意ではない");
-        CEventChange limit = limits.get(0);
-        int limitIndex = routes.indexOf(limit);
-        CEventChange fire = copy(singleEvent(value, 1, 71, CEventChange.class), CEventChange.class);
-        // Keep the native reticle and release-to-holster branch; bound only this variant's wait.
-        compressTopLevel(value, 2, 12, limit.getStartFrame());
-        setFrames(fire, 12, 12);
-        routes.set(limitIndex, fire);
+        CharacterWeaponVariants.append(mek, waz, sourceWeapon, source, name, english, heat, description, value -> {
+            edit.accept(value);
+            clearActionHeat(value);
+        }, materials);
     }
 
     private static <T extends SkillInfoObject> T at(Waz.Skill value, int phase, int slot, Class<T> type, int start, int end) {
@@ -261,7 +303,7 @@ final class YuriAdditionalVariants {
         return ref;
     }
 
-    private static void requireRealLaunch(Waz.Skill skill, int phase) {
+    private static CEventEffect realLaunch(Waz.Skill skill, int phase) {
         var matches = unit(skill, phase, 48).getSkillInfoObjectList().stream()
                 .filter(CEventEffect.class::isInstance).map(CEventEffect.class::cast)
                 .filter(e -> effectReference(e).getWazFileNo() > 0).toList();
@@ -273,12 +315,7 @@ final class YuriAdditionalVariants {
         if (count.size() != 1 || !Integer.valueOf(1).equals(count.get(0).getBuffer())
                 || !(count.get(0).getData() instanceof CEventValRandom))
             throw invalid("実弾発射数が不明");
-    }
-
-    private static void compressTopLevel(Waz.Skill value, int phase, int numerator, int denominator) {
-        for (var unit : value.getPhasesInfo().get(phase - 1).getSkillUnitCollection())
-            for (var event : unit.getSkillInfoObjectList())
-                setFrames(event, event.getStartFrame() * numerator / denominator, event.getEndFrame() * numerator / denominator);
+        return launch;
     }
 
     private static void setFrames(SkillInfoObject value, int start, int end) {

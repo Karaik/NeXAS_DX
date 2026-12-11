@@ -26,18 +26,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class MotokiFlightBombVariantTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CHARSET = "windows-31j";
-    private static final String NAME = "集中爆撃・帰投";
+    private static final String NAME = "集中爆撃・直撃";
     private static final String ROUTER = "DX_FOCUSED_BOMB_RETURN";
     private static final String EXECUTION = "DX_FOCUSED_BOMB_EXECUTION";
-    private static final String EXECUTION_NAME = "集中爆撃・帰投：制御";
+    private static final String EXECUTION_NAME = "集中爆撃・直撃：制御";
     @TempDir Path output;
 
     @Test
-    void appendsOneWeaponAndTwoSkillsWithRealReboundFourPhaseGraph() throws Exception {
+    void groundBombsAndGunRoundUseTwoDonorMaterialsAndFireTogether() throws Exception {
         Fixture f = fixture();
         markMaterial(f.mek, 13, 111, 311, 511);
-        markMaterial(f.mek, 9, 222, 322, 522);
-        markMaterial(f.mek, 10, 333, 333, 533);
+        markMaterial(f.mek, 4, 222, 322, 522);
         int weapons = f.mek.getMekWeaponInfoMap().size();
         int skills = f.waz.getSkillList().size();
         JsonNode oldWeapons = JSON.valueToTree(f.mek.getMekWeaponInfoMap());
@@ -45,7 +44,7 @@ class MotokiFlightBombVariantTest {
         JsonNode oldMaterial = JSON.valueToTree(f.mek.getMekMaterialBlock().getTrailingEntries());
         JsonNode oldAi = JSON.valueToTree(f.mek.getMekAiInfoList());
         byte[] originalWaz = wazBytes(f.waz, "original");
-        JsonNode expectedMaterial = materialUnion(f.mek, 13, 9, 10);
+        JsonNode expectedMaterial = materialUnion(f.mek, 13, 4);
 
         customize(f);
 
@@ -70,7 +69,7 @@ class MotokiFlightBombVariantTest {
         assertEquals(expectedMaterial, payload(material(read.mek, weapons)));
         assertEquals(payload(f.waz.getSkillList()), payload(read.waz.getSkillList()));
         material(f.mek, weapons).getSpriteGroups().get(0)[0] = 999;
-        events(requireExecution(f.waz), 0, 19, CEventValRandom.class).get(0).setInt2(999);
+        events(requireExecution(f.waz), 0, 0, CEventSprite.class).get(0).setActionNumber(999);
         assertEquals(oldMaterial, JSON.valueToTree(f.mek.getMekMaterialBlock().getTrailingEntries().subList(0, weapons)));
         assertEquals(oldSkills, JSON.valueToTree(f.waz.getSkillList().subList(0, skills)));
         assertSources(f);
@@ -101,9 +100,34 @@ class MotokiFlightBombVariantTest {
         CEventChange route = events(router, 0, 71, CEventChange.class).get(0);
         assertEquals(List.of(mek.getMekBasicInfo().getWazFileSequence(), executionIndex),
                 route.getBsdxInfoCollectionList2().get(0).getParamList());
+        var shots = events(execution, 0, 48, CEventEffect.class);
+        var bomb = skill(waz, "飛行形態：集中爆撃", "0023");
+        var pod = skill(waz, "ガンポッド", "GATRING04");
+        var podShot = events(pod, 1, 48, CEventEffect.class).stream().filter(e -> e.getInt1() == 1).findFirst().orElseThrow();
+        var bombRef = projectile(events(bomb, 0, 48, CEventEffect.class).get(0));
+        assertTrue(shots.stream().allMatch(e -> e.getStartFrame() == 0 && e.getEndFrame() == 0));
+        assertTrue(shots.stream().anyMatch(e -> projectile(e).equals(projectile(podShot))));
+        var bombs = shots.stream().filter(e -> projectile(e).equals(bombRef)).toList();
+        assertEquals(2, bombs.size());
+        for (var effect : bombs) {
+            var position = (CEventTerm) parameter(effect, 7);
+            assertEquals(List.of(1, 0), position.getBsdxInfoCollectionList().get(0).getIntList3());
+            assertTrue(((CEventValRandom) parameter(effect, 32)).getInt5() < 0);
+        }
+        assertTrue(events(execution, 0, 19, CEventValRandom.class).isEmpty());
         assertEquals(execution.getPhasesInfo().size(), execution.getSkillSuffixList().size());
         for (var entry : execution.getSkillSuffixList())
             assertTrue(entry.getInt1() >= 0 && entry.getInt1() < execution.getPhasesInfo().size());
+    }
+
+    private static SkillInfoObject parameter(CEventEffect effect, int slot) {
+        return effect.getCeventEffectUnitList().stream().filter(u -> u.getUnitSlotNum() == slot)
+                .map(CEventEffect.CEventEffectUnit::getData).findFirst().orElseThrow();
+    }
+
+    private static List<Integer> projectile(CEventEffect effect) {
+        var reference = (CEventWazaSelect) parameter(effect, 3);
+        return List.of(reference.getWazFileNo(), reference.getWazSequenceNo());
     }
 
     private static Fixture fixture() throws Exception {
@@ -160,7 +184,7 @@ class MotokiFlightBombVariantTest {
 
     private static Waz.Skill requireExecution(Waz waz) {
         var matches = waz.getSkillList().stream().filter(s -> EXECUTION.equals(s.getSkillNameEnglish())).toList();
-        assertEquals(1, matches.size(), "private four-phase execution must exist exactly once"); return matches.get(0);
+        assertEquals(1, matches.size(), "private execution must exist exactly once"); return matches.get(0);
     }
 
     private static Waz.Skill skill(Waz waz, String japanese, String english) {

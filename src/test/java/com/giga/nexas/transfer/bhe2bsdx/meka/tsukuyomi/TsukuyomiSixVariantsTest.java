@@ -61,16 +61,53 @@ class TsukuyomiSixVariantsTest {
     }
 
     @Test
-    void appendedWeaponUsesTheMovedSheathReference() throws Exception {
-        Fixture f = fixture(); customize(f);
-        Waz.Skill sheath = skill(f.waz(), "納刀", "0008");
-        Waz.Skill copy = skill(f.waz(), "袈裟・一閃", "DX_KESA_ISSEN");
-        List<Integer> expected = List.of(f.mek().getMekBasicInfo().getWazFileSequence(), f.waz().getSkillList().indexOf(sheath));
-        assertTrue(copy.getPhasesInfo().stream().flatMap(p -> p.getSkillUnitCollection().stream())
-                .flatMap(u -> u.getSkillInfoObjectList().stream()).filter(CEventChange.class::isInstance)
-                .map(CEventChange.class::cast).flatMap(c -> c.getBsdxInfoCollectionList2().stream())
-                .anyMatch(target -> List.of(1).equals(target.getTypeList()) && expected.equals(target.getParamList())));
-        assertSourceUnchanged(f);
+    void swordVariantsOpenWithTheirAttackAndCanHandOffOnAWhiff() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        for (String id : List.of("DX_KESA_ISSEN", "DX_DATOTSU_HOLD", "DX_ICHII_BRAKE",
+                "DX_GYAKUFU_RETURN", "DX_KIRIKAESHI_DOUBLE")) {
+            Waz.Skill skill = f.waz().getSkillList().stream()
+                    .filter(s -> id.equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+            var entry = skill.getPhasesInfo().get(skill.getSkillSuffixList().get(0).getInt1());
+            var hit = entry.getSkillUnitCollection().stream().flatMap(u -> u.getSkillInfoObjectList().stream())
+                    .filter(CEventHit.class::isInstance).map(CEventHit.class::cast).findFirst().orElseThrow();
+            assertTrue(hit.getStartFrame() <= 10, id);
+            assertTrue(entry.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 47)
+                    .flatMap(u -> u.getSkillInfoObjectList().stream()).map(CEventVal.class::cast)
+                    .anyMatch(v -> v.getInt4() == 1 && v.getStartFrame() >= hit.getStartFrame()
+                            && v.getStartFrame() <= hit.getEndFrame() + 2), id);
+            if (id.equals("DX_KIRIKAESHI_DOUBLE")) {
+                assertTrue(hit.getHitCount() >= 2 && hit.getHitInterval() > 0
+                        && hit.getStartFrame() + hit.getHitInterval() <= hit.getEndFrame());
+            }
+        }
+    }
+
+    @Test
+    void swordRecoveryUsesThePrivateSheathAnimationAndEndsPromptly() throws Exception {
+        Fixture f = fixture();
+        customize(f);
+        var original = skill(f.waz(), "納刀", "0008");
+        var sheathingPose = original.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).filter(CEventSprite.class::isInstance)
+                .map(CEventSprite.class::cast).findFirst().orElseThrow().getActionGroupNumber();
+        for (String id : List.of("DX_KESA_ISSEN", "DX_DATOTSU_HOLD", "DX_ICHII_BRAKE",
+                "DX_GYAKUFU_RETURN", "DX_KIRIKAESHI_DOUBLE")) {
+            var action = f.waz().getSkillList().stream().filter(s -> id.equals(s.getSkillNameEnglish())).findFirst().orElseThrow();
+            var suffix = action.getSkillSuffixList();
+            var last = action.getPhasesInfo().get(suffix.get(suffix.size() - 1).getInt1());
+            assertTrue(last.getSkillUnitCollection().stream().flatMap(u -> u.getSkillInfoObjectList().stream())
+                    .filter(CEventSprite.class::isInstance).map(CEventSprite.class::cast)
+                    .anyMatch(sprite -> Objects.equals(sheathingPose, sprite.getActionGroupNumber())), id);
+            var exit = last.getSkillUnitCollection().stream().flatMap(u -> u.getSkillInfoObjectList().stream())
+                    .filter(CEventChange.class::isInstance).map(CEventChange.class::cast).findFirst().orElseThrow();
+            assertTrue(exit.getStartFrame() <= 9 && List.of(0, 0).equals(exit.getBsdxInfoCollectionList2().get(0).getTypeList()), id);
+        }
+        var slash = skill(f.waz(), "一威・止刃", "DX_ICHII_BRAKE");
+        var entry = slash.getPhasesInfo().get(slash.getSkillSuffixList().get(0).getInt1());
+        assertTrue(entry.getSkillUnitCollection().stream().filter(u -> u.getUnitQuantity() == 15)
+                .flatMap(u -> u.getSkillInfoObjectList().stream()).anyMatch(e -> e.getStartFrame() == 0),
+                "aim before advancing, including when started without the dash preparation");
     }
 
     private static void assertSix(Mek mek, Waz waz, int originalWeapons) throws Exception {
