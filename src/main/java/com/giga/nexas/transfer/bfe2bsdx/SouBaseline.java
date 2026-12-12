@@ -12,7 +12,10 @@ import java.util.HexFormat;
 /** Select the pre-Tooru stage from a completed BHE or joint build. */
 public record SouBaseline(Path assets, Path exe) {
     public static Path receipt() {
-        return Path.of(System.getProperty("bfe.baselineReceipt", "target/bhe-playable-build-latest.json"));
+        String configured = System.getProperty("bfe.baselineReceipt");
+        if (configured != null && !configured.isBlank()) return Path.of(configured);
+        Path joint = Path.of("target/bfe-playable-builds/latest.json");
+        return Files.isRegularFile(joint) ? joint : Path.of("target/bhe-playable-build-latest.json");
     }
 
     public static SouBaseline fromReceipt(Path receipt) throws IOException {

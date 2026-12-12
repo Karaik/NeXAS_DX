@@ -234,7 +234,7 @@ class ManagedPlayableBuildTest {
         Path latest = project.resolve("target/bhe-playable-build-latest.json");
         String oldPending = Files.readString(pending);
         String oldLatest = Files.readString(latest);
-        for (String folder : List.of("bfe-playable-builds", "bfe-overlay-builds")) {
+        for (String folder : List.of("bhe-standalone-builds", "bfe-playable-builds", "bfe-overlay-builds")) {
             Path root = project.resolve("target").resolve(folder);
             Path first = completed(root.toString(), "first");
             Path second = completed(root.toString(), "second");

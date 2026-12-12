@@ -59,8 +59,9 @@ final class ManagedPlayableBuild implements AutoCloseable {
     private ManagedPlayableBuild(Path project, Path root, Consumer<String> warning,
                                  FileChannel rootChannel, FileLock rootLock) {
         this.project = project; this.target = project.resolve("target"); this.root = root;
-        // BFE 的正式包和差分包各自发布、回收，不能覆盖它们依赖的蒼基线回执。
+        // 独立验证、BFE 整包和差分包各自发布、回收，避免覆盖它们依赖的蒼基线。
         boolean independent = root.equals(target.resolve("bfe-playable-builds"))
+                || root.equals(target.resolve("bhe-standalone-builds"))
                 || root.equals(target.resolve("bfe-overlay-builds"));
         this.latest = independent ? root.resolve("latest.json") : target.resolve("bhe-playable-build-latest.json");
         this.pending = independent ? root.resolve(".retirement.json") : target.resolve(".bhe-playable-retirement.json");
