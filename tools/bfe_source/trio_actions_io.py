@@ -1,0 +1,126 @@
+"""Use the project's compiled DX codecs in the read-only BsdxModKit PortTool harness."""
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+
+from prepare import MEDIA, ROOT, SECTOR, cstring, digest, require
+
+
+WORK = ROOT / "target/bfe-trio-tmp/actions/v4"
+DEST = MEDIA / "trio/actions"
+SPRITES = MEDIA / "trio/sprites"
+DX = ROOT / "src/main/resources/game/bsdx"
+KIT = Path(os.environ.get("BSDX_MOD_KIT", ROOT.parent / "BsdxModKit")) / "tools"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def baseline():
+    builds = ROOT / "target/bfe-playable-builds"
+    latest = Path(read_json(builds / "latest.json")["assetRoot"])
+    if not (latest / "Genha.waz").exists():
+        return latest
+    # A later integrated build may already include our tails. Locate the
+    # unmodified Tooru stage by its exact shared file prefixes for a rebuild.
+    names = ("Tama02.waz", "Tama04.waz", "Laser.waz")
+    combined = {n: (latest / n).read_bytes() for n in names}
+    for candidate in sorted(builds.glob("run_*/tooru/assets"), reverse=True):
+        if (candidate / "Genha.waz").exists() or not (candidate / "Tooru.waz").is_file():
+            continue
+        if all((candidate / n).is_file() and combined[n].startswith((candidate / n).read_bytes())
+               for n in names):
+            return candidate
+    raise ValueError("Missing Tooru-only stage under target. Pass --assets pointing to the original build.")
+
+
+class Codecs:
+    def __init__(self):
+        self.temp = WORK / "bridge"
+        self.temp.mkdir(parents=True, exist_ok=True)
+        libs = ("cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
+                "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
+                "org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
+                *(f"com/fasterxml/jackson/core/jackson-{n}/2.13.4/jackson-{n}-2.13.4.jar"
+                  for n in ("core", "databind", "annotations")))
+        repo = ROOT / ".mvn/repository"
+        classes = ROOT / "target/classes"
+        self.cp = os.pathsep.join(map(str, (self.temp, classes, *(repo / lib for lib in libs))))
+        self.tmp_option = "-Djava.io.tmpdir=" + str(self.temp)
+        harness = KIT / "harness/PortTool.java"
+        require(harness.is_file(), f"Missing BsdxModKit tools at {KIT}")
+        subprocess.run(["javac", "-J" + self.tmp_option, "-encoding", "UTF-8", "-d", self.temp,
+                        "-cp", self.cp, harness], check=True, cwd=self.temp)
+
+    def run(self, jobs):
+        if jobs:
+            args = [a for job in jobs for a in (*job, ";")]
+            subprocess.run(["java", self.tmp_option, "-Dfile.encoding=UTF-8", "-Xmx5g",
+                            "-cp", self.cp, "PortTool", *args], check=True, cwd=self.temp)
+
+    def decode(self, sources):
+        jobs, result = [], {}
+        for filename, path in sources.items():
+            fingerprint = digest(path.read_bytes())
+            output = WORK / f"{fingerprint}_{filename}.json"
+            if not output.is_file():
+                jobs.append(("b2j", "bsdx", path, output))
+            result[filename] = output
+        self.run(jobs)
+        return {name: read_json(path) for name, path in result.items()}
+
+    def encode(self, files):
+        jobs = []
+        for filename, value in files.items():
+            dump = WORK / (filename + ".json")
+            dump.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+            jobs.append(("j2b", dump, WORK / filename))
+        self.run(jobs)
+        return {filename: (WORK / filename).read_bytes() for filename in files}
+
+
+def sources(base):
+    names = ("SeGroup.grp", "WazaGroup.grp", "SpriteGroup.grp", "Tooru.waz", "Tooru.mek",
+             "Effect.waz", "Tama01.waz", "Tama02.waz", "Tama03.waz", "Tama04.waz",
+             "Tama05.waz", "Laser.waz", "Bomb.waz")
+    return {**{name: base / name for name in names},
+            **{name: DX / name.split(".")[1] / name for name in ("Kou.waz", "Kou.mek", "Term.grp")}}
+
+
+def disc_sounds(disc):
+    """SE_NAM contains two SE banks terminated by empty records, then voice names."""
+    data = disc.read(disc.files["SE_NAM.MRG"])
+    info = disc.read(disc.files["SE.MSH"])
+    bank = disc.read(disc.files["SE.MSB"])
+    names = []
+    for pos in (8, 16):
+        sector, extra, _, size = struct.unpack_from("<4H", data, pos)
+        start = 32 + sector * SECTOR + extra
+        rows = [cstring(raw[:28]) for (raw,) in struct.iter_unpack("32s", data[start:start + size])]
+        require(not rows[-1], "Missing SE name terminator")
+        names.extend(rows[:-1])
+    require(len(names) == len(set(names)) == struct.unpack_from("<I", info, 8)[0], "Bad SE table")
+    sounds = {}
+    for i, name in enumerate(names):
+        size, _, offset, rate = struct.unpack_from("<4I", info, 12 + 16 * i)
+        require(size > 0 and not size % 16 and offset + size <= len(bank) and rate > 0, name)
+        sounds[name.lower()] = (rate, bank[offset:offset + size])
+    return sounds
+
+
+def sound_ogg(sound):
+    rate, compressed = sound
+    header = struct.pack(">4s4I", b"VAGp", 32, 0, len(compressed), rate) + bytes(28)
+
+    def ffmpeg(data, kind, output):
+        cmd = ["ffmpeg", "-v", "error", "-nostdin", "-f", kind, "-i", "pipe:0",
+               "-map_metadata", "-1", *output, "pipe:1"]
+        return subprocess.run(cmd, check=True, input=data, stdout=subprocess.PIPE, cwd=WORK).stdout
+
+    ogg = ffmpeg(header + compressed, "vag", ["-c:a", "libvorbis", "-q:a", "5", "-bitexact", "-f", "ogg"])
+    samples = ffmpeg(ogg, "ogg", ["-f", "s16le"])
+    require(any(samples) and abs(len(samples) // 2 - len(compressed) * 28 // 16) < 2048, "SE decode")
+    return ogg
