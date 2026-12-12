@@ -65,7 +65,16 @@ public class TestBheByJinkiRunner {
         runBheByJinki(true);
     }
 
+    @FunctionalInterface
+    interface AfterSou {
+        void finish(ManagedPlayableBuild build, SouGraftResult sou, Path original, String originalHash) throws Exception;
+    }
+
     private void runBheByJinki(boolean includeSou) throws Exception {
+        runBheByJinki(includeSou, null);
+    }
+
+    void runBheByJinki(boolean includeSou, AfterSou continuation) throws Exception {
         Path projectRoot = Paths.get("").toAbsolutePath().normalize();
         String temporaryProperty = System.getProperty("java.io.tmpdir");
         if (temporaryProperty == null || temporaryProperty.isBlank()) {
@@ -76,10 +85,14 @@ public class TestBheByJinkiRunner {
                 || !temporary.toRealPath().equals(temporary)) {
             throw new IllegalStateException("JVM临时目录必须是仓库target内的真实目录；请使用tools/Invoke-BheChecks.ps1");
         }
+        String buildDirectory = System.getProperty("bhe.playableBuildRoot");
+        if (continuation != null && (buildDirectory == null || buildDirectory.isBlank())) {
+            buildDirectory = projectRoot.resolve("target/bfe-playable-builds").toString();
+        }
         try (ManagedPlayableBuild build = ManagedPlayableBuild.start(projectRoot,
-                System.getProperty("bhe.playableBuildRoot"), message -> log.warn("{}", message))) {
+                buildDirectory, message -> log.warn("{}", message))) {
             try {
-                runBheByJinki(includeSou, projectRoot, build);
+                runBheByJinki(includeSou, projectRoot, build, continuation);
             } catch (Exception | Error failure) {
                 try { build.failed(failure); }
                 catch (Exception cleanup) { failure.addSuppressed(cleanup); }
@@ -88,7 +101,8 @@ public class TestBheByJinkiRunner {
         }
     }
 
-    private void runBheByJinki(boolean includeSou, Path projectRoot, ManagedPlayableBuild build) throws Exception {
+    private void runBheByJinki(boolean includeSou, Path projectRoot, ManagedPlayableBuild build,
+                               AfterSou continuation) throws Exception {
         Path buildRoot = build.runRoot();
 
         // 1. akao
@@ -301,29 +315,39 @@ public class TestBheByJinkiRunner {
         souRequest.setBheMapDir(Paths.get("src/main/resources/game/bhe/map"));
         souRequest.setBheStaticResourceRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
         souRequest.setPatchMenuData(true);
-        souRequest.setPackUpdatePac(true);
+        souRequest.setPackUpdatePac(continuation == null);
         souRequest.setMenuOverrideSpec(souMenuOverrideSpec());
 
         SouGraftResult souResult = SouTransfer.process(souRequest);
         log.info("11 sou patch append end!");
-        writeBuildReceipt(build, souResult, true, sourceExe, sourceExeSha256);
+        if (continuation == null) {
+            writeBuildReceipt(build, souResult, true, sourceExe, sourceExeSha256);
+        } else {
+            continuation.finish(build, souResult, sourceExe, sourceExeSha256);
+        }
     }
 
     private void writeBuildReceipt(ManagedPlayableBuild build,
                                    TsukuyomiGraftResult result, boolean includeSou,
                                    Path sourceExe, String sourceExeSha256) throws Exception {
-        Path buildRoot = build.runRoot();
-        assertEquals(sourceExeSha256, sha256(sourceExe), "构建期间源EXE不得变化");
         assertNotNull(result.getImportedAssetSet());
         assertNotNull(result.getPacPackPlan());
         assertTrue(result.getPacPackPlan().isPacked(), "最终阶段必须封包并完成现有解包字节验收");
         Path exe = result.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
         Path pac = result.getPacPackPlan().getOutputPacPath().toAbsolutePath().normalize();
+        finishBuild(build, sourceExe, sourceExeSha256, result.getImportedAssetSet().getOutputRootDir(),
+                exe, pac, includeSou, Map.of());
+    }
+
+    static void finishBuild(ManagedPlayableBuild build, Path sourceExe, String sourceExeSha256,
+                            Path assets, Path exe, Path pac, boolean includeSou, Map<String, Object> extension) throws Exception {
+        Path buildRoot = build.runRoot();
+        assertEquals(sourceExeSha256, sha256(sourceExe), "构建期间源EXE不得变化");
         Map<String, Object> receipt = new LinkedHashMap<>();
         receipt.put("buildRoot", buildRoot.toString());
         receipt.put("sourceExe", sourceExe.toAbsolutePath().normalize().toString());
         receipt.put("sourceExeSha256", sourceExeSha256);
-        receipt.put("assetRoot", result.getImportedAssetSet().getOutputRootDir().toAbsolutePath().toString());
+        receipt.put("assetRoot", assets.toAbsolutePath().toString());
         receipt.put("exe", exe.toString());
         receipt.put("pac", pac.toString());
         receipt.put("exeSha256", sha256(exe));
@@ -333,14 +357,19 @@ public class TestBheByJinkiRunner {
                 "naoto", "katou", "wilhelm", "motoki"));
         receipt.put("preservedCharacters", includeSou ? List.of("sou") : List.of());
         receipt.put("runtimeValidated", false);
-        receipt.put("characters", includeSou
-                ? List.of("tsukuyomi", "yuri", "freja", "nagi", "misaki", "naoto", "katou", "wilhelm", "motoki", "sou")
-                : List.of("tsukuyomi", "yuri", "freja", "nagi", "misaki", "naoto", "katou", "wilhelm", "motoki"));
+        var characters = new java.util.ArrayList<>(List.of("tsukuyomi", "yuri", "freja", "nagi", "misaki", "naoto",
+                "katou", "wilhelm", "motoki"));
+        if (includeSou) characters.add("sou");
+        if (extension.containsKey("alternateVoicePac")) {
+            characters.add("tooru");
+            receipt.putAll(extension);
+        }
+        receipt.put("characters", characters);
         build.complete(receipt);
         log.info("构建记录已写出：{}；游戏效果仍需单独验收", buildRoot.resolve("build.json"));
     }
 
-    private static String sha256(Path path) throws Exception {
+    static String sha256(Path path) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         try (var input = Files.newInputStream(path)) {
             byte[] buffer = new byte[1024 * 1024];
@@ -363,7 +392,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Sakurabi_001.png",
                         "MOD_001_SelectMekaMenuMeka_Sakurabi_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_TSUKUYOMI,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -381,7 +410,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_GrimmTail_001.png",
                         "MOD_001_SelectMekaMenuMeka_GrimmTail_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_YURI,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -399,7 +428,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Strjeljets_001.png",
                         "MOD_001_SelectMekaMenuMeka_Strjeljets_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_FREJA,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -417,7 +446,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_EdelWeiss_001.png",
                         "MOD_001_SelectMekaMenuMeka_EdelWeiss_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_NAGI,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -435,7 +464,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Misaki_001.png",
                         "MOD_001_SelectMekaMenuMeka_Misaki_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_MISAKI,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -453,7 +482,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Shiden_001.png",
                         "MOD_001_SelectMekaMenuMeka_Shiden_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_NAOTO,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -471,7 +500,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_MorgueMan_001.png",
                         "MOD_001_SelectMekaMenuMeka_MorgueMan_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_KATOU,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -489,7 +518,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Gestoeber_001.png",
                         "MOD_001_SelectMekaMenuMeka_Gestoeber_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_WILHELM,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -507,7 +536,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Shinatsuhiko_001.png",
                         "MOD_001_SelectMekaMenuMeka_Shinatsuhiko_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_MOTOKI,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
@@ -525,7 +554,7 @@ public class TestBheByJinkiRunner {
                         "MOD_001_SelectMekaMenuMeka_Schwertiger_001.png",
                         "MOD_001_SelectMekaMenuMeka_Schwertiger_002.png"
                 ),
-                MenuLayoutPolicy.HELL_PILOT_TOP_ANCHOR,
+                MenuLayoutPolicy.HELL_SOU,
                 MenuLayoutPolicy.ORIGIN_CENTER
         );
     }
