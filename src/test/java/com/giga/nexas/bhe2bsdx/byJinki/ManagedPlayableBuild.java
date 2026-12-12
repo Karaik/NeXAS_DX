@@ -59,8 +59,11 @@ final class ManagedPlayableBuild implements AutoCloseable {
     private ManagedPlayableBuild(Path project, Path root, Consumer<String> warning,
                                  FileChannel rootChannel, FileLock rootLock) {
         this.project = project; this.target = project.resolve("target"); this.root = root;
-        this.latest = target.resolve("bhe-playable-build-latest.json");
-        this.pending = target.resolve(".bhe-playable-retirement.json");
+        // BFE 的正式包和差分包各自发布、回收，不能覆盖它们依赖的蒼基线回执。
+        boolean independent = root.equals(target.resolve("bfe-playable-builds"))
+                || root.equals(target.resolve("bfe-overlay-builds"));
+        this.latest = independent ? root.resolve("latest.json") : target.resolve("bhe-playable-build-latest.json");
+        this.pending = independent ? root.resolve(".retirement.json") : target.resolve(".bhe-playable-retirement.json");
         this.warning = warning; this.rootChannel = rootChannel; this.rootLock = rootLock;
     }
 
@@ -428,7 +431,16 @@ final class ManagedPlayableBuild implements AutoCloseable {
                 boolean terminal = Set.of("stopped", "failed", "exited").contains(state.path("status").asText())
                         && state.path("cleanup_pending").isBoolean() && !state.path("cleanup_pending").booleanValue();
                 if (terminal) continue; // The shared usage lease still covers final source verification.
-                ObjectNode manifest = object(consumer.resolve("manifest.json"));
+                Path manifestPath = consumer.resolve("manifest.json");
+                // A failed private copy may end before manifest publication. It cannot be launched,
+                // and its own files are outside the build that is being retired.
+                if ("prepare_failed".equals(state.path("status").asText())
+                        && consumer.toString().equals(state.path("case").asText())
+                        && consumer.toString().equals(state.path("owned_directory").asText())
+                        && !state.path("finished_at").asText("").isBlank()
+                        && !state.has("process") && !state.has("launcher_pid") && !state.has("cleanup_pending")
+                        && Files.notExists(manifestPath, LinkOption.NOFOLLOW_LINKS)) continue;
+                ObjectNode manifest = object(manifestPath);
                 List<Path> references = new ArrayList<>();
                 for (String key : List.of("exe_source", "pac_sources", "source_files", "base_dir",
                         "original_save", "save_dir", "seed_source")) collectPaths(manifest.get(key), references);

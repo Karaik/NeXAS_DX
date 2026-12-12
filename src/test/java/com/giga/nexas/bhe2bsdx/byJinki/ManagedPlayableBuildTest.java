@@ -224,6 +224,30 @@ class ManagedPlayableBuildTest {
     }
 
     @Test
+    void bfeBuildsKeepTheirOwnReceiptsAndNeverConsumeAnOutstandingBheRetirement() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = Files.createDirectories(project.resolve("target/bhe-playable-runtime/user-validation"));
+        text(consumer.resolve("manifest.json"), JSON.writeValueAsString(Map.of("exe_source", old.resolve("sou/game.exe").toString())));
+        text(consumer.resolve("state.json"), "{\"status\":\"prepared\",\"cleanup_pending\":false}");
+        assertThrows(IOException.class, () -> completed(null, "next"));
+        Path pending = project.resolve("target/.bhe-playable-retirement.json");
+        Path latest = project.resolve("target/bhe-playable-build-latest.json");
+        String oldPending = Files.readString(pending);
+        String oldLatest = Files.readString(latest);
+        for (String folder : List.of("bfe-playable-builds", "bfe-overlay-builds")) {
+            Path root = project.resolve("target").resolve(folder);
+            Path first = completed(root.toString(), "first");
+            Path second = completed(root.toString(), "second");
+            assertFalse(Files.exists(first));
+            assertEquals(second.toString(), JSON.readTree(root.resolve("latest.json").toFile()).get("buildRoot").asText());
+        }
+        assertEquals(oldPending, Files.readString(pending));
+        assertEquals(oldLatest, Files.readString(latest));
+        assertTrue(Files.isRegularFile(old.resolve("sou/game.exe")));
+        assertThrows(IOException.class, () -> completed(null, "still protected"));
+    }
+
+    @Test
     void anotherBuildRootPreservesThePreparedUserBuildAndRetiresOnlyItsOwnRuns() throws Exception {
         Path old = completed(null, "old");
         Path caseRoot = Files.createDirectories(project.resolve("target/bhe-playable-runtime/user-validation"));
@@ -459,6 +483,34 @@ class ManagedPlayableBuildTest {
         }
         assertEquals("old intermediate", Files.readString(file));
         assertEquals("old exe", Files.readString(old.resolve("sou/game.exe")));
+    }
+
+    @Test
+    void preparationFailureBeforeManifestDoesNotPinOtherBuilds() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = Files.createDirectories(project.resolve("target/bhe-playable-runtime/failed-before-start"));
+        Path retained = consumer.resolve("existing-copy.bin");
+        text(retained, "preserve");
+        text(consumer.resolve("state.json"), JSON.writeValueAsString(Map.of(
+                "status", "prepare_failed", "case", consumer.toString(), "owned_directory", consumer.toString(),
+                "finished_at", "2026-12-12T07:26:44.447560+00:00", "source_files_deleted", false)));
+        completed(null, "new");
+        assertFalse(Files.exists(old));
+        assertEquals("preserve", Files.readString(retained));
+    }
+
+    @Test
+    void failedPreparationWithAProcessStillNeedsAValidManifest() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = Files.createDirectories(project.resolve("target/bhe-playable-runtime/failed-with-process"));
+        text(consumer.resolve("state.json"), JSON.writeValueAsString(Map.of(
+                "status", "prepare_failed", "case", consumer.toString(), "owned_directory", consumer.toString(),
+                "finished_at", "2026-12-12T07:26:44.447560+00:00", "source_files_deleted", false,
+                "process", Map.of("pid", ProcessHandle.current().pid()))));
+        try (ManagedPlayableBuild fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.isRegularFile(old.resolve("sou/game.exe")));
     }
 
     @Test
