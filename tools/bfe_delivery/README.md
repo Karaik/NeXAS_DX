@@ -1,0 +1,35 @@
+# 透的本地试玩交付
+
+在仓库根目录使用 Windows 和 Python 3.11 以上运行。只读 PAC 校验使用 Python 标准库，直接按成员读取 mode 4 包，不调用解包程序，不产生完整包副本。
+
+```powershell
+$build = Join-Path (Get-Content 'target/bfe-playable-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot 'build.json'
+$trial = Join-Path (Get-Content 'target/bfe-overlay-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot 'tooru'
+python -B tools/bfe_delivery/publish.py compare --build $build --trial $trial
+python -B tools/bfe_delivery/publish.py generate --build $build --trial $trial --guide <新版说明.md> --evidence <验收记录.json> --case <普通版用例名> --case <另一用例名>
+$candidate = "target/bfe-tmp/delivery/<run>/candidate.json"
+python -B tools/bfe_delivery/publish.py verify --candidate $candidate
+```
+
+- `compare` 检查 `target/bhe-user-playable` 的既有清单、说明和所有游戏文件，验证受管构建完成标记、完整包与源目录、EXE 及备用包。按 `Update5.pac` 优先、再 `Update4.pac`、最后 `Update3.pac` 计算有效资源。成员集合和每项解压后内容必须与完整构建相同。试包目录包含 `assets`、`BaldrSky.exe`、`Update5.pac`。若有 `alternate/Update6.pac`，一并核对。
+- `generate` 还需要仓库内的 Markdown 说明和非空 JSON 证据。每个 `--case` 对应 `target/bhe-playable-runtime` 下的用例目录名。至少提供一例普通版。核对退出、隔离、清单与游戏文件哈希。早期不同 EXE 或补丁的案例只适合作为历史证据。工具核实记录来源，具体验收结论由证据编写者负责。
+- `verify --candidate` 重新构建候选并验证输入没有变化。上述步骤均不改动现有试玩目录。候选文件只存来源、哈希和元数据。
+
+### 实机记录
+
+`python -B tools/bfe_delivery/runtime_report.py <预览用例名> <单招用例名> --out target/bfe-tmp/coverage.json` 接受同一版程序和补丁的已退出用例，可连续列出多个角色。预览按机体、武装、原生预览标记和退出核对。实际发动还需录制输入、玩家身份、已装备槽和消费记录相符。单招报告只计恰好一次实际发动的轮次，多招连段单独查验。自然收招再检查场景清理前的状态，未命中和仅完成退出均如实保留。
+
+## 发布与恢复
+
+实际安装前关闭游戏。在候选确认后显式执行。
+
+```powershell
+python -B tools/bfe_delivery/publish.py install --candidate $candidate
+python -B tools/bfe_delivery/publish.py verify --installed
+```
+
+只替换 `game/BaldrSky.exe`、`使用说明.md`、`build.json`，新增 `game/Update5.pac`、父目录的 `Update6.pac` 和 `切换透语音.cmd`。原版 `Update3.pac` 和 `Update4.pac` 保持原状。默认启用第一套。游戏关闭后双击命令文件可把已验哈希的 `Update6.pac` 在父目录与 `game` 之间移动，再次双击恢复。只有一个备用包，遇到同名冲突时停止。安装清单按默认状态记录，`verify --installed` 支持两种状态。
+
+安装逐文件原子替换，写入失败时逆序恢复本次已变更文件。旧 EXE、说明和清单保存在候选同级的 `rollback` 目录，确认不再需要回退前保留该目录及候选。若要恢复安装前版本，在游戏关闭后执行 `python -B tools/bfe_delivery/publish.py rollback --candidate $candidate`。已有文件、清单、备份或候选发生意外改变时拒绝覆盖。多文件操作不保证断电时整体原子性。
+
+`python -B tools/bfe_delivery/test_delivery.py` 在 `target/bfe-tmp/delivery` 的临时目录使用独立小文件验证安装、备用包位置、冲突拒绝和恢复。若仍有 `trial01`，还会对其执行真实 PAC 散文件回读。
