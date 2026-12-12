@@ -32,4 +32,6 @@ python -B tools/bfe_delivery/publish.py verify --installed
 
 安装逐文件原子替换，写入失败时逆序恢复本次已变更文件。旧 EXE、说明和清单保存在候选同级的 `rollback` 目录，确认不再需要回退前保留该目录及候选。若要恢复安装前版本，在游戏关闭后执行 `python -B tools/bfe_delivery/publish.py rollback --candidate $candidate`。已有文件、清单、备份或候选发生意外改变时拒绝覆盖。多文件操作不保证断电时整体原子性。
 
-`python -B tools/bfe_delivery/test_delivery.py` 在 `target/bfe-tmp/delivery` 的临时目录使用独立小文件验证安装、备用包位置、冲突拒绝和恢复。若仍有 `trial01`，还会对其执行真实 PAC 散文件回读。
+若只需更新已安装的语音切换脚本，关闭游戏后运行 `python -B tools/bfe_delivery/publish.py refresh-switch --candidate $candidate`。它会核对原清单，再原子替换脚本及更新清单中的校验值，保留原来的程序和补丁。切换脚本通过 .NET 计算 SHA-256，兼容未提供 `Get-FileHash` 的 Windows PowerShell。
+
+`python -B tools/bfe_delivery/test_delivery.py` 在 `target/bfe-tmp/delivery` 的临时目录使用独立小文件验证安装、脚本更新、备用包位置、冲突拒绝和恢复。若仍有 `trial01`，还会对其执行真实 PAC 散文件回读。

@@ -189,7 +189,7 @@ def switch_script(voice, overlay):
     script = r"""@echo off
 setlocal
 set "TOORU_FOLDER=%~dp0"
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $root=$env:TOORU_FOLDER; $game=Join-Path $root 'game'; if(Get-Process -Name BaldrSky -ErrorAction SilentlyContinue){throw 'Close BaldrSky before switching.'}; foreach($dir in @($root,$game)){if((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Redirected folder.'}}; if((Get-FileHash -LiteralPath (Join-Path $game 'Update5.pac')).Hash -ne '@OVERLAY@'){throw 'Unexpected Update5.pac.'}; $a=Join-Path $root 'Update6.pac'; $b=Join-Path $game 'Update6.pac'; if([IO.File]::Exists($a) -eq [IO.File]::Exists($b)){throw 'Missing or duplicate Update6.pac.'}; $mode='TOORU2'; if([IO.File]::Exists($b)){$a,$b=$b,$a; $mode='TOORU'}; if(((Get-Item -LiteralPath $a).Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-FileHash -LiteralPath $a).Hash -ne '@VOICE@'){throw 'Unexpected voice patch.'}; [IO.File]::Move($a,$b); Write-Host ('Active voice bank = '+$mode)"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; function Test-Patch($path, $expected) { $stream=[IO.File]::OpenRead($path); $hash=[Security.Cryptography.SHA256]::Create(); try {return [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','') -eq $expected} finally {$stream.Dispose(); $hash.Dispose()} }; $root=$env:TOORU_FOLDER; $game=[IO.Path]::Combine($root,'game'); if([Diagnostics.Process]::GetProcessesByName('BaldrSky').Length){throw 'Close BaldrSky before switching.'}; foreach($dir in @($root,$game)){ if([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint){throw 'Redirected folder.'} }; if(!(Test-Patch ([IO.Path]::Combine($game,'Update5.pac')) '@OVERLAY@')){throw 'Unexpected Update5.pac.'}; $a=[IO.Path]::Combine($root,'Update6.pac'); $b=[IO.Path]::Combine($game,'Update6.pac'); if([IO.File]::Exists($a) -eq [IO.File]::Exists($b)){throw 'Missing or duplicate Update6.pac.'}; $mode='TOORU2'; if([IO.File]::Exists($b)){$a,$b=$b,$a; $mode='TOORU'}; if(([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint) -or !(Test-Patch $a '@VOICE@')){throw 'Unexpected voice patch.'}; [IO.File]::Move($a,$b); [Console]::WriteLine('Active voice bank = '+$mode)"
 set "status=%errorlevel%"
 pause
 exit /b %status%
@@ -373,6 +373,30 @@ def install(candidate):
     replace_verified(replacements, lambda: check_release(receipt))
 
 
+def refresh_switch(candidate):
+    """Replace only the verified switch and its receipt fields, retaining the original rollback."""
+    game_closed()
+    prepared = read_candidate(candidate)
+    receipt = prepared["release"]
+    check_release(receipt)
+    seal = bounded(candidate.parent / "rollback/candidate.sha256", WORK)
+    previous = candidate.read_bytes()
+    require(seal.read_bytes() == sha256(previous).hexdigest().encode("ascii"), "Candidate changed")
+    old_receipt = jsonbytes(receipt)
+    old_switch = bounded(RELEASE / SWITCH, RELEASE).read_bytes()
+    require(info(old_switch) == receipt["tooruVoice"]["switch"], "Switch changed")
+    new_switch = switch_script(receipt["tooruVoice"]["alternate"], receipt["gameFiles"][DELTA])
+    receipt["tooruVoice"]["switch"] = info(new_switch)
+    updated = jsonbytes(prepared)
+    game_closed()
+    replace_verified([
+        (RELEASE / SWITCH, old_switch, new_switch),
+        (RELEASE / BUILD, old_receipt, jsonbytes(receipt)),
+        (candidate, previous, updated),
+        (seal, sha256(previous).hexdigest().encode("ascii"), sha256(updated).hexdigest().encode("ascii")),
+    ], lambda: check_release(receipt))
+
+
 def rollback(candidate):
     game_closed()
     prepared = read_candidate(candidate)
@@ -415,7 +439,7 @@ def main():
     verify = sub.add_parser("verify").add_mutually_exclusive_group(required=True)
     verify.add_argument("--candidate", type=Path)
     verify.add_argument("--installed", action="store_true")
-    for action in ("install", "rollback"):
+    for action in ("install", "rollback", "refresh-switch"):
         sub.add_parser(action).add_argument("--candidate", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "compare":
@@ -436,6 +460,9 @@ def main():
     elif args.action == "install":
         install(args.candidate)
         print("Installed and verified", RELEASE)
+    elif args.action == "refresh-switch":
+        refresh_switch(args.candidate)
+        print("Updated and verified", RELEASE / SWITCH)
     elif args.action == "rollback":
         rollback(args.candidate)
         print("Restored and verified", RELEASE)

@@ -115,10 +115,17 @@ class DeliveryTest(unittest.TestCase):
         with patch.multiple(publish, WORK=self.root / "candidates", RELEASE=release, BUILDS=build.parent.parent,
                             RUNTIME=runtime.parent,
                             game_closed=lambda: None, compare_sources=lambda *_: (sources, 1, {}, {}, {})):
-            candidate = publish.generate(build, trial, guide, evidence, ["demo"])
-            self.assertEqual(publish.check_release(), previous)
-            publish.verify_candidate(candidate)
-            publish.install(candidate)
+            with patch.object(publish, "switch_script", return_value=b"old switch"):
+                candidate = publish.generate(build, trial, guide, evidence, ["demo"])
+                self.assertEqual(publish.check_release(), previous)
+                publish.verify_candidate(candidate)
+                publish.install(candidate)
+            publish.refresh_switch(candidate)
+            switch = (release / publish.SWITCH).read_bytes()
+            self.assertIn(b"SHA256]::Create()", switch)
+            self.assertNotIn(b"Get-FileHash", switch)
+            self.assertEqual(publish.info(switch), publish.read_candidate(candidate)["release"]["tooruVoice"]["switch"])
+            publish.refresh_switch(candidate)
             self.assertEqual(publish.check_release()["sourceBuild"], "run_01")
             (release / publish.VOICE).rename(game / publish.VOICE)
             self.assertEqual(publish.check_release()["sourceBuild"], "run_01")
