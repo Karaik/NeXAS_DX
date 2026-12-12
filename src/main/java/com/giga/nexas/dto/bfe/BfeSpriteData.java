@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PS2 TOORU.MZX carries ACT, CHP, DAT, HIT and a directory of their names. */
+/** PS2 mech and effect MZX files carry ACT, CHP, DAT, HIT and their common filename list. */
 @Getter
 @Setter
 public final class BfeSpriteData extends Bfe {
@@ -33,8 +33,7 @@ public final class BfeSpriteData extends Bfe {
         List<byte[]> sections = BfeArchive.split(BfeArchive.unpack(in));
         require(sections.size() == 5, "Expected five sprite sections");
         fileList = new String(sections.get(4), StandardCharsets.US_ASCII);
-        require(fileList.equals("tooru.act\r\ntooru.chp\r\ntooru.dat\r\ntooru.hit\r\ntooru.lst\r\n"),
-                "Unsupported MZX directory");
+        validateDirectory();
         BinaryReader act = new BinaryReader(sections.get(0));
         while (act.hasRemaining()) {
             Pattern pattern = new Pattern();
@@ -74,13 +73,33 @@ public final class BfeSpriteData extends Bfe {
 
     private void validateFrames() {
         require(frames.stream().mapToLong(Frame::partCount).sum() == parts.size(), "Invalid sprite part count");
+        require(frames.stream().mapToLong(Frame::hitCount).sum() == hitRectangles.size(), "Invalid hit count");
+        for (Frame frame : frames) {
+            require(frame.hitCount() <= 32, "Invalid sprite hit count");
+            int previous = -1;
+            for (int i = 0; i < frame.hitCount(); i++) {
+                int slot = frame.hitSlot(i);
+                require(slot > previous && slot < 32, "Invalid hit slot");
+                previous = slot;
+            }
+        }
         for (Pattern pattern : patterns) {
             require(pattern.frame >= 0 && pattern.frame < frames.size(), "Invalid frame reference");
         }
     }
 
+    private void validateDirectory() {
+        int dot = fileList.indexOf('.');
+        require(dot > 0, "Missing sprite basename");
+        String base = fileList.substring(0, dot);
+        require(base.matches("[A-Za-z0-9_]+") && fileList.equals(
+                base + ".act\r\n" + base + ".chp\r\n" + base + ".dat\r\n" + base + ".hit\r\n" + base + ".lst\r\n"),
+                "Unsupported MZX directory");
+    }
+
     @Override
     protected void writeData(BinaryWriter out) throws IOException {
+        validateDirectory();
         validateFrames();
         List<byte[]> sections = new ArrayList<>();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -139,5 +158,20 @@ public final class BfeSpriteData extends Bfe {
     }
 
     public record Frame(int partCount, short shortField2, int intField4, int intField8,
-                        int intField12, int intField16, int intField20) {}
+                        int intField12, int intField16, int intField20) {
+        public int flip() {
+            return intField8 & 0xffff;
+        }
+
+        public int hitCount() {
+            return (intField8 >>> 16) & 0xff;
+        }
+
+        /** Sparse frames store five slot IDs at DAT+11. Longer tables include intervening empty boxes. */
+        public int hitSlot(int index) {
+            if (index < 0 || index >= hitCount()) throw new IndexOutOfBoundsException(index);
+            if (hitCount() > 5) return index;
+            return index == 0 ? intField8 >>> 24 : (intField12 >>> ((index - 1) * 8)) & 0xff;
+        }
+    }
 }
