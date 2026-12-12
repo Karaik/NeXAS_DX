@@ -239,7 +239,8 @@ def decode_mzx(data):
         reset += 1 if code == 2 else parameter + 1
         if reset >= 4096:
             reset = 0
-    require(len(words) == (size + 1) // 2, "Overlong MZX stream")
+    # HEP/CLUT tiles may finish partway through the final instruction.
+    require(not stream.read(1), "Unexpected MZX trailer")
     return struct.pack(f"<{len(words)}H", *words)[:size]
 
 

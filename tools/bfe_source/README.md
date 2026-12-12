@@ -45,6 +45,31 @@ tools/Invoke-BheChecks.ps1 -Test "BfeRoundTripTest,BfeMediaTest,BfeEngineTest"
 
 `ps2/portrait-index.json` 对应 ALLPAC 第 2201 项 ST_TORU100.BMP。其 MRG 存放调色板和一个 MZX 索引块。按 PS2 CSM1 顺序还原调色板，取 48×128 内容顶部的 48×48 静态脸部，略去下方口型差分，清除与左右边缘相连的纯黑背景。输出 `image/ST_TORU100.png`。这是一张小头像，原样本不含完整身体。
 
+## 选人图与战斗界面
+
+在 Windows 仓库根目录执行以下命令。准备脚本从同一 PS2 镜像提取，已有同名异内容文件保留。日常打包只读取持久目录里的成品，清空 `target` 不需要重新处理图片。
+
+```powershell
+python -B tools/bfe_source/prepare_art.py --publish
+python -B tools/bfe_source/story_voice.py --install
+```
+
+选择页用 `BALD_HKK.PSS` 第 898 帧的半身图 `TOORU_STAND.png`。人物介绍随后写出相馬透的名字。剧情事件 `VISUAL_119.BMP` 中刘海遮眼的侧身图保留为备选。机体用 `MEKACG001.BMP` 中的俯冲姿势，沿轮廓分出 594×410 的透明源图。首次制作高清机体图还需要 NumPy、SciPy 和 PyTorch，使用 [waifu2x 插画模型](https://github.com/nagadomi/waifu2x/tree/master/models/upconv_7/art) 在 CPU 上放大两倍。
+
+```powershell
+curl.exe -fsSL "https://raw.githubusercontent.com/nagadomi/waifu2x/master/models/upconv_7/art/scale2.0x_model.json" -o target/bfe-tmp/art/scale2.0x_model.json
+python -B tools/bfe_source/upscale_meka.py --publish
+```
+
+| 位置 | 使用的图 |
+| --- | --- |
+| `MekaPilot.spm` 第 26 行 | 透的半身图和 1188×820 的机体图。按眼睛和面罩取景，手臂可超出画面。 |
+| `SelectMekaMenuMeka.spm` | 选机格用 DX 移植包的 `s_tooru_1.png` 和 `s_tooru_2.png`。 |
+| `C_Tooru.spm` | PS2 `MEKAPNL.GRP` 首格，制作两帧小机体。 |
+| `G_Tooru.spm`、`M_Tooru.spm` | 从同一半身图裁出大小眼部头像和暗色脸图，复用 DX 甲的页和裁切矩形。 |
+
+原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，主包和备用包分别采用 4 条，覆盖选机、初始化器、锁定和增援。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
+
 ## 格式参考
 
 结构字段对照 [johalon/BsdxModKit](https://github.com/johalon/BsdxModKit/tree/a7132c3f6548e2497d0219de5fc2c845d0e3fe3c/tools) 的 BFE WAZ、SPR 及 GR2 工具。MZX 指令对照本地 CARbro-Mod 的 `ArcFormats/HuneX/Decoder.cs`。两者不参与构建和运行。游戏及媒体权利归原权利人。两项参考实现的 MIT 许可声明如下。
