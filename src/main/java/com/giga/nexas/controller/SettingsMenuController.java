@@ -15,7 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SettingsMenuController {
 
-    private static final List<String> ENCODINGS = List.of("windows-31j", "UTF-8");
+    private static final List<String> ENCODINGS = List.of("windows-31j", "GBK", "UTF-8");
 
     private final MainViewController view;
     private final WorkspaceState state;

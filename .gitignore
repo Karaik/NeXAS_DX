@@ -1,5 +1,6 @@
 HELP.md
 target/
+/src/main/resources/game/bfe/
 .mvn/repository/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

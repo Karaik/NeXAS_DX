@@ -19,5 +19,8 @@ public class MainConst {
     public static final String BIN_EXT ="bin";
     public static final String DAT_EXT ="dat";
     public static final String MAP_EXT ="map";
+    public static final String SPR_EXT ="spr";
+    public static final String CPU_EXT ="cpu";
+    public static final String MZX_EXT ="mzx";
 
 }

@@ -1,0 +1,73 @@
+# BALDR FORCE EXE 原始输入和格式对照
+
+在仓库根目录运行。需要 Python 3.10 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
+
+```powershell
+python -B tools/bfe_source/test_prepare.py
+python -B tools/bfe_source/prepare.py
+python -B tools/bfe_source/prepare.py --check
+tools/Invoke-BheChecks.ps1 -Test "BfeRoundTripTest,BfeMediaTest,BfeEngineTest"
+```
+
+- 默认从 `D:\BDY\[PS2] BALDR FORCE EXE\[SLPM-65904] BALDR FORCE EXE` 读取唯一的 2048 字节扇区 MDF 或 ISO。`--disc` 可传镜像或所在目录。PC 输入默认在 `D:\Code\BALDRFORCEReforge\source\BaldrForceCN_Runtime\src\assets`，可用 `--pc` 指定。脚本仅读这两处。
+- 结构样本保存在 Git 忽略的 `src/main/resources/game/bfe/{pc,ps2}`。本地 `source-index.json` 保存原名、成员序号、字节偏移、长度与 SHA-256。PS2 偏移相对镜像起点，PC 补丁偏移相对 Update.pac 起点，独立文件序号为 −1。ALLPAC 的 NAM 只覆盖 HED 的具名部分，脚本保留同名记录的物理顺序。
+- 持久媒体只放在 `D:\BDY\NeXAS_Resources\bfe_resources`。准备时先对两处输出作完整冲突检查。已有同内容文件复用，异内容同名文件会报错并保留。写入使用排他新建。`--check` 重新提取、编码和比较，不写文件。缺失或冲突时返回非零。不同 FFmpeg 或 Pillow 版本可能生成不同字节。
+- GUI 选择 **BALDR FORCE EXE**，PS2 选择 `windows-31j`，PC 中文补丁选择 `GBK`。扫描单层格式目录，例如 `ps2/dat`。导出文件保留全名并加 `.json`。回写时使用相同编码并保留文件名及扩展名。建议独立指定输出目录。在 JSON 所在目录生成且已存在同名二进制时，适配器使用该目录下的 `generated` 子目录。
+
+## 透的 DX 发行包
+
+在 Windows 仓库根目录运行 `python -B tools/bfe_source/prepare_dx.py`。此入口独立使用 Python 标准库和仓库内的 `src/main/resources/exe/NexasPack.exe`，无需 Java 构建结果、Pillow、FFmpeg 或网络。
+
+默认来源是 `D:\Code\BsdxMechMods\release\v1.1.0\Update3.pac`，可通过 `--pac` 指定同一发行版原包。SHA-256 为 `a552f25283e01a6a29a94a2e5702555966268d63a9cc845777602797b9ecd729`。与试玩目录的同名包分开。
+
+目标为 `D:\BDY\NeXAS_Resources\bfe_resources\dx`，只放 182 个按原名解出的文件。对照 [逐项清单](dx-v1.1.0.sha256) 校验名称和 SHA-256。完整目录无需再次解包。缺文件时仅在仓库 `target/bfe-tmp/source` 下解包原件副本，整体验证后排他新建缺失项。同名异内容、额外文件和子目录会阻止写入。
+
+`python -B tools/bfe_source/prepare_dx.py --check` 仅检查持久目录。`python -B tools/bfe_source/test_prepare_dx.py` 在仓库临时目录内测试真实提取、补缺、复用和冲突保护。
+
+## 已验证的输入
+
+| 样本 | 读写和可编辑范围 | 验证 |
+| --- | --- | --- |
+| PC、PS2 的 TOORU.WAZ，PS2 的 Tama.dat | 名称、热量、经验、循环、阶段跳转、伤害、弹体引用、动画事件、语音类别、指定号、概率和保留字段。事件中类别和指定号同为 −1 时保留未启用概率。 | 213、213、453 条，逐字节回环。改动概率后仅目标字节变化。 |
+| 两平台 EquipmentInfo.DAT | 每行 240 字节的说明，保留终止符后的尾部数据。中文来自 PC Update.pac 的第 7 项。 | 每侧 85 行，逐字节回环。超出字段宽度或无法编码的编辑被拒绝。 |
+| PS2 的 TOORU.DAT、TOORU2.DAT | 12 类各 4 个别名槽，每槽 32 字节。空槽保留位置。 | 每表 48 格，20 和 9 个非空，逐字节回环。 |
+| PS2 的 TOORU.CPU、PC 的 genha.cpu | 基本数值、移动、连段、技能、条件和反击。 | 移动／连段／反击分别为 13／86／3 和 10／28／5，逐字节回环。 |
+| PS2 的 TOORU.SPR | 图名、帧数和各动画槽记录数。 | 80 个图名，3960 帧，512 槽，逐字节回环。 |
+| PS2 的 TOORU.MZX | 对应 SPR 的 ACT 动画、CHP 图块引用和矩形、DAT 帧、HIT 矩形与 LST 原名。压缩和分段由 BfeArchive 处理。 | 848 条动画记录、8856 图块、3960 帧和 10201 个矩形。校验 SPR 对应关系及重新封装后的全部字段。 |
+| PC 的 hell_Menu03.grp、Font.grp | GR2 的宽、高、8 位索引与 RGB 调色板或 24 位像素。 | 两个实际样本使用全字面量控制流，逐字节回环。 |
+| PS2 的两份 TOORU001.GRP | ALLPAC 第 4336、4337 项。MRG 头、128×128 分块网格、标志位和解压后的每块 6144 字节。 | 640×2400 和 320×2400，95 和 57 块。验证重新封装后元数据和每块解码数据。 |
+
+计数和序号以 0 为首个下标。压缩媒体回写用确定性的字面量指令，文件大小与压缩字节可变。测试验证 Java 重新解码后的结果，未在 PS2 上验证重新封装文件。PS2 图块内部像素排列尚未完整还原。当前 PC 输入没有透的 SPR、CPU、专用图集、Tama 或战斗语音表。PC 压缩 SPR、GR1、GR3 和任意 MZX 归档均未开放。缺少业务语义的字段按原顺序保留。
+
+## 媒体
+
+`ps2/voice-index.json` 将 TOORU 两张表的别名与 SE_NAM.MRG 第 2 项的名称、VSE.AFS 第 435～463 项的 ADX 物理序号关联。保留素材原名、表格槽位、时长、原始和编码后 SHA-256。生成的 `voice/*.ogg` 均为 24 kHz 单声道 Vorbis。每条核验 ADX 帧数与结束标记、OGG 元数据和解码时长。此项检查不证明游戏内触发或听感。WAZ 事件由 Java 从原始文件读取，不依赖历史试听索引。
+
+`ps2/portrait-index.json` 对应 ALLPAC 第 2201 项 ST_TORU100.BMP。其 MRG 存放调色板和一个 MZX 索引块。按 PS2 CSM1 顺序还原调色板，取 48×128 内容顶部的 48×48 静态脸部，略去下方口型差分，清除与左右边缘相连的纯黑背景。输出 `image/ST_TORU100.png`。这是一张小头像，原样本不含完整身体。
+
+## 格式参考
+
+结构字段对照 [johalon/BsdxModKit](https://github.com/johalon/BsdxModKit/tree/a7132c3f6548e2497d0219de5fc2c845d0e3fe3c/tools) 的 BFE WAZ、SPR 及 GR2 工具。MZX 指令对照本地 CARbro-Mod 的 `ArcFormats/HuneX/Decoder.cs`。两者不参与构建和运行。游戏及媒体权利归原权利人。两项参考实现的 MIT 许可声明如下。
+
+```text
+Copyright (c) 2026 BsdxModKit contributors
+Copyright (C) 2026 by morkt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
