@@ -61,6 +61,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
         this.project = project; this.target = project.resolve("target"); this.root = root;
         // 独立验证、BFE 整包和差分包各自发布、回收，避免覆盖它们依赖的蒼基线。
         boolean independent = root.equals(target.resolve("bfe-playable-builds"))
+                || root.equals(target.resolve("bfe-trio-builds"))
                 || root.equals(target.resolve("bhe-standalone-builds"))
                 || root.equals(target.resolve("bfe-overlay-builds"));
         this.latest = independent ? root.resolve("latest.json") : target.resolve("bhe-playable-build-latest.json");

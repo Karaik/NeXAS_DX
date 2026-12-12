@@ -362,6 +362,9 @@ public class TestBheByJinkiRunner {
         if (includeSou) characters.add("sou");
         if (extension.containsKey("alternateVoicePac")) {
             characters.add("tooru");
+            if ("trio".equals(extension.get("packageKind"))) {
+                characters.addAll(List.of("genha", "yagisawa", "bachelor"));
+            }
             receipt.putAll(extension);
         }
         receipt.put("characters", characters);
