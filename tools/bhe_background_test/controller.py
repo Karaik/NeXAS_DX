@@ -8,7 +8,7 @@ import struct
 from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_replay, MAX_FILE_BYTES
 from bhe_runtime_observer import profile_for_exe, require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
-from bhe_background_test import EQUIPMENT_SLOTS
+from bhe_background_test import BFE_VOICE_GROUPS, EQUIPMENT_SLOTS
 from bhe_background_test.preview import make_preview_plan
 
 SOURCE_ROOT = Path(__file__).resolve().parent
@@ -213,10 +213,10 @@ def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None, *, playe
         raise ValueError('Hell replay slot must be an integer in 1..100')
     if type(scenario) is not str or scenario not in HELL_SCENARIOS:
         raise ValueError('Unknown verified Hell scenario')
-    if type(player_meka) is not int or player_meka not in (10, 113):
-        raise ValueError('Hell scenario requires Sou or Tooru')
-    if player_meka == 10 and (scenario != 'snow-pair' or equipment_ids is None):
-        raise ValueError('Tooru requires the pair scene and explicit saved equipment')
+    if type(player_meka) is not int or (player_meka != 113 and player_meka not in BFE_VOICE_GROUPS):
+        raise ValueError('Hell scenario requires Sou or a registered BFE actor')
+    if player_meka in BFE_VOICE_GROUPS and (scenario != 'snow-pair' or equipment_ids is None):
+        raise ValueError('BFE actors require the pair scene and explicit saved equipment')
     plan = {'schema': SCHEMA, 'mode': 'hell_friendlies', 'replay_slot': replay_slot,
             'stage_row': 6, 'stage_rank': 16, 'stage_unlock_id': 157, 'map': 39,
             'player_meka': player_meka, 'equipment_ids': [-1] * 9 + [133, 0, 2, -1, -1],
@@ -379,11 +379,12 @@ def script_for_case(exe_path, replay_path, plan):
     table = pe + 24 + optional
     hooks = {}
     participants = plan['rounds'] if batch else plan['templates'] if templates else [plan]
-    tooru = any(10 in (item.get('player_meka'), item.get('enemy_meka')) for item in participants)
+    actors = {item.get(field) for item in participants for field in ('player_meka', 'enemy_meka')}
+    bfe_groups = {actor: group for actor, group in BFE_VOICE_GROUPS.items() if actor in actors}
     addresses = dict(ADDRESSES)
-    if hell or tooru:
+    if hell or bfe_groups:
         addresses.update(HELL_VOICE_ADDRESSES)
-    if tooru:
+    if bfe_groups:
         addresses.update(TOORU_VOICE_ADDRESSES)
     for name, va in addresses.items():
         rva = va - 0x400000
@@ -397,6 +398,8 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Unmapped background hook: ' + name)
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
+    if bfe_groups:
+        config['bfe_voice_groups'] = bfe_groups
     if batch:
         config['replay_paths'] = [str(path) for path in replay_paths]
     if template:
@@ -412,4 +415,4 @@ def script_for_case(exe_path, replay_path, plan):
             + ((SOURCE_ROOT / 'opponent.js').read_text(encoding='utf-8') + '\n' if template and 'training_opponent' in plan else '')
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell else '')
-            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell or tooru else '') + '})();\n')
+            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell or bfe_groups else '') + '})();\n')

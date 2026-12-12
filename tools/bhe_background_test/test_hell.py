@@ -207,10 +207,25 @@ class HellTests(unittest.TestCase):
             with self.subTest(scenario=scenario, actor=actor), self.assertRaises(ValueError):
                 controller._hell_contract(3, scenario, equipment, player_meka=actor)
 
-    def test_tooru_pair_approaches_one_enemy_then_requires_two_observed_activations(self):
+    def test_trio_pair_requires_native_selection_and_all_fourteen_saved_slots(self):
+        for actor, equipment in ((77, [0, 11, 2, 17, 24]), (76, [0, 29, 7, 23, 32]),
+                                 (65, [0, 5, 2, 17, 29])):
+            gear = [-1] * 9 + equipment
+            with self.subTest(actor=actor):
+                plan = controller.make_hell_plan(self.save, scenario='snow-pair', player_meka=actor, equipment_ids=gear)
+                self.assertEqual([x['meka'] for x in plan['expected_actors']], [actor, 2, 3])
+                with self.assertRaises(ValueError):
+                    controller._hell_contract(3, 'snow-pair', player_meka=actor)
+                with self.assertRaises(ValueError):
+                    controller._hell_contract(3, 'hell554', gear, player_meka=actor)
+                with self.assertRaises(ValueError):
+                    controller._checked_hell_plan({**plan, 'player_meka': 10})
+
+    def test_bfe_pair_approaches_one_enemy_then_requires_two_observed_activations(self):
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
-const player={actor:'0x100',slot:0,meka:10,team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:-1,control:0,state:0};
+for (const meka of [10,65,76,77]) {
+const player={actor:'0x100',slot:0,meka,team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:-1,control:0,state:0};
 const enemies=[{actor:'0x200',slot:1,meka:2,team:2,hp:1200,xRaw:0,yRaw:0,zRaw:0},
                {actor:'0x300',slot:2,meka:3,team:2,hp:2000,xRaw:800,yRaw:0,zRaw:0}];
 const s=new S(0,'snow-pair',0),press=[];
@@ -224,6 +239,7 @@ a.equal(press.length,2);
 a.ok(press[1]-press[0]>=420);
 a.equal(s.summary().requestedWeapon,0);
 a.ok(s.summary().attempts.filter(x=>x.sent).every(x=>x.targets[0].meka===2));
+}
 ''')
 
     def test_snow_stage_choice_uses_the_requested_existing_row_without_unlock_bypass(self):

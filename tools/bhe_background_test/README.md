@@ -17,7 +17,7 @@ python -B tools/bhe_background_test/run.py prepare --case frida-background-check
 python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 ```
 
-武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受103至113及相馬透10。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。10和103至112的菜单记录使用 `actor_` 前缀，蒼113沿用 `sou_`，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
+武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 10、65、76、77 和 103 至 113。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2
@@ -38,6 +38,16 @@ python -B tools/bhe_background_test/run.py run --case frida-background-sou-previ
 
 ## 正常 UI 创建角色与14槽模板
 
+三名追加的 BFE 角色须使用对应构建。下表均为从零开始的装备编号，每位角色的普通槽可填其范围内除 FC 和初始化器以外的编号。与透一样，预览和配装按计划机体限定语音组，选机时无机体指针的登场台词要求派发与播放使用同一组。
+
+| 角色 | 机体 | 全部装备 | FC | 初始化器 | 语音组 |
+|---|---:|---|---|---:|---:|
+| ゲンハ | 77 | 0～24 | 17～21、23 | 24 | 42 |
+| 八木澤 宗次 | 76 | 0～32 | 19、22、23、31 | 32 | 43 |
+| バチェラ | 65 | 0～29 | 17、25 | 29 | 44 |
+
+进入预览菜单时，`background_menu_loadout` 记录当前机体和 14 槽实值。验证持久化时，从正常菜单已保存配装的受管目录创建新预览场次，用该记录与上一份原生录像的配装逐槽比对。
+
 柊赤緒的机体 ID 是 103，普通槽可填 0～16，FC 槽可填 17～20，初始化器槽可填 21。
 
 相馬透的机体 ID 是 10，须使用含透的构建。普通槽可填 0～62、65，FC 槽可填 66～86，初始化器槽可填 87。63、64 是隐藏等级。普通武装与 FC 共有 85 项，初始化器另列预览，训练时按 B+C 验证。`tools/bfe_background_test/tooru-templates.json` 使用空录像槽 41～66，前 22 套覆盖全部可见武装，后 4 套用于连段。批量模板要求敌方 CPU 停止。下面每次 prepare 后均需用独立的 `run --case` 实际执行，已有同名 case 不可重用。
@@ -49,7 +59,7 @@ python -B tools/bhe_background_test/run.py prepare-templates --case frida-backgr
 
 `prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。`--replay`指定1～100的空训练录像槽，默认23，文件名唯一决定plan中的槽号；准备复制之前和启动之前都会拒绝覆盖已有目标Replay。
 
-`--actor`支持Tooru10、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
+`--actor`支持Tooru10、Bachelor65、Yagisawa76、Genha77、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-template --case frida-background-naoto-template-01 --from-case <已验证的受管case> --exe <新构建EXE> --pac <新构建PAC>
@@ -138,7 +148,7 @@ python -B tools/bhe_background_test/run.py run --case <同一新case>
 
 `prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
 
-透的双敌实战使用 `prepare-hell --scenario snow-pair --actor 10 --equipment <完整14槽>`。先以正常菜单保存透的配装，再从该场次的私有存档重启。入口核对机体 10、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
+BFE 的双敌实战使用 `prepare-hell --scenario snow-pair --actor 10 --equipment <完整14槽>`，机体编号可换成 65、76、77。先以正常菜单保存配装，再从该场次的私有存档重启。入口核对请求机体、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-hell --case frida-background-snow-pair-01 --from-case <已结束且Hell配装已核的case> --scenario snow-pair --replay 3 --exe <候选EXE> --pac <候选PAC>

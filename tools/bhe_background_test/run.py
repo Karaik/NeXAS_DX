@@ -24,7 +24,7 @@ def main():
     template = modes.add_parser('prepare-template', help='Prepare normal UI creation of one actor/loadout replay')
     template.add_argument('--case', required=True)
     template.add_argument('--from-case', required=True)
-    template.add_argument('--actor', type=int, default=109, help='Actor ID 103..113 or Tooru 10 (default: Naoto 109)')
+    template.add_argument('--actor', type=int, default=109, help='Actor ID 10, 65, 76, 77 or 103..113 (default: Naoto 109)')
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
                           help='All 14 equipment IDs (-1..152); required for actors other than 109')
@@ -45,8 +45,8 @@ def main():
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
-    hell.add_argument('--actor', type=int, choices=(10, 113), default=113,
-                      help='Tooru 10 requires snow-pair and explicit equipment (default: Sou 113)')
+    hell.add_argument('--actor', type=int, choices=(10, 65, 76, 77, 113), default=113,
+                      help='BFE actors require snow-pair and explicit equipment (default: Sou 113)')
     hell.add_argument('--scenario', choices=HELL_SCENARIOS, default='hell554',
                       help='Keep Hell554 by default; snow-pair selects row2, snow-group selects row1')
     hell.add_argument('--equipment', type=int, nargs=14, metavar='ID',
@@ -54,7 +54,7 @@ def main():
     preview = modes.add_parser('prepare-preview', help="Visit one actor's weapon previews in the normal equipment menu")
     preview.add_argument('--case', required=True)
     preview.add_argument('--from-case', required=True)
-    preview.add_argument('--actor', type=int, required=True, help='Actor ID 103..113 or Tooru 10')
+    preview.add_argument('--actor', type=int, required=True, help='Actor ID 10, 65, 76, 77 or 103..113')
     preview.add_argument('--weapons', type=int, nargs='+', required=True, metavar='ID')
     preview.add_argument('--item-timeout', type=int, default=240, metavar='SECONDS',
                          help='Maximum wall time per menu item (default: 240 seconds)')

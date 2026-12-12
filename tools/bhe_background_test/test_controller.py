@@ -108,6 +108,27 @@ class PlanTests(unittest.TestCase):
             with self.subTest(missing_equipment_actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(self.path.with_name('Replay024.dat'), actor, None)
 
+    def test_trio_interleaved_fc_slots_and_initializer_boundaries(self):
+        output = self.path.with_name('Replay025.dat')
+        for actor, count, fc in ((77, 24, {17, 18, 19, 20, 21, 23}),
+                                 (76, 32, {19, 22, 23, 31}), (65, 29, {17, 25})):
+            self.assertEqual(controller.make_preview_plan(actor, list(range(count + 1)))['player_meka'], actor)
+            with self.assertRaises(ValueError):
+                controller.make_preview_plan(actor, [count + 1])
+            for weapon in range(count + 1):
+                slot = 13 if weapon == count else 12 if weapon in fc else 9
+                gear = [-1] * 9 + [-1, 1, 2, -1, -1]
+                gear[slot] = weapon
+                with self.subTest(actor=actor, weapon=weapon):
+                    self.assertEqual(self.requested_template_plan(output, actor, gear)['equipment_ids'], gear)
+                    wrong = [-1] * 9 + [-1, 1, 2, -1, -1]
+                    wrong[9 if slot == 12 else 12] = weapon
+                    with self.assertRaises(ValueError):
+                        self.requested_template_plan(output, actor, wrong)
+        for actor in (64, 66, 75, 78, 76.0):
+            with self.subTest(actor=actor), self.assertRaises(ValueError):
+                self.requested_template_plan(output, actor, [0] + [-1] * 13)
+
     def test_tooru_templates_keep_normal_fc_and_initializer_slots_separate(self):
         output = self.path.with_name('Replay024.dat')
         good = [-1] * 9 + [0, 62, 65, 66, 87]

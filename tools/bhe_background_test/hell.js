@@ -190,8 +190,8 @@ class HellInputSchedule {
     if(this.counter>=0&&counter>this.counter+1) throw new Error('Native recording counter skipped an input decision');
     if(counter===this.counter) return {...this.cached};
     const own=actors.find(a=>a.actor===player);
-    // Tooru can attack one mobile target even if the second enemy is far away.
-    const followOne=this.scenario==='snow-group'||(this.scenario==='snow-pair'&&own&&own.meka===10);
+    // BFE actors can attack one mobile target even if the second enemy is far away.
+    const followOne=this.scenario==='snow-group'||(this.scenario==='snow-pair'&&own&&[10,65,76,77].includes(own.meka));
     if(followOne) {
       if(own&&own.active===this.attackWeapon&&this.previousActive!==null&&this.previousActive!==this.attackWeapon) {
         this.observedAttackCounters.push(counter);this.availableAt=counter+420;

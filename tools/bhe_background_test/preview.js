@@ -45,6 +45,8 @@ function bgPreviewTick(sys, now) {
   if (bgU32(0x86CD54) !== backgroundPlan.player_meka || bgU8(0x86CD23) !== 1 ||
       menu.add(0x180).readS32() >= 0) throw new Error('Unexpected menu actor, preview mode or pending equipment');
   if (!bgPreviewItem) {
+    if (bgPreviewIndex === 0)
+      bgEmit('background_menu_loadout', {meka: bgU32(0x86CD54), equipment: bgTemplateEquipment()});
     const identity = {index: bgPreviewIndex, weapon: backgroundPlan.weapon_ids[bgPreviewIndex],
       meka: backgroundPlan.player_meka};
     bgPreviewItem = {identity, deadline: now + backgroundPlan.item_timeout_ms, focus: null, ack: null};

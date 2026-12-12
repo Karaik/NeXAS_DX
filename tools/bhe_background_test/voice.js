@@ -2,6 +2,7 @@
 // Passive voice request/gate/dispatch/lookup observations. No game function calls.
 function createVoiceProbe(env) {
   const focus=new Set(env.focusMeka||[27,29,4,113,10]),requests=new Map(),dispatches=new Map(),plays=new Map();
+  const menuGroups=new Set(env.menuGroups||[41]);
   let sequence=0;
   function clock() { try { return env.clock(); } catch(error) { return {clockError:String(error)}; } }
   function emit(type,fields) { try { env.emit(type,{...clock(),...fields}); } catch(_) {} }
@@ -199,8 +200,9 @@ function createVoiceProbe(env) {
       this.voiceObservation=null;
       const raw=args(this,6),receiver=env.pointer(raw[0]),identity=actor(receiver);
       const dispatch=last(dispatches,this.threadId);
-      // The Tooru menu requests ENTER with a null CMeka. Only link both sides of the same table call.
-      const menu=receiver.isNull()&&dispatch&&dispatch.receiver===0&&dispatch.defaultGroup===41&&raw[2]===41;
+      // ENTER has a null CMeka. Both calls must name the same planned BFE voice group.
+      const menu=receiver.isNull()&&dispatch&&dispatch.receiver===0&&
+        menuGroups.has(dispatch.defaultGroup)&&raw[2]===dispatch.defaultGroup;
       if(!menu&&!focused(identity)) return;
       const playSeq=++sequence,association=menu?'menu_table':'actor';
       const previousTask=menu?null:readable(env.pointer(identity.unit).add(0x80),4,'prior voice').readPointer().toString();
@@ -244,8 +246,9 @@ function createVoiceProbe(env) {
 }
 if(typeof module!=='undefined') module.exports={createVoiceProbe};
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.hooks.voice_request) {
-  const focusMeka=backgroundPlan.hooks.voice_play?[10]:[27,29,4,113];
-  const probe=createVoiceProbe({global:bgGlobal,pointer:ptr,emit:bgEmit,focusMeka,
+  const bfe=backgroundPlan.bfe_voice_groups;
+  const focusMeka=bfe?Object.keys(bfe).map(Number):[27,29,4,113];
+  const probe=createVoiceProbe({global:bgGlobal,pointer:ptr,emit:bgEmit,focusMeka,menuGroups:bfe?Object.values(bfe):[],
     canRead:(address,size)=>{
       const region=Process.findRangeByAddress(address);
       return region!==null&&region.protection.includes('r')&&

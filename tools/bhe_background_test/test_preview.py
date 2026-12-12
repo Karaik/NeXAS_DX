@@ -68,10 +68,10 @@ class MenuPreviewTests(unittest.TestCase):
         # Isolate this offline check from the PE image. Profile verification
         # stays mandatory for a real launch.
         with patch.object(observer, 'profile_for_exe', side_effect=lambda *a, **k: {}):
-            for actor in (10, 103, 104, 113):
+            for actor in (10, 65, 76, 77, 103, 104, 113):
                 source = observer.observer_script(Path('unopened.exe'), menu_actor=actor)
                 self.assertIn(f'"menuActor": {actor}', source)
-            for invalid in (9, 11, 67, 102, 114, 10.0, True):
+            for invalid in (9, 11, 64, 66, 67, 75, 78, 102, 114, 10.0, True):
                 with self.subTest(actor=invalid), self.assertRaises(ValueError):
                     observer.observer_script(Path('unopened.exe'), menu_actor=invalid)
 
@@ -257,6 +257,7 @@ const ctx={backgroundPlan:{player_meka:113,weapon_ids:[0,2],item_timeout_ms:1000
   bgGlobal:()=>({readU64:()=>32n}),
   bgPointer:a=>({isNull:()=>a!==0x86CE14,toString:()=>'0x2020'}),bgTemplateCommandId:-1,
   bgTemplateEquipmentMenu:()=>menu,bgTemplateSelected:(_,cmd)=>selected===cmd,
+  bgTemplateEquipment:()=>[...Array(9).fill(-1),0,1,2,-1,-1],
   bgTemplateFindButton:(_a,_b,check)=>!pageNeeded&&check(button)?374+weapon:null,
   bgTemplateButton:()=>button,bgButtonAvailable:()=>true,bgTemplateScrollFrom:0,
   bgTemplateScrollWeapon:(_,id,stage)=>{pageNeeded=false;ctx.bgStats.stage=stage;return true;},
@@ -271,6 +272,9 @@ assert.deepEqual(commands,[374]);assert.equal(events.filter(e=>e.type==='backgro
 reply({payload:{index:0,weapon:0,status:'passed'}});weapon=2;
 for(let i=0;i<10;i++)step();
 assert.deepEqual(commands,[374,376]);
+const gear=events.filter(e=>e.type==='background_menu_loadout');
+assert.equal(gear.length,1);assert.equal(gear[0].meka,113);
+assert.deepEqual(gear[0].equipment,[...Array(9).fill(-1),0,1,2,-1,-1]);
 now+=11000;step();step();
 assert.equal(events.filter(e=>e.type==='background_preview_missed').length,1);
 reply({payload:{index:1,weapon:2,status:'failed'}});
