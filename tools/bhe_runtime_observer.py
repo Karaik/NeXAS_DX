@@ -14,6 +14,7 @@ KNOWN_EXE_SHA256 = "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856
 COOL_GAIN_EXE_SHA256 = "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
 # Same game and observation sites, with the save-title length check from ExePatchProfile.
 TITLE_FIXED_COOL_GAIN_EXE_SHA256 = "5e4beb9a5f33dc23b3bee6d3aaf4ea6e00d6d32009b5b2dbd458ad71a1cc1a55"
+TOORU_VOICE_EXE_SHA256 = "41a12d188d90b085908833b9482abe132f265926131f4d0936ab2871feac924b"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -49,7 +50,7 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     """Read the exact known image and map hook RVAs through its PE sections."""
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    cool_gain_image = digest == COOL_GAIN_EXE_SHA256 or (
+    cool_gain_image = digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256) or (
         digest != KNOWN_EXE_SHA256 and matches_relocated_cooling_skill(data))
     if not cool_gain_image and digest != KNOWN_EXE_SHA256:
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")
@@ -126,12 +127,17 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     return profile
 
 
+def require_menu_actor(actor):
+    """Keep normal UI selection and the passive observer on the same actor set."""
+    if type(actor) is not int or (actor != 10 and not 103 <= actor <= 113):
+        raise ValueError("Menu actor must be an integer in 103..113 or 10 (Tooru)")
+
+
 def observer_script(exe_path, *, observe_combat=False, replay_batch=False, menu_actor=None):
     """Validate before creating a process, then emit its passive Frida script."""
     profile = profile_for_exe(exe_path, observe_combat=observe_combat)
     if menu_actor is not None:
-        if type(menu_actor) is not int or not 104 <= menu_actor <= 113:
-            raise ValueError("Menu preview requires a planned actor in 104..113")
+        require_menu_actor(menu_actor)
         profile["menuActor"] = menu_actor
     if replay_batch:
         if not observe_combat:
@@ -202,6 +208,10 @@ function batchMarker() {
   return {tick:tick(),counter:consumer.add(0x15a0).readU32(),active:consumer.add(0x159d).readU8(),
     player:globalPointer(0x46cf88).toString(),consumer:consumer.toString()};
 }
+function compactObservation() {
+  return batchEnabled&&batchRound!==null&&batchRound.epoch!==null&&!batchRound.sealed&&
+    batchRound.spec.compact_observation===true;
+}
 function validateBatch(consumer=null) {
   if(batchFailure!==null) throw new Error('Replay batch invalid: '+batchFailure);
   if(!batchRound||!batchRound.epoch||batchRound.sealed) return null;
@@ -212,7 +222,16 @@ function validateBatch(consumer=null) {
      marker.counter>batchRound.spec.frames||Math.abs((marker.tick-marker.counter)-(epoch.startTick-epoch.startCounter))>1||
      (marker.active!==1&&!(marker.active===0&&marker.counter===batchRound.spec.frames)))
     failBatch('player, replay counter/activity or fixed tick-counter anchor changed');
-  if(actor(ptr(marker.player)).meka!==batchRound.spec.player_meka) failBatch('player identity changed');
+  // arm() validated the full player and unit. Poll only the live identity of
+  // that same player. A changed pointer or unreadable field fails the epoch.
+  const player=ptr(marker.player);
+  if(compactObservation()) {
+    try {
+      const current=player.add(0x158).readPointer();
+      if(current.isNull()||current.toString()!==batchRound.unit||current.add(0x2c).readU32()!==batchRound.spec.player_meka)
+        failBatch('player identity changed');
+    } catch(error) { failBatch(error.message); }
+  } else if(actor(player).meka!==batchRound.spec.player_meka) failBatch('player identity changed');
   batchRound.last=marker;return marker;
 }
 if(batchEnabled) globalThis.bheReplayObserver={
@@ -239,6 +258,7 @@ if(batchEnabled) globalThis.bheReplayObserver={
       failBatch('expected fresh replay active at counter zero with the requested player');
     const now=tick();
     batchRound.epoch={startTick:now,startCounter:0,player:player.toString(),consumer:consumer.toString()};
+    batchRound.unit=player.add(0x158).readPointer().toString();
     batchRound.last={tick:now,counter:0,active:1,player:player.toString(),consumer:consumer.toString()};
     clearReplayCache();
     send({type:'replay_round_armed',roundId:spec.round_id,replaySlot:spec.replay_slot,
@@ -331,7 +351,19 @@ function menuRequest(context) {
   const meka = base.add(0x46cd54).readU32();
   if (meka !== menuActor) { invalidateForeignMenuRequest(meka); return; }
   const preview = requireReadable(context.ecx, 0x154);
-  const descriptor = requireReadable(requireReadable(context.esp, 8).add(4).readPointer(), 8);
+  const descriptor = requireReadable(context.esp, 8).add(4).readPointer();
+  // 4B8AB0 explicitly initializes 5FE030 with NULL. Changing to an empty
+  // equipment slot can also clear the descriptor while a preview is pending.
+  if (descriptor.isNull()) {
+    const previous = request;
+    request = null;
+    if (previous !== null && !previous.ready)
+      emit(menuEventPrefix + 'menu_superseded', {meka: previous.meka, requestSeq: previous.sequence,
+        weapon: previous.weapon, acceptedStarts: previous.acceptedStarts});
+    emit(menuEventPrefix + 'menu_clear', {meka, preview: preview.toString()});
+    return;
+  }
+  requireReadable(descriptor, 8);
   const weapon = descriptor.readS32(), variant = descriptor.add(4).readS32();
   if (weapon < 0 || weapon > 152) {
     const invalidated = request === null ? null : request.sequence;
@@ -417,6 +449,7 @@ function combatDamage(context) {
 }
 function combatManager(context, resetting) {
   const manager = requireReadable(context.ecx, 0xdc);
+  if(resetting&&compactObservation()&&manager.add(0xcc).readU32()===0) return;
   const owner = manager.add(8).readPointer(), current = combatActor(owner);
   if (current === null || !owner.add(0x154).readPointer().equals(manager)) return;
   const used = manager.add(0xcc).readU32(), chain = manager.add(0xd8).readU32();

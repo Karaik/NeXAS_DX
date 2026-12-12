@@ -6,8 +6,9 @@ import re
 import struct
 
 from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_replay, MAX_FILE_BYTES
-from bhe_runtime_observer import profile_for_exe
+from bhe_runtime_observer import profile_for_exe, require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
+from bhe_background_test import EQUIPMENT_SLOTS
 from bhe_background_test.preview import make_preview_plan
 
 SOURCE_ROOT = Path(__file__).resolve().parent
@@ -20,6 +21,7 @@ ADDRESSES = {'loop': 0x6FDD00, 'command': 0x7A5320, 'load': 0x44B1F0,
              'ui_ready': 0x7207F0, 'ui_ready_return': 0x7AAC49, 'replay_init': 0x4492D0}
 HELL_VOICE_ADDRESSES = {'voice_request': 0x60CEC0, 'voice_gate': 0x60CC20,
                         'voice_dispatch': 0x65C020, 'voice_lookup': 0x65B920}
+TOORU_VOICE_ADDRESSES = {'voice_direct': 0x60CDF0, 'voice_play': 0x667F30, 'voice_clip': 0x6660E0}
 
 
 def _read_replay_plan(path):
@@ -43,13 +45,17 @@ def make_plan(replay_path):
     return {'schema': SCHEMA, **item, 'mute': True, 'no_activate': True}
 
 
-def make_batch_plan(replay_paths, *, collect_all=False):
+def make_batch_plan(replay_paths, *, collect_all=False, compact_rounds=()):
     if type(collect_all) is not bool:
         raise ValueError('Replay collect_all must be a boolean')
     paths = [check_no_links(path) for path in replay_paths]
     if (not 2 <= len(paths) <= 100 or len(set(paths)) != len(paths)
             or len({path.parent for path in paths}) != 1):
         raise ValueError('Replay batch requires 2 to 100 distinct slots in one private Save directory')
+    if (not isinstance(compact_rounds, (list, tuple))
+            or any(type(i) is not int or not 1 <= i <= len(paths) for i in compact_rounds)
+            or len(set(compact_rounds)) != len(compact_rounds)):
+        raise ValueError('Expected distinct observation round numbers in this batch')
     rounds = []
     for index, path in enumerate(paths, 1):
         item, seed = _read_replay_plan(path)
@@ -61,6 +67,8 @@ def make_batch_plan(replay_paths, *, collect_all=False):
                     play_timeout_ms=item['frames'] * 100 + 30000)
         if item['enemy_cpu'] != 0:
             raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
+        if index in compact_rounds:
+            item['compact_observation'] = True
         rounds.append(item)
     plan = {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
             'timeout_ms': 120000 + sum(item['play_timeout_ms'] + 65000 for item in rounds),
@@ -73,8 +81,7 @@ def make_batch_plan(replay_paths, *, collect_all=False):
 def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, enemy_meka=None, enemy_cpu=None):
     if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
         raise ValueError('Template replay slot must be an integer in 1..100')
-    if type(player_meka) is not int or not 104 <= player_meka <= 113:
-        raise ValueError('Template actor must be an integer in 104..113')
+    require_menu_actor(player_meka)
     if equipment_ids is None:
         if player_meka != 109:
             raise ValueError('Non-Naoto templates require fourteen explicit equipment slots')
@@ -85,6 +92,14 @@ def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, e
         raise ValueError('Template equipment IDs must be integers in -1..152')
     if not any(weapon >= 0 for weapon in equipment_ids[:12]):
         raise ValueError('Template requires at least one ordinary weapon in the first twelve slots')
+    if player_meka in EQUIPMENT_SLOTS:
+        normal, fc, initializer = EQUIPMENT_SLOTS[player_meka]
+        if any(weapon != -1 and weapon not in normal for weapon in equipment_ids[:12]):
+            raise ValueError(f'Invalid ordinary slot for actor {player_meka}')
+        if equipment_ids[12] != -1 and equipment_ids[12] not in fc:
+            raise ValueError(f'Invalid FC weapon for actor {player_meka}')
+        if equipment_ids[13] not in (-1, initializer):
+            raise ValueError(f'Invalid initializer for actor {player_meka}')
     plan = {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': replay_slot,
             'player_meka': player_meka, 'equipment_ids': list(equipment_ids),
             'neutral_frames': 30, 'enemy_cpu': 0, 'mute': True, 'no_activate': True}
@@ -193,14 +208,18 @@ def accept_template_output(save_root, plan, readbacks, payload):
                            player_meka=following['player_meka'], equipment_ids=following['equipment_ids'])
 
 
-def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None):
+def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None, *, player_meka=113):
     if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
         raise ValueError('Hell replay slot must be an integer in 1..100')
     if type(scenario) is not str or scenario not in HELL_SCENARIOS:
         raise ValueError('Unknown verified Hell scenario')
+    if type(player_meka) is not int or player_meka not in (10, 113):
+        raise ValueError('Hell scenario requires Sou or Tooru')
+    if player_meka == 10 and (scenario != 'snow-pair' or equipment_ids is None):
+        raise ValueError('Tooru requires the pair scene and explicit saved equipment')
     plan = {'schema': SCHEMA, 'mode': 'hell_friendlies', 'replay_slot': replay_slot,
             'stage_row': 6, 'stage_rank': 16, 'stage_unlock_id': 157, 'map': 39,
-            'player_meka': 113, 'equipment_ids': [-1] * 9 + [133, 0, 2, -1, -1],
+            'player_meka': player_meka, 'equipment_ids': [-1] * 9 + [133, 0, 2, -1, -1],
             'expected_actors': [{'slot': slot, 'team': 1 if slot < 6 else 2, 'meka': meka}
                                 for slot, meka in enumerate((113, 27, 29, 4, 29, 27, 0))],
             'timeout_ms': 900000, 'max_record_frames': 7200,
@@ -211,12 +230,12 @@ def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None):
                                       else (1, 6, 27, (63,) * 8))
         plan.update(scenario=scenario, stage_row=row, stage_rank=rank, stage_unlock_id=-1, map=map_id,
                     equipment_ids=[-1] * 9 + [135, 136, 137, -1, -1],
-                    expected_actors=[{'slot': 0, 'team': 1, 'meka': 113}] +
+                    expected_actors=[{'slot': 0, 'team': 1, 'meka': player_meka}] +
                                     [{'slot': i, 'team': 2, 'meka': meka} for i, meka in enumerate(enemies, 1)])
     if equipment_ids is not None:
         if scenario != 'snow-pair':
             raise ValueError('Explicit Hell equipment is supported only for the existing pair scene')
-        equipment = _template_contract(replay_slot, 113, equipment_ids)['equipment_ids']
+        equipment = _template_contract(replay_slot, player_meka, equipment_ids)['equipment_ids']
         if equipment[9] < 0:
             raise ValueError('Hell pair input requires an equipped ordinary Dash A weapon')
         plan.update(equipment_ids=equipment, attack_weapon=equipment[9])
@@ -227,7 +246,8 @@ def _checked_hell_plan(plan):
     if not isinstance(plan, dict):
         raise ValueError('Unexpected Hell plan')
     expected = _hell_contract(plan.get('replay_slot'), plan.get('scenario', 'hell554'),
-                              plan.get('equipment_ids') if 'attack_weapon' in plan else None)
+                              plan.get('equipment_ids') if 'attack_weapon' in plan else None,
+                              player_meka=plan.get('player_meka'))
     if plan != expected or json.dumps(plan, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError('Unexpected Hell plan')
     return expected
@@ -242,8 +262,8 @@ def _hell_path(replay_path):
     return path
 
 
-def make_hell_plan(save_root, replay_slot=3, *, scenario='hell554', equipment_ids=None):
-    plan = _hell_contract(replay_slot, scenario, equipment_ids)
+def make_hell_plan(save_root, replay_slot=3, *, scenario='hell554', equipment_ids=None, player_meka=113):
+    plan = _hell_contract(replay_slot, scenario, equipment_ids, player_meka=player_meka)
     path = _hell_path(Path(save_root) / ('HellReplay%03d.dat' % replay_slot))
     if path.exists():
         raise ValueError(f'Hell output {path.name} already exists; preserve it and choose an empty slot')
@@ -323,13 +343,15 @@ def script_for_case(exe_path, replay_path, plan):
         if path != save / ('HellReplay%03d.dat' % requested['replay_slot']):
             raise ValueError('Hell output must belong to the executable case private Save directory')
         actual = make_hell_plan(save, requested['replay_slot'], scenario=requested.get('scenario', 'hell554'),
+                                player_meka=requested['player_meka'],
                                 equipment_ids=requested['equipment_ids'] if 'attack_weapon' in requested else None)
     elif batch:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         replay_paths = [check_no_links(save / ('Replay%03d.dat' % item['replay_slot'])) for item in plan.get('rounds', [])]
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
             raise ValueError('Replay batch paths must belong to the executable case private Save directory')
-        actual = make_batch_plan(replay_paths, collect_all=plan.get('collect_all', False))
+        compact = [i for i, item in enumerate(plan['rounds'], 1) if item.get('compact_observation') is True]
+        actual = make_batch_plan(replay_paths, collect_all=plan.get('collect_all', False), compact_rounds=compact)
     elif templates:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
         requests = [{'actor': item['player_meka'], 'equipment': item['equipment_ids'], 'replay': item['replay_slot']}
@@ -356,7 +378,13 @@ def script_for_case(exe_path, replay_path, plan):
     sections, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
     table = pe + 24 + optional
     hooks = {}
-    addresses = {**ADDRESSES, **HELL_VOICE_ADDRESSES} if hell else ADDRESSES
+    participants = plan['rounds'] if batch else plan['templates'] if templates else [plan]
+    tooru = any(10 in (item.get('player_meka'), item.get('enemy_meka')) for item in participants)
+    addresses = dict(ADDRESSES)
+    if hell or tooru:
+        addresses.update(HELL_VOICE_ADDRESSES)
+    if tooru:
+        addresses.update(TOORU_VOICE_ADDRESSES)
     for name, va in addresses.items():
         rva = va - 0x400000
         matches = []
@@ -383,5 +411,5 @@ def script_for_case(exe_path, replay_path, plan):
             + ((SOURCE_ROOT / 'preview.js').read_text(encoding='utf-8') + '\n' if preview else '')
             + ((SOURCE_ROOT / 'opponent.js').read_text(encoding='utf-8') + '\n' if template and 'training_opponent' in plan else '')
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
-            + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n'
-               + (SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell else '') + '})();\n')
+            + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell else '')
+            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell or tooru else '') + '})();\n')

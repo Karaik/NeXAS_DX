@@ -24,7 +24,7 @@ def main():
     template = modes.add_parser('prepare-template', help='Prepare normal UI creation of one actor/loadout replay')
     template.add_argument('--case', required=True)
     template.add_argument('--from-case', required=True)
-    template.add_argument('--actor', type=int, default=109, help='Actor ID 104..113 (default: Naoto 109)')
+    template.add_argument('--actor', type=int, default=109, help='Actor ID 103..113 or Tooru 10 (default: Naoto 109)')
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
                           help='All 14 equipment IDs (-1..152); required for actors other than 109')
@@ -36,6 +36,8 @@ def main():
     templates.add_argument('--plan', type=Path, required=True, help='Repository JSON array of actor/equipment/replay requests')
     batch = modes.add_parser('prepare-batch', help='Prepare 2 to 100 existing replay slots for one game launch')
     batch.add_argument('--case', required=True)
+    batch.add_argument('--compact', action='store_true',
+                       help='Poll bound player identity without collecting an unused full actor snapshot each frame')
     batch.add_argument('--collect-all', action='store_true', help='Continue after verified exit cleanup when natural state remains open')
     batch.add_argument('--from-case', required=True)
     batch.add_argument('--replay', type=int, nargs='+', required=True, metavar='SLOT')
@@ -43,6 +45,8 @@ def main():
     hell.add_argument('--case', required=True)
     hell.add_argument('--from-case', required=True)
     hell.add_argument('--replay', type=int, default=3, help='Empty HellReplay001..100 output slot (default: 3)')
+    hell.add_argument('--actor', type=int, choices=(10, 113), default=113,
+                      help='Tooru 10 requires snow-pair and explicit equipment (default: Sou 113)')
     hell.add_argument('--scenario', choices=HELL_SCENARIOS, default='hell554',
                       help='Keep Hell554 by default; snow-pair selects row2, snow-group selects row1')
     hell.add_argument('--equipment', type=int, nargs=14, metavar='ID',
@@ -50,7 +54,7 @@ def main():
     preview = modes.add_parser('prepare-preview', help="Visit one actor's weapon previews in the normal equipment menu")
     preview.add_argument('--case', required=True)
     preview.add_argument('--from-case', required=True)
-    preview.add_argument('--actor', type=int, required=True, help='Actor ID 104..113')
+    preview.add_argument('--actor', type=int, required=True, help='Actor ID 103..113 or Tooru 10')
     preview.add_argument('--weapons', type=int, nargs='+', required=True, metavar='ID')
     preview.add_argument('--item-timeout', type=int, default=240, metavar='SECONDS',
                          help='Maximum wall time per menu item (default: 240 seconds)')
@@ -70,14 +74,17 @@ def main():
         if args.mode == 'prepare-preview':
             plan = make_preview_plan(args.actor, args.weapons, args.item_timeout)
         elif args.mode == 'prepare-hell':
-            plan = make_hell_plan(save, args.replay, scenario=args.scenario, equipment_ids=args.equipment)
+            plan = make_hell_plan(save, args.replay, scenario=args.scenario, equipment_ids=args.equipment,
+                                  player_meka=args.actor)
         elif args.mode == 'prepare-templates':
             spec = check_no_links(args.plan)
             if not spec.is_relative_to(PROJECT_ROOT):
                 raise ValueError('Template batch input must be a file in this repository')
             plan = make_templates_plan(save, json.loads(spec.read_text(encoding='utf-8')))
         elif args.mode == 'prepare-batch':
-            plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay], collect_all=args.collect_all)
+            compact = list(range(1, len(args.replay) + 1)) if args.compact else []
+            plan = make_batch_plan([save / ('Replay%03d.dat' % slot) for slot in args.replay],
+                                   collect_all=args.collect_all, compact_rounds=compact)
         else:
             replay = save / ('Replay%03d.dat' % args.replay)
             plan = (make_template_plan(replay, player_meka=args.actor, equipment_ids=args.equipment,

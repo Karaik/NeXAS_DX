@@ -45,6 +45,18 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan['replay_sha256'], hashlib.sha256(before).hexdigest())
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_compact_observation_selects_only_named_rounds_without_changing_replay_identity(self):
+        second = self.path.with_name('Replay023.dat')
+        second.write_bytes(self.path.read_bytes())
+        paths = [self.path, second]
+        baseline = controller.make_batch_plan(paths)
+        plan = controller.make_batch_plan(paths, compact_rounds=[2])
+        self.assertIs(plan['rounds'][1].pop('compact_observation'), True)
+        self.assertEqual(plan, baseline)
+        for bad in ([0], [3], [True], [1, 1], ['2']):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                controller.make_batch_plan(paths, compact_rounds=bad)
+
     def test_non_replay_basename_and_invalid_format_are_rejected(self):
         other = self.path.with_name('HellReplay022.dat')
         other.write_bytes(self.path.read_bytes())
@@ -96,10 +108,41 @@ class PlanTests(unittest.TestCase):
             with self.subTest(missing_equipment_actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(self.path.with_name('Replay024.dat'), actor, None)
 
+    def test_tooru_templates_keep_normal_fc_and_initializer_slots_separate(self):
+        output = self.path.with_name('Replay024.dat')
+        good = [-1] * 9 + [0, 62, 65, 66, 87]
+        for gear in (good, [65] + [-1] * 11 + [86, -1], [1] + [-1] * 13):
+            plan = self.requested_template_plan(output, 10, gear)
+            self.assertEqual((plan['player_meka'], plan['equipment_ids'], plan['enemy_cpu']), (10, gear, 0))
+        for actor in (9, 11, 67, 10.0, '10'):
+            with self.subTest(actor=actor), self.assertRaises(ValueError):
+                self.requested_template_plan(output, actor, good)
+        for slot, weapons in ((0, [63, 64, 66]), (11, [86, 87]), (12, [0, 63, 65, 87]), (13, [1, 86, 88])):
+            for weapon in weapons:
+                gear = good.copy()
+                gear[slot] = weapon
+                with self.subTest(slot=slot, weapon=weapon), self.assertRaises(ValueError):
+                    self.requested_template_plan(output, 10, gear)
+        with self.assertRaises(ValueError):
+            self.requested_template_plan(output, 10, None)
+        self.assertFalse(output.exists())
+
+    def test_tooru_equipment_matrix_covers_every_visible_weapon_and_keeps_real_combo_slots(self):
+        requests = json.loads((TOOLS / 'bfe_background_test/tooru-templates.json').read_bytes())
+        items = controller.make_templates_plan(self.path.parent, requests)['templates']
+        self.assertTrue(all(item['player_meka'] == 10 and item['enemy_cpu'] == 0 for item in items))
+        gears = [item['equipment_ids'] for item in items]
+        self.assertTrue(all(gear[:9] == [-1] * 9 for gear in gears))
+        normals = {w for gear in gears for w in gear[9:12] if w != -1}
+        self.assertEqual(normals, set(range(63)) | {65})
+        self.assertEqual({gear[12] for gear in gears}, set(range(66, 87)))
+        self.assertEqual({gear[13] for gear in gears}, {87})
+        self.assertIn([0, 32, 2, 66, 87], [gear[9:] for gear in gears])
+
     def test_template_request_rejects_invalid_actor_and_equipment_without_writing(self):
         output = self.path.with_name('Replay024.dat')
         good = [0] + [-1] * 13
-        for actor in (103, 114, True, 109.0, '109'):
+        for actor in (102, 114, True, 109.0, '109'):
             with self.subTest(actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(output, actor, good)
         invalid = [good[:-1], good + [-1], [-1] * 14, [-1] * 12 + [5, 6],
@@ -109,6 +152,18 @@ class PlanTests(unittest.TestCase):
             with self.subTest(equipment=equipment), self.assertRaises(ValueError):
                 self.requested_template_plan(output, 107, equipment)
         self.assertFalse(output.exists())
+
+    def test_akao_templates_admit_only_her_ordinary_fc_and_initializer_slots(self):
+        output = self.path.with_name('Replay001.dat')
+        for fc in (17, 18, 19, 20, -1):
+            gear = [-1] * 9 + [0, 15, 16, fc, 21]
+            plan = self.requested_template_plan(output, 103, gear)
+            self.assertEqual((plan['player_meka'], plan['equipment_ids']), (103, gear))
+        for slot, value in ((0, 17), (11, 20), (12, 16), (12, 21), (13, 20), (13, 22)):
+            invalid = gear.copy()
+            invalid[slot] = value
+            with self.subTest(slot=slot, value=value), self.assertRaises(ValueError):
+                self.requested_template_plan(output, 103, invalid)
 
     def test_requested_template_readback_requires_the_planned_file_and_complete_contract(self):
         output = self.path.with_name('Replay001.dat')
@@ -797,6 +852,10 @@ assert.equal(batch.index,0);assert.equal(batch.results.length,0);
             plan = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
             self.assertTrue(plan.pop('collect_all'))
             self.assertEqual(plan, controller.make_batch_plan(files))
+            with patch.object(sys, 'argv', [*argv, '--compact']):
+                self.assertEqual(background_cli.main(), 0)
+                compact = json.loads((case / 'background-plan.json').read_text(encoding='utf-8'))
+                self.assertEqual(compact, controller.make_batch_plan(files, collect_all=True, compact_rounds=[1, 2, 3]))
             rounds = [dict(replaySlot=i,naturallyClosed=True,lifecycleExited=True) for i in slots]
             state = dict(status='exited',exit_code=0,failure=None,background_rounds=rounds,
                          background_complete=True,all_rounds_naturally_closed=True)

@@ -26,6 +26,32 @@ def preview_keys(state):
         yield key
 
 
+def open_previews(state, path):
+    rows = state.get("menu_previews", [])
+    for i, row in enumerate(rows):
+        if row["status"] == "passed":
+            continue
+        start = row["chain"]["start"]
+        key = row["meka"], row["weapon"]
+        require(start["previewMode"] == 1 and key == (start["meka"], start["weapon"])
+                and state["preview_menu_exited"], "Missing preview start or menu exit")
+        # A timed-out animation can still release the pilot and allow a new request.
+        following = rows[i + 1]["chain"]["request"] if i + 1 < len(rows) else None
+        with path.open(encoding="utf-8") as log:
+            for line in log:
+                if '"gameplay_release_or_cancel"' not in line:
+                    continue
+                event = json.loads(line).get("message", {}).get("payload", {})
+                if (event.get("requestSeq") == start["requestSeq"] and event.get("previewMode") == 1
+                        and event.get("actor") == start["actor"] and event.get("active") == row["weapon"]):
+                    yield dict(meka=key[0], weapon=key[1], start=start["tick"], release=event["tick"],
+                               objects=event["tama"], reason=row["reason"],
+                               nextWeapon=following["weapon"] if following else None,
+                               nextTick=following["tick"] if following else None,
+                               objectsAtNext=following["tama"] if following else None)
+                    break
+
+
 def combat(path, state, plan):
     rounds = state.get("background_rounds", [])
     if not rounds or "rounds" not in plan:
@@ -67,6 +93,7 @@ def combat(path, state, plan):
 
 def collect(names):
     cases, previews, starts = {}, {}, {}
+    pending = []
     identity = None
     for name in names:
         require(name == Path(name).name and name not in ("", ".", ".."), "Invalid case name")
@@ -88,11 +115,14 @@ def collect(names):
                            foreground=background["ownForegroundSamples"], manifest=state["manifest_sha256"])
         for key in preview_keys(state):
             previews.setdefault(key, name)
+        pending.extend(dict(case=name, **entry) for entry in open_previews(state, case / "events.jsonl"))
         for key, entry in combat(case / "events.jsonl", state, load(case / "background-plan.json")):
             if key not in starts or (entry["closed"], entry["damage"]) > (starts[key]["closed"], starts[key]["damage"]):
                 starts[key] = dict(case=name, **entry)
     keys = expected()
+    released = {(e["meka"], e["weapon"]) for e in pending}
     return dict(files=identity, cases=cases, expected=len(keys), previews=len(keys & previews.keys()),
+                previewStarts=len(keys & (previews.keys() | released)), openPreviews=pending,
                 starts=len(keys & starts.keys()), closed=sum(starts[k]["closed"] for k in keys & starts.keys()),
                 entries=[dict(meka=m, weapon=w, preview=previews.get((m, w)), combat=starts.get((m, w)))
                          for m, w in sorted(keys)])
@@ -104,7 +134,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     result = collect(args.cases)
-    print({k: result[k] for k in ("expected", "previews", "starts", "closed")})
+    print({k: result[k] for k in ("expected", "previewStarts", "previews", "starts", "closed")})
     if args.out:
         root = Path(__file__).resolve().parents[2] / "target"
         target = bounded(args.out, root)

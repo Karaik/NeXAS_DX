@@ -30,15 +30,50 @@ class MenuPreviewTests(unittest.TestCase):
         self.assertEqual(plan['mode'], 'menu_preview')
         self.assertNotIn('replay_slot', plan)
         self.assertGreater(plan['timeout_ms'], 3 * plan['item_timeout_ms'])
-        for actor in range(104, 114):
+        for actor in range(103, 114):
             with self.subTest(actor=actor):
                 self.assertEqual(make(actor, [0])['player_meka'], actor)
-        for actor, weapons in [(103, [0]), (114, [0]), (True, [0]), (113, []), (113, [0, 0]),
+        for actor, weapons in [(102, [0]), (114, [0]), (True, [0]), (113, []), (113, [0, 0]),
                                (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
             with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
                 make(actor, weapons)
         with self.assertRaises(ValueError):
             make(113, [0], 0)
+
+    def test_tooru_preview_excludes_hidden_levels_and_requires_actor_ten_throughout(self):
+        make = self.module().make_preview_plan
+        visible = list(range(63)) + list(range(65, 87))
+        self.assertEqual(make(10, visible)['weapon_ids'], visible)
+        self.assertEqual(make(10, [87])['weapon_ids'], [87])
+        self.assertEqual(make(103, [16, 20, 21])['weapon_ids'], [16, 20, 21])
+        with self.assertRaises(ValueError):
+            make(103, [22])
+        for invalid in (63, 64, 88, 152):
+            with self.subTest(weapon=invalid), self.assertRaises(ValueError):
+                make(10, [0, invalid])
+        for invalid in (9, 11, 67, 10.0, '10'):
+            with self.subTest(actor=invalid), self.assertRaises(ValueError):
+                make(invalid, [0])
+        for changed in (None, 0, 1, 2, 3, 4):
+            tracker = self.tracker([0], 10)
+            tracker.consume(self.begin(tracker, 0))
+            for index, event in enumerate(self.chain(0)):
+                event['type'] = event['type'].replace('sou_', 'actor_')
+                event['meka'] = 113 if changed == index else 10
+                tracker.consume(event)
+            self.assertEqual(tracker.results[0]['status'] == 'passed', changed is None)
+
+    def test_passive_menu_observer_accepts_only_the_same_actor_set_as_the_plan(self):
+        import bhe_runtime_observer as observer
+        # Isolate this offline check from the PE image. Profile verification
+        # stays mandatory for a real launch.
+        with patch.object(observer, 'profile_for_exe', side_effect=lambda *a, **k: {}):
+            for actor in (10, 103, 104, 113):
+                source = observer.observer_script(Path('unopened.exe'), menu_actor=actor)
+                self.assertIn(f'"menuActor": {actor}', source)
+            for invalid in (9, 11, 67, 102, 114, 10.0, True):
+                with self.subTest(actor=invalid), self.assertRaises(ValueError):
+                    observer.observer_script(Path('unopened.exe'), menu_actor=invalid)
 
     def chain(self, weapon):
         lines = self.fixture['previews'][weapon]['nativeChainLines'].values()
@@ -179,6 +214,34 @@ class MenuPreviewTests(unittest.TestCase):
         plan = self.module().make_preview_plan(113, [0, 2])
         with self.assertRaisesRegex(ValueError, 'Unexpected preview plan'):
             controller.script_for_case(TOOLS / 'unopened.exe', None, {**plan, 'variant': 1})
+
+    def test_scroll_reports_the_native_filtered_list_with_order_and_empty_rows_intact(self):
+        source = TOOLS / 'bhe_background_test/native.js'
+        script = r'''
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const events=[],orders=[],index=[3,0,-1,2,1,1,99],ids=[0,65,66,87];
+const vector=(rows,stride)=>({add:n=>({readS32:()=>rows[n/stride]}),isNull:()=>false});
+const begin=vector(index,4),records=vector(ids,96);
+const end=length=>({sub:()=>({toInt32:()=>length})});
+const list={isNull:()=>false,add:n=>({readPointer:()=>n===0x488?begin:end(index.length*4)})};
+const ctx={bgCurrentTemplate:{player_meka:10},bgPointer:a=>a===0xBE84E4?list:a===0x875FA0?records:end(ids.length*96),
+  bgU32:a=>a===0x877454?1:0,bgTemplateOpen:(_,commands)=>orders.push(Array.from(commands)),
+  bgEmit:(kind,row)=>events.push({kind,...row})};
+vm.createContext(ctx);
+vm.runInContext(source.slice(source.indexOf('function bgTemplateScrollWeapon'),source.indexOf('function bgTemplateRequireLoadout')),ctx);
+ctx.bgTemplateScrollWeapon(null,87,'preview_page');
+assert.deepEqual(orders,[[1,75]]);
+assert.equal(events.length,1);
+assert.equal(events[0].kind,'background_menu_inventory');
+assert.equal(events[0].meka,10);
+assert.deepEqual(Array.from(events[0].weapons),[87,0,null,66,65,65,null]);
+assert.equal(ctx.bgTemplateScrollWeapon(null,63,'preview_page'),false);
+assert.equal(ctx.bgTemplateScrollWeapon(null,64,'preview_page'),false);
+assert.throws(()=>ctx.bgTemplateScrollWeapon(null,63),/absent/);
+'''
+        result = subprocess.run(['node', '-e', script, str(source)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
     def test_menu_holds_each_visible_weapon_until_host_ack_and_cancels_at_end(self):
         source = TOOLS / 'bhe_background_test/preview.js'

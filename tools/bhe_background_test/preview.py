@@ -1,14 +1,20 @@
 """Correlate the planned actor's equipment menu with the existing passive observer."""
 from time import monotonic
 
+from bhe_background_test import EQUIPMENT_SLOTS
+from bhe_runtime_observer import require_menu_actor
+
 
 def make_preview_plan(actor, weapons, item_timeout_seconds=240):
-    if type(actor) is not int or not 104 <= actor <= 113:
-        raise ValueError('Menu preview requires a planned actor in 104..113')
+    require_menu_actor(actor)
     if (not isinstance(weapons, (list, tuple)) or not 1 <= len(weapons) <= 153
             or any(type(weapon) is not int or not 0 <= weapon <= 152 for weapon in weapons)
             or len(set(weapons)) != len(weapons)):
         raise ValueError('Expected distinct menu weapon IDs in 0..152')
+    if actor in EQUIPMENT_SLOTS:
+        normal, fc, initializer = EQUIPMENT_SLOTS[actor]
+        if not set(weapons) <= normal | fc | {initializer}:
+            raise ValueError(f'Unexpected menu preview weapon for actor {actor}')
     if type(item_timeout_seconds) is not int or item_timeout_seconds <= 0:
         raise ValueError('Item timeout must be a positive whole number of seconds')
     duration = item_timeout_seconds * 1000

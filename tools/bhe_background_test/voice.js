@@ -1,7 +1,7 @@
 'use strict';
 // Passive voice request/gate/dispatch/lookup observations. No game function calls.
 function createVoiceProbe(env) {
-  const focus=new Set([27,29,4,113]),requests=new Map(),dispatches=new Map();
+  const focus=new Set(env.focusMeka||[27,29,4,113,10]),requests=new Map(),dispatches=new Map(),plays=new Map();
   let sequence=0;
   function clock() { try { return env.clock(); } catch(error) { return {clockError:String(error)}; } }
   function emit(type,fields) { try { env.emit(type,{...clock(),...fields}); } catch(_) {} }
@@ -99,22 +99,23 @@ function createVoiceProbe(env) {
   function header(invocation,seq) {
     return {voiceSeq:seq,threadId:invocation.threadId,returnAddress:invocation.returnAddress.toString()};
   }
-  const voice_request={
+  function requestCallbacks(source,count) {
+   return {
     onEnter() { observe('voice_request','enter',this,()=>{
       this.voiceObservation=null;
       const receiver=this.context.ecx,ownerPointer=owner(receiver),identity=actor(ownerPointer);
       if(identity!==null&&!focused(identity)) return;
-      const seq=++sequence,raw=args(this,7);
+      const seq=++sequence,raw=args(this,count);
       const saved={...header(this,seq),requestSeq:seq,receiver,ownerPointer,actor:identity,argsRaw:raw,argsSigned:raw.map(value=>value|0)};
       this.voiceObservation=saved;stack(requests,this.threadId).push(saved);
-      emit('background_voice_request',{...header(this,seq),requestSeq:seq,phase:'enter',receiver:receiver.toString(),
+      emit('background_voice_request',{...header(this,seq),source,requestSeq:seq,phase:'enter',receiver:receiver.toString(),
         ownerPointer:ownerPointer.toString(),actor:identity,argsRaw:raw,argsSigned:saved.argsSigned,
         request:snapshot('voice_request','enter','request',()=>requestState(receiver),seq)});
     }); },
     onLeave(result) { observe('voice_request','leave',this,()=>{
       const saved=this.voiceObservation;if(!saved) return;
       try {
-        emit('background_voice_request',{voiceSeq:saved.voiceSeq,requestSeq:saved.requestSeq,phase:'leave',
+        emit('background_voice_request',{voiceSeq:saved.voiceSeq,source,requestSeq:saved.requestSeq,phase:'leave',
           threadId:saved.threadId,returnAddress:saved.returnAddress,receiver:saved.receiver.toString(),
           ownerPointer:saved.ownerPointer.toString(),actor:saved.actor,argsRaw:saved.argsRaw,argsSigned:saved.argsSigned,
           actorAfter:snapshot('voice_request','leave','actor',()=>actor(saved.ownerPointer),saved.voiceSeq),
@@ -122,7 +123,9 @@ function createVoiceProbe(env) {
           returnedPointer:result.toString()});
       } finally { pop(requests,saved.threadId,saved.voiceSeq,'voice_request'); }
     }); }
-  };
+   };
+  }
+  const voice_request=requestCallbacks('table',7),voice_direct=requestCallbacks('direct',6);
   const voice_gate={
     onEnter() { observe('voice_gate','enter',this,()=>{
       this.voiceObservation=null;
@@ -154,12 +157,13 @@ function createVoiceProbe(env) {
       const arg0ActorCandidate=snapshot('voice_dispatch','enter','argument0 candidate',()=>actor(env.pointer(raw[0])),seq);
       const candidates=[esiActorCandidate,arg0ActorCandidate],unresolved=candidates.some(value=>value!==null&&value.diagnosticError);
       if(!unresolved&&candidates.some(value=>value!==null)&&!candidates.some(focused)) return;
-      const saved={...header(this,seq),dispatchSeq:seq,table};
+      const state=snapshot('voice_dispatch','enter','table bounds',()=>tableState(table,row,category,ordinal),seq);
+      const saved={...header(this,seq),dispatchSeq:seq,table,defaultGroup:state.defaultGroup,receiver:raw[0]};
       this.voiceObservation=saved;stack(dispatches,this.threadId).push(saved);
       emit('background_voice_dispatch',{...header(this,seq),dispatchSeq:seq,phase:'enter',tablePointer:table.toString(),
         argsRaw:raw,argsSigned:raw.map(value=>value|0),row,category,ordinal,ordinalIsRandom:ordinal<0,
         esiRaw:this.context.esi.toString(),esiActorCandidate,arg0ActorCandidate,actorAssociation:'candidates_only',
-        table:snapshot('voice_dispatch','enter','table bounds',()=>tableState(table,row,category,ordinal),seq)});
+        table:state});
     }); },
     // Cleanup only: no dispatch return-value access and no synthetic result event.
     onLeave() { observe('voice_dispatch','leave',this,()=>{
@@ -188,25 +192,77 @@ function createVoiceProbe(env) {
         dispatchTableMatches:saved.dispatchTableMatches,returnedPointer:result.toString(),returnedNull:result.isNull()});
     }); }
   };
-  return {voice_request,voice_gate,voice_dispatch,voice_lookup};
+  // Both the direct WAZ and the MEK table path enter 667F30. Its actual file
+  // lookup (6660E0) and DirectSound Play are nested on this same thread.
+  const voice_play={
+    onEnter() { observe('voice_play','enter',this,()=>{
+      this.voiceObservation=null;
+      const raw=args(this,6),receiver=env.pointer(raw[0]),identity=actor(receiver);
+      const dispatch=last(dispatches,this.threadId);
+      // The Tooru menu requests ENTER with a null CMeka. Only link both sides of the same table call.
+      const menu=receiver.isNull()&&dispatch&&dispatch.receiver===0&&dispatch.defaultGroup===41&&raw[2]===41;
+      if(!menu&&!focused(identity)) return;
+      const playSeq=++sequence,association=menu?'menu_table':'actor';
+      const previousTask=menu?null:readable(env.pointer(identity.unit).add(0x80),4,'prior voice').readPointer().toString();
+      const saved={...header(this,playSeq),playSeq,actor:identity,association,dispatchSeq:dispatch?dispatch.dispatchSeq:null,
+        priority:raw[1]|0,group:raw[2]|0,voiceNo:raw[3]|0,previousTask};
+      this.voiceObservation=saved;
+      stack(plays,this.threadId).push(saved);
+      emit('background_voice_play',{...saved,phase:'enter'});
+    }); },
+    onLeave(result) { observe('voice_play','leave',this,()=>{
+      const saved=this.voiceObservation;if(!saved) return;
+      pop(plays,this.threadId,saved.playSeq,'voice_play');
+      emit('background_voice_play',{...saved,phase:'leave',task:result.toString()});
+    }); }
+  };
+  const voice_clip={
+    onEnter() { observe('voice_clip','enter',this,()=>{
+      const active=last(plays,this.threadId);
+      this.voiceObservation=active;
+      if(!active) return;
+      const record=readable(this.context.ecx,0x58,'BatVoice');
+      const size=record.add(0x50).readU32(),capacity=record.add(0x54).readU32();
+      if(size===0||size>capacity||size>255) throw new Error('Invalid BatVoice filename length '+size);
+      const storage=record.add(0x40),data=capacity<16?storage:storage.readPointer();
+      active.fileName=readable(data,size,'BatVoice filename').readUtf8String(size);
+    }); },
+    onLeave(result) { observe('voice_clip','leave',this,()=>{
+      const active=this.voiceObservation;if(!active) return;
+      const sample=readable(result,4,'voice sample').readPointer();
+      active.sample=sample.toString();
+      emit('background_voice_clip',{...active,loaded:!sample.isNull()});
+    }); }
+  };
+  const playback={
+    current(thread) { return last(plays,thread)||null; },
+    result(active,buffer,hresult,volume) {
+      emit('background_voice_audio',{...active,buffer,hresult,volume,played:hresult>=0});
+    }
+  };
+  return {voice_request,voice_direct,voice_gate,voice_dispatch,voice_lookup,voice_play,voice_clip,playback};
 }
 if(typeof module!=='undefined') module.exports={createVoiceProbe};
-if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_friendlies') {
-  const probe=createVoiceProbe({global:bgGlobal,pointer:ptr,emit:bgEmit,
+if(typeof backgroundPlan!=='undefined'&&backgroundPlan.hooks.voice_request) {
+  const focusMeka=backgroundPlan.hooks.voice_play?[10]:[27,29,4,113];
+  const probe=createVoiceProbe({global:bgGlobal,pointer:ptr,emit:bgEmit,focusMeka,
     canRead:(address,size)=>{
       const region=Process.findRangeByAddress(address);
       return region!==null&&region.protection.includes('r')&&
         address.toUInt32()+size<=region.base.toUInt32()+region.size;
     },
     clock:()=>({tick:bgU32(0x879A5C),recordCounter:bgU32(0x870CA0),stageRow:bgU32(0xCA7538),
+      roundId:bgBatchMode&&bgBatch&&bgBatch.round?bgBatch.round.round_id:null,
       stageRank:bgU32(0xCA7540),gameMode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),
       replayMode:bgU8(0x86CD28),recordFlag:bgU8(0x870C9C),playFlag:bgU8(0x870C9D),controllerStage:bgStats.stage})});
   const installed=[];
+  if(backgroundPlan.hooks.voice_play) bgVoicePlayback=probe.playback;
   for(const [name,callbacks] of Object.entries(probe)) {
+    if(!backgroundPlan.hooks[name]) continue;
     try { bgListeners.push(Interceptor.attach(bgAddr(name),callbacks));installed.push(name); }
     catch(error) {
       try { bgEmit('background_voice_diagnostic_error',{hook:name,phase:'install',diagnosticError:String(error)}); } catch(_) {}
     }
   }
-  try { bgEmit('background_voice_probe_ready',{hooks:installed,focusMeka:[27,29,4,113],policy:'passive observations only; original calls and results unchanged'}); } catch(_) {}
+  try { bgEmit('background_voice_probe_ready',{hooks:installed,focusMeka,policy:'passive observations only; original calls and results unchanged'}); } catch(_) {}
 }

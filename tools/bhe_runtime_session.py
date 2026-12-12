@@ -33,7 +33,7 @@ NVIDIA_CAPTURE_LOG_SOURCE = Path(r"C:\ProgramData\NVIDIA Corporation\ShadowPlay\
 NVIDIA_CAPTURE_LOG_COPY = Path("driver-cache/ShadowPlay/CaptureCore.log")
 CRYPTNET_CACHE_SOURCE = Path(r"C:\Users\30250\AppData\LocalLow\Microsoft\CryptnetUrlCache")
 CRYPTNET_CACHE_COPY = Path("driver-cache/CryptnetUrlCache")
-CRYPTNET_METADATA_FILE = "329B6147266C1E26CD774EA22B79EC2E"
+CRYPTNET_METADATA_FILES = ("329B6147266C1E26CD774EA22B79EC2E", "1A374813EDB1A6631387E414D3E73232")
 SETUPAPI_INF_SOURCE = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "INF"
 SETUPAPI_CACHE_COPY = Path("driver-cache/SetupAPI")
 SETUPAPI_CACHE_FILES = ("input.PNF", "keyboard.PNF", "msmouse.PNF", "oem31.PNF", "mtconfig.PNF")
@@ -333,31 +333,7 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
              "app_manifest_source": str(app_manifest) if app_manifest is not None else None}
     write_json(case / "state.json", state)
     try:
-        game = case / "game"
-        shutil.copytree(base, game)
-        # These are newly owned copies. Original inputs never become destinations.
-        existing_exe = next((p for p in game.iterdir() if p.name.casefold() == "baldrsky.exe"), None)
-        destination_exe = existing_exe or game / "BaldrSky.exe"
-        shutil.copy2(exe, destination_exe)
-        expected_game = dict(source_base)
-        expected_game[destination_exe.name] = source_files[str(exe)]
-        app_manifest_name = None
-        if app_manifest is not None:
-            app_manifest_name = destination_exe.name + ".manifest"
-            existing_manifest = next((p for p in game.iterdir() if p.name.casefold() == app_manifest_name.casefold()), None)
-            destination_manifest = existing_manifest or game / app_manifest_name
-            shutil.copy2(app_manifest, destination_manifest)
-            app_manifest_name = destination_manifest.name
-            expected_game[app_manifest_name] = source_files[str(app_manifest)]
-        for pac in pacs:
-            existing_pac = next((p for p in game.iterdir() if p.name.casefold() == pac.name.casefold()), None)
-            destination = existing_pac or game / pac.name
-            shutil.copy2(pac, destination)
-            expected_game[destination.name] = source_files[str(pac)]
-        if seed_source is None:
-            (documents / SAVE_SUFFIX).mkdir(parents=True)
-        else:
-            shutil.copytree(seed_source, documents / SAVE_SUFFIX)
+        # Check the volatile caches before creating a multi-gigabyte private game copy.
         driver_copy = case / NVIDIA_DRS_COPY
         driver_before = tree_manifest(driver_source)
         if native_driver_state:
@@ -403,6 +379,31 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
         write_json(case / "state.json", state)
         if inf_before != inf_after or inf_copied != inf_before:
             raise ValueError("Observed PNF caches changed during copying; evidence retained")
+        game = case / "game"
+        shutil.copytree(base, game)
+        # These are newly owned copies. Original inputs never become destinations.
+        existing_exe = next((p for p in game.iterdir() if p.name.casefold() == "baldrsky.exe"), None)
+        destination_exe = existing_exe or game / "BaldrSky.exe"
+        shutil.copy2(exe, destination_exe)
+        expected_game = dict(source_base)
+        expected_game[destination_exe.name] = source_files[str(exe)]
+        app_manifest_name = None
+        if app_manifest is not None:
+            app_manifest_name = destination_exe.name + ".manifest"
+            existing_manifest = next((p for p in game.iterdir() if p.name.casefold() == app_manifest_name.casefold()), None)
+            destination_manifest = existing_manifest or game / app_manifest_name
+            shutil.copy2(app_manifest, destination_manifest)
+            app_manifest_name = destination_manifest.name
+            expected_game[app_manifest_name] = source_files[str(app_manifest)]
+        for pac in pacs:
+            existing_pac = next((p for p in game.iterdir() if p.name.casefold() == pac.name.casefold()), None)
+            destination = existing_pac or game / pac.name
+            shutil.copy2(pac, destination)
+            expected_game[destination.name] = source_files[str(pac)]
+        if seed_source is None:
+            (documents / SAVE_SUFFIX).mkdir(parents=True)
+        else:
+            shutil.copytree(seed_source, documents / SAVE_SUFFIX)
         require_unchanged(game, expected_game, "Copied game")
         require_unchanged(documents / SAVE_SUFFIX, source_seed, "Private save seed")
         require_unchanged(base, source_base, "Original base")
@@ -426,7 +427,7 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                                     "relative_path": NVIDIA_CAPTURE_LOG_COPY.as_posix()},
                     "cryptnet_cache": {"source": str(CRYPTNET_CACHE_SOURCE),
                                        "relative_path": CRYPTNET_CACHE_COPY.as_posix(),
-                                       "metadata_file": CRYPTNET_METADATA_FILE},
+                                       "metadata_files": list(CRYPTNET_METADATA_FILES)},
                     "setupapi_cache": {"source": str(check_no_links(SETUPAPI_INF_SOURCE)),
                                        "relative_path": SETUPAPI_CACHE_COPY.as_posix(), "files": inf_before},
                     "driver_state": {"source": str(driver_source), "mode": driver_mode,
@@ -493,7 +494,7 @@ def verify_prepared(case_dir, runtime_root=RUNTIME_ROOT):
         raise ValueError("Private CaptureCore.log changed before launch")
     if manifest.get("cryptnet_cache") != {"source": str(CRYPTNET_CACHE_SOURCE),
                                           "relative_path": CRYPTNET_CACHE_COPY.as_posix(),
-                                          "metadata_file": CRYPTNET_METADATA_FILE}:
+                                          "metadata_files": list(CRYPTNET_METADATA_FILES)}:
         raise ValueError("Unexpected Cryptnet cache alias; prepare a fresh case")
     cache = check_no_links(case / CRYPTNET_CACHE_COPY)
     if not cache.is_dir() or {item.name for item in cache.iterdir()} != {"MetaData", "Content"}:
@@ -814,10 +815,12 @@ function aliasCryptnetCache(path) {
   let raw = path.replace(/\//g, '\\');
   if (raw.startsWith('\\\\?\\') || raw.startsWith('\\??\\')) raw = raw.slice(4);
   if (raw.split('\\').some(part => part === '.' || part === '..')) return null;
-  const suffix = '\\MetaData\\' + config.cryptnetMetadataFile;
-  for (const source of config.cryptnetCacheSources || [])
-    if (raw.toLowerCase() === normalize(source) + suffix.toLowerCase())
-      return config.cryptnetCacheTarget + suffix;
+  for (const file of config.cryptnetMetadataFiles || []) {
+    const suffix = '\\MetaData\\' + file;
+    for (const source of config.cryptnetCacheSources || [])
+      if (raw.toLowerCase() === normalize(source) + suffix.toLowerCase())
+        return config.cryptnetCacheTarget + suffix;
+  }
   return null;
 }
 function aliasSetupApiCache(path) {
@@ -947,7 +950,7 @@ def isolation_script(case, manifest):
               "captureLogTarget": "\\??\\" + str(case / NVIDIA_CAPTURE_LOG_COPY),
               "cryptnetCacheSources": [str(CRYPTNET_CACHE_SOURCE), native_path(CRYPTNET_CACHE_SOURCE)],
               "cryptnetCacheTarget": "\\??\\" + str(case / CRYPTNET_CACHE_COPY),
-              "cryptnetMetadataFile": CRYPTNET_METADATA_FILE,
+              "cryptnetMetadataFiles": CRYPTNET_METADATA_FILES,
               "setupApiFiles": [{"sources": [str(SETUPAPI_INF_SOURCE / name), native_path(SETUPAPI_INF_SOURCE / name)],
                                  "target": "\\??\\" + str(case / SETUPAPI_CACHE_COPY / name)}
                                 for name in SETUPAPI_CACHE_FILES]}
@@ -1228,7 +1231,7 @@ announce('hook_ready', {hooks: hooks, module: main.path, base: main.base.toStrin
   driverStateSources: config.driverStateSources, driverStateTarget: config.driverStateTarget,
    captureLogSources: config.captureLogSources, captureLogTarget: config.captureLogTarget,
    cryptnetCacheSources: config.cryptnetCacheSources, cryptnetCacheTarget: config.cryptnetCacheTarget,
-   cryptnetMetadataFile: config.cryptnetMetadataFile,
+   cryptnetMetadataFiles: config.cryptnetMetadataFiles,
    setupApiFiles: config.setupApiFiles,
   policy: 'repository-only case writes; external disk writes and original inputs protected; exceptions never handled'});
 '''

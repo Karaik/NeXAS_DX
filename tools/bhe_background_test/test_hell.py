@@ -192,6 +192,40 @@ class HellTests(unittest.TestCase):
             **actual, 'observedWeaponActivations': [{'active': 135}, {'active': 135}]
         })['conditions_met'])
 
+    def test_tooru_pair_uses_his_saved_gear_and_original_two_enemies(self):
+        gear = [-1] * 9 + [0, 32, 2, 66, 87]
+        plan = controller.make_hell_plan(self.save, scenario='snow-pair', player_meka=10, equipment_ids=gear)
+        self.assertEqual([a['meka'] for a in plan['expected_actors']], [10, 2, 3])
+        self.assertEqual(plan['attack_weapon'], 0)
+        self.synthetic_record(actor=10, stage=2, equipment=gear)
+        self.assertEqual(self.validate(self.path, plan)['player_meka'], 10)
+        with self.assertRaises(ValueError):
+            self.validate(self.path, {**plan, 'player_meka': 113})
+        for scenario, actor, equipment in [('snow-pair', 10, None), ('hell554', 10, gear),
+                                           ('snow-group', 10, gear), ('snow-pair', 11, gear),
+                                           ('snow-pair', 10, gear[:9] + [64] + gear[10:])]:
+            with self.subTest(scenario=scenario, actor=actor), self.assertRaises(ValueError):
+                controller._hell_contract(3, scenario, equipment, player_meka=actor)
+
+    def test_tooru_pair_approaches_one_enemy_then_requires_two_observed_activations(self):
+        self.node(r'''
+const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
+const player={actor:'0x100',slot:0,meka:10,team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:-1,control:0,state:0};
+const enemies=[{actor:'0x200',slot:1,meka:2,team:2,hp:1200,xRaw:0,yRaw:0,zRaw:0},
+               {actor:'0x300',slot:2,meka:3,team:2,hp:2000,xRaw:800,yRaw:0,zRaw:0}];
+const s=new S(0,'snow-pair',0),press=[];
+for(let i=0;i<1000;i++){
+  enemies[0].xRaw=60+i%45;
+  player.active=press.length&&i-press.at(-1)>0&&i-press.at(-1)<15?0:-1;
+  const keys=s.forCounter(i,[player,...enemies],player.actor);
+  if(keys.edge&0x100)press.push(i);
+}
+a.equal(press.length,2);
+a.ok(press[1]-press[0]>=420);
+a.equal(s.summary().requestedWeapon,0);
+a.ok(s.summary().attempts.filter(x=>x.sent).every(x=>x.targets[0].meka===2));
+''')
+
     def test_snow_stage_choice_uses_the_requested_existing_row_without_unlock_bypass(self):
         self.node(r'''
 const a=require('node:assert/strict'),h=require(process.argv[1]);

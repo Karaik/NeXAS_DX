@@ -584,6 +584,20 @@ console.log(JSON.stringify({
         state=json.loads((self.runtime/'setupapi-copy-drift/state.json').read_text('utf-8'))
         self.assertEqual(state['status'],'prepare_failed')
         self.assertFalse(state['setupapi_cache_copy_check']['source_check']['unchanged'])
+        self.assertFalse((self.runtime/'setupapi-copy-drift/game').exists())
+
+    def test_driver_lock_fails_before_copying_the_game(self):
+        real_copy = shutil.copytree
+
+        def lock_driver(source, destination, *args, **kwargs):
+            if Path(destination).name == "Drs":
+                raise PermissionError("driver cache is locked")
+            return real_copy(source, destination, *args, **kwargs)
+
+        with patch.object(harness.shutil, "copytree", side_effect=lock_driver):
+            with self.assertRaises(PermissionError):
+                self.prepare("driver-lock")
+        self.assertFalse((self.runtime / "driver-lock/game").exists())
 
     def test_setupapi_route_clones_each_exact_file_and_preserves_original_request(self):
         with self.exe.open('r+b') as stream:
@@ -706,11 +720,11 @@ console.log('ok');
         manifest = harness.verify_prepared(case, self.runtime)
         self.assertEqual(manifest["cryptnet_cache"], {"source": original,
             "relative_path": "driver-cache/CryptnetUrlCache",
-            "metadata_file": "329B6147266C1E26CD774EA22B79EC2E"})
+            "metadata_files": ["329B6147266C1E26CD774EA22B79EC2E", "1A374813EDB1A6631387E414D3E73232"]})
         self.assertIn(original, harness.protected_input_paths(manifest))
 
     def test_cryptnet_preflight_refuses_changed_mapping_missing_or_nonempty_cache(self):
-        for mutation in ("mapping", "missing", "nonempty", "extra_directory"):
+        for mutation in ("mapping", "extra_file", "missing", "nonempty", "extra_directory"):
             with self.subTest(mutation=mutation):
                 case = self.prepare("cryptnet-preflight-" + mutation)
                 root = case / "driver-cache/CryptnetUrlCache"
@@ -719,6 +733,11 @@ console.log('ok');
                     manifest = json.loads(path.read_text())
                     manifest["cryptnet_cache"] = {"source": r"C:\other", "relative_path": "../other",
                                                  "metadata_file": "329B6147266C1E26CD774EA22B79EC2E"}
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                elif mutation == "extra_file":
+                    path = case / "manifest.json"
+                    manifest = json.loads(path.read_text())
+                    manifest["cryptnet_cache"]["metadata_files"].append("0" * 32)
                     path.write_text(json.dumps(manifest), encoding="utf-8")
                 elif mutation == "missing":
                     if (root / "Content").exists():
@@ -732,17 +751,18 @@ console.log('ok');
                 with self.assertRaises(ValueError):
                     harness.verify_prepared(case, self.runtime)
 
-    def test_cryptnet_alias_is_only_the_observed_metadata_file_and_external_paths_remain_denied(self):
+    def test_cryptnet_alias_is_only_the_observed_metadata_files_and_external_paths_remain_denied(self):
         node = shutil.which("node")
         self.assertIsNotNone(node)
         root = r"C:\Users\30250\AppData\LocalLow\Microsoft\CryptnetUrlCache"
         device = r"\Device\HarddiskVolume1\Users\30250\AppData\LocalLow\Microsoft\CryptnetUrlCache"
         leaf = "329B6147266C1E26CD774EA22B79EC2E"
+        second = "1A374813EDB1A6631387E414D3E73232"
         original = root + "\\MetaData\\" + leaf
         target_root = r"\??\D:\case\driver-cache\CryptnetUrlCache"
         config = {"allowed": [r"D:\case"], "protected": [root, device],
                   "cryptnetCacheSources": [root, device], "cryptnetCacheTarget": target_root,
-                  "cryptnetMetadataFile": leaf}
+                  "cryptnetMetadataFiles": [leaf, second]}
         positives = [original, "\\??\\" + original, "\\\\?\\" + original, original.lower(), device + "\\MetaData\\" + leaf]
         negatives = [root, root + "\\MetaData", root + "\\Content", root + "\\Content\\" + leaf,
                      original + ":stream", original + "x", original + "\\child", original + "\\", original + "\0",
@@ -751,13 +771,17 @@ console.log('ok');
                      root + "\\MetaData\\nested\\" + leaf, root + "\\MetaData\\..\\MetaData\\" + leaf,
                      root + "\\.\\MetaData\\" + leaf, original.replace("CryptnetUrlCache", "CryptnetUrlCacheOther"),
                      original.replace("Microsoft", "MicrosoftOther"), original.replace("LocalLow", "Local")]
+        positives += [x.replace(leaf, second).replace(leaf.lower(), second.lower()) for x in positives]
+        negatives += [x.replace(leaf, second) for x in negatives]
+        negatives.append(root + "\\MetaData\\" + second[:-1] + "3")
         script = harness.isolation_policy(config) + "\nconst paths=" + json.dumps(positives + negatives) + ";"
         script += "\nif(typeof aliasCryptnetCache!=='function'){console.log('missing');process.exit(0)}"
         script += "\nconsole.log(JSON.stringify({aliases:paths.map(aliasCryptnetCache), direct:paths.map(permitted), redirected:permitted(aliasCryptnetCache(paths[0]))}));"
         result = subprocess.run([node, "-"], input=script, text=True, capture_output=True, check=True)
         self.assertNotEqual(result.stdout.strip(), "missing", "The observed Cryptnet metadata alias is missing")
         self.assertEqual(json.loads(result.stdout), {
-            "aliases": [target_root + "\\MetaData\\" + leaf] * len(positives) + [None] * len(negatives),
+            "aliases": [target_root + "\\MetaData\\" + item for item in (leaf, second)
+                        for _ in range(len(positives) // 2)] + [None] * len(negatives),
             "direct": [False] * (len(positives) + len(negatives)), "redirected": True})
 
     def test_cryptnet_file_route_clones_attributes_and_preserves_original_request(self):

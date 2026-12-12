@@ -91,7 +91,7 @@ class HellInputSchedule {
     this.attackWeapon=attackWeapon;
     this.enemyMotion=new Map();
     this.nextObservationAt=startCounter+180;this.dashUntil=-1;this.dashRetryAt=startCounter;
-    this.observed135Counters=[];this.previousActive=null;this.retryAt=startCounter;this.attemptState=null;
+    this.observedAttackCounters=[];this.previousActive=null;this.retryAt=startCounter;this.attemptState=null;
   }
   rememberEnemyMotion(counter,actors,player) {
     const own=actors.find(a=>a.actor===player),seen=new Set();
@@ -122,7 +122,6 @@ class HellInputSchedule {
     return witness;
   }
   snowHeld(counter,actors,player) {
-    if(this.scenario==='snow-group') return this.groupHeld(counter,actors,player);
     if(this.attackWeapon===134&&this.attempts.length===0) {
       // The carrier follows Sou through the 36-frame windup. Throw before the two enemies close.
       if(counter<this.startCounter+4) return 0;
@@ -151,7 +150,7 @@ class HellInputSchedule {
   }
   groupHeld(counter,actors,player) {
     if(counter<this.holdUntil) return 0x100;
-    if(this.observed135Counters.length>=2||counter<this.availableAt) return 0;
+    if(this.observedAttackCounters.length>=2||counter<this.availableAt) return 0;
     const own=actors.find(a=>a.actor===player);
     const situation=hellEnemySituation(actors,player,1,a=>this.movementWitness([a],counter)!==null);
     const free=own&&own.hp>0&&own.active===-1&&own.control===0;
@@ -181,7 +180,7 @@ class HellInputSchedule {
   }
   summary() {
     return {scenario:this.scenario,requestedWeapon:this.scenario==='hell554'?null:this.attackWeapon,
-      ...(this.scenario==='snow-group'?{observed135Counters:[...this.observed135Counters]}:{}),
+      ...(this.scenario==='snow-group'?{observed135Counters:[...this.observedAttackCounters]}:{}),
       attempts:this.attempts.map(x=>({...x,targets:x.targets.map(a=>({...a}))}))};
   }
   forCounter(counter,actors,player) {
@@ -190,14 +189,16 @@ class HellInputSchedule {
     if(counter<this.counter) throw new Error('Native recording counter moved backward');
     if(this.counter>=0&&counter>this.counter+1) throw new Error('Native recording counter skipped an input decision');
     if(counter===this.counter) return {...this.cached};
-    if(this.scenario==='snow-group') {
-      const own=actors.find(a=>a.actor===player);
-      if(own&&own.active===135&&this.previousActive!==null&&this.previousActive!==135) {
-        this.observed135Counters.push(counter);this.availableAt=counter+420;
+    const own=actors.find(a=>a.actor===player);
+    // Tooru can attack one mobile target even if the second enemy is far away.
+    const followOne=this.scenario==='snow-group'||(this.scenario==='snow-pair'&&own&&own.meka===10);
+    if(followOne) {
+      if(own&&own.active===this.attackWeapon&&this.previousActive!==null&&this.previousActive!==this.attackWeapon) {
+        this.observedAttackCounters.push(counter);this.availableAt=counter+420;
         this.nextObservationAt=this.availableAt+180;
       }
       if(own) this.previousActive=own.active;
-      if(this.observed135Counters.length<2) this.rememberEnemyMotion(counter,actors,player);
+      if(this.observedAttackCounters.length<2) this.rememberEnemyMotion(counter,actors,player);
     }
     const relative=counter-this.startCounter,phase=relative%600;
     // The first pass leaves early Cool Gain free of B/C followups and later approach input.
@@ -207,7 +208,7 @@ class HellInputSchedule {
         phase>=30&&phase<=33?0x200:phase>=90&&phase<=134?0x100:phase>=150&&phase<=153?0x400:0;
       if(held===0&&(phase<24||relative>=600&&phase>=180&&phase<270)) held=hellApproachFriend(actors,player);
       if(relative>=3600&&(phase>=300&&phase<=303||phase>=420&&phase<=423)) held=0x400;
-    } else held=this.snowHeld(counter,actors,player);
+    } else held=followOne?this.groupHeld(counter,actors,player):this.snowHeld(counter,actors,player);
     this.cached={edge:(held&~this.previousHeld)>>>0,held};
     this.previousHeld=held;this.counter=counter;
     return {...this.cached};
@@ -242,7 +243,7 @@ function bgHellStage(stage,now,budget) {
 function bgHellRequireLoadout() {
   if(bgU32(0x86CD54)!==backgroundPlan.player_meka||
      bgTemplateEquipment().some((value,index)=>value!==backgroundPlan.equipment_ids[index]))
-    throw new Error('Hell requires the actual Sou113 and complete planned 14-slot equipment');
+    throw new Error('Hell loadout requires actor '+backgroundPlan.player_meka+' and the complete planned 14-slot equipment');
 }
 function bgHellActor(address) {
   if(address.isNull()||!address.readPointer().equals(bgGlobal(0x7F12AC))||address.add(0x158C).readS32()!==0)

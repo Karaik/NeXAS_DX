@@ -327,6 +327,23 @@ assert.equal(ofType('sou_menu_ready').length,1);
             with self.subTest(mutation=mutation):
                 self.run_node("vm.runInNewContext(SOURCE,runtime); request(); start(); put(player+0x18DC,-1);" + mutation + "fire(0x1FF58F,{esi:preview}); assert.equal(ofType('sou_menu_ready').length,0);")
 
+    def test_explicit_null_descriptor_clears_the_preview_without_accepting_a_stale_ready(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+put(stack+4,0);request();
+assert.equal(ofType('sou_menu_clear').length,1);
+assert.equal(ofType('gameplay_observer_error').length,0);
+put(stack+4,descriptor);request();start();
+put(stack+4,0);request();ready();
+assert.equal(ofType('sou_menu_superseded').at(-1).requestSeq,1);
+assert.equal(ofType('sou_menu_ready').length,0);
+assert.equal(ofType('gameplay_observer_error').length,0);
+put(stack+4,descriptor);request();start();ready();
+assert.equal(ofType('sou_menu_ready').at(-1).requestSeq,2);
+fire(0x1FE030,{ecx:preview,esp:0});
+assert.equal(ofType('gameplay_observer_error').length,1);
+''')
+
     def test_superseded_request_is_not_closed_by_next_requests_ready(self):
         self.run_node("vm.runInNewContext(SOURCE,runtime); request(); start(); request(); ready(); assert.equal(ofType('sou_menu_superseded').length,1); assert.equal(ofType('sou_menu_ready').length,0); start(); ready(); const e=ofType('sou_menu_ready'); assert.equal(e.length,1); assert.equal(e[0].requestSeq,2); assert.equal(e[0].startSeq,2);")
 
@@ -659,6 +676,29 @@ const third=arm(3);assert.equal(third.startTick,600);
 fire(0x0C2600,{ecx:replay});fire(0x223308,{esi:enemy,ecx:30});
 assert.equal(ofType('combat_damage').at(-1).roundId,3);
 assert.equal(ofType('combat_damage').at(-1).lastReplayFrame,0);
+''',combat=True,batch=True)
+
+    def test_compact_round_reads_the_bound_identity_and_rejects_replaced_meka(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);
+const api=runtime.bheReplayObserver;
+global(0x474EFC,1);global(0x474F04,0);global(0x470C9E,0);
+api.prepare({round_id:1,replay_slot:24,frames:120,player_meka:113,compact_observation:true,
+             replay_sha256:'1'.repeat(64),input_sha256:'a'.repeat(64),seed_sha256:'b'.repeat(64)});
+api.arm({roundId:1,consumer:ptr(replay).toString(),replaySha256:'1'.repeat(64),
+         inputSha256:'a'.repeat(64),seedSha256:'b'.repeat(64)});
+let probes=0;
+const find=runtime.Process.findRangeByAddress;
+runtime.Process.findRangeByAddress=p=>{probes++;return find(p);};
+assert.equal(api.state().failure,null);
+assert.equal(probes,0,'bound identity polling should not walk all memory ranges');
+fire(0x0C2600,{ecx:replay});
+assert.equal(ofType('combat_replay_input').at(-1).frame,0);
+fire(0x223308,{esi:enemy,ecx:27});
+assert.equal(ofType('combat_damage').at(-1).damage,27);
+put(unit+0x2c,105);
+assert.throws(()=>api.state(),/player identity changed/);
+assert.throws(()=>api.sealAfterFrame(),/player identity changed/);
 ''',combat=True,batch=True)
 
     def test_batch_counter_rollback_permanently_invalidates_the_round(self):

@@ -10,6 +10,7 @@ let bgTemplateIndex=0,bgTemplateReadback=null;
 let bgCurrentTemplate=bgTemplateBatchMode?backgroundPlan.templates[0]:backgroundPlan;
 let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
+let bgVoicePlayback = null;
 // A machine-code address does not keep a NativeCallback alive after this IIFE.
 if(bgBatchMode) globalThis.__nexasBheBackgroundNativeCallbacks=bgReplacements;
 const bgStats = {stage:'boot', foregroundSamples:0, ownForegroundSamples:0,
@@ -111,6 +112,8 @@ function bgRegisterBuffer(buffer,flags) {
   backgroundAttachOnce(bgHooked,bgListeners,key,()=>Interceptor.attach(playAddress,{onEnter(args) {
       try {
         const self=args[0];
+        this.voice=bgVoicePlayback && bgVoicePlayback.current(this.threadId);
+        if(this.voice) this.voiceBuffer=self.toString();
         const table=self.readPointer();
         const setVolume=new NativeFunction(table.add(60).readPointer(),'int',['pointer','int'],'stdcall');
         const getVolume=new NativeFunction(table.add(24).readPointer(),'int',['pointer','pointer'],'stdcall');
@@ -124,7 +127,12 @@ function bgRegisterBuffer(buffer,flags) {
         this.checked=true;
         if(bgStats.plays<=12) bgEmit('background_audio_play',{buffer:self.toString(),setResult,getResult,volume:value.readS32()});
       } catch(e) { bgFail('Audio Play: '+e.message); bgTerminateSelf(ptr(-1),0xE0000002); }
-    },onLeave(result) { if(this.checked) { bgStats.successfulPlays=(bgStats.successfulPlays||0)+(result.toInt32()>=0?1:0); if(result.toInt32()<0) bgEmit('background_audio_play_failed',{result:result.toInt32()}); } }}));
+    },onLeave(result) {
+      if(!this.checked) return;
+      bgStats.successfulPlays=(bgStats.successfulPlays||0)+(result.toInt32()>=0?1:0);
+      if(result.toInt32()<0) bgEmit('background_audio_play_failed',{result:result.toInt32()});
+      if(this.voice) bgVoicePlayback.result(this.voice,this.voiceBuffer,result.toInt32(),-10000);
+    }}));
   bgAttachOnce(v.readPointer(),'bufferQI',{
     onEnter(args) {
       this.output=args[2];
@@ -463,10 +471,20 @@ function bgTemplateScrollWeapon(sys,weapon,pageStage='template_weapon_page') {
   const begin=list.add(0x488).readPointer(),end=list.add(0x48C).readPointer();
   const records=bgPointer(0x875FA0),recordEnd=bgPointer(0x875FA4),count=end.sub(begin).toInt32()/4;
   const recordCount=recordEnd.sub(records).toInt32()/96;
+  const inventory=pageStage==='preview_page'&&bgCurrentTemplate.player_meka===10&&!bgTemplateScrollWeapon.inventorySent?[]:null;
   let index=-1;
   for(let i=0;i<count;i++) {
     const row=begin.add(i*4).readS32();
-    if(row>=0&&row<recordCount&&records.add(row*96).readS32()===weapon) { index=i; break; }
+    const id=row>=0&&row<recordCount?records.add(row*96).readS32():null;
+    if(inventory) inventory.push(id);
+    if(id===weapon&&index<0) {
+      index=i;
+      if(!inventory) break;
+    }
+  }
+  if(inventory) {
+    bgEmit('background_menu_inventory',{meka:bgCurrentTemplate.player_meka,weapons:inventory});
+    bgTemplateScrollWeapon.inventorySent=true;
   }
   if(index<0) {
     if(pageStage==='preview_page') return false;
