@@ -54,7 +54,14 @@ python -B tools/bfe_delivery/named.py verify --installed
 
 ### 导出独立 MOD 包
 
-在已安装的八机目录通过校验后，运行 `python -B tools/bfe_delivery/mod_zip.py` 生成 `target/BHE_BFE_Mod.zip`。使用 `--check` 逐项核对压缩包。默认和备用语音各放在对应位置，原版游戏、存档、测试录像和本地构建收据不进入压缩包。再次运行会核对已有文件，不会改写同名的其他版本。
+在已安装的八机目录通过校验后，可运行以下命令生成并逐项核对 `target/BHE_BFE_Mod.zip`。
+
+```powershell
+python -B tools/bfe_delivery/mod_zip.py --default-only
+python -B tools/bfe_delivery/mod_zip.py --default-only --check
+```
+
+六件版只包含 `game` 下的程序、配置、01、02、03 和默认 05，解压后将这六个文件放入独立的原版 DiveX 1.08 游戏目录。保留官方两个更新包，备份原程序和配置。试玩目录另有备用语音、切换脚本和指南。去掉 `--default-only` 可另行生成含这四项的完整版。两种模式都不会打入完整游戏、存档、测试录像和本地构建收据。再次运行先验证现有 ZIP。由 R6 更新时，`--replace-verified` 会先核对旧压缩包与旧安装回执，只有已登记且逐项通过的文件能被替换。
 
 ## 历史透单机版
 

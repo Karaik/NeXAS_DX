@@ -82,6 +82,27 @@ python -B tools/bfe_source/upscale_meka.py --publish
 
 图组 155 是三批共用的 `TrioEft.spm`。战斗图从原盘 SPR、MZX、GRP 和 WAZ 生成，按八个朝向保留原始帧、裁片、判定和发射点。月菜四套动作按 10、11、3、16 招合并，首领形态保留原始比例。两台リバイアサン单独把战斗裁片、判定和发射点按 3/8 缩放，选机图仍取原始大图。最终打包时从选人表定位两种状态，在透和八台机体的 18 张缩略图外围补白边。
 
+### ゲンハ的 v2.0.0 供体
+
+八机版在最后一次封包前接入 [BsdxMechMods v2.0.0](https://github.com/johalon/BsdxMechMods/releases/tag/v2.0.0) 的ゲンハ。准备脚本从 `D:\Code\BsdxMechMods\release\v2.0.0\Update3.pac` 读取 63 个文件，核对整包 SHA-256 `6197c78df546dd55a2fc39b186438c98125546afaeb420a88ae672dcbcd689ef`。透仍使用原来经过验证的 v1.1.0 输入和本项目的语音配置。
+
+```powershell
+python -B tools/bfe_source/prepare_genha.py
+python -B tools/bfe_source/prepare_genha.py --check
+```
+
+首批的旧版ゲンハ仍用来确定存档装备编号和既有资源表尾。最终 `GenhaV2` 把供体第 17 件「ワイヤーマイン」放回本项目已有的 22 号，第 18～22 件 FC 回到 17～21 号，AI、武装挂接和预载一起重排。第 24 件继续是初始化器。移动、伤害、热耗、取消时机、战斗图与音频来自供体，选人立绘、头像、白边和位置沿用本项目。
+
+| 项目 | 供体 | 八机成品 |
+| --- | --- | --- |
+| 主动作 | 110 | 122，原来的 110 仍是赤緒 |
+| 特效、本体 | 133、134 | 复用空位 133 和已有本体 152 |
+| 弹体及激光 | Tama02 115～123、Tama04 192～203、Laser 205～207 | 依次接在本地三张表尾，按实际长度重绑 |
+| 语音 | SORA 组 6 末尾 109～129 | 独立 42 组的 0～20，保留连段结束静音项 |
+| 两条新增音效 | 第 37 组 168、169 | 接在第 37 组已有音效之后 |
+
+打包后运行 `python -B tools/bfe_source/test_genha_v2.py`。测试从最终文件反查全部 37 个本体动作和 24 个递归关联动作，将编号还原到供体后逐字段比较，并比对原有公共动作前缀和真实音视频文件。
+
 ### 准备原盘素材
 
 已有完整素材时跳过这一步。下列三个 `*_sprite.py` 不带参数时生成图集，增加 `--check` 可在仓库临时目录重建并对照。媒体与剧情短句的 `--publish` 仅新增缺失文件，`--check` 只读核对。
@@ -111,7 +132,8 @@ python -B tools/bfe_source/second_actions.py
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildSecond'
 python -B tools/bfe_source/leviathan_actions.py
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildEight'
-./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest'
+./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest'
+python -B tools/bfe_source/test_genha_v2.py
 ```
 
 只调整最后两机时，从 `leviathan_actions.py` 开始即可。只调整赤緒强化差分、白边或语音装配时，可直接运行 `testBuildEight`。前一批改动了公共动作时，要顺序更新所有下游动作与封包。每次对照 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀，避免新弹体引用到旧编号。
