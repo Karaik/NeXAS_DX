@@ -119,12 +119,15 @@ public final class TrioBuild {
             // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
             try (var files = Files.list(baseline)) {
                 for (Path old : files.filter(Files::isRegularFile).toList()) {
+                    if (batch == Batch.EIGHT && GenhaV2Media.supersedes(old.getFileName().toString())) continue;
                     Path destination = assets.resolve(old.getFileName());
                     if (Files.notExists(destination)) Files.copy(old, destination);
                 }
             }
         }
         if (batch == Batch.EIGHT) {
+            // 最终版只替换ゲンハ的实际战斗资源，其余七人的公共动作前缀和选机图保持原样。
+            GenhaV2.install(resources.resolve("genha-v2"), assets, stage.groups);
             // 透以前的资源不在前两批增量里，按原始名字单独覆盖。新鲜 V2 基线也能重复应用。
             AkaoEnhancement.install(tooru, assets);
             MenuOutlines.install(tooru, assets);

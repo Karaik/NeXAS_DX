@@ -189,6 +189,9 @@ class EightPlayerIntegrationTest {
         assertEquals(161, sprites.size());
         assertEquals(130, actions.size());
         assertEquals("TrioEft.spm", sprites.get(155).getSpriteFileName());
+        assertEquals("Genha_eft.spm", sprites.get(133).getSpriteFileName());
+        assertEquals(0, sprites.get(134).getExistFlag());
+        assertEquals(-1L, Files.mismatch(MEDIA.resolve("genha-v2/genha_eft.spm"), out.resolve("Genha_eft.spm")));
         var program = read(out, "ProgramMaterial.grp", ProgramMaterialGrp.class);
         assertEquals(161, program.getArray1().size());
         assertEquals(50, program.getArray3().size());
@@ -287,7 +290,7 @@ class EightPlayerIntegrationTest {
             // DX 对第 10 行按伤害档直接下标访问。武装预览已经回到待机后仍可能发出请求。
             assertEquals("COMBOEND", voices.getVoiceTypeList().get(10).getVoiceTypeCodeName());
             var endings = mek.getMekVoiceInfo().getTable().get(10);
-            assertEquals(3, endings.size());
+            assertEquals(player.id == 77 ? 1 : 3, endings.size());
             for (var choices : endings) {
                 assertEquals(4, choices.size(), player.name);
                 for (var choice : choices) {
@@ -295,20 +298,22 @@ class EightPlayerIntegrationTest {
                     assertTrue(choice.getGroupId() >= 0 && choice.getGroupId() < bank.getVoices().size());
                 }
             }
-            assertEquals(List.of(20, 15, 22, 16, 16, 25, 15, 14).get(i).intValue(), bank.getVoices().size());
+            assertEquals(List.of(21, 15, 22, 16, 16, 25, 15, 14).get(i).intValue(), bank.getVoices().size());
+            Path audio = player.id == 77 ? MEDIA.resolve("genha-v2") : player.source().resolve("media").resolve(player.name);
             for (var voice : bank.getVoices()) {
                 String file = voice.getVoiceFileName() + ".ogg";
-                assertEquals(-1L, Files.mismatch(player.source().resolve("media").resolve(player.name).resolve(file),
+                assertEquals(-1L, Files.mismatch(audio.resolve(file),
                         out.resolve(file)), file);
             }
             String atlas = sprites.get(player.sprite).getSpriteFileName();
             assertEquals(player.name + ".spm", atlas);
-            Path original = player.source().resolve("sprites").resolve(player.code());
+            Path original = player.id == 77 ? MEDIA.resolve("genha-v2") : player.source().resolve("sprites").resolve(player.code());
             assertEquals(-1L, Files.mismatch(original.resolve(atlas), out.resolve(atlas)));
             var spm = read(out, atlas, Spm.class);
             for (var sheet : spm.getImageData()) {
                 String name = sheet.getImageName();
-                assertEquals(-1L, Files.mismatch(original.resolve("png").resolve(name), out.resolve(name)), name);
+                assertEquals(-1L, Files.mismatch((player.id == 77 ? original : original.resolve("png")).resolve(name),
+                        out.resolve(name)), name);
             }
             int count = spec.required("weapons").size();
             var expected = new ArrayList<Integer>();
@@ -331,7 +336,8 @@ class EightPlayerIntegrationTest {
                 } else {
                     var item = spec.required("weapons").get(row);
                     assertEquals(item.required("name").asText(), weapon.getWeaponName(), label);
-                    assertEquals(item.required("code").asText(), skill.getSkillNameEnglish(), label);
+                    assertEquals(player.id == 77 ? String.format(Locale.ROOT, "GENHA%02d", row)
+                            : item.required("code").asText(), skill.getSkillNameEnglish(), label);
                     assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese(), label);
                     assertEquals(item.required("fc").asBoolean() ? 1 : 0, weapon.getWeaponCategory(), label);
                 }
