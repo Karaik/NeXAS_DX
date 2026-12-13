@@ -68,6 +68,8 @@ public class TsukuyomiGraftRequest {
     private boolean patchMenuData = true;
     private boolean planExeCapacityPatch = true;
     private boolean packUpdatePac = true;
+    /** 受管多角色链配合改名后的 Config.pac，独立旧版移植接口仍保留原始包名。 */
+    private boolean namedModPack;
     /**
      * 菜单覆盖输入由调用方提供。
      *

@@ -7,6 +7,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceEligibility;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
+import com.giga.nexas.transfer.util.NamedModPacks;
 import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
@@ -46,7 +47,7 @@ public final class TooruBuild {
         Path other = Files.createDirectory(output.resolve("alternate"));
         Path bank = other.resolve("voice");
         pipeline.writeAlternateBank(assets, request.resources(), request.ps2(), bank);
-        Path alternate = pack(bank, "Update6.pac");
+        Path alternate = pack(bank, NamedModPacks.ALTERNATE);
         if (full) {
             try (var paths = Files.list(request.baseline())) {
                 for (Path input : paths.filter(Files::isRegularFile).toList()) {
@@ -55,7 +56,9 @@ public final class TooruBuild {
                 }
             }
         }
-        return new Result(exe, assets, pack(assets, full ? "Update3.pac" : "Update5.pac"), alternate, sourceMap);
+        // 整包内含 BHE 基线，差分包依赖同一版 BHE，二者是互斥的 03 来源。
+        NamedModPacks.install(assets);
+        return new Result(exe, assets, pack(assets, NamedModPacks.TOORU), alternate, sourceMap);
     }
 
     static List<WeaponSource> weaponSources(Mek actor, Path ps2) throws IOException {

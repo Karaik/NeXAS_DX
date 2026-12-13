@@ -14,6 +14,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMateri
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
+import com.giga.nexas.transfer.util.NamedModPacks;
 import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
@@ -127,8 +128,9 @@ public final class TrioBuild {
             // 透以前的资源不在前两批增量里，按原始名字单独覆盖。新鲜 V2 基线也能重复应用。
             AkaoEnhancement.install(tooru, assets);
             MenuOutlines.install(tooru, assets);
-            NamedModPacks.install(assets);
         }
+        // 每个独立验收入口都可能是当前最后一个包，均须覆盖第二轮包名。
+        NamedModPacks.install(assets);
         // Keep only one loose asset tree. Both archives differ only in Tooru's voice bank.
         var voices = stage.groups.getBatVoiceGrp();
         var original = voices.getVoiceList().get(41);

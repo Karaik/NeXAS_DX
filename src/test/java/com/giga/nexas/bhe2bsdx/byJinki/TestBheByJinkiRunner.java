@@ -289,6 +289,7 @@ public class TestBheByJinkiRunner {
         motokiRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
         motokiRequest.setPatchMenuData(true);
         motokiRequest.setPackUpdatePac(!includeSou);
+        motokiRequest.setNamedModPack(true);
         motokiRequest.setMenuOverrideSpec(motokiMenuOverrideSpec());
 
         MotokiGraftResult motokiResult = MotokiTransfer.process(motokiRequest);
@@ -316,6 +317,7 @@ public class TestBheByJinkiRunner {
         souRequest.setBheStaticResourceRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
         souRequest.setPatchMenuData(true);
         souRequest.setPackUpdatePac(continuation == null);
+        souRequest.setNamedModPack(true);
         souRequest.setMenuOverrideSpec(souMenuOverrideSpec());
 
         SouGraftResult souResult = SouTransfer.process(souRequest);

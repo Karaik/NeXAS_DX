@@ -4,6 +4,7 @@ import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiImportedAssetSet;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiPacPackPlan;
 import com.giga.nexas.transfer.util.BaldrSkyCrashDumpScriptWriter;
+import com.giga.nexas.transfer.util.NamedModPacks;
 import com.giga.nexas.util.PacUtil;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidator;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
@@ -38,6 +39,7 @@ public class PackUpdatePacStep {
         plan.setCompressMode(request.getPacCompressMode());
 
         try {
+            if (request.isNamedModPack()) NamedModPacks.install(sourceFolder);
             Path stalePacNew = sourceFolder.resolveSibling(sourceFolder.getFileName().toString() + ".pacNew");
             if (Files.exists(stalePacNew)) throw new IllegalStateException("拒绝复用旧 pacNew: " + stalePacNew);
             String packLog = PacUtil.pack(sourceFolder.toString(), request.getPacCompressMode(), sourceFolder.getParent());
@@ -48,7 +50,7 @@ public class PackUpdatePacStep {
                 throw new IllegalStateException("PacUtil.pack 已执行，但未找到 pacNew: " + pacNew);
             }
 
-            Path outputPac = sourceFolder.resolveSibling("Update3.pac");
+            Path outputPac = sourceFolder.resolveSibling(request.isNamedModPack() ? NamedModPacks.BHE : "Update3.pac");
             PacDeliveryVerifier.verify(sourceFolder, pacNew);
             Files.move(pacNew, outputPac, StandardCopyOption.REPLACE_EXISTING);
             BaldrSkyCrashDumpScriptWriter.writeScripts(outputPac.getParent());
@@ -56,7 +58,7 @@ public class PackUpdatePacStep {
             plan.setPacked(true);
             return plan;
         } catch (IOException e) {
-            throw new IllegalStateException("当前 打包 Update3.pac 失败", e);
+            throw new IllegalStateException("BHE 封包失败: " + sourceFolder, e);
         }
     }
 

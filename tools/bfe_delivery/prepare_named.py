@@ -1,8 +1,12 @@
-"""Stage Config.pac and four read-only inputs for the named eight-player build.
+"""Stage Config.pac independently or together with four installed read-only inputs.
 
+  python -B tools/bfe_delivery/prepare_named.py --standalone
+  python -B tools/bfe_delivery/prepare_named.py --standalone --check
   python -B tools/bfe_delivery/prepare_named.py
   python -B tools/bfe_delivery/prepare_named.py --check
 
+Standalone mode reads src/main/resources/bsdx_game/Config.pac and creates only
+target/bfe-named/Config.pac. It needs no prior installation or build receipt.
 01..04 share storage with the installation. Never edit them or change their
 attributes. The managed build supplies its own primary and alternate 05 packs.
 """
@@ -12,8 +16,10 @@ import os
 from pathlib import Path
 import re
 import stat
+import struct
 import subprocess
 import tempfile
+import zlib
 
 import named
 import publish as base
@@ -21,6 +27,8 @@ from pac import Archive, require
 
 
 WORK = base.TARGET / "bfe-second-tmp/config-tools"
+ORIGINAL_CONFIG = base.ROOT / "src/main/resources/bsdx_game" / named.CONFIG
+STANDALONE = base.TARGET / "bfe-named"
 PACKER = base.ROOT / "src/main/resources/exe/NexasPack.exe"
 CONFIG_HASH = "476db3c3eeee302f9598dfe8dff9304d9ca8014a75ad125d1f235e68f5ce3ef8"
 MEMBERS = 67
@@ -91,8 +99,8 @@ def pack_config(original):
         return result.read_bytes()
 
 
-def validate(original, links, refresh, *, complete):
-    folder = checked(named.NAMED)
+def validate(folder, original, links, refresh, *, complete):
+    folder = checked(folder)
     present = set()
     if folder.exists():
         for path in folder.iterdir():
@@ -104,7 +112,10 @@ def validate(original, links, refresh, *, complete):
                 if refresh:
                     require(path.read_bytes() == original.read_bytes(), "Staged Config.pac differs from installation")
                 else:
-                    named.check_config(original, path)
+                    try:
+                        named.check_config(original, path)
+                    except (struct.error, zlib.error, OSError) as exc:
+                        raise ValueError(f"Damaged or unreadable Config.pac: {path}") from exc
             else:
                 source, expected = links[path.name]
                 require(path.samefile(checked(source)), f"Expected hard link to {source}: {path}")
@@ -114,32 +125,44 @@ def validate(original, links, refresh, *, complete):
     return missing
 
 
-def prepare(*, check=False):
-    original, links, expected, refresh = installed()
+def prepare(*, check=False, standalone=False):
+    if standalone:
+        folder, original = STANDALONE, checked(ORIGINAL_CONFIG)
+        expected = base.record(original)
+        require(expected["sha256"] == CONFIG_HASH, "Unrecognized original Config.pac")
+        links, refresh = {}, False
+    else:
+        folder = named.NAMED
+        original, links, expected, refresh = installed()
     # Check every occupied name before creating anything. A partial valid stage
     # can be resumed. Exclusive creation also protects against late arrivals.
-    missing = validate(original, links, refresh, complete=check)
+    missing = validate(folder, original, links, refresh, complete=check)
     if missing:
         config = None
         if named.CONFIG in missing:
             config = original.read_bytes() if refresh else pack_config(original)
-        checked(named.NAMED).mkdir(parents=True, exist_ok=True)
+        checked(folder).mkdir(parents=True, exist_ok=True)
         if config is not None:
-            with checked(named.NAMED / named.CONFIG).open("xb") as target:
+            with checked(folder / named.CONFIG).open("xb") as target:
                 target.write(config)
         for name, (source, _) in links.items():
             if name in missing:
-                os.link(checked(source), checked(named.NAMED / name))
-        validate(original, links, refresh, complete=True)
+                os.link(checked(source), checked(folder / name))
+        validate(folder, original, links, refresh, complete=True)
     require(base.record(checked(original)) == expected, "Original Config.pac changed")
-    return base.record(checked(named.NAMED / named.CONFIG))
+    return base.record(checked(folder / named.CONFIG))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--standalone", action="store_true", help="Prepare only target/bfe-named/Config.pac")
     parser.add_argument("--check", action="store_true", help="Only verify the existing stage")
-    result = prepare(check=parser.parse_args().check)
-    print(f"Verified {MEMBERS} Config.pac members and four hard links in {named.NAMED}")
+    args = parser.parse_args()
+    result = prepare(check=args.check, standalone=args.standalone)
+    if args.standalone:
+        print(f"Verified {MEMBERS} members in {STANDALONE / named.CONFIG}")
+    else:
+        print(f"Verified {MEMBERS} Config.pac members and four hard links in {named.NAMED}")
     print(f"Config.pac SHA-256 {result['sha256']}")
 
 

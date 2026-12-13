@@ -1,4 +1,4 @@
-package com.giga.nexas.transfer.bfe2bsdx.trio;
+package com.giga.nexas.transfer.util;
 
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import org.junit.jupiter.api.Test;
@@ -13,6 +13,23 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NamedModPacksTest {
+    @Test
+    void everyManagedStageCanSupplyTheSecondPassAndKeepsInheritedBytes(
+            @org.junit.jupiter.api.io.TempDir Path assets) throws IOException {
+        assertEquals("01ModBhe.pac", NamedModPacks.BHE);
+        assertEquals("03ModBfe.pac", NamedModPacks.TOORU);
+        assertEquals("04ModBfe.pac", NamedModPacks.ALTERNATE);
+        assertEquals("05ModBfe.pac", NamedModPacks.CUMULATIVE);
+        Path system = assets.resolve("system.dat");
+        NamedModPacks.install(assets);
+        byte[] first = Files.readAllBytes(system);
+        NamedModPacks.install(assets);
+        assertArrayEquals(first, Files.readAllBytes(system));
+        Files.writeString(system, "foreign table");
+        assertThrows(IOException.class, () -> NamedModPacks.install(assets));
+        assertEquals("foreign table", Files.readString(system));
+    }
+
     @Test
     void secondPassPreservesTheOfficial108TableOutsideTheFiveNames() throws Exception {
         byte[] source = Files.readAllBytes(Path.of("src/main/resources/game/bsdx/dat/system.dat"));

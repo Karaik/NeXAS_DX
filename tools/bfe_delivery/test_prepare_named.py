@@ -1,6 +1,10 @@
 """Use a synthetic first-trio installation and the real mode-4 packer on Windows."""
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stdout
+from io import StringIO
 import os
+from pathlib import Path
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -11,6 +15,74 @@ import publish as base
 import second
 import test_trio
 import trio
+
+
+class StandaloneConfigTest(unittest.TestCase):
+    """A fresh target only needs the original game Config.pac, never an R4 receipt."""
+    def setUp(self):
+        prep.checked(prep.WORK).mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=prep.WORK)))
+        self.source = root / "original.pac"
+        self.folder = root / "target/bfe-named"
+        self.output = self.folder / named.CONFIG
+        self.members = {f"Data{i:02}.dat": str(i).encode() * 50 for i in range(66)}
+        self.members["System.dat"] = b"start\0" + named.OLD_NAMES + b"end\0"
+        self.source.write_bytes(test_trio.archive(self.members))
+        self.enterContext(patch.multiple(prep, ORIGINAL_CONFIG=self.source, STANDALONE=self.folder,
+                                         CONFIG_HASH=base.record(self.source)["sha256"], WORK=root / "private"))
+        self.enterContext(patch.object(base, "RELEASE", root / "no-installation"))
+        self.enterContext(patch.object(named, "NAMED", root / "no-stage"))
+
+    def cli(self, *args):
+        with patch.object(sys, "argv", ["prepare_named.py", "--standalone", *args]), redirect_stdout(StringIO()) as out:
+            prep.main()
+        return out.getvalue()
+
+    def test_check_without_output_does_not_create_directories(self):
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            self.cli("--check")
+        self.assertFalse(self.folder.parent.exists())
+        self.assertFalse(prep.WORK.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows NexasPack")
+    def test_pack_once_and_check_without_an_installation(self):
+        self.assertIn(str(self.output), self.cli())
+        self.assertEqual([self.output], list(self.folder.iterdir()))
+        self.assertFalse(named.NAMED.exists())
+        self.assertFalse(base.RELEASE.exists())
+        named.check_config(self.source, self.output)
+        before = self.output.stat()
+        with patch.object(prep, "pack_config", side_effect=AssertionError("unexpected repack")):
+            self.cli("--check")
+            self.cli()
+        self.assertEqual((before.st_ino, before.st_mtime_ns), (self.output.stat().st_ino, self.output.stat().st_mtime_ns))
+
+    def test_old_table_and_damaged_target_are_preserved(self):
+        self.folder.mkdir(parents=True)
+        for data in (self.source.read_bytes(), b"broken", test_trio.archive({**self.members, "Data00.dat": b"bad"})):
+            self.output.write_bytes(data)
+            for check in (True, False):
+                with self.subTest(check=check, length=len(data)), self.assertRaises(ValueError):
+                    prep.prepare(standalone=True, check=check)
+                self.assertEqual(data, self.output.read_bytes())
+
+    def test_reject_changed_source_and_redirected_output(self):
+        original = self.source.read_bytes()
+        self.source.write_bytes(original + b"drift")
+        with self.assertRaisesRegex(ValueError, "original Config"):
+            prep.prepare(standalone=True)
+        self.assertFalse(self.folder.exists())
+        self.source.write_bytes(original)
+        target = self.folder.parent / "other"
+        target.mkdir(parents=True)
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(target), str(self.folder))
+        else:
+            self.folder.symlink_to(target, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "Redirected"):
+            prep.prepare(standalone=True)
+        self.assertEqual([], list(target.iterdir()))
 
 
 class PrepareNamedTest(unittest.TestCase):
