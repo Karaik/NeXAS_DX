@@ -67,6 +67,7 @@ class LeviathanVoiceTest {
             codec.generate(mekFile.toString(), mek, ENCODING);
             var parsed = read(actionFile, Waz.class);
             var installed = read(mekFile, Mek.class);
+            assertEquals(i == 0 ? "REIKA TACHIBANA" : "REN MIZUSAKA", installed.getMekBasicInfo().getPilotNameRoma());
             assertEquals(mek.getMekVoiceInfo(), installed.getMekVoiceInfo());
             assertEquals(group, installed.getMekVoiceInfo().getVersion());
             TrioMediaTest.checkPreloads(installed, parsed, group, voices.size(), 50, i == 0 ? 12 : 3);

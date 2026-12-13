@@ -65,7 +65,8 @@ public final class TrioMek {
             case "Leviathan" -> new Profile("橘 玲佳", "REIKA TACHIBANA",
                     "リバイアサンを操り、瞬間移動と広範囲の砲撃で敵を翻弄する。近距離では殻を使い、攻めに転じよう。",
                     14, 550, 3, 5, 4, 4);
-            case "Leviathan2" -> new Profile("水坂 憐", "REN MINASAKA",
+            // REN01A.BIN 的 108230 自我介绍标注「みずさか れん」。
+            case "Leviathan2" -> new Profile("水坂 憐", "REN MIZUSAKA",
                     "リバイアサンの力で光の糸を放ち、敵の逃げ道をふさぐ。接近した敵を「永遠の世界」に引き込もう。",
                     14, 500, 4, 5, 3, 5);
             default -> throw new IOException("Unknown BFE player " + name);
