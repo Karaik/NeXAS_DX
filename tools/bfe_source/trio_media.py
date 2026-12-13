@@ -34,6 +34,8 @@ class Role:
     panel: int
     banks: tuple  # canonical alias tables, expected counts, equivalent table names
     first_afs: int
+    speaker: str = ""  # The Leviathan tables are named after the machine, the clips after the pilot.
+    frames: tuple = (1, 0)
 
 
 ROLES = (
@@ -82,7 +84,7 @@ def parts(raw):
         yield raw[start:start + size]
 
 
-def stand_bitmap(raw):
+def stand_bitmap(raw, *, overlay=False):
     """Decode the separate low-nibble-first 4-bit alpha and CSM1 colour planes."""
     mask, colour = parts(raw)
     image = bitmap(colour)
@@ -98,7 +100,9 @@ def stand_bitmap(raw):
         require(len(packed) * 2 == tw * th, "Invalid stand opacity tile")
         pixels = bytes(v for byte in packed for v in (palette[byte & 15], palette[byte >> 4]))
         alpha.paste(Image.frombytes("L", (tw, th), pixels), (index % across * tw, index // across * th))
-    require(alpha.getextrema() == (0, 255), "Empty or opaque stand plane")
+    # Some facial overlays are rectangular and fully opaque (e.g. REIK2-1_00).
+    low, high = alpha.getextrema()
+    require(high == 255 and (overlay or low == 0), "Empty or opaque stand plane")
     image.putalpha(alpha)
     return image
 
@@ -123,7 +127,7 @@ def pose(read, info, spec):
             layer = cstring(record[offset:offset + 32]).upper()
             if layer:
                 x, y = struct.unpack_from("<2i", record, offset + 32)
-                image.alpha_composite(stand_bitmap(read(layer)), (x + centre - 320, y + h - 480))
+                image.alpha_composite(stand_bitmap(read(layer), overlay=True), (x + centre - 320, y + h - 480))
                 sources.append(layer)
     require(0 < height <= image.height, "Bad pose crop")
     cropped = image.crop((0, 0, image.width, height))
@@ -165,32 +169,51 @@ def panels(role, pilot, grid):
     return images
 
 
-def thumbnails(role, root=SPRITES):
+def sprite_pose(role, root, frame):
     name = role.name.lower()
     directory = root / name.upper()
-    frames = json.loads((directory / f"{name}.spr.json").read_bytes())["frames"]
-    images = {}
-    with Image.open(directory / "source" / f"{name}001.png") as atlas:
-        for i, (frame, width) in enumerate(((1, 72), (0, 80)), 1):
-            chip, = frames[frame]["parts"]
+    sprite = json.loads((directory / f"{name}.spr.json").read_bytes())
+    chips = sprite["frames"][frame]["parts"]
+    require(chips, f"Missing sprite {name}/{frame}")
+    index = chips[0]["image"]
+    require(0 <= index < len(sprite["images"]), f"Unexpected sheet {name}/{frame}")
+    atlas_name = sprite["images"][index]
+    require(re.fullmatch(r"[a-z0-9_]+", atlas_name), f"Invalid sprite sheet {atlas_name}")
+    with Image.open(directory / "source" / f"{atlas_name}.png") as atlas:
+        # Tukina's diagonal pose has a second 8x8 chip below the main rectangle.
+        left, top, right, bottom = zip(*(c["dst"] for c in chips))
+        pose = Image.new("RGBA", (max(right) - min(left), max(bottom) - min(top)))
+        for chip in chips:
             l, t, r, b = chip["src"]
-            require(chip["image"] == 0 and not chip["mirror"] and 0 <= l < r <= atlas.width
-                    and 0 <= t < b <= atlas.height, f"Unexpected sprite {name}/{frame}")
-            pose = atlas.crop((l, t, r, b)).convert("RGBA")
-            require(pose.getbbox() is not None, f"Missing pose {name}/{frame}")
-            icon = ImageOps.contain(pose.crop(pose.getbbox()), (width - 4, 88), Image.Resampling.LANCZOS)
-            page = Image.new("RGBA", (width, 96))
-            page.paste(icon, ((width - icon.width) // 2, 91 - icon.height))
-            images[f"s_{name}_{i}.png"] = page
+            x, y, x2, y2 = chip["dst"]
+            require(chip["image"] == index and not chip["mirror"] and 0 <= l < r <= atlas.width
+                    and 0 <= t < b <= atlas.height and (r - l, b - t) == (x2 - x, y2 - y),
+                    f"Unexpected sprite {name}/{frame}")
+            pose.alpha_composite(atlas.crop((l, t, r, b)).convert("RGBA"), (x - min(left), y - min(top)))
+        require(pose.getbbox() is not None, f"Missing pose {name}/{frame}")
+        return pose, atlas_name.upper() + ".GRP"
+
+
+def thumbnails(role, root=SPRITES):
+    images = {}
+    for i, (frame, width) in enumerate(zip(role.frames, (72, 80), strict=True), 1):
+        pose, _ = sprite_pose(role, root, frame)
+        icon = ImageOps.contain(pose.crop(pose.getbbox()), (width - 4, 88), Image.Resampling.LANCZOS)
+        page = Image.new("RGBA", (width, 96))
+        page.paste(icon, ((width - icon.width) // 2, 91 - icon.height))
+        images[f"s_{role.name.lower()}_{i}.png"] = page
     return images
 
 
-def art(role, read, weights, sprites=SPRITES):
+def art(role, read, weights, sprites=SPRITES, *, meka_pose=None):
     from upscale_meka import upscale
 
     info = read("STANDINFO.DAT")
     pilot, stand_rect, stand_files = pose(read, info, role.stand)
-    machine, meka_rect, meka_files = pose(read, info, role.meka)
+    if meka_pose is None:
+        machine, meka_rect, meka_files = pose(read, info, role.meka)
+    else:
+        machine, meka_rect, meka_files = meka_pose
     images = panels(role, pilot, bitmap(read("MEKAPNL.GRP")))
     images.update(thumbnails(role, sprites))
     if role.name == "Bachelor":
@@ -198,11 +221,11 @@ def art(role, read, weights, sprites=SPRITES):
     images[role.name.upper() + "_STAND.png"] = upscale(pilot, weights)
     images[role.name.upper() + "_MEKA.png"] = upscale(machine, weights)
     meta = dict(stand=stand_rect, meka=meka_rect, standSources=stand_files, mekaSources=meka_files,
-                panel=role.panel, frames=[1, 0])
+                panel=role.panel, frames=list(role.frames))
     return {name: png(image) for name, image in images.items()}, meta
 
 
-def afs_members(disc):
+def afs_members(disc, roles=ROLES):
     afs = disc.files["VSE.AFS"]
     sig, count = struct.unpack("<4sI", disc.read(afs.child("header", 0, 0, 8)))
     require(sig == b"AFS\0", "Expected VSE.AFS")
@@ -211,8 +234,10 @@ def afs_members(disc):
     aliases = disc.aliases()
     require(len(names) == count * 48 and len(aliases) >= count, "VSE alias/name count mismatch")
     by_alias = defaultdict(list)
+    speakers = (re.escape((role.speaker or role.name).upper()) for role in roles)
+    pattern = re.compile("(" + "|".join(speakers) + r")\d{4}")
     for i in range(count):
-        if not re.fullmatch(r"(GENHA|YAGISAWA|BACHELOR)\d{4}", aliases[i]):
+        if not pattern.fullmatch(aliases[i]):
             continue
         name = cstring(names[48 * i:48 * i + 32])
         member = afs.child(name, i, *struct.unpack_from("<II", table, 8 * i))
@@ -221,6 +246,7 @@ def afs_members(disc):
 
 
 def voices(role, read, disc, members):
+    speaker = role.speaker or role.name
     clips, files, aliases, mirrors = [], {}, set(), {}
     for bank, expected, other in role.banks:
         data = read(bank)
@@ -234,7 +260,7 @@ def voices(role, read, disc, members):
                 continue
             alias = cstring(row)
             key = Path(alias).stem.upper()
-            require(re.fullmatch(role.name.upper() + r"\d{4}", key) and key not in aliases,
+            require(re.fullmatch(speaker.upper() + r"\d{4}", key) and key not in aliases,
                     f"Unexpected slot {bank}/{slot}: {alias}")
             aliases.add(key)
             pair = members.get(key, [])
@@ -243,11 +269,12 @@ def voices(role, read, disc, members):
             # Use physical order. Both Bachelor0901 and Bachelor0911 have two
             # recordings with exactly the same AFS filename.
             for variant, member in enumerate(pair):
-                require(re.fullmatch(key + (r"[AB]?" if variant else "") + r"\.ADX", member.name.upper()),
+                suffix = r"(?:_?[AB])?" if variant else ""
+                require(re.fullmatch(key + suffix + r"\.ADX", member.name.upper()),
                         f"VSE alias mismatch {key}/{member.name}")
                 adx = disc.read(member)
                 ogg, seconds = transcode(adx)
-                audio = f"{role.name}{key[-4:]}_v{variant}.ogg"
+                audio = f"{speaker}{key[-4:]}_v{variant}.ogg"
                 files[audio] = ogg
                 clips.append(dict(audio=audio, bank=bank, category=category, event=CATEGORIES[category],
                                   choice=choice, variant=variant, alias=alias, adx=member.name, afs=member.index,
@@ -255,7 +282,7 @@ def voices(role, read, disc, members):
         require(len(aliases) - before == expected, f"Incomplete alias bank {bank}")
     expected_afs = list(range(role.first_afs, role.first_afs + len(aliases) * 2))
     require(sorted(c["afs"] for c in clips) == expected_afs and len(files) == len(expected_afs)
-            and aliases == {key for key in members if key.startswith(role.name.upper())},
+            and aliases == {key for key in members if key.startswith(speaker.upper())},
             f"Incomplete VSE join {role.name}")
     return files, dict(clips=clips, equivalentBanks=mirrors)
 
@@ -272,7 +299,7 @@ def reader(disc):
     return read
 
 
-def gather(disc, model):
+def gather(disc, model, *, roles=ROLES, sprites=SPRITES, voice_reader=voices, art_reader=art):
     import torch
 
     torch.set_num_threads(3)
@@ -281,10 +308,10 @@ def gather(disc, model):
     weights = json.loads(data)
     output = {}
     read = reader(disc)
-    members = afs_members(disc)
-    for role in ROLES:
-        pictures, layout = art(role, read, weights)
-        audio, index = voices(role, read, disc, members)
+    members = afs_members(disc, roles)
+    for role in roles:
+        pictures, layout = art_reader(role, read, weights, sprites)
+        audio, index = voice_reader(role, read, disc, members)
         require(len(pictures) == 8, f"Missing images for {role.name}")
         hashes = {name: digest(raw) for name, raw in pictures.items()}
         meta = dict(role=role.name, disc="SLPM-65904", **layout, images=hashes, **index)
@@ -294,8 +321,8 @@ def gather(disc, model):
     return output
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(description=__doc__, output=OUTPUT, build=gather):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--disc", type=Path, default=DISC)
     parser.add_argument("--model", type=Path, default=MODEL)
     operation = parser.add_mutually_exclusive_group()
@@ -303,9 +330,9 @@ def main():
     operation.add_argument("--check", action="store_true", help="Verify without writing (default)")
     args = parser.parse_args()
     with Disc(args.disc) as disc:
-        files = gather(disc, args.model)
-    missing = publish(OUTPUT, files, check=not args.publish)
-    print(f"{missing} {'created' if args.publish else 'missing'} under {OUTPUT}")
+        files = build(disc, args.model)
+    missing = publish(output, files, check=not args.publish)
+    print(f"{missing} {'created' if args.publish else 'missing'} under {output}")
     return int(bool(missing) and not args.publish)
 
 

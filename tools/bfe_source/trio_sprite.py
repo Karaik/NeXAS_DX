@@ -7,6 +7,7 @@ the main form, 256 + slot for its other form and unshifted slots for TrioEft.
 """
 import argparse
 from collections import defaultdict
+from contextlib import contextmanager
 from copy import deepcopy
 from io import BytesIO
 import json
@@ -141,7 +142,8 @@ def decode_tile(raw, width, height, palette=None):
 def decode_sheet(data):
     header, *tiles = split_mrg(data)
     w, h, tw, th, nx, ny, kind, mode = struct.unpack_from("<8H", header)
-    require(0 < w <= 4096 and 0 < h <= 4096 and tw == th and tw in (32, 64, 128, 256)
+    # QUWON001 is 688 x 5000. Allow tall sheets within the same pixel budget.
+    require(0 < w <= 4096 and 0 < h <= 8192 and w * h <= 4096 ** 2 and tw == th and tw in (32, 64, 128, 256)
             and (nx, ny) == ((w + tw - 1) // tw, (h + th - 1) // th)
             and len(tiles) == nx * ny, "Bad sprite texture grid")
     require(kind in (1, 6) and mode & ~0x31 == 0, "Unsupported GRP type or reduced-width variant")
@@ -295,7 +297,7 @@ def basic_animations():
     return motions
 
 
-def convert_mech(converter, spr, waz, directory, name):
+def convert_mech(converter, spr, waz, directory, name, *, workspace=None, output_dir=None):
     """Use the original DX atlas/box converter, requesting all eight PS2 facings.
 
     Its default Kou rules leave directions 5..7 blank except for side dashes. Yagisawa
@@ -309,9 +311,9 @@ def convert_mech(converter, spr, waz, directory, name):
     basic = converter.BASIC
     original_root = converter._ROOT
     try:
-        converter._ROOT = TEMP.as_posix()
+        converter._ROOT = (workspace or TEMP).as_posix()
         converter.BASIC = {**basic, SKILL: [len(spr["anims"])]}
-        spm, report = converter.convert(source, str(directory / "source"), waz, str(directory), name)
+        spm, report = converter.convert(source, str(directory / "source"), waz, str(output_dir or directory), name)
     finally:
         converter._ROOT = original_root
         converter.BASIC = basic
@@ -326,9 +328,9 @@ def convert_mech(converter, spr, waz, directory, name):
     return spm, report
 
 
-def merge_variant(main, variant, parent_dir, variant_dir):
+def merge_variant(main, variant, parent_dir, variant_dir, *, base=OTHER, prefix="ALT_"):
     """Append the other form's native page groups and atlases without changing the main form."""
-    require(main["numAnimData"] <= OTHER and main["patPageNum"] == variant["patPageNum"] == 1,
+    require(main["numAnimData"] <= base and main["patPageNum"] == variant["patPageNum"] == 1,
             "Overlapping variant animations")
     images, pages, anims = main["imageData"], main["pageData"], main["animData"]
     first_page = len(pages)
@@ -342,11 +344,11 @@ def merge_variant(main, variant, parent_dir, variant_dir):
         for chip in page["chipData"]:
             chip["imageNo"] += first_image
         pages.append(page)
-    while len(anims) < OTHER:
+    while len(anims) < base:
         anims.append(dict(animName="\r", numPat=0, animRotateDirection=0, animReverseDirection=0, patData=[]))
     for a in deepcopy(variant["animData"][SKILL:]):
         if a["numPat"]:
-            a["animName"] = "ALT_" + a["animName"]
+            a["animName"] = prefix + a["animName"]
         for pattern in a["patData"]:
             pattern["pageNo"][0] += first_page
         anims.append(a)
@@ -420,16 +422,31 @@ def verify_spm(spm, directory, effect):
                         f"Empty direction in animation {i}")
 
 
-def convert(disc, lookup, unit, kits, root):
-    mech, effect, waz = kits
-    directory = root / unit
-    name = MAIN.get(unit, unit.lower())
+def read_form(disc, lookup, unit, waz, directory):
     sprite, records = extract(disc, lookup, unit, directory)
     event_source, = lookup["TAMA.DAT" if unit == "EFFECT" else unit + ".WAZ"]
     raw = disc.read(event_source)
     records.append(dict(name=event_source.name, index=event_source.index, offset=event_source.offset,
                         size=event_source.size, sha256=digest(raw)))
-    events = waz.named(raw)
+    return sprite, records, waz.named(raw)
+
+
+def save_spm(unit, name, directory, spm, info):
+    verify_spm(spm, directory, unit == "EFFECT")
+    data = spm_bytes(spm)
+    write_json(directory / (name + ".spm.json"), spm)
+    (directory / (name + ".spm")).write_bytes(data)
+    info.update(spm=name + ".spm", sha256=digest(data), pages=spm["numPageData"], images=spm["numImageData"],
+                anims=spm["numAnimData"])
+    (directory / "source-index.json").write_bytes(json_bytes(info))
+    print(f"{unit}: {info['pages']} pages, {info['images']} images, {info['anims']} animations", flush=True)
+
+
+def convert(disc, lookup, unit, kits, root):
+    mech, effect, waz = kits
+    directory = root / unit
+    name = MAIN.get(unit, unit.lower())
+    sprite, records, events = read_form(disc, lookup, unit, waz, directory)
     if unit == "EFFECT":
         spm, report = effect.build_effect_spm(sprite, str(directory / "source"), range(512), str(directory),
                                               name, upright=effect.upright_anims(events))
@@ -445,18 +462,12 @@ def convert(disc, lookup, unit, kits, root):
         info["variantBase"] = OTHER
     if unit == "BACHELOR_BOSS":
         info["repair"] = "Frame 364 chip 0 references the matching normal bachelor007 chip at 296,496..320,528"
-    verify_spm(spm, directory, unit == "EFFECT")
-    data = spm_bytes(spm)
-    write_json(directory / (name + ".spm.json"), spm)
-    (directory / (name + ".spm")).write_bytes(data)
-    info.update(spm=name + ".spm", sha256=digest(data), pages=spm["numPageData"], images=spm["numImageData"],
-                anims=spm["numAnimData"])
-    (directory / "source-index.json").write_bytes(json_bytes(info))
-    print(f"{unit}: {info['pages']} pages, {info['images']} images, {info['anims']} animations", flush=True)
+    save_spm(unit, name, directory, spm, info)
     return spm, info
 
 
-def build(iso, toolkit, units, output, check=False):
+@contextmanager
+def staged_sprites(iso, toolkit, workspace):
     original_path = sys.path.copy()
     sys.path.insert(0, str(toolkit.resolve(strict=True)))
     try:
@@ -469,28 +480,37 @@ def build(iso, toolkit, units, output, check=False):
     # just the mandatory animation metadata under our own scratch directory.
     kou = basic_animations()
     kou.append(dict(animReverseDirection=0))
-    path = TEMP / "work/nexas_rt/json/spm/kou.spm.json"
+    path = workspace / "work/nexas_rt/json/spm/kou.spm.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     write_json(path, dict(animData=kou))
-    with Disc(iso) as disc, TemporaryDirectory(dir=TEMP) as folder:
+    with Disc(iso) as disc, TemporaryDirectory(dir=workspace) as folder:
         stage = Path(folder)
         lookup = defaultdict(list)
         for row in disc.allpac():
             lookup[row.name].append(row)
+        yield disc, lookup, (bfe2bsdx_spm, bfe2bsdx_eft, bfe_waz), stage
+
+
+def publish_sprites(stage, output, check):
+    # The upstream converter writes an interim JSON itself. Publish only
+    # validated files with the final variant offsets and attack rectangles.
+    for path in stage.rglob("*"):
+        if not path.is_file():
+            continue
+        dest = output / path.relative_to(stage)
+        require(dest.absolute() == dest.resolve() and not dest.is_symlink(), f"Redirected sprite file {dest}")
+        if dest.is_file() and dest.read_bytes() == path.read_bytes():
+            continue
+        require(not check, f"Sprite output missing or changed: {dest}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+
+
+def build(iso, toolkit, units, output, check=False):
+    with staged_sprites(iso, toolkit, TEMP) as (disc, lookup, kits, stage):
         for unit in units:
-            convert(disc, lookup, unit, (bfe2bsdx_spm, bfe2bsdx_eft, bfe_waz), stage)
-        # The upstream converter writes an interim JSON itself. Publish only
-        # validated files with the final variant offsets and attack rectangles.
-        for path in stage.rglob("*"):
-            if not path.is_file():
-                continue
-            dest = output / path.relative_to(stage)
-            require(dest.absolute() == dest.resolve() and not dest.is_symlink(), f"Redirected sprite file {dest}")
-            if dest.is_file() and dest.read_bytes() == path.read_bytes():
-                continue
-            require(not check, f"Sprite output missing or changed: {dest}")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, dest)
+            convert(disc, lookup, unit, kits, stage)
+        publish_sprites(stage, output, check)
 
 
 if __name__ == "__main__":
