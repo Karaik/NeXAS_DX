@@ -110,11 +110,11 @@ class Sounds(SeMap):
             rate, blocks = sound
             return len(blocks) * 28 * 60 / (16 * rate)
 
-    def render(self, files):
+    def render(self, files, prefix="BFE3_", work=WORK):
         rows = []
         for name, index in self.items.items():
-            path = "BFE3_" + name + ".ogg"
-            files[path] = sound_ogg(self.bank[name.lower()])
+            path = prefix + name + ".ogg"
+            files[path] = sound_ogg(self.bank[name.lower()], work)
             rows.append(dict(category=self.cat, index=index, name=name, file=path))
         return rows
 
@@ -181,13 +181,22 @@ def source_files(disc_dir):
 
 
 class Actions:
+    roster = ROSTER
+    catalog = staticmethod(catalog)
+    sprites = SPRITES
+    projectiles = Projectiles
+    label = "ＢＦ三機"
+
     def __init__(self, dx, base, disc):
-        self.dx = dx
         require(not any((base / (name.title() + ".waz")).exists() for name in ROSTER),
                 "Use --assets with a Tooru build that does not already contain the trio")
         self.skills, tama, bank = source_files(disc)
+        self.prepare(dx, tama, Sounds(base, dx["SeGroup.grp"], bank))
+
+    def prepare(self, dx, tama, sounds):
+        self.dx = dx
         self.report = Report()
-        self.sounds = Sounds(base, dx["SeGroup.grp"], bank)
+        self.sounds = sounds
         self.shared = {i: dx[name + ".waz"] for i, name in enumerate(SHARED_WAZ)}
         group = glist(dx["WazaGroup.grp"])
         for i, name in enumerate(SHARED_WAZ):
@@ -195,9 +204,9 @@ class Actions:
                     group[i]["param"] == len(self.shared[i]["skillList"]), f"{name} registry")
         self.lib = Lib(dx["Kou.waz"], dx["Term.grp"]["termList"], extra=list(self.shared.values()))
         with patch.object(bfe2bsdx_effmap, "load", return_value=effects(self.shared)):
-            self.fx = Projectiles(self.lib, spr("EFFECT"), tama, self.sounds, self.report,
-                                  self.shared, SHARED_WAZ, EFFECT_SPM, BULLET_FILE, EFFECT_FILE,
-                                  LASER_FILE, dx["Kou.waz"], label="ＢＦ三機")
+            self.fx = self.projectiles(self.lib, spr("EFFECT"), tama, self.sounds, self.report,
+                                       self.shared, SHARED_WAZ, EFFECT_SPM, BULLET_FILE, EFFECT_FILE,
+                                       LASER_FILE, dx["Kou.waz"], label=self.label)
         self.fx.wire = next(o for o in objects(kou_skill(dx, 38), 48)
                             if (effect_target(o) or (-1,))[0] == LASER_FILE)
         self.default_hit = next(objects(kou_skill(dx, 0), 41))
@@ -205,11 +214,14 @@ class Actions:
                              if (effect_target(o) or (0,))[0] != 0)
         self.converters = {}
 
+    def anim_base(self, mech, source):
+        return 60 if source == mech else 256
+
     def converter(self, mech, source):
         if source not in self.converters:
-            anims = spr(source)["anims"]
+            anims = read_json(self.sprites / source / (source.lower() + ".spr.json"))["anims"]
             conv = PlayerConverter(self.lib, anims, self.sounds, self.report, list(map(len, anims)),
-                                   fx=self.fx, anim_base=60 if source == mech else 256)
+                                   fx=self.fx, anim_base=self.anim_base(mech, source))
             conv.default_hit = self.default_hit
             self.converters[source] = conv
         return self.converters[source]
@@ -225,7 +237,7 @@ class Actions:
         return strip_voice(result)
 
     def mech(self, name):
-        entry = catalog(name, self.skills)
+        entry = self.catalog(name, self.skills)
         tooru = self.dx["Tooru.waz"]["skillList"]
         skills = [strip_voice(deepcopy(s)) for s in tooru[:12]]
         for item in entry["weapons"]:
@@ -241,15 +253,12 @@ class Actions:
 
     def build(self):
         manifest, files = dict(characters={}, shared=[]), {}
-        for name in ROSTER:
+        for name in self.roster:
             entry, main = self.mech(name)
             files[entry["file"]] = main
             manifest["characters"][name.lower()] = entry
         self.fx.hitlock_exempt()
-        for index, (group, seq) in self.fx.tcache.items():
-            action = self.fx.appended[group][seq - len(self.shared[group]["skillList"])]
-            tune_projectile(action, index)
-        self.split_ring_carrier(files["Bachelor.waz"], manifest["characters"]["bachelor"])
+        self.tune_projectiles(manifest, files)
         for group, additions in sorted(self.fx.appended.items()):
             if not additions:
                 continue
@@ -263,6 +272,12 @@ class Actions:
             print(f"{name} +{len(additions)}")
         self.verify(manifest, files)
         return manifest, files
+
+    def tune_projectiles(self, manifest, files):
+        for index, (group, seq) in self.fx.tcache.items():
+            action = self.fx.appended[group][seq - len(self.shared[group]["skillList"])]
+            tune_projectile(action, index)
+        self.split_ring_carrier(files["Bachelor.waz"], manifest["characters"]["bachelor"])
 
     def split_ring_carrier(self, model, entry):
         """One short-lived carrier for the ring. Do not edit the single-bit weapon."""
@@ -292,6 +307,9 @@ class Actions:
             set_effect_target(event, target)
         self.report.add("RING", f"Tama04[{source}] single -> [{target[1]}] ring only, 106F lifetime")
 
+    def utility(self, item, action):
+        return item["name"] == "シールド"
+
     def verify(self, manifest, models):
         """Check the complete newly generated graph, never editing inherited actions."""
         require(not self.report.items["DROPPED"], "Unresolved laser chain")
@@ -308,7 +326,7 @@ class Actions:
         used = set()
         for name, entry in manifest["characters"].items():
             model = models[entry["file"]]
-            spm = read_json(SPRITES / name.upper() / (model["fileName"] + ".spm.json"))
+            spm = read_json(self.sprites / name.upper() / (model["fileName"] + ".spm.json"))
             for skill in model["skillList"]:
                 check_patterns(skill, spm, -1)
                 check_sounds(skill, counts)
@@ -329,7 +347,7 @@ class Actions:
                             seen.add(target)
                             queue.append(additions[target])
                 item["power"] = first_power * 3 // 2
-                require(first_power > 0 or item["name"] == "シールド", item["name"])
+                require(first_power > 0 or self.utility(item, action), item["name"])
                 used.update(seen)
         require(used == set(additions), f"Detached actions {set(additions) - used}")
 

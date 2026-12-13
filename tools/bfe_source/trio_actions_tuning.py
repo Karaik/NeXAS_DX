@@ -65,7 +65,10 @@ def tune_direct(skill, item):
         for ph in skill["phasesInfo"]:
             ph["skillUnitCollection"] = [u for u in ph["skillUnitCollection"]
                                          if u["unitQuantity"] not in (41, 42)]
-    opener = item["name"] in OPENERS
+    apply_direct(skill, item, expected, item["name"] in OPENERS)
+
+
+def apply_direct(skill, item, expected, opener):
     for hit, power in zip(hits(skill), expected, strict=True):
         damage_list(hit)[0] = power
         if item["fc"]:
@@ -323,7 +326,7 @@ def player_move(source, item):
     return skill
 
 
-def timing_limits(skill, item):
+def timing_limits(skill, item, openers=OPENERS):
     """Return event budgets before conversion so every time-based DX slot
     (facing, movement, hit, cancel, transitions, and sound) remains synchronized.
     Never truncate firing, looping or landing waits on an active attack.
@@ -332,7 +335,7 @@ def timing_limits(skill, item):
     active = [i for i, e in enumerate(events) if e["attack_rects"] or e["flags"] & 8]
     if not active:
         return {id(events[0]): 4, id(events[-1]): 6}
-    opener = item["name"] in OPENERS
+    opener = item["name"] in openers
     budget = 14 if item["fc"] else 4 if opener else 8
     count = active[0]
     limits = {}

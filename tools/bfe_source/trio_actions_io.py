@@ -38,8 +38,9 @@ def baseline():
 
 
 class Codecs:
-    def __init__(self):
-        self.temp = WORK / "bridge"
+    def __init__(self, work=WORK):
+        self.work = work
+        self.temp = work / "bridge"
         self.temp.mkdir(parents=True, exist_ok=True)
         libs = ("cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
                 "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
@@ -65,7 +66,7 @@ class Codecs:
         jobs, result = [], {}
         for filename, path in sources.items():
             fingerprint = digest(path.read_bytes())
-            output = WORK / f"{fingerprint}_{filename}.json"
+            output = self.work / f"{fingerprint}_{filename}.json"
             if not output.is_file():
                 jobs.append(("b2j", "bsdx", path, output))
             result[filename] = output
@@ -75,11 +76,11 @@ class Codecs:
     def encode(self, files):
         jobs = []
         for filename, value in files.items():
-            dump = WORK / (filename + ".json")
+            dump = self.work / (filename + ".json")
             dump.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-            jobs.append(("j2b", dump, WORK / filename))
+            jobs.append(("j2b", dump, self.work / filename))
         self.run(jobs)
-        return {filename: (WORK / filename).read_bytes() for filename in files}
+        return {filename: (self.work / filename).read_bytes() for filename in files}
 
 
 def sources(base):
@@ -111,14 +112,14 @@ def disc_sounds(disc):
     return sounds
 
 
-def sound_ogg(sound):
+def sound_ogg(sound, work=WORK):
     rate, compressed = sound
     header = struct.pack(">4s4I", b"VAGp", 32, 0, len(compressed), rate) + bytes(28)
 
     def ffmpeg(data, kind, output):
         cmd = ["ffmpeg", "-v", "error", "-nostdin", "-f", kind, "-i", "pipe:0",
                "-map_metadata", "-1", *output, "pipe:1"]
-        return subprocess.run(cmd, check=True, input=data, stdout=subprocess.PIPE, cwd=WORK).stdout
+        return subprocess.run(cmd, check=True, input=data, stdout=subprocess.PIPE, cwd=work).stdout
 
     ogg = ffmpeg(header + compressed, "vag", ["-c:a", "libvorbis", "-q:a", "5", "-bitexact", "-f", "ogg"])
     samples = ffmpeg(ogg, "ogg", ["-f", "s16le"])
