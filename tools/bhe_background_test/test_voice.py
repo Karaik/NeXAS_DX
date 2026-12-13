@@ -13,7 +13,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
 from bhe_runtime_observer import (profile_for_exe, SECOND_COMPATIBILITY_EXE_SHA256,
-                                  LEVIATHAN_EXE_SHA256, TRIO_GEAR_EXE_SHA256)
+                                  EIGHT_TRAINING_EXE_SHA256, LEVIATHAN_EXE_SHA256, TRIO_GEAR_EXE_SHA256)
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
 
@@ -100,7 +100,8 @@ class VoiceTests(unittest.TestCase):
         original = profile_for_exe(baseline, observe_combat=True)
         actual = profile_for_exe(current, observe_combat=True)
         self.assertEqual(original['exeSha256'], TRIO_GEAR_EXE_SHA256)
-        self.assertEqual(actual, dict(original, exeSha256=LEVIATHAN_EXE_SHA256))
+        self.assertIn(actual["exeSha256"], (LEVIATHAN_EXE_SHA256, EIGHT_TRAINING_EXE_SHA256))
+        self.assertEqual(actual, dict(original, exeSha256=actual["exeSha256"]))
         image = bytearray(current.read_bytes())
         image[0x540A2] ^= 1
         with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaisesRegex(ValueError, 'SHA256'):

@@ -21,6 +21,8 @@ TRIO_VOICE_EXE_SHA256 = "59153a150a8915e819860b8ec702d6e772673c1edd363159b5edc08
 TRIO_GEAR_EXE_SHA256 = "727a65a9c8694b36e2d5004b2bfc2ca8210f35cc296b34af44c3ccafb47e8ac5"
 SECOND_COMPATIBILITY_EXE_SHA256 = "4f5832e6bd5b950c60538130cdf410c513b879fa5b77464a982bb1ffd27e1e3f"
 LEVIATHAN_EXE_SHA256 = "4eae53c9420cf6bd79c038a884d07f2653fe20580b3bdd9cb2fe74ec3ca094ba"
+# The working-slot fix changes no gameplay, voice or replay observation sites.
+EIGHT_TRAINING_EXE_SHA256 = "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b56d948e4741381"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -58,7 +60,7 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     digest = hashlib.sha256(data).hexdigest()
     cool_gain_image = digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
                                  TRIO_VOICE_EXE_SHA256, TRIO_GEAR_EXE_SHA256, SECOND_COMPATIBILITY_EXE_SHA256,
-                                 LEVIATHAN_EXE_SHA256) or (
+                                 LEVIATHAN_EXE_SHA256, EIGHT_TRAINING_EXE_SHA256) or (
         digest != KNOWN_EXE_SHA256 and matches_relocated_cooling_skill(data))
     if not cool_gain_image and digest != KNOWN_EXE_SHA256:
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")
