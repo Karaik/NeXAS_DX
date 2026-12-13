@@ -269,6 +269,7 @@ const sys={add:()=>({readPointer:()=>({isNull:()=>selected<0,add:()=>({readS32:(
 function step(){ctx.bgPreviewTick(sys,++now);}
 for(let i=0;i<10;i++)step();
 assert.deepEqual(commands,[374]);assert.equal(events.filter(e=>e.type==='background_preview_selected').length,1);
+ctx.bgTemplateEquipment=()=>[...Array(9).fill(-1),2,1,0,-1,-1];
 reply({payload:{index:0,weapon:0,status:'passed'}});weapon=2;
 for(let i=0;i<10;i++)step();
 assert.deepEqual(commands,[374,376]);
@@ -280,6 +281,9 @@ assert.equal(events.filter(e=>e.type==='background_preview_missed').length,1);
 reply({payload:{index:1,weapon:2,status:'failed'}});
 for(let i=0;i<4&&commands.length===2;i++)step();
 assert.deepEqual(commands,[374,376,0x200]);
+const checks=events.filter(e=>e.type==='background_menu_loadout_check');
+assert.deepEqual(checks.map(e=>[e.index,e.weapon,e.meka,e.status]),[[0,0,113,'passed'],[1,2,113,'failed']]);
+assert.deepEqual(checks[0].equipment,[...Array(9).fill(-1),2,1,0,-1,-1]);
 assert.ok(ctx.bgStats.stage.startsWith('preview_'),'keep managing the still-open equipment menu after first B');
 for(let i=0;i<20;i++)step();
 assert.deepEqual(commands,[374,376,0x200],'no repeated B every frame');

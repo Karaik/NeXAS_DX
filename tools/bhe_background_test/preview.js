@@ -64,6 +64,10 @@ function bgPreviewTick(sys, now) {
   }
   const item = bgPreviewItem, weapon = item.identity.weapon;
   if (item.ack !== null) {
+    // Keep the first menu read intact. A second sample after each native
+    // preview distinguishes a transient empty row from a persistent loadout.
+    bgEmit('background_menu_loadout_check', {...item.identity, status: item.ack.status,
+      equipment: bgTemplateEquipment()});
     bgPreviewIndex++;
     bgPreviewItem = null;
     bgStats.stage = 'preview_locate';
