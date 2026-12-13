@@ -83,12 +83,13 @@ function hellEnemySituation(actors,player,targetCount=2,preferTarget=()=>false) 
   return {ready:false,held,targets,outsideCount,reason:held?'approaching':'targets_separated'};
 }
 class HellInputSchedule {
-  constructor(startCounter=0,scenario='hell554',attackWeapon=135) {
+  constructor(startCounter=0,scenario='hell554',attackWeapon=135,pairMeka=null) {
     if(!Number.isInteger(startCounter)||startCounter<0) throw new Error('Invalid input start counter');
     if(!['hell554','snow-pair','snow-group'].includes(scenario)) throw new Error('Unknown Hell input scenario');
     this.startCounter=startCounter;this.counter=startCounter-1;this.previousHeld=0;this.cached={edge:0,held:0};
     this.scenario=scenario;this.attempts=[];this.availableAt=startCounter;this.holdUntil=-1;this.settleSince=null;
     this.attackWeapon=attackWeapon;
+    this.pairMeka=pairMeka;
     this.enemyMotion=new Map();
     this.nextObservationAt=startCounter+180;this.dashUntil=-1;this.dashRetryAt=startCounter;
     this.observedAttackCounters=[];this.previousActive=null;this.retryAt=startCounter;this.attemptState=null;
@@ -191,7 +192,8 @@ class HellInputSchedule {
     if(counter===this.counter) return {...this.cached};
     const own=actors.find(a=>a.actor===player);
     // BFE actors can attack one mobile target even if the second enemy is far away.
-    const followOne=this.scenario==='snow-group'||(this.scenario==='snow-pair'&&own&&[10,65,76,77].includes(own.meka));
+    const followOne=this.scenario==='snow-group'||(this.scenario==='snow-pair'&&own&&
+      this.pairMeka!==null&&this.pairMeka===own.meka);
     if(followOne) {
       if(own&&own.active===this.attackWeapon&&this.previousActive!==null&&this.previousActive!==this.attackWeapon) {
         this.observedAttackCounters.push(counter);this.availableAt=counter+420;
@@ -329,7 +331,14 @@ function bgHellRecordingInput() {
       actors=bgHellReadActors();
       hellVerifyActors(actors,backgroundPlan.expected_actors,player,backgroundPlan.scenario||'Hell554');
       bgHellState.player=player;
-      bgHellState.schedule=new HellInputSchedule(counter,backgroundPlan.scenario||'hell554',bgHellAttackWeapon());
+      const pairMeka=backgroundPlan.bfe_voice_groups?.[backgroundPlan.player_meka]!==undefined
+        ?backgroundPlan.player_meka:null;
+      if(pairMeka!==null&&backgroundPlan.scenario==='snow-pair') {
+        // The passive recorder may bind only after native scene and actor validation.
+        const enemies=Object.fromEntries(actors.filter(a=>a.team===2).map(a=>[a.actor,a.meka]));
+        globalThis.bheHellPair=Object.freeze({player,meka:pairMeka,enemies:Object.freeze(enemies)});
+      }
+      bgHellState.schedule=new HellInputSchedule(counter,backgroundPlan.scenario||'hell554',bgHellAttackWeapon(),pairMeka);
       bgHellState.previousActive=actors.find(actor=>actor.actor===player).active;
       bgHellState.initial={stageRow:bgU32(0xCA7538),stageRank:bgU32(0xCA7540),map:backgroundPlan.map,
         player,equipment:bgTemplateEquipment(),actors,counter,inputStartCounter:counter};

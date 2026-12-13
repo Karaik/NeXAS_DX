@@ -952,6 +952,25 @@ vm.runInNewContext(SOURCE,runtime);setupRecording();const hook=requireRecordHook
 hook.onEnter.call(call);hook.onLeave.call(call);assert.equal(ofType('combat_record_input').length,0);
 ''',combat=True,heat=True,record=True)
 
+    def test_bfe_hell_requires_verified_pair_and_preserves_input_and_target_identity(self):
+        self.run_node(r'''
+vm.runInNewContext(SOURCE,runtime);setupRecording(50);put(unit+0x2C,39);
+global(0x8A7538,2);global(0x8A7540,8);recordOne();
+assert.equal(ofType('combat_record_input').length,0);
+const opponent=ptr(foreignActor).toString();
+runtime.bheHellPair={player:ptr(player).toString(),meka:39,enemies:{[opponent]:3}};
+global(0x8A7540,9);recordOne();assert.equal(ofType('combat_record_input').length,0);
+global(0x8A7540,8);recordOne(0x100,0x100);
+const row=ofType('combat_record_input')[0];assert.equal(row.capturedOriginalMeka,39);
+assert.equal(row.startCounter,52);assert.equal(row.edge,0x100);assert.equal(row.held,0x100);
+put(foreignActor+0x158,0x10190000);put(0x1019002c,3);
+fire(0x223308,{esi:foreignActor,ecx:19});
+const damage=ofType('combat_damage')[0];assert.equal(damage.role,'enemy');assert.equal(damage.meka,3);
+assert.equal(damage.actor,opponent);assert.equal(damage.damage,19);
+put(unit+0x2C,56);recordOne();assert.equal(ofType('combat_record_input').length,1);
+assert.equal(ofType('gameplay_observer_error').at(-1).hook,'record.enter');
+''',combat=True,heat=True,record=True)
+
     def test_heat_uses_verified_hell_recording_without_playback_hook(self):
         self.run_node(r'''
 vm.runInNewContext(SOURCE,runtime);setupRecording();recordOne();const hook=requireHeatHook(),call=heatCall(foreignActor);

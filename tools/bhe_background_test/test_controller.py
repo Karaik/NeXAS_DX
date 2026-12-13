@@ -108,10 +108,13 @@ class PlanTests(unittest.TestCase):
             with self.subTest(missing_equipment_actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(self.path.with_name('Replay024.dat'), actor, None)
 
-    def test_trio_interleaved_fc_slots_and_initializer_boundaries(self):
+    def test_bfe_interleaved_fc_slots_and_initializer_boundaries(self):
         output = self.path.with_name('Replay025.dat')
         for actor, count, fc in ((77, 24, {17, 18, 19, 20, 21, 23}),
-                                 (76, 32, {19, 22, 23, 31}), (65, 29, {17, 25})):
+                                 (76, 32, {19, 22, 23, 31}), (65, 29, {17, 25}),
+                                 (56, 14, {5, 13}), (33, 24, {9, 22, 23}),
+                                 (39, 40, {8, 22, 23, 37, 38, 39}),
+                                 (53, 16, {12, 13}), (35, 18, {12, 13, 14})):
             self.assertEqual(controller.make_preview_plan(actor, list(range(count + 1)))['player_meka'], actor)
             with self.assertRaises(ValueError):
                 controller.make_preview_plan(actor, [count + 1])
@@ -125,7 +128,7 @@ class PlanTests(unittest.TestCase):
                     wrong[9 if slot == 12 else 12] = weapon
                     with self.assertRaises(ValueError):
                         self.requested_template_plan(output, actor, wrong)
-        for actor in (64, 66, 75, 78, 76.0):
+        for actor in (32, 34, 38, 40, 55, 57, 64, 66, 75, 78, 76.0):
             with self.subTest(actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(output, actor, [0] + [-1] * 13)
 

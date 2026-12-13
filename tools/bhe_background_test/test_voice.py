@@ -12,8 +12,9 @@ from unittest.mock import patch
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
-from bhe_runtime_observer import profile_for_exe
-from bhe_runtime_session import PROJECT_ROOT
+from bhe_runtime_observer import (profile_for_exe, SECOND_COMPATIBILITY_EXE_SHA256,
+                                  LEVIATHAN_EXE_SHA256, TRIO_GEAR_EXE_SHA256)
+from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
 
 HARNESS = r'''
@@ -53,6 +54,16 @@ const probe=createVoiceProbe(env),ofType=type=>events.filter(event=>event.type==
 
 
 class VoiceTests(unittest.TestCase):
+    def managed_image(self, builds, package):
+        root = check_no_links(PROJECT_ROOT / 'target' / builds)
+        receipt = root / 'latest.json'
+        if not receipt.is_file():
+            self.skipTest(f'No managed {package} build')
+        image = check_no_links(json.loads(check_no_links(receipt).read_bytes())['exe'])
+        self.assertEqual(image.parents[2], root)
+        self.assertEqual(image.parts[-2:], (package, 'BaldrSky.exe'))
+        return image
+
     def test_report_requires_matching_loaded_sample_and_muted_directsound_result(self):
         from bhe_background_test.voice_report import summarize
         clips = [{'audio': 'Tooru0101A.ogg', 'bank': 'TOORU.DAT', 'afs': 435},
@@ -71,10 +82,32 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(result['unexpectedFiles'], ['Kou_a0101'])
         self.assertEqual(result['unmatchedAudio'], 1)
 
+    def test_second_compatibility_profile_matches_the_managed_trio_and_rejects_drift(self):
+        previous = self.managed_image('bfe-trio-builds', 'trio')
+        current = self.managed_image('bfe-second-builds', 'second')
+        original = profile_for_exe(previous, observe_combat=True)
+        actual = profile_for_exe(current, observe_combat=True)
+        self.assertEqual(original['exeSha256'], TRIO_GEAR_EXE_SHA256)
+        self.assertEqual(actual, dict(original, exeSha256=SECOND_COMPATIBILITY_EXE_SHA256))
+        image = bytearray(current.read_bytes())
+        image[0x54118] ^= 1
+        with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaisesRegex(ValueError, 'SHA256'):
+            profile_for_exe(current, observe_combat=True)
+
+    def test_eight_actor_profile_retains_trio_sites_and_rejects_changes(self):
+        baseline = self.managed_image('bfe-trio-builds', 'trio')
+        current = self.managed_image('bfe-eight-builds', 'eight')
+        original = profile_for_exe(baseline, observe_combat=True)
+        actual = profile_for_exe(current, observe_combat=True)
+        self.assertEqual(original['exeSha256'], TRIO_GEAR_EXE_SHA256)
+        self.assertEqual(actual, dict(original, exeSha256=LEVIATHAN_EXE_SHA256))
+        image = bytearray(current.read_bytes())
+        image[0x540A2] ^= 1
+        with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaisesRegex(ValueError, 'SHA256'):
+            profile_for_exe(current, observe_combat=True)
+
     def test_exact_trio_executable_keeps_the_same_passive_observation_sites(self):
-        baseline = PROJECT_ROOT / 'target/bhe-user-playable/game/BaldrSky.exe'
-        if not baseline.is_file():
-            self.skipTest('No local playable build')
+        baseline = self.managed_image('bfe-playable-builds', 'tooru')
         image = bytearray(baseline.read_bytes())
         if hashlib.sha256(image).hexdigest() != '41a12d188d90b085908833b9482abe132f265926131f4d0936ab2871feac924b':
             self.skipTest('Expected the verified Tooru build')
@@ -91,9 +124,7 @@ class VoiceTests(unittest.TestCase):
             profile_for_exe(baseline, observe_combat=True)
 
     def test_exact_tooru_executable_keeps_observer_profile_and_rejects_other_changes(self):
-        baseline = PROJECT_ROOT / 'target/bhe-user-playable/game/BaldrSky.exe'
-        if not baseline.is_file():
-            self.skipTest('No local playable build')
+        baseline = self.managed_image('bfe-playable-builds', 'tooru')
         image = bytearray(baseline.read_bytes())
         struct.pack_into('<I', image, 0x20C1A8, 0x7D9FF0)
         if hashlib.sha256(image).hexdigest() != '41a12d188d90b085908833b9482abe132f265926131f4d0936ab2871feac924b':
@@ -277,9 +308,9 @@ assert.equal(probe.playback.current(17),null);
 assert.equal(ofType('background_voice_diagnostic_error').length,0);
 ''')
 
-    def test_trio_actorless_enter_voice_is_bound_to_the_planned_table(self):
+    def test_bfe_actorless_enter_voice_is_bound_to_the_planned_table(self):
         self.node(r'''
-for (const [meka,group] of [[77,42],[76,43],[65,44]]) {
+for (const [meka,group] of [[77,42],[76,43],[65,44],[56,45],[33,46],[39,47],[53,48],[35,49]]) {
  const scoped=createVoiceProbe({...env,focusMeka:[meka],menuGroups:[group]});
  for (const [tableGroup,playGroup,match] of [[group,group,true],[41,41,false],[group,41,false],[41,group,false]]) {
    put(0x90000,0x7f5000);put(0x90048,tableGroup);
@@ -321,7 +352,7 @@ assert.equal(ofType('background_voice_diagnostic_error').length,0);
                 hell = controller.script_for_case(exe, save / 'HellReplay003.dat', controller.make_hell_plan(save))
                 training = controller.script_for_case(exe, save / 'Replay023.dat', controller.make_template_plan(save / 'Replay023.dat'))
                 tooru = controller.script_for_case(exe, None, controller.make_preview_plan(10, [0], 60))
-                for actor, group in ((77, 42), (76, 43), (65, 44)):
+                for actor, group in ((77, 42), (76, 43), (65, 44), (56, 45), (33, 46), (39, 47), (53, 48), (35, 49)):
                     script = controller.script_for_case(exe, None, controller.make_preview_plan(actor, [0], 60))
                     cfg = json.loads(script.split('const backgroundPlan=', 1)[1].split(';\n', 1)[0])
                     self.assertEqual(cfg['bfe_voice_groups'], {str(actor): group})

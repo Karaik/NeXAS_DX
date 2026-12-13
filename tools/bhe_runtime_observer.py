@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import struct
 
+from bhe_background_test import MENU_ACTORS
+
 
 KNOWN_EXE_SHA256 = "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae"
 COOL_GAIN_EXE_SHA256 = "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
@@ -17,6 +19,8 @@ TITLE_FIXED_COOL_GAIN_EXE_SHA256 = "5e4beb9a5f33dc23b3bee6d3aaf4ea6e00d6d32009b5
 TOORU_VOICE_EXE_SHA256 = "41a12d188d90b085908833b9482abe132f265926131f4d0936ab2871feac924b"
 TRIO_VOICE_EXE_SHA256 = "59153a150a8915e819860b8ec702d6e772673c1edd363159b5edc08f72917950"
 TRIO_GEAR_EXE_SHA256 = "727a65a9c8694b36e2d5004b2bfc2ca8210f35cc296b34af44c3ccafb47e8ac5"
+SECOND_COMPATIBILITY_EXE_SHA256 = "4f5832e6bd5b950c60538130cdf410c513b879fa5b77464a982bb1ffd27e1e3f"
+LEVIATHAN_EXE_SHA256 = "4eae53c9420cf6bd79c038a884d07f2653fe20580b3bdd9cb2fe74ec3ca094ba"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -53,7 +57,8 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     cool_gain_image = digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
-                                 TRIO_VOICE_EXE_SHA256, TRIO_GEAR_EXE_SHA256) or (
+                                 TRIO_VOICE_EXE_SHA256, TRIO_GEAR_EXE_SHA256, SECOND_COMPATIBILITY_EXE_SHA256,
+                                 LEVIATHAN_EXE_SHA256) or (
         digest != KNOWN_EXE_SHA256 and matches_relocated_cooling_skill(data))
     if not cool_gain_image and digest != KNOWN_EXE_SHA256:
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")
@@ -132,8 +137,8 @@ def profile_for_exe(exe_path, *, observe_combat=False):
 
 def require_menu_actor(actor):
     """Keep normal UI selection and the passive observer on the same actor set."""
-    if type(actor) is not int or (actor not in (10, 65, 76, 77) and not 103 <= actor <= 113):
-        raise ValueError("Menu actor must be one of 10, 65, 76, 77 or 103..113")
+    if type(actor) is not int or actor not in MENU_ACTORS:
+        raise ValueError(f"Menu actor must be one of {MENU_ACTORS}")
 
 
 def observer_script(exe_path, *, observe_combat=False, replay_batch=False, menu_actor=None):
@@ -438,6 +443,13 @@ function weaponRelease(context) {
 function combatActor(address) {
   if (address.equals(globalPointer(0x46cf88)))
     return Object.assign({role: 'player'}, actor(address));
+  const pair=globalThis.bheHellPair;
+  if(pair) {
+    if(recordingState===null||recordingState.failed||pair.enemies[address.toString()]===undefined) return null;
+    const enemy=actor(address);
+    if(enemy.meka!==pair.enemies[enemy.actor]) throw new Error('Hell pair enemy identity changed');
+    return Object.assign({role:'enemy'},enemy);
+  }
   const preview = globalPointer(0x46ce14);
   if (preview.isNull()) return null;
   const enemy = requireReadable(preview, 0x148).add(0x144).readPointer();
@@ -568,7 +580,7 @@ function sameRecordingIdentity(environment,state) {
   if(environment.playerPresent===false)
     return state.playerDeathObserved===true&&environment.player==='0x0'&&environment.unit===null&&environment.meka===null&&
       environment.capturedOriginalPlayer===state.capturedOriginalPlayer&&environment.capturedOriginalUnit===state.capturedOriginalUnit;
-  return environment.meka===113&&environment.player===state.capturedOriginalPlayer&&environment.unit===state.capturedOriginalUnit;
+  return environment.meka===state.meka&&environment.player===state.capturedOriginalPlayer&&environment.unit===state.capturedOriginalUnit;
 }
 function observeRecord() {
   return {
@@ -582,7 +594,11 @@ function observeRecord() {
         if(environment===null) {clearRecording();return;}
         if(recordingState!==null&&!sameRecordingIdentity(environment,recordingState))
           throw new Error('Hell recording player, consumer or stage identity changed');
-        if(environment.playerPresent&&environment.meka!==113) return;
+        if(environment.playerPresent&&environment.meka!==113) {
+          const pair=globalThis.bheHellPair;
+          if(!pair||environment.stageRow!==2||environment.stageRank!==8||
+             pair.meka!==environment.meka||pair.player!==environment.player) return;
+        }
         if(recordingState===null) {
           clearReplayCache();
           recordingState={...environment,epoch:++recordingSequence,startCounter:environment.counter,
@@ -615,6 +631,7 @@ function observeRecord() {
           playerHp:environment.playerHp,lastPlayerHp:environment.lastPlayerHp,
           playerDeathObserved:recordingState.playerDeathObserved||environment.playerHp===0,
           capturedOriginalPlayer:recordingState.capturedOriginalPlayer,capturedOriginalUnit:recordingState.capturedOriginalUnit,
+          capturedOriginalMeka:recordingState.meka,
           consumer:pending.consumer,stageRow:pending.stageRow,stageRank:pending.stageRank,
           lastReplayFrame:null,lastReplayConsumer:null,replayReadTick:null};
         // Publish only after the original recorder really appended this input. No native return is read.

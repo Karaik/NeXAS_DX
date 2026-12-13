@@ -68,10 +68,10 @@ class MenuPreviewTests(unittest.TestCase):
         # Isolate this offline check from the PE image. Profile verification
         # stays mandatory for a real launch.
         with patch.object(observer, 'profile_for_exe', side_effect=lambda *a, **k: {}):
-            for actor in (10, 65, 76, 77, 103, 104, 113):
+            for actor in (10, 33, 35, 39, 53, 56, 65, 76, 77, 103, 104, 113):
                 source = observer.observer_script(Path('unopened.exe'), menu_actor=actor)
                 self.assertIn(f'"menuActor": {actor}', source)
-            for invalid in (9, 11, 64, 66, 67, 75, 78, 102, 114, 10.0, True):
+            for invalid in (9, 11, 32, 34, 38, 40, 55, 57, 64, 66, 67, 75, 78, 102, 114, 10.0, True):
                 with self.subTest(actor=invalid), self.assertRaises(ValueError):
                     observer.observer_script(Path('unopened.exe'), menu_actor=invalid)
 

@@ -207,9 +207,11 @@ class HellTests(unittest.TestCase):
             with self.subTest(scenario=scenario, actor=actor), self.assertRaises(ValueError):
                 controller._hell_contract(3, scenario, equipment, player_meka=actor)
 
-    def test_trio_pair_requires_native_selection_and_all_fourteen_saved_slots(self):
+    def test_bfe_pair_requires_native_selection_and_all_fourteen_saved_slots(self):
         for actor, equipment in ((77, [0, 11, 2, 17, 24]), (76, [0, 29, 7, 23, 32]),
-                                 (65, [0, 5, 2, 17, 29])):
+                                 (65, [0, 5, 2, 17, 29]), (56, [0, 6, 3, 5, 14]),
+                                 (33, [0, 17, 12, 22, 24]), (39, [10, 17, 12, 8, 40]),
+                                 (53, [7, 1, 0, 12, 16]), (35, [7, 1, 0, 12, 18])):
             gear = [-1] * 9 + equipment
             with self.subTest(actor=actor):
                 plan = controller.make_hell_plan(self.save, scenario='snow-pair', player_meka=actor, equipment_ids=gear)
@@ -224,11 +226,11 @@ class HellTests(unittest.TestCase):
     def test_bfe_pair_approaches_one_enemy_then_requires_two_observed_activations(self):
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
-for (const meka of [10,65,76,77]) {
+for (const meka of [10,33,35,39,53,56,65,76,77]) {
 const player={actor:'0x100',slot:0,meka,team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:-1,control:0,state:0};
 const enemies=[{actor:'0x200',slot:1,meka:2,team:2,hp:1200,xRaw:0,yRaw:0,zRaw:0},
                {actor:'0x300',slot:2,meka:3,team:2,hp:2000,xRaw:800,yRaw:0,zRaw:0}];
-const s=new S(0,'snow-pair',0),press=[];
+const s=new S(0,'snow-pair',0,meka),press=[];
 for(let i=0;i<1000;i++){
   enemies[0].xRaw=60+i%45;
   player.active=press.length&&i-press.at(-1)>0&&i-press.at(-1)<15?0:-1;
@@ -239,6 +241,29 @@ a.equal(press.length,2);
 a.ok(press[1]-press[0]>=420);
 a.equal(s.summary().requestedWeapon,0);
 a.ok(s.summary().attempts.filter(x=>x.sent).every(x=>x.targets[0].meka===2));
+}
+''')
+
+    def test_pair_observer_sees_only_a_native_verified_bfe_scene(self):
+        self.node(DEATH_RECORDING_HARNESS + r'''
+for(const valid of [false,true]) {
+ const {context,state,env,original}=scene(181);
+ state.initial=null;state.player=null;
+ const equipment=[-1,-1,-1,-1,-1,-1,-1,-1,-1,10,17,12,8,40];
+ Object.assign(env,{stageRow:2,stageRank:8,map:57,meka:39,equipment,hp:2000});
+ const actors=[39,2,3].map((meka,slot)=>({slot,meka,team:slot===0?1:2}));
+ Object.assign(context.backgroundPlan,{scenario:'snow-pair',stage_row:2,stage_rank:8,map:57,
+   player_meka:39,bfe_voice_groups:{39:47},equipment_ids:equipment,attack_weapon:10,expected_actors:actors});
+ context.bgHellReadActors=()=>actors.map(x=>({...x,actor:x.slot?'0x20'+x.slot:original.toString(),
+   meka:!valid&&x.slot===2?4:x.meka,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:-1,control:0,state:0}));
+ context.bgHellRecordingInput();
+ if(!valid) {
+   a.equal(context.bheHellPair,undefined);a.equal(env.failures.length,1);a.equal(env.writes.length,0);
+ }else{
+   a.deepEqual(env.failures,[]);a.equal(state.schedule.pairMeka,39);
+   a.equal(context.bheHellPair.player,original.toString());a.equal(context.bheHellPair.meka,39);
+   a.deepEqual({...context.bheHellPair.enemies},{'0x201':2,'0x202':3});
+ }
 }
 ''')
 
