@@ -984,6 +984,13 @@ console.log('ok');
             self.prepare()
         self.assertFalse(self.runtime.exists())
 
+    @staticmethod
+    def named_config(table):
+        # Reuse the delivery tests' synthetic mode-4 PAC writer, without a game install.
+        with patch.object(sys, "path", [str(Path(__file__).parent / "bfe_delivery"), *sys.path]):
+            from test_trio import archive
+        return archive({"System.dat": b"prefix\0" + table + b"suffix\0"})
+
     def named_pacs(self, alternate=False):
         folder = self.root / ("alternate" if alternate else "standard")
         folder.mkdir(exist_ok=True)
@@ -991,9 +998,54 @@ console.log('ok');
         if alternate:
             names.insert(-1, "04ModBfe.pac")
         result = [folder / name for name in names]
-        for path in result:
+        result[0].write_bytes(self.named_config(
+            b"Update\0Update2\x0001ModBhe\x0002ModBhe\x0003ModBfe\x0004ModBfe\x0005ModBfe\0"))
+        for path in result[1:]:
             path.write_bytes((folder.name + path.name).encode("ascii"))
         return result
+
+    def test_named_pacs_reject_the_original_config_and_unselected_voice_before_launch(self):
+        pacs = self.named_pacs(True)
+        case = self.prepare("named-preflight", pac_paths=pacs)
+        manifest_path = case / "manifest.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest["pac_sources"].remove(str(pacs[4]))
+        harness.write_json(manifest_path, manifest)
+        with self.assertRaisesRegex(ValueError, "Unselected overlay"):
+            harness.verify_prepared(case, self.runtime)
+        pacs[0].write_bytes(self.named_config(b"Update\0Update2\0Update3\0Update4\0Update5\0Update6\0Update7\0"))
+        with self.assertRaisesRegex(ValueError, "Config.pac"):
+            self.prepare("old-config", pac_paths=pacs)
+        self.assertFalse((self.runtime / "old-config").exists())
+
+    def test_named_pac_selection_covers_all_subsets_and_requires_explicit_config(self):
+        # 01 is the BHE build, 02 only its historical delta. A full 03 can
+        # stand alone, or a matching 03 delta can follow the BHE foundation.
+        allowed = {"1", "12", "3", "34", "35", "345", "13", "134", "135", "1345",
+                   "123", "1234", "1235", "12345"}
+        pacs = self.named_pacs(True)
+        for mask in range(1, 1 << len(pacs)):
+            selection = [path for i, path in enumerate(pacs) if mask & (1 << i)]
+            digits = "".join(str(i) for i in range(1, 6) if mask & (1 << i))
+            with self.subTest(mask=mask):
+                if mask & 1 and digits in allowed:
+                    self.assertEqual({"Config.pac"}, harness.overlay_exclusions(self.base, selection))
+                else:
+                    with self.assertRaises(ValueError):
+                        harness.overlay_exclusions(self.base, selection)
+
+    def test_named_clean_builds_copy_only_the_selected_layers(self):
+        all_pacs = self.named_pacs(True)
+        for digits in ("1", "12", "3", "35", "345", "135", "1345"):
+            selected = [all_pacs[int(index)] for index in "0" + digits]
+            case = self.prepare("clean-" + digits, pac_paths=selected)
+            manifest = harness.verify_prepared(case, self.runtime)
+            self.assertEqual(set(manifest["game_files"]),
+                             {p.name for p in selected} | {"BaldrSky.exe", "Update2.pac"})
+            self.assertEqual(manifest["pac_sources"], list(map(str, selected)))
+        (self.base / "04ModBfe.pac").write_bytes(b"unexpected alternate")
+        with self.assertRaisesRegex(ValueError, "Unselected overlay"):
+            self.prepare("clean-unselected-voice", pac_paths=[all_pacs[i] for i in (0, 3, 5)])
 
     def test_named_pacs_replace_only_private_overlay_inputs_and_are_reclaimed_after_exit(self):
         for index in range(3, 8):
@@ -1024,7 +1076,8 @@ console.log('ok');
     def test_named_installed_layout_rejects_mixed_incomplete_and_duplicate_sources(self):
         pacs = self.named_pacs()
         bad = [pacs + [self.pac], pacs + [pacs[0]], pacs + [self.root / "06ModBfe.pac"]]
-        bad += [pacs[:i] + pacs[i + 1:] for i in range(len(pacs))]
+        # Dropping 02 or 05 alone is now a valid, explicit layout.
+        bad += [pacs[:i] + pacs[i + 1:] for i in (0, 1, 3)]
         for selection in bad:
             with self.subTest(names=selection), self.assertRaises(ValueError):
                 self.prepare("bad-named", pac_paths=selection)

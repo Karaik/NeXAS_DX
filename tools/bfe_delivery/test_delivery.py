@@ -35,6 +35,25 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(runtime_report.preview_keys(state))
 
+    def test_eight_roster_includes_every_initializer_without_counting_tooru_again(self):
+        roster = runtime_report.expected("eight")
+        self.assertEqual(205, len(roster))
+        for actor, last in ((77, 24), (76, 32), (65, 29), (56, 14), (33, 24), (39, 40), (53, 16), (35, 18)):
+            self.assertEqual(set(range(last + 1)), {w for a, w in roster if a == actor})
+        original = runtime_report.expected()
+        self.assertEqual(479, len(original))
+        self.assertTrue(original.isdisjoint(roster))
+        self.assertEqual(original | roster, runtime_report.expected("all"))
+
+    def test_named_packs_and_config_are_part_of_the_observed_identity(self):
+        files = {"BaldrSky.exe": {"sha256": "game"}, "Config.pac": {"sha256": "config"},
+                 "01ModBhe.pac": {"sha256": "base"}, "03ModBfe.pac": {"sha256": "tooru"},
+                 "05ModBfe.pac": {"sha256": "current"}, "Update2.pac": {"sha256": "official"}}
+        primary = runtime_report.identity_of(files)
+        self.assertEqual({name: row["sha256"] for name, row in files.items()}, primary)
+        for key in ("Config.pac", "05ModBfe.pac", "04ModBfe.pac"):
+            self.assertNotEqual(primary, runtime_report.identity_of({**files, key: {"sha256": "changed"}}))
+
     def test_preview_and_combo_do_not_count_as_single_action_completion(self):
         path = self.root / "events.jsonl"
         observation = dict(valid=True, inputSha256="input", replaySha256="record",

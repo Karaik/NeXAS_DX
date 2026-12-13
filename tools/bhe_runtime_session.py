@@ -27,8 +27,15 @@ RUNTIME_ROOT = PROJECT_ROOT / "target" / "bhe-playable-runtime"
 CRT_OFFSET = 0x2789F8
 SAVE_SUFFIX = Path("GIGA/BALDRSKY_DIVEX/Save")
 LEGACY_OVERLAYS = frozenset(f"update{i}.pac" for i in range(3, 8))
-NAMED_OVERLAYS = frozenset({"config.pac", "01modbhe.pac", "02modbhe.pac", "03modbfe.pac", "05modbfe.pac"})
-VOICE_OVERLAY = "04modbfe.pac"
+# 01 is the complete BHE build or the historical base with its 02 delta.
+# A full Tooru 03 needs no BHE layer. Only 03 can take bank 04 or cumulative 05.
+BHE_LAYOUTS = (frozenset({"config.pac", "01modbhe.pac"}),
+               frozenset({"config.pac", "01modbhe.pac", "02modbhe.pac"}))
+NAMED_LAYOUTS = set(BHE_LAYOUTS) | {
+    foundation | {"03modbfe.pac"} | extras
+    for foundation in (*BHE_LAYOUTS, frozenset({"config.pac"}))
+    for extras in (set(), {"04modbfe.pac"}, {"05modbfe.pac"}, {"04modbfe.pac", "05modbfe.pac"})
+}
 NVIDIA_DRS_SOURCE = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "NVIDIA Corporation/Drs"
 NVIDIA_DRS_COPY = Path("driver-cache/Drs")
 AMD_DX9_CACHE_COPY = Path("driver-cache/DX9Cache")
@@ -269,16 +276,39 @@ def write_json(path, value):
             time.sleep(min(0.025, remaining))
 
 
-def overlay_exclusions(base, pacs):
-    """Only a complete named layout can supersede the legacy overlays in a private copy."""
-    names = {path.name.casefold() for path in pacs}
-    named = names in (NAMED_OVERLAYS, NAMED_OVERLAYS | {VOICE_OVERLAY})
+def check_named_config(path):
+    """The original and renamed configuration archives have the same filename."""
+    import struct
+    import zlib
+    if __package__:
+        from .bfe_delivery.pac import Archive
+    else:
+        from bfe_delivery.pac import Archive
+    try:
+        with ExitStack() as stack:
+            config = Archive(check_no_links(path), stack)
+            data = config.read("system.dat")
+    except (KeyError, OSError, ValueError, struct.error, zlib.error) as error:
+        raise ValueError(f"Cannot read Config.pac system.dat: {path}") from error
+    names = b"Update\0Update2\x0001ModBhe\x0002ModBhe\x0003ModBfe\x0004ModBfe\x0005ModBfe\0"
+    if (b"\0" + data).count(b"\0" + names) != 1:
+        raise ValueError(f"Expected Config.pac with the named MOD table: {path}")
+
+
+def overlay_exclusions(base, pacs, *, prepared=False):
+    """Only an explicit named layout can supersede the legacy overlays in a private copy."""
+    names = frozenset(path.name.casefold() for path in pacs)
+    named = names in NAMED_LAYOUTS
     if len(names) != len(pacs) or not (named or names <= LEGACY_OVERLAYS):
-        raise ValueError("Select unique Update3..7 PACs or Config.pac plus the full 01/02/03/05 MOD set and optional 04")
+        raise ValueError("Select unique legacy Update3..7 PACs or Config.pac with 01, 01+02, or full 03. "
+                         "BHE may add 03, and only 03 may add 04 and/or 05.")
+    if named:
+        config = next(path for path in pacs if path.name.casefold() == "config.pac")
+        check_named_config(base / config.name if prepared else config)
     excluded = set()
     for path in base.iterdir():
         key = path.name.casefold()
-        if named and (key in LEGACY_OVERLAYS or key in names):
+        if named and (key in names or (not prepared and key in LEGACY_OVERLAYS)):
             if not check_no_links(path).is_file():
                 raise ValueError(f"Expected a regular base PAC: {path}")
             excluded.add(path.name)
@@ -485,6 +515,9 @@ def verify_prepared(case_dir, runtime_root=RUNTIME_ROOT):
     if save.parents[2] != Path(manifest["original_documents"]) or save.is_relative_to(case):
         raise ValueError("Original save root is inconsistent")
     require_unchanged(case / "game", manifest["game_files"], "Prepared game")
+    # The private game must contain only explicitly selected overlays. In
+    # particular it may not inherit a parked 04 or any superseded Update3..7.
+    overlay_exclusions(case / "game", [Path(path) for path in manifest["pac_sources"]], prepared=True)
     require_unchanged(save, manifest["original_save_files"], "Original save")
     seed_files = manifest.get("save_seed_files", manifest["original_save_files"])
     seed_source = manifest.get("seed_source", manifest["original_save"])

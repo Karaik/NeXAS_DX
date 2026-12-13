@@ -66,7 +66,9 @@ python -B tools/bhe_background_test/run.py prepare-templates --case frida-backgr
 
 `prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。`--replay`指定1～100的空训练录像槽，默认23，文件名唯一决定plan中的槽号；准备复制之前和启动之前都会拒绝覆盖已有目标Replay。
 
-新版 MOD 的每份输入都要显式传入一次 `--pac`。默认组合使用配套的 `Config.pac`、`01ModBhe.pac`、`02ModBhe.pac`、`03ModBfe.pac` 和 `05ModBfe.pac`。透的备用语音另加 `04ModBfe.pac`，并把 05 换成同一构建的 `alternate/05ModBfe.pac`。受管工具检查文件名组合，主备配对仍要按构建哈希核对。传入完整新名组合后，私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
+新版 MOD 的每份输入都要显式传入一次 `--pac`，包括配套的 `Config.pac`。迁移自旧版的八机试玩目录使用 01、02、03、05。独立新构建可用透的全量 03 加 05，或完整 BHE 01 加透增量 03 和 05。单独验证 BHE 可以使用 01，历史差分另加 02。透的备用语音另加 `04ModBfe.pac`，八机版还要把 05 换成同一构建的 `alternate/05ModBfe.pac`。完整文件名和构建来源见[交付说明](../bfe_delivery/README.md)。
+
+工具检查配置包中的包名表和文件名组合。03 是全量还是增量、04 和 05 是否配对仍要按构建回执核对。私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
 
 `--actor`支持Tooru10、Ayane33、Leviathan2 (35)、Tukina39、Leviathan (53)、Quwon56、Bachelor65、Yagisawa76、Genha77、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
 

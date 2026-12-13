@@ -22,6 +22,10 @@ python -B tools/bfe_delivery/prepare_named.py --standalone --check
 
 使用本机 `src/main/resources/bsdx_game/Config.pac` 生成 `target/bfe-named/Config.pac`，无需旧试玩目录。其余输入可从各层 `latest.json` 的 `exe`、`pac`、`alternateVoicePac` 取出。新建八机版默认组合为原版 1.08 资源、此配置、透的全量 03、累计 05 和最后一层的程序。若使用分层组合，改用完整 01 加对应增量 03。不要加载旧基础包的差分覆盖新完整包。
 
+### 核实菜单与训练的覆盖范围
+
+`python -B tools/bfe_delivery/runtime_report.py --roster eight <用例目录名> ...` 统计新增八台的 205 项，含 8 个初始化器。省略 `--roster` 只统计透、赤緒和 BHE 的 479 项。`--roster all` 统计合计 684 项。程序、配置或任一包的哈希不同会拒绝合并。多招回放不能直接用来判断单招伤害，位移、护盾和初始化器也需要另外验证。
+
 ### 迁移已安装的三机版或更新已命名版
 
 下列命令使用 `target/bhe-user-playable`。第一次把旧名迁为新名，并保留原来的语音选择。以后在 EXE 不变时，按差异更新两份 05、切换脚本、说明与收据。旧名 01～04 的暂存文件是只读用途的硬链接，不要原地改写。

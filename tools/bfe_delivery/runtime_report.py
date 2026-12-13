@@ -8,11 +8,26 @@ from pathlib import Path
 from publish import RUNTIME, bounded, load, require, record
 
 
-def expected():
+def expected(roster="original"):
+    require(roster in ("original", "eight", "all"), "Unknown roster")
     rows = {10: [*range(63), *range(65, 88)]}
     for actor, count in enumerate([22, 25, 21, 23, 24, 27, 26, 26, 23, 23, 153], 103):
         rows[actor] = list(range(count))
+    if roster == "eight":
+        rows.clear()
+    if roster != "original":
+        # Equipment indices are dense for these eight actors. Include the last
+        # initializer, even though its successful activation deals no damage.
+        for actor, count in ((77, 25), (76, 33), (65, 30), (56, 15), (33, 25), (39, 41), (53, 17), (35, 19)):
+            rows[actor] = range(count)
     return {(actor, item) for actor, weapons in rows.items() for item in weapons}
+
+
+def identity_of(files):
+    # The same exe can load different action and voice data. Include both
+    # configuration passes, all named overlays and legacy archives in the key.
+    return {f: data["sha256"] for f, data in files.items()
+            if f.casefold() == "baldrsky.exe" or f.casefold().endswith(".pac")}
 
 
 def preview_keys(state):
@@ -91,7 +106,7 @@ def combat(path, state, plan):
                                     damage=sum(e["damage"] for e in hits), closed=result["naturallyClosed"])
 
 
-def collect(names):
+def collect(names, roster="original"):
     cases, previews, starts = {}, {}, {}
     pending = []
     identity = None
@@ -107,8 +122,9 @@ def collect(names):
                 and state["manifest_sha256"] == record(case / "manifest.json")["sha256"]
                 and not background["ownForegroundSamples"] and background["mutedPlays"] == background["plays"],
                 f"Case failed validation: {name}")
-        files = {f: data["sha256"] for f, data in manifest["game_files"].items()
-                 if f == "BaldrSky.exe" or f.startswith("Update")}
+        files = identity_of(manifest["game_files"])
+        require(files == identity_of(state["game_files"]) == identity_of(state["game_files_after"]),
+                f"Runtime files changed during {name}")
         identity = identity or files
         require(identity == files, "Do not combine runs from different builds or voice banks")
         cases[name] = dict(exit=0, plays=background["plays"], muted=background["mutedPlays"],
@@ -119,7 +135,7 @@ def collect(names):
         for key, entry in combat(case / "events.jsonl", state, load(case / "background-plan.json")):
             if key not in starts or (entry["closed"], entry["damage"]) > (starts[key]["closed"], starts[key]["damage"]):
                 starts[key] = dict(case=name, **entry)
-    keys = expected()
+    keys = expected(roster)
     released = {(e["meka"], e["weapon"]) for e in pending}
     return dict(files=identity, cases=cases, expected=len(keys), previews=len(keys & previews.keys()),
                 previewStarts=len(keys & (previews.keys() | released)), openPreviews=pending,
@@ -131,9 +147,11 @@ def collect(names):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="+")
+    parser.add_argument("--roster", choices=("original", "eight", "all"), default="original",
+                        help="Tooru + JINKI/BHE only (default), eight additional BFE actors, or both")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    result = collect(args.cases)
+    result = collect(args.cases, args.roster)
     print({k: result[k] for k in ("expected", "previewStarts", "previews", "starts", "closed")})
     if args.out:
         root = Path(__file__).resolve().parents[2] / "target"
