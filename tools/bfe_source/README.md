@@ -70,6 +70,54 @@ python -B tools/bfe_source/upscale_meka.py --publish
 
 原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，主包和备用包分别采用 4 条，覆盖选机、初始化器、锁定和增援。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
 
+## 透以后的八台机体
+
+游戏素材留在 `D:\BDY\NeXAS_Resources\bfe_resources`。首次转换需要本机的 SLPM-65904 原盘、`D:\Code\BsdxModKit\tools`、仓库编译好的 Java 编解码器、FFmpeg 和上述放大模型。原盘和工具库只读。三个阶段各自使用 `sprites`、`media`、`actions` 子目录。
+
+| 阶段 | 角色及占用的旧编号 | 武装数，不含初始化器 | 动作组 | 图组 | 语音组 |
+| --- | --- | --- | --- | --- | --- |
+| `trio` | ゲンハ 77、八木澤 76、バチェラ 65 | 24、32、29 | 122～124 | 152～154 | 42～44 |
+| `second` | クーウォン 56、彩音 33、月菜 39 | 14、24、40 | 125～127 | 156～158 | 45～47 |
+| `leviathan` | 玲佳 53、憐 35 | 16、18 | 128～129 | 159～160 | 48～49 |
+
+图组 155 是三批共用的 `TrioEft.spm`。战斗图从原盘 SPR、MZX、GRP 和 WAZ 生成，按八个朝向保留原始帧、裁片、判定和发射点。月菜四套动作按 10、11、3、16 招合并，首领形态保留原始比例。两台リバイアサン单独把战斗裁片、判定和发射点按 3/8 缩放，选机图仍取原始大图。最终打包时从选人表定位两种状态，在透和八台机体的 18 张缩略图外围补白边。
+
+### 准备原盘素材
+
+已有完整素材时跳过这一步。下列三个 `*_sprite.py` 不带参数时生成图集，增加 `--check` 可在仓库临时目录重建并对照。媒体与剧情短句的 `--publish` 仅新增缺失文件，`--check` 只读核对。
+
+```powershell
+python -B tools/bfe_source/trio_sprite.py
+python -B tools/bfe_source/trio_media.py --publish
+python -B tools/bfe_source/second_sprite.py
+python -B tools/bfe_source/second_media.py --publish
+python -B tools/bfe_source/leviathan_sprite.py
+python -B tools/bfe_source/leviathan_media.py --publish
+python -B tools/bfe_source/renn_story.py --publish
+```
+
+憐的原生战斗语音表没有普通攻击喊声。DX 的 `COMBOEND` 是固定下标，预览「永遠の世界」收招后仍会查第 10 行第 3 档。三个情绪栏都要有 4 档，交替使用她自己的剧情应答 108472、109682。109196 用于锁定，108491 用于回避。说话人的锚点是 `REN01A.BIN` 第 108230 号语音中的自我介绍。原 FC 和普通招式的直接语音事件不变。
+
+### 构建顺序
+
+从空 `target` 开始时，先备好上文所述的透资源与本地游戏输入。源码及依赖缓存由仓库脚本管理。下列每一批均从上一批已发布的回执读取确切路径。首次转换或修改动作时执行对应的 `*_actions.py`，它会更新该批的动作目录。增加 `--preview` 只输出到 `target`。
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py --standalone
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeByBheRunner#testRunBfeByBhe'
+python -B tools/bfe_source/trio_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildBfeTrio'
+python -B tools/bfe_source/second_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildSecond'
+python -B tools/bfe_source/leviathan_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildEight'
+./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest'
+```
+
+只调整最后两机时，从 `leviathan_actions.py` 开始即可。只调整赤緒强化差分、白边或语音装配时，可直接运行 `testBuildEight`。前一批改动了公共动作时，要顺序更新所有下游动作与封包。每次对照 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀，避免新弹体引用到旧编号。
+
+四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，主备包只有 `BatVoice.grp` 不同。后续见[本地交付与回退](../bfe_delivery/README.md)。
+
 ## 格式参考
 
 结构字段对照 [johalon/BsdxModKit](https://github.com/johalon/BsdxModKit/tree/a7132c3f6548e2497d0219de5fc2c845d0e3fe3c/tools) 的 BFE WAZ、SPR 及 GR2 工具。MZX 指令对照本地 CARbro-Mod 的 `ArcFormats/HuneX/Decoder.cs`。两者不参与构建和运行。游戏及媒体权利归原权利人。两项参考实现的 MIT 许可声明如下。

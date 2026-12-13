@@ -1,4 +1,56 @@
-# 透的本地试玩交付
+# BFE 本地试玩交付
+
+## 当前八机版
+
+在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 114 台机体使用。
+
+| 文件 | 来源和用途 |
+| --- | --- |
+| `Config.pac` | 重新封装原版配置，67 个成员中只改包名表。 |
+| `01ModBhe.pac` | 现有试玩目录的旧 BHE 基础包，或新生成的 BHE 完整版。 |
+| `02ModBhe.pac` | 旧 BHE 的 22 项差分。使用新完整 BHE 时省略。 |
+| `03ModBfe.pac` | 透的增量包依赖同一版 BHE。透的全量包已含 BHE，可独立使用。两种构建选其一。 |
+| `04ModBfe.pac` | 透的备用战斗语音，默认放在 `game` 外。 |
+| `05ModBfe.pac` | 最后一层累计资源。只放最后一批，备用版和默认版仅 `BatVoice.grp` 不同。 |
+
+### 从本地原版构建
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py --standalone
+python -B tools/bfe_delivery/prepare_named.py --standalone --check
+```
+
+使用本机 `src/main/resources/bsdx_game/Config.pac` 生成 `target/bfe-named/Config.pac`，无需旧试玩目录。其余输入可从各层 `latest.json` 的 `exe`、`pac`、`alternateVoicePac` 取出。新建八机版默认组合为原版 1.08 资源、此配置、透的全量 03、累计 05 和最后一层的程序。若使用分层组合，改用完整 01 加对应增量 03。不要加载旧基础包的差分覆盖新完整包。
+
+### 迁移已安装的三机版或更新已命名版
+
+下列命令使用 `target/bhe-user-playable`。第一次把旧名迁为新名，并保留原来的语音选择。以后在 EXE 不变时，按差异更新两份 05、切换脚本、说明与收据。旧名 01～04 的暂存文件是只读用途的硬链接，不要原地改写。
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py
+python -B tools/bfe_delivery/prepare_named.py --check
+$run = (Get-Content 'target/bfe-eight-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot
+$build = Join-Path $run 'build.json'
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+先完成主备两套后台实测。`$primary` 和 `$alternate` 分别填 `target/bhe-playable-runtime` 下的已退出用例目录名。两套校验都要比对实际运行文件、原始清单及退出后的内容。更新玩家指南与 JSON 证据后，在游戏关闭时执行以下步骤。
+
+```powershell
+$guide = 'docs/project-deep-dive/bhe-playable-rework/玩家指南.md'
+$proof = 'src/test/resources/bfe-runtime-evidence-20261213/eight.json'
+python -B tools/bfe_delivery/named.py generate --build $build --guide $guide --evidence $proof --case $primary --case $alternate
+$candidate = Join-Path 'target/bfe-second-tmp/named-delivery' (Join-Path (Split-Path $run -Leaf) 'candidate.json')
+python -B tools/bfe_delivery/named.py verify --candidate $candidate
+python -B tools/bfe_delivery/named.py install --candidate $candidate
+python -B tools/bfe_delivery/named.py verify --installed
+```
+
+游戏关闭时双击 `切换透语音.cmd`，再次双击恢复。两种位置都可执行 `verify --installed`。要回退时，保留每次交付的 `candidate.json` 和相邻的 `rollback` 目录，按安装顺序从新到旧执行 `python -B tools/bfe_delivery/named.py rollback --candidate $candidate`。清空 `target` 会同时删除试玩目录和回退数据。
+
+## 历史透单机版
+
+以下旧名工具仅用于旧目录和当时生成的回执。带有新包名表的资源须配合新版配置使用。
 
 在仓库根目录使用 Windows 和 Python 3.11 以上运行。只读 PAC 校验使用 Python 标准库，直接按成员读取 mode 4 包，不调用解包程序，不产生完整包副本。
 
