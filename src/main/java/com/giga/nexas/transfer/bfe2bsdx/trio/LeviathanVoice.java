@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.bfe2bsdx.trio;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
@@ -7,7 +8,13 @@ import com.giga.nexas.transfer.bfe2bsdx.trio.TrioVoice.Bank;
 import com.giga.nexas.transfer.bfe2bsdx.trio.TrioVoice.Profile;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Set;
 
 import static com.giga.nexas.transfer.bfe2bsdx.trio.TrioVoice.add;
@@ -29,8 +36,50 @@ public final class LeviathanVoice {
                 || !first && !"LEVIATHAN".equals(groups.get(48).getCharacterCodeName())) {
             throw new IOException("Expected ordered Leviathan voice groups after Tukina for " + name);
         }
-        TrioVoice.installBank(table, mek, waz, name, media, output, 50, first ? REIKA : RENN,
+        var profile = first ? REIKA : RENN;
+        var bank = TrioVoice.load(media.resolve(name), output, name, profile);
+        if (!first) addRennStory(bank, media.resolve(name), output);
+        TrioVoice.installBank(table, mek, waz, name, bank, output, 50, profile,
                 first ? LeviathanVoice::reika : LeviathanVoice::renn);
+    }
+
+    static void addRennStory(Bank bank, Path directory, Path output) throws IOException {
+        // 6 是 REN01A.BIN 中自报姓名的水坂憐。只取她本人的四条完整短句，保留原 DAT 顺序。
+        var expected = Set.of("108472", "109682", "109196", "108491");
+        var ids = new HashMap<String, Integer>();
+        var clips = new ObjectMapper().readTree(directory.resolve("renn-story.json").toFile()).required("clips");
+        if (!clips.isArray() || clips.size() != expected.size()) throw new IOException("Incomplete Renn story cues");
+        MessageDigest sha;
+        try {
+            sha = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        for (var clip : clips) {
+            String id = clip.required("id").asText();
+            String name = "RennStory" + id;
+            String file = name + ".ogg";
+            if (!expected.contains(id) || ids.containsKey(id) || clip.path("speaker").asInt(-1) != 6
+                    || !file.equals(clip.path("audio").asText())) throw new IOException("Wrong Renn story cue " + id);
+            Path source = directory.resolve(file);
+            if (Files.exists(output.resolve(file)) || !bank.audio.add(source)
+                    || !HexFormat.of().formatHex(sha.digest(Files.readAllBytes(source))).equals(clip.path("oggSha").asText())) {
+                throw new IOException("Changed or conflicting Renn audio " + file);
+            }
+            var voice = new BatVoiceGrp.BatVoice();
+            voice.setExistFlag(1);
+            voice.setVoice(name);
+            voice.setVoiceCodeName(name);
+            voice.setVoiceFileName(name);
+            ids.put(id, bank.character.getVoices().size());
+            bank.character.getVoices().add(voice);
+        }
+        // 「永遠の世界」即使在预览已回待机后仍会按伤害查询第 10 行第 3 档。
+        // 四档是直接下标访问，空行会崩溃。交替用「うんっ！」「うん……！」。
+        int first = ids.get("108472"), second = ids.get("109682");
+        bank.storyRows.put("COMBOEND", List.of(first, second, first, second));
+        bank.storyRows.put("ESCAPE", List.of(ids.get("108491")));
+        bank.storyRows.put("LOCKON", List.of(ids.get("109196")));
     }
 
     private static void reika(int row, boolean fc, Waz.Skill skill, int group, Bank bank, Set<Integer> used) {

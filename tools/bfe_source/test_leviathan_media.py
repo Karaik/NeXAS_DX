@@ -87,7 +87,11 @@ class LeviathanMediaTest(unittest.TestCase):
             clips = data["clips"]
             self.assertEqual(set(range(first, first + count)), {c["afs"] for c in clips})
             self.assertEqual({0: count // 2, 1: count // 2}, Counter(c["variant"] for c in clips))
-            self.assertEqual({p.name for p in folder.glob("*.ogg")}, {c["audio"] for c in clips})
+            # The separate story index covers only Renn's four non-DAT clips.
+            story = {f"RennStory{cue}.ogg" for cue in ("108472", "109682", "109196", "108491")}
+            if role.name != "Leviathan2" or not (folder / "renn-story.json").exists():
+                story = set()
+            self.assertEqual({p.name for p in folder.glob("*.ogg")}, {c["audio"] for c in clips} | story)
             for c in clips:
                 self.assertEqual(bank, c["bank"])
                 slot = c["category"] * 4 + c["choice"]

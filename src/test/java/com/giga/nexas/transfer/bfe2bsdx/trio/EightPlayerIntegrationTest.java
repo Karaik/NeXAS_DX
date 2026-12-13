@@ -284,7 +284,18 @@ class EightPlayerIntegrationTest {
             var bank = voices.getVoiceList().get(mek.getMekVoiceInfo().getVersion());
             assertEquals(player.code(), bank.getCharacterCodeName());
             assertEquals(basic.getPilotNameKanji(), bank.getCharacterName());
-            assertEquals(List.of(20, 15, 22, 16, 16, 25, 15, 10).get(i).intValue(), bank.getVoices().size());
+            // DX 对第 10 行按伤害档直接下标访问。武装预览已经回到待机后仍可能发出请求。
+            assertEquals("COMBOEND", voices.getVoiceTypeList().get(10).getVoiceTypeCodeName());
+            var endings = mek.getMekVoiceInfo().getTable().get(10);
+            assertEquals(3, endings.size());
+            for (var choices : endings) {
+                assertEquals(4, choices.size(), player.name);
+                for (var choice : choices) {
+                    assertEquals(-1, choice.getVoiceType());
+                    assertTrue(choice.getGroupId() >= 0 && choice.getGroupId() < bank.getVoices().size());
+                }
+            }
+            assertEquals(List.of(20, 15, 22, 16, 16, 25, 15, 14).get(i).intValue(), bank.getVoices().size());
             for (var voice : bank.getVoices()) {
                 String file = voice.getVoiceFileName() + ".ogg";
                 assertEquals(-1L, Files.mismatch(player.source().resolve("media").resolve(player.name).resolve(file),

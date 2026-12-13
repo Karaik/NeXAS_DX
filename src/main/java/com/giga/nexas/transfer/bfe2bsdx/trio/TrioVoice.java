@@ -66,9 +66,14 @@ public final class TrioVoice {
 
     static void installBank(BatVoiceGrp table, Mek mek, Waz waz, String name, Path media, Path output,
                             int groupCount, Profile profile, Calls calls) throws IOException {
+        installBank(table, mek, waz, name, load(media.resolve(name), output, name, profile), output,
+                groupCount, profile, calls);
+    }
+
+    static void installBank(BatVoiceGrp table, Mek mek, Waz waz, String name, Bank bank, Path output,
+                            int groupCount, Profile profile, Calls calls) throws IOException {
         int group = table.getVoiceList().size();
         require("ENTER".equals(table.getVoiceTypeList().get(6).getVoiceTypeCodeName()), "selection voice row moved");
-        Bank bank = load(media.resolve(name), output, name, profile);
         var material = mek.getMekMaterialBlock();
         require(material.getRegularEntries().size() == 10
                 && material.getTrailingEntries().size() == mek.getMekWeaponInfoMap().size(), "material count " + name);
@@ -107,6 +112,8 @@ public final class TrioVoice {
     static final class Bank {
         final BatVoiceGrp.BatVoiceGroup character = new BatVoiceGrp.BatVoiceGroup();
         final Map<Integer, List<Integer>> categories = new HashMap<>();
+        // DX 专用行不写回 PS2 的 DAT 类别，避免连段收尾台词串到普通攻击或初始化器。
+        final Map<String, List<Integer>> storyRows = new HashMap<>();
         final Set<Path> audio = new LinkedHashSet<>();
 
         List<Integer> ids(int category) {
@@ -114,7 +121,7 @@ public final class TrioVoice {
         }
     }
 
-    private static Bank load(Path directory, Path output, String name, Profile profile) throws IOException {
+    static Bank load(Path directory, Path output, String name, Profile profile) throws IOException {
         var data = new ObjectMapper().readTree(directory.resolve("media.json").toFile());
         require(name.equals(data.required("role").asText()), "wrong media for " + name);
         String code = name.toUpperCase(Locale.ROOT);
@@ -176,10 +183,9 @@ public final class TrioVoice {
         }
         // DX indexes COMBOEND by damage tier (0..3). The first trio splits
         // attacks across DAT categories 0 and 11. Quwon's 11 is an FC instead.
-        var combo = new ArrayList<>(bank.ids(0));
+        var combo = new ArrayList<>(bank.storyRows.getOrDefault("COMBOEND", bank.ids(0)));
         if (!combo.isEmpty() && combo.size() < 4) {
-            // Ayane and Reika have two and three attack calls. Cycle those
-            // through all tiers. Renn has no attack calls and keeps an empty row.
+            // Ayane and Reika have two and three attack calls. Cycle them through all tiers.
             if (bank.categories.containsKey(11)) {
                 combo.addAll(bank.ids(11));
             } else {
@@ -187,7 +193,9 @@ public final class TrioVoice {
                 while (combo.size() < 4) combo.add(attacks.get(combo.size() % attacks.size()));
             }
         }
-        require(combo.isEmpty() || combo.size() == 4, "expected four combo calls");
+        require(combo.size() == 4, "expected four combo calls for " + bank.character.getCharacterCodeName());
+        require("COMBOEND".equals(table.getVoiceTypeList().get(10).getVoiceTypeCodeName()),
+                "combo ending voice row moved");
         Set<Integer> loaded = new TreeSet<>();
         for (var type : table.getVoiceTypeList()) {
             List<Integer> ids = switch (type.getVoiceTypeCodeName()) {
@@ -195,8 +203,9 @@ public final class TrioVoice {
                 case "DAM_L", "WEEKPOINT" -> bank.ids(5);
                 case "WAKEUP" -> bank.ids(6);
                 case "KO" -> bank.ids(9);
-                case "ESCAPE" -> bank.ids(1);
-                case "COUNTER", "LOCKON" -> bank.ids(2);
+                case "ESCAPE" -> bank.storyRows.getOrDefault("ESCAPE", bank.ids(1));
+                case "COUNTER" -> bank.ids(2);
+                case "LOCKON" -> bank.storyRows.getOrDefault("LOCKON", bank.ids(2));
                 // DX also plays ENTER[0] on selection confirmation.
                 case "ENTER" -> bank.ids(7);
                 case "REINFORCE" -> bank.categories.getOrDefault(12 + 7, bank.ids(7));

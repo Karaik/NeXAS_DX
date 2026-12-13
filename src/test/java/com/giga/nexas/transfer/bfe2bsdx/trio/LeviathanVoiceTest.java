@@ -54,10 +54,11 @@ class LeviathanVoiceTest {
             assertEquals(name.toUpperCase(Locale.ROOT), bank.getCharacterCodeName());
             assertEquals(i == 0 ? "橘 玲佳" : "水坂 憐", bank.getCharacterName());
             var voices = bank.getVoices();
-            assertEquals(i == 0 ? 15 : 10, voices.size());
+            assertEquals(i == 0 ? 15 : 14, voices.size());
             for (var voice : voices) {
                 String file = voice.getVoiceFileName() + ".ogg";
-                assertTrue(file.matches(speaker + "[0-9]{4}_v1\\.ogg"));
+                assertTrue(file.matches(speaker + "[0-9]{4}_v1\\.ogg")
+                        || i == 1 && file.matches("RennStory[0-9]{6}\\.ogg"));
                 assertEquals(-1L, Files.mismatch(media.resolve(name).resolve(file), output.resolve(file)));
             }
             var actionFile = output.resolve(name + ".waz");
@@ -76,8 +77,20 @@ class LeviathanVoiceTest {
                     if ("ENTER".equals(type)) {
                         assertEquals(speaker + "0901", voices.get(cell.get(0).getGroupId()).getVoiceCodeName());
                     }
-                    if ("COMBOEND".equals(type)) assertEquals(i == 0 ? 4 : 0, cell.size());
-                    if (i == 1 && Set.of("ESCAPE", "LOCKON", "COUNTER").contains(type)) assertTrue(cell.isEmpty());
+                    if ("COMBOEND".equals(type)) {
+                        assertEquals(10, t);
+                        assertEquals(4, cell.size(), speaker + " must support all damage tiers after a combo");
+                        if (i == 1) {
+                            assertEquals(List.of("RennStory108472", "RennStory109682", "RennStory108472", "RennStory109682"),
+                                    cell.stream().map(e -> voices.get(e.getGroupId()).getVoiceCodeName()).toList());
+                        }
+                    }
+                    if (i == 1 && "COUNTER".equals(type)) assertTrue(cell.isEmpty());
+                    if (i == 1 && Set.of("ESCAPE", "LOCKON").contains(type)) {
+                        assertEquals(1, cell.size());
+                        assertEquals("ESCAPE".equals(type) ? "RennStory108491" : "RennStory109196",
+                                voices.get(cell.get(0).getGroupId()).getVoiceCodeName());
+                    }
                 }
             }
             checkCalls(parsed, voices, i == 1);
@@ -124,6 +137,25 @@ class LeviathanVoiceTest {
             }
             assertEquals(expected.contains(row) ? 1 : 0, calls, "Unexpected or repeated call at row " + row);
         }
+    }
+
+    @Test
+    void rejectWrongRennSpeakerOrChangedClipBeforePublishing() throws IOException {
+        var json = new ObjectMapper();
+        var media = ROOT.resolve("media/Leviathan2");
+        var index = json.readTree(media.resolve("renn-story.json").toFile());
+        var path = output.resolve("renn-story.json");
+        var cue = (com.fasterxml.jackson.databind.node.ObjectNode) index.required("clips").get(0);
+        cue.put("speaker", 0);
+        json.writeValue(path.toFile(), index);
+        assertThrows(IOException.class, () -> LeviathanVoice.addRennStory(new TrioVoice.Bank(), output,
+                output.resolve("unpublished")));
+        cue.put("speaker", 6);
+        json.writeValue(path.toFile(), index);
+        Files.writeString(output.resolve(cue.required("audio").asText()), "wrong clip");
+        assertThrows(IOException.class, () -> LeviathanVoice.addRennStory(new TrioVoice.Bank(), output,
+                output.resolve("unpublished")));
+        assertFalse(Files.exists(output.resolve("unpublished")));
     }
 
     @Test
