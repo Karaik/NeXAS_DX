@@ -72,6 +72,13 @@ public class RebindWazStepV2 {
 
         // Step 7-5: 对这一步已经明确会改的外部引用做结果校验。
         validateRebindResult(targetWaz, context);
+
+        // 仅增强赤緒的主 WAZ 副本，源对象和共用的辅助 WAZ 均保留原值。
+        if ("AKAO".equalsIgnoreCase(request.getMekaCodeName())
+                && "AKAO".equalsIgnoreCase(request.getWazCodeName())
+                && "Akao.waz".equalsIgnoreCase(request.getWazFileName())) {
+            AkaoHitEnhancement.apply(targetWaz);
+        }
         return targetWaz;
     }
 
