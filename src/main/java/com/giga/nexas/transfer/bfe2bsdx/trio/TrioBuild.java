@@ -13,6 +13,7 @@ import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
+import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
 import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
@@ -26,22 +27,76 @@ import java.util.Locale;
 public final class TrioBuild {
     public record Result(Path exe, Path assets, Path pac, Path alternate) {}
     private record Player(int id, String previous, String name) {}
-    private static final List<Player> PLAYERS = List.of(
-            new Player(77, "Zako113a", "Genha"),
-            new Player(76, "Zako112a", "Yagisawa"),
-            new Player(65, "Zako001a", "Bachelor"));
+
+    /** 每批只替换已有机体。技能、图像和语音按上一批的实际表尾接续。 */
+    public enum Batch {
+        TRIO("trio", 122, 152, 42, "BFE3_", List.of(
+                new Player(77, "Zako113a", "Genha"),
+                new Player(76, "Zako112a", "Yagisawa"),
+                new Player(65, "Zako001a", "Bachelor"))),
+        SECOND("second", 125, 156, 45, "BFE4_", List.of(
+                new Player(56, "Zako011c", "Quwon"),
+                new Player(33, "Zako009c", "Ayane"),
+                new Player(39, "Zako020a", "Tukina"))),
+        EIGHT("leviathan", 128, 159, 48, "BFE5_", List.of(
+                new Player(53, "Zako202a", "Leviathan"),
+                new Player(35, "Zako026a", "Leviathan2")));
+
+        final String source, soundPrefix;
+        final int wazBase, spriteBase, voiceBase;
+        private final List<Player> players;
+
+        Batch(String source, int wazBase, int spriteBase, int voiceBase, String soundPrefix, List<Player> players) {
+            this.source = source;
+            this.wazBase = wazBase;
+            this.spriteBase = spriteBase;
+            this.voiceBase = voiceBase;
+            this.soundPrefix = soundPrefix;
+            this.players = players;
+        }
+
+        int ordinalOf(String name) {
+            for (int i = 0; i < players.size(); i++) if (players.get(i).name.equals(name)) return i;
+            return -1;
+        }
+
+        static Batch forActor(String name) throws IOException {
+            for (Batch batch : values()) if (batch.ordinalOf(name) >= 0) return batch;
+            throw new IOException("Unknown BFE player " + name);
+        }
+
+        // 只有第一批提供共用特效，后两批都沿用它的图组 155。
+        int finalSpriteCount() { return spriteBase + players.size() + (this == TRIO ? 1 : 0); }
+        int finalVoiceCount() { return voiceBase + players.size(); }
+    }
     private static final String ENCODING = "windows-31j";
     private final BsdxBinService io = new BsdxBinService();
     private final TsukuyomiBsdxBaselineBundle groups = new TsukuyomiBsdxBaselineBundle();
-    private final Path baseline, trio, assets;
+    private final Path baseline, resources, trio, assets;
+    private final Batch batch;
 
-    private TrioBuild(Path baseline, Path trio, Path assets) {
+    private TrioBuild(Path baseline, Path resources, Path assets, Batch batch) {
         this.baseline = baseline;
-        this.trio = trio;
+        this.resources = resources;
+        this.batch = batch;
+        this.trio = resources.resolve(batch.source);
         this.assets = assets;
     }
 
     public static Result build(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.TRIO, null);
+    }
+
+    public static Result buildSecond(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.SECOND, null);
+    }
+
+    public static Result buildEight(Path baseline, Path sourceExe, Path resources, Path output, Path tooru) throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath());
+    }
+
+    private static Result build(Path baseline, Path sourceExe, Path resources, Path output, Batch batch,
+                                Path tooru) throws IOException {
         Path root = output.toAbsolutePath().normalize();
         Path target = Path.of("target").toRealPath();
         if (!root.startsWith(target) || !root.getParent().toRealPath().equals(root.getParent())
@@ -51,10 +106,29 @@ public final class TrioBuild {
         Files.createDirectory(root);
         Path assets = Files.createDirectory(root.resolve("assets"));
         Path exe = root.resolve("BaldrSky.exe");
-        byte[] voiced = TrioVoiceEligibility.apply(Files.readAllBytes(sourceExe));
-        Files.write(exe, TrioDefaultGear.apply(voiced));
-        var stage = new TrioBuild(baseline, resources.resolve("trio"), assets);
+        byte[] source = Files.readAllBytes(sourceExe);
+        Files.write(exe, switch (batch) {
+            case TRIO -> TrioDefaultGear.apply(TrioVoiceEligibility.apply(source));
+            case SECOND -> SecondCompatibility.apply(source);
+            case EIGHT -> LeviathanCompatibility.apply(source);
+        });
+        var stage = new TrioBuild(baseline, resources, assets, batch);
         stage.assemble();
+        if (batch != Batch.TRIO) {
+            // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
+            try (var files = Files.list(baseline)) {
+                for (Path old : files.filter(Files::isRegularFile).toList()) {
+                    Path destination = assets.resolve(old.getFileName());
+                    if (Files.notExists(destination)) Files.copy(old, destination);
+                }
+            }
+        }
+        if (batch == Batch.EIGHT) {
+            // 透以前的资源不在前两批增量里，按原始名字单独覆盖。新鲜 V2 基线也能重复应用。
+            AkaoEnhancement.install(tooru, assets);
+            MenuOutlines.install(tooru, assets);
+            NamedModPacks.install(assets);
+        }
         // Keep only one loose asset tree. Both archives differ only in Tooru's voice bank.
         var voices = stage.groups.getBatVoiceGrp();
         var original = voices.getVoiceList().get(41);
@@ -75,9 +149,9 @@ public final class TrioBuild {
         groups.setSeGroupGrp(read(baseline, "SeGroup.grp", SeGroupGrp.class));
         groups.setBatVoiceGrp(read(baseline, "BatVoice.grp", BatVoiceGrp.class));
         require(groups.getMekaGroupGrp().getMekaList().size() == 114
-                && groups.getWazaGroupGrp().getWazaList().size() == 122
-                && groups.getSpriteGroupGrp().getSpriteList().size() == 152
-                && groups.getBatVoiceGrp().getVoiceList().size() == 42, "Unexpected Tooru group layout");
+                && groups.getWazaGroupGrp().getWazaList().size() == batch.wazBase
+                && groups.getSpriteGroupGrp().getSpriteList().size() == batch.spriteBase
+                && groups.getBatVoiceGrp().getVoiceList().size() == batch.voiceBase, "Unexpected BFE input layout");
         Path actions = trio.resolve("actions");
         var catalog = new ObjectMapper().readTree(actions.resolve("actions.json").toFile());
         mergeEffects(actions, catalog);
@@ -85,11 +159,12 @@ public final class TrioBuild {
         Dat gear = read(baseline, "WeaponEquip.dat", Dat.class);
         Dat budget = read(baseline, "BQMekaMemory.dat", Dat.class);
         require(gear.getData().size() == 114 && budget.getData().size() == 114, "Unexpected actor tables");
-        for (Player player : PLAYERS) {
+        var players = batch.players;
+        for (Player player : players) {
             JsonNode actor = catalog.required("characters").required(player.name.toLowerCase(Locale.ROOT));
             installPlayer(player, actor, gear, meka, budget);
         }
-        installSprite("EFFECT", "TrioEft", "TRIO_EFT");
+        if (batch == Batch.TRIO) installSprite("EFFECT", "TrioEft", "TRIO_EFT");
         write("Meka.dat", meka);
         write("WeaponEquip.dat", gear);
         write("BQMekaMemory.dat", budget);
@@ -98,16 +173,37 @@ public final class TrioBuild {
         write("SpriteGroup.grp", groups.getSpriteGroupGrp());
         write("SeGroup.grp", groups.getSeGroupGrp());
         padMaterials();
-        TrioMenu.install(baseline, assets, trio.resolve("media"), PLAYERS.stream().mapToInt(Player::id).toArray());
-        TrioOpponents.install(baseline, assets);
+        int[] ids = players.stream().mapToInt(Player::id).toArray();
+        Path media = trio.resolve("media");
+        switch (batch) {
+            case TRIO -> {
+                TrioMenu.install(baseline, assets, media, ids);
+                TrioOpponents.install(baseline, assets);
+            }
+            case SECOND -> {
+                TrioMenu.installSecond(baseline, assets, media, ids);
+                SecondOpponents.install(baseline, assets);
+            }
+            case EIGHT -> {
+                TrioMenu.installLeviathans(baseline, assets, media, ids);
+                LeviathanOpponents.install(baseline, assets);
+            }
+        }
     }
 
     private void installPlayer(Player player, JsonNode actor, Dat gear, Dat meka, Dat budget) throws IOException {
         int id = player.id;
         String name = player.name;
         var row = groups.getMekaGroupGrp().getMekaList().get(id);
+        // 这三个 NPC 有原厂配装。输入常量用于识别旧表，绝不拿玩家存档当构建输入。
+        var oldGear = switch (id) {
+            case 39 -> List.of(-1,-1,-1,-1,-1,-1,-1,-1,-1,0,1,2,-1,-1);
+            case 53 -> List.of(-1,-1,-1,-1,-1,-1,0,-1,-1,1,3,2,-1,-1);
+            case 35 -> List.of(0,-1,-1,1,3,2,5,-1,-1,4,6,7,8,-1);
+            default -> java.util.Collections.nCopies(14, -1);
+        };
         require(player.previous.equalsIgnoreCase(row.getMekaName())
-                && gear.getData().get(id).stream().allMatch(v -> v.equals(-1)), "Occupied player slot " + id);
+                && gear.getData().get(id).equals(oldGear), "Occupied player slot " + id);
         row.setMekaName(name);
         row.setMekaCodeName(name.toUpperCase(Locale.ROOT));
         var matches = meka.getData().stream().filter(r -> r.get(0).equals(id)).toList();
@@ -118,9 +214,13 @@ public final class TrioBuild {
         var waza = groups.getWazaGroupGrp().getWazaList();
         var voices = groups.getBatVoiceGrp();
         int sprite = groups.getSpriteGroupGrp().getSpriteList().size();
-        Mek mek = TrioMek.build(baseline, name, actor, waza.size(), sprite, voices.getVoiceList().size());
+        Mek mek = TrioMek.build(baseline, resources, name, actor, waza.size(), sprite, voices.getVoiceList().size());
         Waz waz = read(trio.resolve("actions"), name + ".waz", Waz.class);
-        TrioVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
+        switch (batch) {
+            case TRIO -> TrioVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
+            case SECOND -> SecondVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
+            case EIGHT -> LeviathanVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
+        }
         var entry = new WazaGroupGrp.WazaGroupEntry();
         entry.setExistFlag(1);
         entry.setWazaName(mek.getMekBasicInfo().getPilotNameKanji());
@@ -189,7 +289,7 @@ public final class TrioBuild {
             var item = new SeGroupGrp.SeGroupItem();
             item.setExistFlag(1);
             item.setSeItemName(sound.required("name").asText());
-            item.setSeItemCodeName("BFE3_" + sounds.size());
+            item.setSeItemCodeName(batch.soundPrefix + sounds.size());
             item.setSeFileName(file.substring(0, file.length() - 4));
             sounds.add(item);
             copyNew(actions, file);
@@ -233,7 +333,8 @@ public final class TrioBuild {
         PacUtil.pack(assets.toString(), "4", assets.getParent());
         Path produced = assets.resolveSibling("assets.pacNew");
         PacDeliveryVerifier.verify(assets, produced);
-        return Files.move(produced, directory.resolve("Update7.pac"));
+        // 以独立文件名发布，原版 Update.pac、Update2.pac 继续由游戏加载。
+        return Files.move(produced, directory.resolve(NamedModPacks.CUMULATIVE));
     }
 
     private static void require(boolean valid, String message) throws IOException {

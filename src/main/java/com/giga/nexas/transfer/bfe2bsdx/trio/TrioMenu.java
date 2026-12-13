@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Replace three player choices in a Tooru build. The original opponent animations remain available. */
+/** Replace existing player choices without increasing the 70-button selection screen. */
 public final class TrioMenu {
     private static final String ENCODING = "windows-31j";
     private static final String SELECT = "SelectMekaMenu.dat", PILOT = "MekaPilot.dat";
@@ -29,12 +29,32 @@ public final class TrioMenu {
             new Slot("Genha", "ゲンハ", 27, List.of(43, 35, 120)),
             new Slot("Yagisawa", "八木澤 宗次", 34, List.of(87, 34, 121)),
             new Slot("Bachelor", "バチェラ", 35, List.of(99, 65, 122)));
+    private static final List<Slot> SECOND = List.of(
+            new Slot("Quwon", "クーウォン", 36, List.of(68, 55, 123)),
+            new Slot("Ayane", "紫藤 彩音", 37, List.of(66, 27, 124)),
+            new Slot("Tukina", "笹桐 月菜", 28, List.of(64, 56, 125)));
+    private static final List<Slot> LEVIATHANS = List.of(
+            new Slot("Leviathan", "橘 玲佳", 38, List.of(72, 75, 126)),
+            new Slot("Leviathan2", "水坂 憐", 43, List.of(57, 39, 127)));
 
     private TrioMenu() {}
 
     public static void install(Path baseline, Path output, Path media, int[] ids) throws IOException {
-        require(ids.length == SLOTS.size() && Arrays.stream(ids).distinct().count() == ids.length,
-                "expected three distinct player IDs");
+        install(baseline, output, media, ids, SLOTS, 36, "Tooru");
+    }
+
+    static void installSecond(Path baseline, Path output, Path media, int[] ids) throws IOException {
+        install(baseline, output, media, ids, SECOND, 39, "Genha");
+    }
+
+    static void installLeviathans(Path baseline, Path output, Path media, int[] ids) throws IOException {
+        install(baseline, output, media, ids, LEVIATHANS, 42, "Genha");
+    }
+
+    private static void install(Path baseline, Path output, Path media, int[] ids, List<Slot> slots,
+                                int firstRow, String panelTemplate) throws IOException {
+        require(ids.length == slots.size() && Arrays.stream(ids).distinct().count() == ids.length,
+                "expected distinct player IDs for this batch");
         for (String file : List.of(SELECT, PILOT, GRID, PORTRAITS)) {
             Path original = baseline.resolve(file), target = output.resolve(file);
             if (Files.exists(target)) {
@@ -48,13 +68,14 @@ public final class TrioMenu {
         var grid = spm(io, baseline, GRID);
         var portraits = spm(io, baseline, PORTRAITS);
         require(menu.getData().get(35).equals(List.of(10, 98, -1)) && pilots.getData().get(26).equals(List.of(10))
-                && grid.getAnimData().size() == 99 && pilots.getData().size() == portraits.getAnimData().size(),
+                && grid.getAnimData().size() == 99 + firstRow - 36
+                && pilots.getData().size() == portraits.getAnimData().size(),
                 "expected Tooru selection and pilot rows");
         Map<String, Spm> panels = new LinkedHashMap<>();
         List<Path> images = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
-            Slot slot = SLOTS.get(i);
-            int id = ids[i], row = 36 + i;
+            Slot slot = slots.get(i);
+            int id = ids[i], row = firstRow + i;
             int opponent = -1;
             for (int j = 0; j < menu.getData().size(); j++) {
                 if (!menu.getData().get(j).get(0).equals(id)) continue;
@@ -62,7 +83,9 @@ public final class TrioMenu {
                         "occupied or duplicate player ID " + id);
                 opponent = j;
             }
-            require(opponent >= 0 && !pilots.getData().contains(List.of(id)), "expected opponent-only ID " + id);
+            // 原机体 35 没有选机表记录。其余机体必须来自非玩家行。
+            require((id == 35 ? opponent == -1 : opponent >= 0) && !pilots.getData().contains(List.of(id)),
+                    "expected opponent-only ID " + id);
             require(menu.getData().get(row).equals(slot.previous)
                     && pilots.getData().get(slot.pilotIndex).equals(List.of(slot.previous.get(0))),
                     "unexpected selection or pilot row for " + slot.name);
@@ -88,7 +111,8 @@ public final class TrioMenu {
                 page(grid, selection, p, path, image, rect(-width / 2, -48, width, 96));
             }
             // Move the entire old choice to the vacated opponent-only row, including its original unlock field.
-            menu.getData().set(opponent, menu.getData().get(row));
+            if (opponent >= 0) menu.getData().set(opponent, menu.getData().get(row));
+            else menu.addRow(new ArrayList<>(menu.getData().get(row))); // 保留 57 的敌机图，追加行不创建玩家按钮。
             menu.getData().set(row, List.of(id, animation, -1));
             pilots.getData().set(slot.pilotIndex, List.of(id));
             var pilot = portraits.getAnimData().get(slot.pilotIndex);
@@ -107,9 +131,10 @@ public final class TrioMenu {
                         width, height));
             }
             for (String prefix : List.of("C", "G", "M")) {
-                var panel = spm(io, baseline, prefix + "_Tooru.spm");
+                var panel = spm(io, baseline, prefix + "_" + panelTemplate + ".spm");
                 for (var entry : panel.getImageData()) {
-                    String file = entry.getImageName().replace("TOORU", code).replace("Tooru", slot.name);
+                    String file = entry.getImageName().replace(panelTemplate.toUpperCase(Locale.ROOT), code)
+                            .replace(panelTemplate, slot.name);
                     require(!file.equals(entry.getImageName()), "unexpected HUD template " + file);
                     entry.setImageName(file);
                     var image = bitmap(dir.resolve(file), images);
@@ -125,7 +150,7 @@ public final class TrioMenu {
                 panels.put(prefix + "_" + slot.name + ".spm", panel);
             }
         }
-        require(images.size() == 24, "expected eight images per pilot");
+        require(images.size() == slots.size() * 8, "expected eight images per pilot");
         for (Path image : images) require(Files.notExists(output.resolve(image.getFileName())), "existing " + image);
         for (String name : panels.keySet()) require(Files.notExists(output.resolve(name)), "existing " + name);
         Files.createDirectories(output);

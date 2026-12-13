@@ -196,6 +196,42 @@ class ManagedPlayableBuildTest {
     }
 
     @Test
+    void preparingOtherCaseCanRetireWithoutAManifestButOwnInputsStayPinned() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = Files.createDirectories(project.resolve("target/bhe-playable-runtime/preparing"));
+        Path state = consumer.resolve("state.json");
+        var fixture = JSON.createObjectNode();
+        fixture.put("status", "preparing");
+        fixture.put("case", consumer.toString());
+        fixture.put("owned_directory", consumer.toString());
+        var inputs = fixture.putArray("preparing_inputs");
+        inputs.add(project.resolve("game").toString()).add(project.resolve("game/game.exe").toString())
+                .add(project.resolve("save").toString());
+        text(state, JSON.writeValueAsString(fixture));
+        Path current = completed(null, "current");
+        assertFalse(Files.exists(old));
+        inputs.add(current.resolve("sou/Update3.pac").toString());
+        Files.writeString(state, JSON.writeValueAsString(fixture));
+        try (ManagedPlayableBuild fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(current.resolve("sou/Update3.pac")));
+    }
+
+    @Test
+    void incompletePreparationStillBlocksRetirement() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = Files.createDirectories(project.resolve("target/bhe-playable-runtime/incomplete"));
+        text(consumer.resolve("state.json"), JSON.writeValueAsString(Map.of("status", "preparing",
+                "case", consumer.toString(), "owned_directory", consumer.toString(),
+                "preparing_inputs", List.of(project.toString(), project.toString(), "relative"))));
+        try (ManagedPlayableBuild fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/Update3.pac")));
+    }
+
+    @Test
     void terminalCaseCanReleaseItsReference() throws Exception {
         Path old = completed(null, "old");
         Path caseRoot = Files.createDirectories(project.resolve("target/bhe-playable-runtime/previous-case"));

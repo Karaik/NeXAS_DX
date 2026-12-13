@@ -10,29 +10,74 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Install the BFE trio on the verified Tooru result without rebuilding the earlier eleven stages. */
+/** 从上一阶段的受管回执继续构建。每个入口只写自己的输出目录。 */
 public class TestBfeTrioRunner {
     @Test
     void testBuildBfeTrio() throws Exception {
+        buildBatch(TrioBuild.Batch.TRIO);
+    }
+
+    @Test
+    void testBuildSecond() throws Exception {
+        buildBatch(TrioBuild.Batch.SECOND);
+    }
+
+    @Test
+    void testBuildEight() throws Exception {
+        buildBatch(TrioBuild.Batch.EIGHT);
+    }
+
+    private void buildBatch(TrioBuild.Batch batch) throws Exception {
         var root = Path.of("").toRealPath();
-        try (var build = ManagedPlayableBuild.start(root, "target/bfe-trio-builds", System.err::println)) {
+        String kind = batch.name().toLowerCase(java.util.Locale.ROOT);
+        String prior = switch (batch) {
+            case TRIO -> "full";
+            case SECOND -> "trio";
+            case EIGHT -> "second";
+        };
+        String parent = "bfe-" + (prior.equals("full") ? "playable" : prior) + "-builds";
+        try (var build = ManagedPlayableBuild.start(root, "target/bfe-" + kind + "-builds", System.err::println)) {
             try {
-                Path input = root.resolve("target/bfe-playable-builds/latest.json");
-                SouBaseline.fromReceipt(input);
-                var previous = new ObjectMapper().readTree(input.toFile());
-                assertEquals("full", previous.required("packageKind").asText());
+                Path input = root.resolve("target").resolve(parent).resolve("latest.json");
+                if (batch == TrioBuild.Batch.TRIO) SouBaseline.fromReceipt(input);
+                var json = new ObjectMapper();
+                var previous = json.readTree(input.toFile());
+                assertEquals(prior, previous.required("packageKind").asText());
                 var source = Path.of(previous.required("exe").asText()).toRealPath();
                 var baseline = Path.of(previous.required("assetRoot").asText()).toRealPath();
                 var owner = Path.of(previous.required("buildRoot").asText()).toRealPath();
+                assertEquals(input.getParent().toRealPath(), owner.getParent());
+                var marker = json.readTree(owner.resolve(".bhe-playable-owned.json").toFile());
+                assertEquals("COMPLETE", marker.required("state").asText());
+                assertEquals(marker.required("receiptSha256").asText(),
+                        TestBheByJinkiRunner.sha256(owner.resolve("build.json")));
+                assertEquals(previous, json.readTree(owner.resolve("build.json").toFile()));
                 assertTrue(source.startsWith(owner) && baseline.startsWith(owner));
                 var hash = previous.required("exeSha256").asText();
                 assertEquals(hash, TestBheByJinkiRunner.sha256(source));
                 var media = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"));
-                var result = TrioBuild.build(baseline, source, media, build.runRoot().resolve("trio"));
+                Path destination = build.runRoot().resolve(kind);
+                var result = switch (batch) {
+                    case TRIO -> TrioBuild.build(baseline, source, media, destination);
+                    case SECOND -> TrioBuild.buildSecond(baseline, source, media, destination);
+                    case EIGHT -> {
+                        // 透和赤緒的散件来自同一条链的全量包，不能误用另一套安装目录。
+                        Path first = Path.of(previous.required("trioBuild").asText()).toRealPath();
+                        assertEquals(root.resolve("target/bfe-trio-builds"), first.getParent());
+                        var trio = json.readTree(first.resolve("build.json").toFile());
+                        Path tooru = Path.of(trio.required("tooruBuild").asText()).toRealPath();
+                        assertEquals(root.resolve("target/bfe-playable-builds"), tooru.getParent());
+                        var full = tooru.resolve("build.json");
+                        SouBaseline.fromReceipt(full);
+                        Path assets = Path.of(json.readTree(full.toFile()).required("assetRoot").asText()).toRealPath();
+                        assertTrue(assets.startsWith(tooru));
+                        yield TrioBuild.buildEight(baseline, source, media, destination, assets);
+                    }
+                };
                 TestBheByJinkiRunner.finishBuild(build, source, hash, result.assets(), result.exe(),
                         result.pac(), true, Map.of(
-                                "packageKind", "trio",
-                                "tooruBuild", owner.toString(),
+                                "packageKind", kind,
+                                prior.equals("full") ? "tooruBuild" : prior + "Build", owner.toString(),
                                 "alternateVoicePac", result.alternate().toString(),
                                 "alternateVoiceSha256", TestBheByJinkiRunner.sha256(result.alternate())));
             } catch (Exception | Error failure) {

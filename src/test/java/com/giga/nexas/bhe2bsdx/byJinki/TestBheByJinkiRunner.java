@@ -362,8 +362,14 @@ public class TestBheByJinkiRunner {
         if (includeSou) characters.add("sou");
         if (extension.containsKey("alternateVoicePac")) {
             characters.add("tooru");
-            if ("trio".equals(extension.get("packageKind"))) {
+            if (List.of("trio", "second", "eight").contains(extension.get("packageKind"))) {
                 characters.addAll(List.of("genha", "yagisawa", "bachelor"));
+            }
+            if (List.of("second", "eight").contains(extension.get("packageKind"))) {
+                characters.addAll(List.of("quwon", "ayane", "tukina"));
+            }
+            if ("eight".equals(extension.get("packageKind"))) {
+                characters.addAll(List.of("leviathan", "leviathan2"));
             }
             receipt.putAll(extension);
         }

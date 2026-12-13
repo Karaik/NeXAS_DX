@@ -62,6 +62,8 @@ final class ManagedPlayableBuild implements AutoCloseable {
         // 独立验证、BFE 整包和差分包各自发布、回收，避免覆盖它们依赖的蒼基线。
         boolean independent = root.equals(target.resolve("bfe-playable-builds"))
                 || root.equals(target.resolve("bfe-trio-builds"))
+                || root.equals(target.resolve("bfe-second-builds"))
+                || root.equals(target.resolve("bfe-eight-builds"))
                 || root.equals(target.resolve("bhe-standalone-builds"))
                 || root.equals(target.resolve("bfe-overlay-builds"));
         this.latest = independent ? root.resolve("latest.json") : target.resolve("bhe-playable-build-latest.json");
@@ -434,6 +436,25 @@ final class ManagedPlayableBuild implements AutoCloseable {
                         && state.path("cleanup_pending").isBoolean() && !state.path("cleanup_pending").booleanValue();
                 if (terminal) continue; // The shared usage lease still covers final source verification.
                 Path manifestPath = consumer.resolve("manifest.json");
+                // 准备独立游戏副本期间清单尚未发布。只接受持有输入租约的准备阶段
+                // 登记的完整绝对路径列表，仍要检查两遍引用并独占旧产物的使用锁。
+                if ("preparing".equals(state.path("status").asText())
+                        && consumer.toString().equals(state.path("case").asText())
+                        && consumer.toString().equals(state.path("owned_directory").asText())
+                        && !state.has("process") && !state.has("launcher_pid") && !state.has("cleanup_pending")
+                        && Files.notExists(manifestPath, LinkOption.NOFOLLOW_LINKS)) {
+                    JsonNode inputs = state.path("preparing_inputs");
+                    if (!inputs.isArray() || inputs.size() < 3) throw new IOException("Incomplete input list: " + consumer);
+                    for (JsonNode input : inputs) {
+                        if (!input.isTextual() || !Path.of(input.textValue()).isAbsolute()) {
+                            throw new IOException("Invalid preparing input: " + consumer);
+                        }
+                        if (Path.of(input.textValue()).normalize().startsWith(directory)) {
+                            throw new IOException("Preparing consumer retains build: " + consumer);
+                        }
+                    }
+                    continue;
+                }
                 // A failed private copy may end before manifest publication. It cannot be launched,
                 // and its own files are outside the build that is being retired.
                 if ("prepare_failed".equals(state.path("status").asText())
@@ -445,7 +466,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
                 ObjectNode manifest = object(manifestPath);
                 List<Path> references = new ArrayList<>();
                 for (String key : List.of("exe_source", "pac_sources", "source_files", "base_dir",
-                        "original_save", "save_dir", "seed_source")) collectPaths(manifest.get(key), references);
+                        "original_save", "save_dir", "seed_source", "app_manifest_source")) collectPaths(manifest.get(key), references);
                 if (references.isEmpty()) throw new IOException("Unknown active/prepared consumer schema: " + consumer);
                 if (references.stream().anyMatch(p -> p.startsWith(directory)))
                     throw new IOException("Prepared/active/cleanup consumer retains build: " + consumer);

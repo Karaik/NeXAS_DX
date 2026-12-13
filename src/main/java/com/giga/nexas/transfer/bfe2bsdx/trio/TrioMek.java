@@ -29,7 +29,8 @@ import java.util.TreeSet;
 public final class TrioMek {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int EFFECT = 155;
-    private static final int VOICES = 45;
+    private final int spriteCount;
+    private final int voiceCount;
     private static final Path DX = Path.of("src/main/resources/game/bsdx");
     private final BsdxBinService codec = new BsdxBinService();
     private final Map<Integer, Spm> sprites = new HashMap<>();
@@ -52,12 +53,29 @@ public final class TrioMek {
             case "Bachelor" -> new Profile("バチェラ", "BACHELOR",
                     "多彩なビットで相手を包囲する遠距離型。接近してきた相手には蹴りを浴びせ、再び距離を取る。",
                     14, 500, 3, 5, 3, 5);
+            case "Quwon" -> new Profile("クーウォン", "QUWON",
+                    "薙刀と火槍を振るう万能型。膝蹴りから斬撃につなぎ、離れた相手は火龍砲で追撃する。",
+                    15, 550, 5, 4, 4, 4);
+            case "Ayane" -> new Profile("紫藤 彩音", "AYANE SHIDOU",
+                    "接近戦とミサイル攻撃を得意とする。鋭い爪で斬り上げた相手に、空中で追撃を加える。",
+                    13, 500, 5, 4, 3, 5);
+            case "Tukina" -> new Profile("笹桐 月菜", "TSUKINA SASAGIRI",
+                    "剣と盾に加え、光弾や衛星レーザーも使いこなす。掌打で浮かせ、豊富な射撃で追い詰める。",
+                    15, 500, 4, 5, 3, 5);
+            case "Leviathan" -> new Profile("橘 玲佳", "REIKA TACHIBANA",
+                    "リバイアサンを操り、瞬間移動と広範囲の砲撃で敵を翻弄する。近距離では殻を使い、攻めに転じよう。",
+                    14, 550, 3, 5, 4, 4);
+            case "Leviathan2" -> new Profile("水坂 憐", "REN MINASAKA",
+                    "リバイアサンの力で光の糸を放ち、敵の逃げ道をふさぐ。接近した敵を「永遠の世界」に引き込もう。",
+                    14, 500, 4, 5, 3, 5);
             default -> throw new IOException("Unknown BFE player " + name);
         };
     }
 
-    private TrioMek(int spriteId) {
+    private TrioMek(int spriteId, TrioBuild.Batch batch) {
         self = spriteId;
+        spriteCount = batch.finalSpriteCount();
+        voiceCount = batch.finalVoiceCount();
     }
 
     private <T> T read(Path file, Class<T> type) throws IOException {
@@ -66,24 +84,35 @@ public final class TrioMek {
 
     public static Mek build(Path baseline, String name, JsonNode character, int wzId,
                             int spriteId, int voiceId) throws IOException {
+        Path root = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"));
+        return build(baseline, root, name, character, wzId, spriteId, voiceId);
+    }
+
+    static Mek build(Path baseline, Path resources, String name, JsonNode character, int wzId,
+                     int spriteId, int voiceId) throws IOException {
         Profile p = profile(name);
-        if (voiceId < 42 || voiceId >= VOICES || spriteId != voiceId + 110
+        var batch = TrioBuild.Batch.forActor(name);
+        int ordinal = batch.ordinalOf(name);
+        if (voiceId != batch.voiceBase + ordinal || spriteId != batch.spriteBase + ordinal
+                || wzId != batch.wazBase + ordinal
                 || !character.path("file").asText().equals(name + ".waz")) {
             throw new IOException("Unmatched trio catalog or group numbers for " + name);
         }
-        return new TrioMek(spriteId).assemble(baseline, name, p, character, wzId);
+        Path source = resources.resolve(batch.source);
+        Path effect = batch == TrioBuild.Batch.TRIO ? source.resolve("sprites/EFFECT/TrioEft.spm")
+                : baseline.resolve("TrioEft.spm");
+        return new TrioMek(spriteId, batch).assemble(baseline, source, effect, name, p, character, wzId);
     }
 
-    private Mek assemble(Path baseline, String name, Profile p, JsonNode character, int wzId) throws IOException {
-        Path trio = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"))
-                .resolve("trio");
+    private Mek assemble(Path baseline, Path trio, Path effect, String name, Profile p,
+                         JsonNode character, int wzId) throws IOException {
         Path actions = trio.resolve("actions");
         var mek = read(baseline.resolve("Tooru.mek"), Mek.class);
         var kou = read(DX.resolve("mek/Kou.mek"), Mek.class);
         var main = read(actions.resolve(name + ".waz"), Waz.class);
         sprites.put(self, read(trio.resolve("sprites").resolve(name.toUpperCase(Locale.ROOT))
                 .resolve(name + ".spm"), Spm.class));
-        sprites.put(EFFECT, read(trio.resolve("sprites/EFFECT/TrioEft.spm"), Spm.class));
+        sprites.put(EFFECT, read(effect, Spm.class));
         // A missile smoke trail in the new Tama04 tail uses the native Laser line chain.
         var link = baseline.resolve("Link.spm");
         sprites.put(6, read(Files.isRegularFile(link) ? link : DX.resolve("spm/Link.spm"), Spm.class));
@@ -94,7 +123,8 @@ public final class TrioMek {
         mek.setFileName(name);
         var basic = mek.getMekBasicInfo();
         int originalSprite = basic.getSpmFileSequence();
-        basic.setMekName(p.pilot());
+        // 两台机体共用原盘机体名，驾驶员、动作组与选人图仍然独立。
+        basic.setMekName(name.startsWith("Leviathan") ? "リバイアサン" : p.pilot());
         basic.setMekNameEnglish(name.toUpperCase(Locale.ROOT));
         basic.setPilotNameKanji(p.pilot());
         basic.setPilotNameRoma(p.roman());
@@ -211,20 +241,20 @@ public final class TrioMek {
             row.setOffset(0);
             row.setLength(0);
             var groups = row.getSpriteGroups();
-            pad(groups, EFFECT + 1);
+            pad(groups, spriteCount);
             if (groups.get(originalSprite).length != 0) groups.set(self, values(basic));
             groups.set(originalSprite, new int[0]);
             row.getVoiceGroups().clear();
-            pad(row.getVoiceGroups(), VOICES);
+            pad(row.getVoiceGroups(), voiceCount);
         }
         List<PluginEntry> trailing = new ArrayList<>();
         for (var weapon : mek.getMekWeaponInfoMap().values()) {
             var row = new PluginEntry();
             row.setLength(0);
             row.setOffset(0);
-            pad(row.getSpriteGroups(), EFFECT + 1);
+            pad(row.getSpriteGroups(), spriteCount);
             pad(row.getSeGroups(), seCount);
-            pad(row.getVoiceGroups(), VOICES);
+            pad(row.getVoiceGroups(), voiceCount);
             var closure = new Materials();
             closure.visit(JSON.valueToTree(main.getSkillList().get(weapon.getWazSequence())));
             closure.sprite.forEach((group, ids) -> row.getSpriteGroups().set(group, values(ids)));

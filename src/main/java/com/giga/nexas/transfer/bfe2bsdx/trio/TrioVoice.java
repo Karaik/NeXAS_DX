@@ -28,8 +28,22 @@ public final class TrioVoice {
     private static final int SLOT = 53;
     private static final int GROUP_COUNT = 45;
     private static final List<String> NAMES = List.of("Genha", "Yagisawa", "Bachelor");
-    private static final List<String> LABELS = List.of("ゲンハ", "八木澤 宗次", "バチェラ");
-    private static final List<String> CODES = List.of("BGH", "BYS", "BBC");
+    private static final List<Profile> PROFILES = List.of(
+            new Profile("ゲンハ", "BGH", 20, "", Set.of()),
+            new Profile("八木澤 宗次", "BYS", 15, "", Set.of()),
+            new Profile("バチェラ", "BBC", 22, "BACHELOR2.DAT", Set.of(3, 11)));
+
+    record Profile(String label, String prefix, int count, String alternate, Set<Integer> categories,
+                   String speaker, Set<Integer> silent) {
+        Profile(String label, String prefix, int count, String alternate, Set<Integer> categories) {
+            this(label, prefix, count, alternate, categories, "", Set.of());
+        }
+    }
+
+    @FunctionalInterface
+    interface Calls {
+        void install(int row, boolean fc, Waz.Skill skill, int group, Bank bank, Set<Integer> used);
+    }
 
     private TrioVoice() {}
 
@@ -39,14 +53,28 @@ public final class TrioVoice {
         int group = table.getVoiceList().size();
         require(index >= 0 && group == 42 + index && "TOORU".equals(table.getVoiceList().get(41).getCharacterCodeName()),
                 "expected Tooru and ordered trio groups before " + name);
+        installBank(table, mek, waz, name, media, output, GROUP_COUNT, PROFILES.get(index),
+                (row, fc, skill, id, bank, used) -> {
+                    if (fc) {
+                        // The merged ring-bit equipment came from BACHELOR_BOSS.DAT (= BACHELOR2.DAT).
+                        add(skill, 0, 0, id, bank.ids(index == 2 && row >= 18 ? 15 : 3), 100, true, used);
+                    } else {
+                        normal(index, row, skill, id, bank, used);
+                    }
+                });
+    }
+
+    static void installBank(BatVoiceGrp table, Mek mek, Waz waz, String name, Path media, Path output,
+                            int groupCount, Profile profile, Calls calls) throws IOException {
+        int group = table.getVoiceList().size();
         require("ENTER".equals(table.getVoiceTypeList().get(6).getVoiceTypeCodeName()), "selection voice row moved");
-        Bank bank = load(media.resolve(name), output, name, index);
+        Bank bank = load(media.resolve(name), output, name, profile);
         var material = mek.getMekMaterialBlock();
         require(material.getRegularEntries().size() == 10
                 && material.getTrailingEntries().size() == mek.getMekWeaponInfoMap().size(), "material count " + name);
         for (var entry : material.getEntries()) {
             var groups = entry.getVoiceGroups();
-            require(groups.size() == GROUP_COUNT, "expected 45 material groups for " + name);
+            require(groups.size() == groupCount, "expected " + groupCount + " material groups for " + name);
             for (int i = 0; i < groups.size(); i++) groups.set(i, new int[0]);
         }
         nativeVoices(table, mek, group, bank);
@@ -62,15 +90,12 @@ public final class TrioVoice {
             var skill = waz.getSkillList().get(weapon.getWazSequence());
             Set<Integer> used = new TreeSet<>();
             boolean initializer = "INITIALIZER".equals(skill.getSkillNameEnglish());
-            require(initializer || String.format(Locale.ROOT, "%s%03d", CODES.get(index), row)
+            require(initializer || String.format(Locale.ROOT, "%s%03d", profile.prefix(), row)
                     .equals(skill.getSkillNameEnglish()), "unexpected equipment mapping " + name + "/" + row);
             if (initializer) {
-                add(skill, 0, 0, group, bank.ids(2), 100, true, used);
-            } else if (weapon.getWeaponCategory() == 1) {
-                // Like Tooru, announce the FC once at entry. Later attack phases may loop.
-                add(skill, 0, 0, group, bank.ids(index == 2 && row >= 18 ? 15 : 3), 100, true, used);
+                if (!bank.ids(2).isEmpty()) add(skill, 0, 0, group, bank.ids(2), 100, true, used);
             } else {
-                normal(index, row, skill, group, bank, used);
+                calls.install(row, weapon.getWeaponCategory() == 1, skill, group, bank, used);
             }
             material.getTrailingEntries().get(row).getVoiceGroups().set(group, array(used));
         }
@@ -79,7 +104,7 @@ public final class TrioVoice {
         table.getVoiceList().add(bank.character);
     }
 
-    private static final class Bank {
+    static final class Bank {
         final BatVoiceGrp.BatVoiceGroup character = new BatVoiceGrp.BatVoiceGroup();
         final Map<Integer, List<Integer>> categories = new HashMap<>();
         final Set<Path> audio = new LinkedHashSet<>();
@@ -89,28 +114,30 @@ public final class TrioVoice {
         }
     }
 
-    private static Bank load(Path directory, Path output, String name, int index) throws IOException {
+    private static Bank load(Path directory, Path output, String name, Profile profile) throws IOException {
         var data = new ObjectMapper().readTree(directory.resolve("media.json").toFile());
         require(name.equals(data.required("role").asText()), "wrong media for " + name);
         String code = name.toUpperCase(Locale.ROOT);
+        String speaker = profile.speaker().isEmpty() ? name : profile.speaker();
+        require(speaker.equals(data.path("speaker").asText(name)), "wrong voice actor for " + name);
         Bank bank = new Bank();
         bank.character.setExistFlag(1);
-        bank.character.setCharacterName(LABELS.get(index));
+        bank.character.setCharacterName(profile.label());
         bank.character.setCharacterCodeName(code);
         for (var clip : data.required("clips")) {
             if (clip.required("variant").asInt() != 1) continue;
             String table = clip.required("bank").asText();
             int category = clip.required("category").asInt();
-            if ("BACHELOR2.DAT".equals(table) && index == 2) {
-                // The merged ring-bit equipment came from BACHELOR_BOSS.DAT (= BACHELOR2.DAT).
-                if (category != 3 && category != 11) continue;
+            require(category >= 0 && category < 12, "invalid category for " + name);
+            if (!table.isEmpty() && profile.alternate().equals(table)) {
+                if (!profile.categories().contains(category)) continue;
                 category += 12;
             } else {
                 require(table.equals(code + ".DAT"), "unexpected voice bank " + table);
             }
             String alias = clip.required("alias").asText();
             String audio = clip.required("audio").asText();
-            require(alias.matches(name + "[0-9]{4}\\.wav") && audio.equals(alias.replace(".wav", "_v1.ogg")),
+            require(alias.matches(speaker + "[0-9]{4}\\.wav") && audio.equals(alias.replace(".wav", "_v1.ogg")),
                     "unexpected voice name " + audio);
             Path file = directory.resolve(audio);
             require(Files.isRegularFile(file) && bank.audio.add(file) && Files.notExists(output.resolve(audio)),
@@ -125,7 +152,13 @@ public final class TrioVoice {
             voice.setVoiceFileName(audio.replace(".ogg", ""));
             bank.character.getVoices().add(voice);
         }
-        require(bank.audio.size() == List.of(20, 15, 22).get(index), "voice count " + name);
+        require(bank.audio.size() == profile.count(), "voice count " + name);
+        for (int category : profile.silent()) {
+            require(bank.categories.putIfAbsent(category, List.of()) == null, "unexpected call for " + name);
+        }
+        for (int category : List.of(0, 1, 2, 3, 4, 5, 6, 7, 9)) {
+            require(bank.categories.containsKey(category), "missing voice category " + category + " for " + name);
+        }
         return bank;
     }
 
@@ -141,11 +174,20 @@ public final class TrioVoice {
             slot.setToken(labels[i]);
             info.getVoiceSlots().add(slot);
         }
-        // DX indexes COMBOEND by damage tier (0..3). DAT category 11 holds
-        // the remaining 01xx attack aliases after the regular category 0.
+        // DX indexes COMBOEND by damage tier (0..3). The first trio splits
+        // attacks across DAT categories 0 and 11. Quwon's 11 is an FC instead.
         var combo = new ArrayList<>(bank.ids(0));
-        combo.addAll(bank.ids(11));
-        require(combo.size() == 4, "expected four combo calls");
+        if (!combo.isEmpty() && combo.size() < 4) {
+            // Ayane and Reika have two and three attack calls. Cycle those
+            // through all tiers. Renn has no attack calls and keeps an empty row.
+            if (bank.categories.containsKey(11)) {
+                combo.addAll(bank.ids(11));
+            } else {
+                var attacks = bank.ids(0);
+                while (combo.size() < 4) combo.add(attacks.get(combo.size() % attacks.size()));
+            }
+        }
+        require(combo.isEmpty() || combo.size() == 4, "expected four combo calls");
         Set<Integer> loaded = new TreeSet<>();
         for (var type : table.getVoiceTypeList()) {
             List<Integer> ids = switch (type.getVoiceTypeCodeName()) {
@@ -156,7 +198,8 @@ public final class TrioVoice {
                 case "ESCAPE" -> bank.ids(1);
                 case "COUNTER", "LOCKON" -> bank.ids(2);
                 // DX also plays ENTER[0] on selection confirmation.
-                case "ENTER", "REINFORCE" -> bank.ids(7);
+                case "ENTER" -> bank.ids(7);
+                case "REINFORCE" -> bank.categories.getOrDefault(12 + 7, bank.ids(7));
                 case "COMBOEND" -> combo;
                 default -> List.of();
             };
@@ -203,11 +246,7 @@ public final class TrioVoice {
                 switch (row) {
                     case 0 -> {
                         // 短打 starts on the second animation. The preceding animation spans two sprite patterns.
-                        int frame = skill.getPhasesInfo().get(0).getSkillUnitCollection().stream()
-                                .filter(u -> u.getUnitQuantity() == 0).flatMap(u -> u.getSkillInfoObjectList().stream())
-                                .map(CEventSprite.class::cast).filter(s -> s.getActionGroupNumber() == 116)
-                                .findFirst().orElseThrow().getStartFrame();
-                        add(skill, 0, frame, group, attack, 30, false, used);
+                        add(skill, 0, frame(skill, 116), group, attack, 30, false, used);
                     }
                     case 4, 5, 15 -> { } // No voice event in these source actions.
                     case 7 -> add(skill, 0, 0, group, attack, 50, false, used);
@@ -244,8 +283,15 @@ public final class TrioVoice {
         }
     }
 
-    private static void add(Waz.Skill skill, int phase, int frame, int group, List<Integer> ids, int chance,
-                            boolean priority, Set<Integer> used) {
+    static int frame(Waz.Skill skill, int animation) {
+        return skill.getPhasesInfo().get(0).getSkillUnitCollection().stream()
+                .filter(u -> u.getUnitQuantity() == 0).flatMap(u -> u.getSkillInfoObjectList().stream())
+                .map(CEventSprite.class::cast).filter(s -> s.getActionGroupNumber() == animation)
+                .findFirst().orElseThrow().getStartFrame();
+    }
+
+    static void add(Waz.Skill skill, int phase, int frame, int group, List<Integer> ids, int chance,
+                    boolean priority, Set<Integer> used) {
         var voice = new CEventVoice(24);
         voice.setSlotNum(SLOT);
         voice.setStartFrame(frame);

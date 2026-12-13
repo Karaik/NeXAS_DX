@@ -198,6 +198,24 @@ class RuntimeSessionTests(unittest.TestCase):
         if "vanilla" not in inspect.signature(harness.prepare_case).parameters:
             self.fail("Explicit vanilla preparation mode is missing")
 
+    def test_preparing_lists_every_input_before_copying_the_game(self):
+        snapshots = []
+        publish = harness.write_json
+
+        def capture(path, value):
+            if path.name == "state.json" and value["status"] == "preparing":
+                self.assertFalse((path.parent / "manifest.json").exists())
+                snapshots.append(value["preparing_inputs"])
+            publish(path, value)
+
+        with patch.object(harness, "write_json", side_effect=capture):
+            case = self.prepare("input-list", save_seed_dir=self.seed, app_manifest_path=self.app_manifest)
+        expected = [self.base, self.exe, self.save, self.pac, self.seed, self.app_manifest]
+        self.assertTrue(snapshots)
+        for inputs in snapshots:
+            self.assertEqual(list(map(str, expected)), inputs)
+        self.assertNotIn("preparing_inputs", json.loads((case / "state.json").read_bytes()))
+
     def require_diagnostic_input_modes(self):
         if not {"fresh_save", "save_seed_dir", "app_manifest_path"}.issubset(inspect.signature(harness.prepare_case).parameters):
             self.fail("Explicit save-seed and application-manifest controls are missing")
@@ -965,6 +983,64 @@ console.log('ok');
         with self.assertRaises(ValueError):
             self.prepare()
         self.assertFalse(self.runtime.exists())
+
+    def named_pacs(self, alternate=False):
+        folder = self.root / ("alternate" if alternate else "standard")
+        folder.mkdir(exist_ok=True)
+        names = ["Config.pac", "01ModBhe.pac", "02ModBhe.pac", "03ModBfe.pac", "05ModBfe.pac"]
+        if alternate:
+            names.insert(-1, "04ModBfe.pac")
+        result = [folder / name for name in names]
+        for path in result:
+            path.write_bytes((folder.name + path.name).encode("ascii"))
+        return result
+
+    def test_named_pacs_replace_only_private_overlay_inputs_and_are_reclaimed_after_exit(self):
+        for index in range(3, 8):
+            (self.base / f"Update{index}.pac").write_bytes(b"old")
+        nested = self.base / "nested"
+        nested.mkdir()
+        (nested / "Update7.pac").write_bytes(b"nested asset")
+        before = harness.tree_manifest(self.base)
+        for alternate in (False, True):
+            with self.subTest(alternate=alternate):
+                requested = self.named_pacs(alternate)
+                case = self.prepare("named-" + str(alternate), pac_paths=iter(requested), save_seed_dir=self.seed)
+                manifest = harness.verify_prepared(case, self.runtime)
+                expected = {p.name for p in requested} | {"BaldrSky.exe", "Update2.pac", "nested"}
+                self.assertEqual({p.name for p in (case / "game").iterdir()}, expected)
+                self.assertEqual(set(manifest["excluded_base_pacs"]),
+                                 {"Config.pac"} | {f"Update{i}.pac" for i in range(3, 8)})
+                self.assertEqual((case / "game/nested/Update7.pac").read_bytes(), b"nested asset")
+                for source in requested:
+                    self.assertEqual((case / "game" / source.name).read_bytes(), source.read_bytes())
+                result = harness.remove_verified_input_copies(case, manifest, self.cleanup_state(case), self.runtime)
+                self.assertEqual(set(result["removed"]), set(manifest["game_files"]))
+                self.assertEqual(result["errors"], [])
+                self.assertEqual(result["retained_changed_or_unique"], [])
+                self.assertEqual(harness.tree_manifest(self.base), before)
+                self.assertTrue(all(source.exists() for source in requested))
+
+    def test_named_installed_layout_rejects_mixed_incomplete_and_duplicate_sources(self):
+        pacs = self.named_pacs()
+        bad = [pacs + [self.pac], pacs + [pacs[0]], pacs + [self.root / "06ModBfe.pac"]]
+        bad += [pacs[:i] + pacs[i + 1:] for i in range(len(pacs))]
+        for selection in bad:
+            with self.subTest(names=selection), self.assertRaises(ValueError):
+                self.prepare("bad-named", pac_paths=selection)
+        for p in pacs:
+            shutil.copy2(p, self.base / p.name)
+        with self.assertRaisesRegex(ValueError, "Unselected overlay"):
+            self.prepare("legacy-on-named")
+        with self.assertRaisesRegex(ValueError, "Unselected overlay"):
+            self.prepare("vanilla-on-named", vanilla=True, pac_paths=[])
+        installed = [self.base / p.name for p in pacs]
+        case = self.prepare("named-in-place", pac_paths=installed)
+        manifest = harness.verify_prepared(case, self.runtime)
+        self.assertEqual(set(manifest["excluded_base_pacs"]), {p.name for p in installed})
+        (self.base / "04ModBfe.pac").write_bytes(b"unexpected enabled alternate")
+        with self.assertRaisesRegex(ValueError, "Unselected overlay"):
+            self.prepare("extra-alternate", pac_paths=installed)
 
     def test_preflight_detects_added_and_removed_save_files(self):
         case = self.prepare()

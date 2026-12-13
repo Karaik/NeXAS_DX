@@ -1,0 +1,456 @@
+package com.giga.nexas.transfer.bfe2bsdx.trio;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.dto.bsdx.dat.Dat;
+import com.giga.nexas.dto.bsdx.grp.groupmap.*;
+import com.giga.nexas.dto.bsdx.grp.parser.GrpParser;
+import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.dto.bsdx.spm.Spm;
+import com.giga.nexas.dto.bsdx.waz.Waz;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventSprite;
+import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVoice;
+import com.giga.nexas.service.BsdxBinService;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Read the completed eight-player archives and their actual ancestor receipts. Never run a build. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class EightPlayerIntegrationTest {
+    private static final String ENCODING = "windows-31j";
+    private static final Path MEDIA = Path.of(System.getProperty("bfe.resourceRoot",
+            "D:/BDY/NeXAS_Resources/bfe_resources"));
+    private static final Path DX = Path.of("src/main/resources/game/bsdx");
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private final BsdxBinService io = new BsdxBinService();
+    private JsonNode build, tooruBuild;
+    private Path out, second, trio, tooru;
+    private List<MekaGroupGrp.MekaGroup> roster;
+    private List<SpriteGroupGrp.SpriteGroupEntry> sprites;
+    private List<WazaGroupGrp.WazaGroupEntry> actions;
+    private BatVoiceGrp voices;
+
+    // Independent of the batch allocator. The shared effect occupies sprite slot 155.
+    private record Player(int id, String name, String wave, int sprite, int pilot) {
+        String code() { return name.toUpperCase(Locale.ROOT); }
+        String lower() { return name.toLowerCase(Locale.ROOT); }
+        Path source() { return MEDIA.resolve(wave); }
+    }
+
+    private static final List<Player> PLAYERS = List.of(
+            new Player(77, "Genha", "trio", 152, 27), new Player(76, "Yagisawa", "trio", 153, 34),
+            new Player(65, "Bachelor", "trio", 154, 35), new Player(56, "Quwon", "second", 156, 36),
+            new Player(33, "Ayane", "second", 157, 37), new Player(39, "Tukina", "second", 158, 28),
+            new Player(53, "Leviathan", "leviathan", 159, 38), new Player(35, "Leviathan2", "leviathan", 160, 43));
+
+    private <T> T read(Path dir, String file, Class<T> type) throws IOException {
+        Path path = dir.resolve(file);
+        assertTrue(Files.isRegularFile(path), path.toString());
+        return type.cast(io.parse(path.toString(), ENCODING).getData());
+    }
+
+    private List<List<Object>> rows(Path dir, String file) throws IOException {
+        return read(dir, file, Dat.class).getData();
+    }
+
+    private static Path file(JsonNode receipt, String key) {
+        return Path.of(receipt.required(key).asText());
+    }
+
+    private static String hash(Path path) throws Exception {
+        var digest = MessageDigest.getInstance("SHA-256");
+        try (var stream = Files.newInputStream(path)) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = stream.read(buf)) >= 0; ) digest.update(buf, 0, n);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static JsonNode managed(Path root) throws Exception {
+        var owner = JSON.readTree(root.resolve(".bhe-playable-owned.json").toFile());
+        var receipt = root.resolve("build.json");
+        assertEquals("COMPLETE", owner.required("state").asText(), root.toString());
+        assertEquals(root.getFileName().toString(), owner.required("runName").asText());
+        assertEquals(root.getParent(), file(owner, "buildsRoot"));
+        assertEquals(hash(receipt), owner.required("receiptSha256").asText());
+        var data = JSON.readTree(receipt.toFile());
+        assertEquals(root, file(data, "buildRoot"));
+        assertTrue(file(data, "assetRoot").toRealPath().startsWith(root.toRealPath()));
+        return data;
+    }
+
+    private static JsonNode ancestor(JsonNode child, String key) throws Exception {
+        JsonNode parent = managed(file(child, key));
+        assertEquals(file(parent, "exe"), file(child, "sourceExe"));
+        assertEquals(parent.required("exeSha256"), child.required("sourceExeSha256"));
+        return parent;
+    }
+
+    @BeforeAll
+    void pinReceiptChain() throws Exception {
+        Path builds = Path.of("target/bfe-eight-builds").toRealPath();
+        build = JSON.readTree(builds.resolve("latest.json").toFile());
+        assertEquals(builds, file(build, "buildRoot").getParent());
+        assertEquals(build, managed(file(build, "buildRoot")));
+        assertEquals("eight", build.required("packageKind").asText());
+        var six = ancestor(build, "secondBuild");
+        var three = ancestor(six, "trioBuild");
+        tooruBuild = ancestor(three, "tooruBuild");
+        out = file(build, "assetRoot");
+        second = file(six, "assetRoot");
+        trio = file(three, "assetRoot");
+        tooru = file(tooruBuild, "assetRoot");
+        roster = read(out, "MekaGroup.grp", MekaGroupGrp.class).getMekaList();
+        sprites = read(out, "SpriteGroup.grp", SpriteGroupGrp.class).getSpriteList();
+        actions = read(out, "WazaGroup.grp", WazaGroupGrp.class).getWazaList();
+        voices = read(out, "BatVoice.grp", BatVoiceGrp.class);
+    }
+
+    @Test
+    void bothArchivesContainTheSameGameAndSwitchOnlyToorusBank() throws Exception {
+        Path main = file(build, "pac"), alternate = file(build, "alternateVoicePac");
+        assertEquals(out.resolveSibling("05ModBfe.pac"), main);
+        assertEquals(main.getParent().resolve("alternate/05ModBfe.pac"), alternate);
+        assertEquals(build.required("exeSha256").asText(), hash(file(build, "exe")));
+        assertEquals(build.required("pacSha256").asText(), hash(main));
+        assertEquals(build.required("alternateVoiceSha256").asText(), hash(alternate));
+
+        // Read both actual PACs without unpacking a second copy into the managed tree.
+        // stdout carries only the alternate BatVoice.grp back to the Java DX parser.
+        String script = """
+                from contextlib import ExitStack
+                from hashlib import sha256
+                from pathlib import Path
+                import sys
+                sys.path.insert(0, 'tools/bfe_delivery')
+                from pac import Archive, compare_loose, require
+                main, other, assets = map(Path, sys.argv[1:])
+                members = compare_loose(main, assets)
+                with ExitStack() as stack:
+                    alt = Archive(other, stack)
+                    require(alt.members.keys() == members.keys(), 'alternate member set differs')
+                    differences = {k for k in members if sha256(alt.read(k)).hexdigest() != members[k]}
+                    require(differences == {'batvoice.grp'}, f'changed members: {differences}')
+                    sys.stdout.buffer.write(alt.read('batvoice.grp'))
+                """;
+        var process = new ProcessBuilder("python", "-B", "-c", script, main.toString(), alternate.toString(),
+                out.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        byte[] bytes = process.getInputStream().readAllBytes();
+        assertEquals(0, process.waitFor(), "PAC inventory or bytes differ");
+        var alt = (BatVoiceGrp) new GrpParser().parse(bytes, "batvoice", ENCODING);
+        var normal = read(tooru, "BatVoice.grp", BatVoiceGrp.class);
+        var other = read(file(tooruBuild, "alternateVoicePac").resolveSibling("voice"), "BatVoice.grp", BatVoiceGrp.class);
+        assertEquals(50, voices.getVoiceList().size());
+        assertEquals(voices.getVoiceTypeList(), alt.getVoiceTypeList());
+        assertEquals(normal.getVoiceList(), voices.getVoiceList().subList(0, 42));
+        assertEquals(other.getVoiceList().get(41), alt.getVoiceList().get(41));
+        assertNotEquals(voices.getVoiceList().get(41), alt.getVoiceList().get(41));
+        assertEquals(voices.getVoiceList().subList(0, 41), alt.getVoiceList().subList(0, 41));
+        assertEquals(voices.getVoiceList().subList(42, 50), alt.getVoiceList().subList(42, alt.getVoiceList().size()));
+        // Config supplies the first lookup. The archive must supply the same names
+        // for the second lookup, otherwise Update2 silently drops the MOD tables.
+        assertEquals(List.of("Update", "Update2", "01ModBhe", "02ModBhe", "03ModBfe", "04ModBfe", "05ModBfe"),
+                rows(out, "system.dat").get(0).subList(81, 88));
+        assertEquals(-1L, Files.mismatch(out.resolve("Akao.waz"), out.resolve("赤緒.waz")));
+    }
+
+    @Test
+    void finalRosterKeepsEveryOtherSlotAndPadsTheEntireMaterialTree() throws IOException {
+        var old = read(tooru, "MekaGroup.grp", MekaGroupGrp.class).getMekaList();
+        var oldGear = rows(tooru, "WeaponEquip.dat");
+        var gear = rows(out, "WeaponEquip.dat");
+        var budget = rows(out, "BQMekaMemory.dat");
+        var oldBudget = rows(tooru, "BQMekaMemory.dat");
+        var stats = rows(out, "Meka.dat");
+        var oldStats = rows(tooru, "Meka.dat");
+        assertEquals(114, roster.size());
+        assertEquals(114, gear.size());
+        assertEquals(114, budget.size());
+        assertEquals(161, sprites.size());
+        assertEquals(130, actions.size());
+        assertEquals("TrioEft.spm", sprites.get(155).getSpriteFileName());
+        var program = read(out, "ProgramMaterial.grp", ProgramMaterialGrp.class);
+        assertEquals(161, program.getArray1().size());
+        assertEquals(50, program.getArray3().size());
+        var oldMaps = read(tooru, "MapGroup.grp", MapGroupGrp.class).getGroupList();
+        var maps = read(out, "MapGroup.grp", MapGroupGrp.class).getGroupList();
+        assertEquals(oldMaps.size(), maps.size());
+        for (int i = 0; i < maps.size(); i++) {
+            var before = oldMaps.get(i);
+            var map = maps.get(i);
+            assertEquals(before.getExistFlag(), map.getExistFlag());
+            if (map.getExistFlag() == 0) continue;
+            // Some inherited BHE maps already carry 208 sprite arrays. They
+            // retain the extra lanes when the global group count reaches 161.
+            assertEquals(Math.max(161, before.getArray1().size()), map.getArray1().size(), map.getGroupName());
+            assertEquals(before.getArray1(), map.getArray1().subList(0, before.getArray1().size()));
+            assertEquals(before.getArray2(), map.getArray2());
+            assertEquals(Math.max(50, before.getArray3().size()), map.getArray3().size(), map.getGroupName());
+            assertEquals(before.getArray3(), map.getArray3().subList(0, before.getArray3().size()));
+        }
+        Set<Integer> replaced = new HashSet<>();
+        for (Player actor : PLAYERS) {
+            replaced.add(actor.id);
+            assertEquals(List.of(List.of(actor.id, 150)),
+                    stats.stream().filter(r -> r.get(0).equals(actor.id)).toList(), actor.name);
+        }
+        assertEquals(oldStats.stream().filter(r -> !replaced.contains(r.get(0))).toList(),
+                stats.stream().filter(r -> !replaced.contains(r.get(0))).toList());
+        for (int id = 0; id < roster.size(); id++) {
+            String name = roster.get(id).getMekaName();
+            var mek = read(out, name + ".mek", Mek.class);
+            var materials = mek.getMekMaterialBlock().getEntries();
+            if (replaced.contains(id)) {
+                assertEquals(oldBudget.get(10), budget.get(id), name);
+                for (var entry : materials) {
+                    assertEquals(161, entry.getSpriteGroups().size(), name);
+                    assertEquals(50, entry.getVoiceGroups().size(), name);
+                    assertEquals(82, entry.getSeGroups().size(), name);
+                }
+            } else {
+                assertEquals(old.get(id), roster.get(id), name);
+                assertEquals(oldGear.get(id), gear.get(id), name);
+                assertEquals(oldBudget.get(id), budget.get(id), name);
+                var previous = read(tooru, name + ".mek", Mek.class);
+                assertEquals(previous.getMekBasicInfo(), mek.getMekBasicInfo(), name);
+                assertEquals(previous.getMekWeaponInfoMap(), mek.getMekWeaponInfoMap(), name);
+                assertEquals(previous.getMekVoiceInfo(), mek.getMekVoiceInfo(), name);
+                var existing = previous.getMekMaterialBlock().getEntries();
+                assertEquals(existing.size(), materials.size(), name);
+                for (int row = 0; row < existing.size(); row++) {
+                    var a = existing.get(row);
+                    var b = materials.get(row);
+                    unchangedLanes(a.getSpriteGroups(), b.getSpriteGroups(), 161, name);
+                    unchangedLanes(a.getVoiceGroups(), b.getVoiceGroups(), 50, name);
+                    unchangedLanes(a.getSeGroups(), b.getSeGroups(), 82, name);
+                }
+            }
+        }
+        for (String shared : List.of("Tama02.waz", "Tama04.waz", "Laser.waz")) {
+            for (Path ancestor : List.of(tooru, trio, second)) {
+                Path input = ancestor.resolve(shared);
+                assertEquals(Files.size(input), Files.mismatch(input, out.resolve(shared)), input.toString());
+            }
+        }
+    }
+
+    private static void unchangedLanes(List<int[]> old, List<int[]> current, int width, String name) {
+        assertEquals(Math.max(width, old.size()), current.size(), name);
+        for (int i = 0; i < old.size(); i++) assertArrayEquals(old.get(i), current.get(i), name);
+        for (int i = old.size(); i < current.size(); i++) assertEquals(0, current.get(i).length, name);
+    }
+
+    @Test
+    void catalogEquipmentResolvesToFinalActionsSpritesAndVoiceFiles() throws IOException {
+        var gear = rows(out, "WeaponEquip.dat");
+        var se = read(out, "SeGroup.grp", SeGroupGrp.class).getSeList();
+        for (int i = 0; i < PLAYERS.size(); i++) {
+            var player = PLAYERS.get(i);
+            var spec = JSON.readTree(player.source().resolve("actions/actions.json").toFile())
+                    .required("characters").required(player.lower());
+            var group = roster.get(player.id);
+            assertEquals(player.name, group.getMekaName());
+            assertEquals(player.code(), group.getMekaCodeName());
+            var mek = read(out, group.getMekaName() + ".mek", Mek.class);
+            var basic = mek.getMekBasicInfo();
+            assertEquals(player.sprite, basic.getSpmFileSequence());
+            assertEquals(122 + i, basic.getWazFileSequence());
+            assertEquals(42 + i, mek.getMekVoiceInfo().getVersion());
+            var binding = actions.get(basic.getWazFileSequence());
+            assertEquals(player.name, binding.getWazaDisplayName());
+            assertEquals(player.code(), binding.getWazaCodeName());
+            var skills = read(out, binding.getWazaDisplayName() + ".waz", Waz.class).getSkillList();
+            assertEquals(skills.size(), binding.getParam());
+            var bank = voices.getVoiceList().get(mek.getMekVoiceInfo().getVersion());
+            assertEquals(player.code(), bank.getCharacterCodeName());
+            assertEquals(basic.getPilotNameKanji(), bank.getCharacterName());
+            assertEquals(List.of(20, 15, 22, 16, 16, 25, 15, 10).get(i).intValue(), bank.getVoices().size());
+            for (var voice : bank.getVoices()) {
+                String file = voice.getVoiceFileName() + ".ogg";
+                assertEquals(-1L, Files.mismatch(player.source().resolve("media").resolve(player.name).resolve(file),
+                        out.resolve(file)), file);
+            }
+            String atlas = sprites.get(player.sprite).getSpriteFileName();
+            assertEquals(player.name + ".spm", atlas);
+            Path original = player.source().resolve("sprites").resolve(player.code());
+            assertEquals(-1L, Files.mismatch(original.resolve(atlas), out.resolve(atlas)));
+            var spm = read(out, atlas, Spm.class);
+            for (var sheet : spm.getImageData()) {
+                String name = sheet.getImageName();
+                assertEquals(-1L, Files.mismatch(original.resolve("png").resolve(name), out.resolve(name)), name);
+            }
+            int count = spec.required("weapons").size();
+            var expected = new ArrayList<Integer>();
+            spec.required("loadout").forEach(slot -> expected.add(slot.asInt()));
+            expected.add(spec.required("fc").asInt());
+            expected.add(count);
+            assertEquals(14, new HashSet<>(expected).size(), player.name);
+            assertEquals(expected, gear.get(player.id), player.name);
+            assertEquals(count + 1, mek.getMekWeaponInfoMap().size(), player.name);
+            assertEquals(count + 1, mek.getMekMaterialBlock().getTrailingEntries().size(), player.name);
+            assertEquals(count + 13, skills.size(), player.name);
+            for (int row = 0; row <= count; row++) {
+                String label = player.name + "/" + row;
+                var weapon = mek.getMekWeaponInfoMap().get(row);
+                assertEquals(12 + row, weapon.getWazSequence(), label);
+                var skill = skills.get(weapon.getWazSequence());
+                if (row == count) {
+                    assertEquals(2, weapon.getWeaponCategory(), label);
+                    assertEquals("INITIALIZER", skill.getSkillNameEnglish(), label);
+                } else {
+                    var item = spec.required("weapons").get(row);
+                    assertEquals(item.required("name").asText(), weapon.getWeaponName(), label);
+                    assertEquals(item.required("code").asText(), skill.getSkillNameEnglish(), label);
+                    assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese(), label);
+                    assertEquals(item.required("fc").asBoolean() ? 1 : 0, weapon.getWeaponCategory(), label);
+                }
+                var material = mek.getMekMaterialBlock().getTrailingEntries().get(row);
+                int[] images = material.getSpriteGroups().get(player.sprite);
+                assertTrue(images.length > 0, label);
+                for (int other = 0; other < material.getVoiceGroups().size(); other++) {
+                    if (other != 42 + i) assertEquals(0, material.getVoiceGroups().get(other).length, label);
+                }
+                for (int image : images) assertTrue(image >= 0 && image < spm.getImageData().size(), label);
+                for (int sound : material.getSeGroups().get(37)) {
+                    assertTrue(sound >= 0 && sound < se.get(37).getSeItems().size(), label);
+                    String soundName = se.get(37).getSeItems().get(sound).getSeFileName();
+                    if (soundName.startsWith("BFE")) {
+                        assertTrue(Files.isRegularFile(out.resolve(soundName + ".ogg"))
+                                || Files.isRegularFile(tooru.resolve(soundName + ".ogg")), soundName);
+                    }
+                }
+                // Follow actual WAZ references, including all eight directional pages.
+                for (var phase : skill.getPhasesInfo()) for (var unit : phase.getSkillUnitCollection()) {
+                    for (var event : unit.getSkillInfoObjectList()) {
+                        if (event instanceof CEventSprite sprite && sprite.getSpmFileSequence() == -1) {
+                            var pat = spm.getAnimData().get(sprite.getActionGroupNumber()).getPatData()
+                                    .get(sprite.getActionNumber());
+                            int base = pat.getPageNo().get(0);
+                            for (int d = 0; d < 8; d++) for (var chip : spm.getPageData().get(base + d).getChipData()) {
+                                assertTrue(Arrays.stream(images).anyMatch(id -> id == chip.getImageNo()), label);
+                            }
+                        }
+                        if (event instanceof CEventVoice call) for (byte[] bytes : call.getByteDataList()) {
+                            var tuple = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+                            int target = tuple.getInt(), index = tuple.getInt();
+                            assertEquals(42 + i, target, label);
+                            assertTrue(index >= 0 && index < bank.getVoices().size(), label);
+                            assertTrue(Arrays.stream(material.getVoiceGroups().get(target)).anyMatch(v -> v == index), label);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static String picture(Spm spm, int anim, int state) {
+        var frames = spm.getAnimData().get(anim).getPatData();
+        assertEquals(2, frames.size());
+        var chips = spm.getPageData().get(frames.get(state).getPageNo().get(0)).getChipData();
+        assertEquals(1, chips.size());
+        return spm.getImageData().get(chips.get(0).getImageNo()).getImageName();
+    }
+
+    @Test
+    void pickerAndPortraitTablesKeepSeventyButtonsAndBothStates() throws IOException {
+        var original = rows(tooru, "SelectMekaMenu.dat");
+        var menu = rows(out, "SelectMekaMenu.dat");
+        var pilots = rows(out, "MekaPilot.dat");
+        var grid = read(out, "SelectMekaMenuMeka.spm", Spm.class);
+        var portraits = read(out, "MekaPilot.spm", Spm.class);
+        assertEquals(70, pilots.size());
+        assertEquals(70, portraits.getAnimData().size());
+        assertEquals(100, menu.size());
+        assertEquals(menu.size(), menu.stream().map(r -> r.get(0)).distinct().count());
+        assertEquals(pilots.stream().map(r -> (Integer) r.get(0)).sorted().toList(),
+                menu.subList(0, 70).stream().map(r -> (Integer) r.get(0)).sorted().toList());
+        // Seven displaced choices take the corresponding opponent rows. ID 35
+        // had no menu entry, so the former ID 57 survives beyond the old tail.
+        var expected = new ArrayList<>(original);
+        for (int i = 0; i < PLAYERS.size(); i++) {
+            var player = PLAYERS.get(i);
+            int row = 36 + i;
+            var previous = original.stream().filter(r -> r.get(0).equals(player.id)).findFirst();
+            if (player.id == 35) {
+                assertTrue(previous.isEmpty());
+                expected.add(original.get(row));
+            } else {
+                expected.set(original.indexOf(previous.orElseThrow()), original.get(row));
+            }
+            expected.set(row, List.of(player.id, 99 + i, -1));
+            assertEquals(List.of(player.id), pilots.get(player.pilot));
+            var media = player.source().resolve("media").resolve(player.name);
+            for (int state = 0; state < 2; state++) {
+                String art = picture(portraits, player.pilot, state);
+                assertEquals(player.code() + (state == 0 ? "_STAND.png" : "_MEKA.png"), art);
+                assertEquals(-1L, Files.mismatch(media.resolve(art), out.resolve(art)), art);
+            }
+        }
+        assertEquals(expected, menu);
+        // Resolve the installed image with the actual overlay order. The 22
+        // inherited Akao/BHE pictures already had borders. The 18 BFE pictures
+        // must resolve in the new pack, including Tooru from the oldest stage.
+        for (int row = 24; row < 44; row++) {
+            int animation = (Integer) menu.get(row).get(1);
+            for (int state = 0; state < 2; state++) {
+                String name = picture(grid, animation, state);
+                Path effective = Files.exists(out.resolve(name)) ? out.resolve(name) : tooru.resolve(name);
+                if (row < 35) {
+                    assertEquals(-1L, Files.mismatch(tooru.resolve(name), effective), name);
+                } else {
+                    String code = row == 35 ? "tooru" : PLAYERS.get(row - 36).lower();
+                    assertEquals("s_" + code + "_" + (state + 1) + ".png", name);
+                    assertEquals(out.resolve(name), effective);
+                }
+                try (var stream = Files.newInputStream(effective)) {
+                    var image = ImageIO.read(new MemoryCacheImageInputStream(stream));
+                    assertNotNull(image, name);
+                    assertTrue(MenuOutlines.outlined(image), name);
+                }
+            }
+        }
+    }
+
+    @Test
+    void allEnemyPoolChangesResolveToSurvivingNonPlayerSlots() throws IOException {
+        var common = Map.of(77, 75, 76, 79, 65, 98, 56, 59, 33, 32, 39, 38, 53, 41, 35, 88);
+        var matches = Map.of(77, 75, 76, 79, 65, 98, 56, 36, 33, 31, 39, 34, 53, 41, 35, 88);
+        for (String file : List.of("SurvivalMekaZako.dat", "SurvivalMekaRare.dat", "TournamentMekaData.dat", "BQUnit.dat")) {
+            var previous = rows(Files.exists(tooru.resolve(file)) ? tooru : DX.resolve("dat"), file);
+            var redirect = file.startsWith("Survival") ? common : matches;
+            var current = rows(out, file);
+            assertEquals(previous.size(), current.size(), file);
+            for (int i = 0; i < previous.size(); i++) {
+                var expected = new ArrayList<>(previous.get(i));
+                for (int col : file.equals("BQUnit.dat") ? List.of(0, 19) : List.of(0)) {
+                    Integer substitute = redirect.get(expected.get(col));
+                    if (substitute == null) continue;
+                    expected.set(col, substitute);
+                    assertFalse(redirect.containsKey(substitute));
+                    assertTrue(Files.isRegularFile(out.resolve(roster.get(substitute).getMekaName() + ".mek")));
+                }
+                assertEquals(expected, current.get(i), file + "/" + i);
+            }
+        }
+    }
+}

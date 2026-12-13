@@ -136,7 +136,8 @@ public class TrioMediaTest {
                 String file = voice.getVoiceFileName() + ".ogg";
                 assertEquals(-1L, Files.mismatch(MEDIA.resolve(name).resolve(file), output.resolve(file)));
             }
-            checkPreloads(parsed, read(output, name + ".waz", Waz.class), group, voices.size());
+            checkPreloads(parsed, read(output, name + ".waz", Waz.class), group, voices.size(),
+                    45, List.of(26, 31, 30).get(i));
         }
         codec.generate(output.resolve("BatVoice.grp").toString(), table, ENCODING);
         var result = read(output, "BatVoice.grp", BatVoiceGrp.class);
@@ -149,11 +150,11 @@ public class TrioMediaTest {
         assertEquals(table.getVoiceList().subList(42, 45), result.getVoiceList().subList(42, 45));
     }
 
-    private static void checkPreloads(Mek mek, Waz waz, int group, int count) {
+    static void checkPreloads(Mek mek, Waz waz, int group, int count, int width, int expectedEvents) {
         var material = mek.getMekMaterialBlock();
         for (var entry : material.getEntries()) {
-            assertEquals(45, entry.getVoiceGroups().size());
-            for (int i = 0; i < 45; i++) if (i != group) assertEquals(0, entry.getVoiceGroups().get(i).length);
+            assertEquals(width, entry.getVoiceGroups().size());
+            for (int i = 0; i < width; i++) if (i != group) assertEquals(0, entry.getVoiceGroups().get(i).length);
         }
         Set<Integer> nativeIds = new TreeSet<>();
         for (var type : mek.getMekVoiceInfo().getTable()) {
@@ -202,7 +203,7 @@ public class TrioMediaTest {
                 assertArrayEquals(used.stream().mapToInt(Integer::intValue).toArray(), actual);
             }
         }
-        assertEquals(List.of(26, 31, 30).get(group - 42).intValue(), events);
+        assertEquals(expectedEvents, events);
         assertEquals(count, loaded.size());
     }
 }

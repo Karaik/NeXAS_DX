@@ -26,6 +26,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_ROOT = PROJECT_ROOT / "target" / "bhe-playable-runtime"
 CRT_OFFSET = 0x2789F8
 SAVE_SUFFIX = Path("GIGA/BALDRSKY_DIVEX/Save")
+LEGACY_OVERLAYS = frozenset(f"update{i}.pac" for i in range(3, 8))
+NAMED_OVERLAYS = frozenset({"config.pac", "01modbhe.pac", "02modbhe.pac", "03modbfe.pac", "05modbfe.pac"})
+VOICE_OVERLAY = "04modbfe.pac"
 NVIDIA_DRS_SOURCE = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "NVIDIA Corporation/Drs"
 NVIDIA_DRS_COPY = Path("driver-cache/Drs")
 AMD_DX9_CACHE_COPY = Path("driver-cache/DX9Cache")
@@ -266,11 +269,30 @@ def write_json(path, value):
             time.sleep(min(0.025, remaining))
 
 
+def overlay_exclusions(base, pacs):
+    """Only a complete named layout can supersede the legacy overlays in a private copy."""
+    names = {path.name.casefold() for path in pacs}
+    named = names in (NAMED_OVERLAYS, NAMED_OVERLAYS | {VOICE_OVERLAY})
+    if len(names) != len(pacs) or not (named or names <= LEGACY_OVERLAYS):
+        raise ValueError("Select unique Update3..7 PACs or Config.pac plus the full 01/02/03/05 MOD set and optional 04")
+    excluded = set()
+    for path in base.iterdir():
+        key = path.name.casefold()
+        if named and (key in LEGACY_OVERLAYS or key in names):
+            if not check_no_links(path).is_file():
+                raise ValueError(f"Expected a regular base PAC: {path}")
+            excluded.add(path.name)
+        elif key not in names and (key in LEGACY_OVERLAYS or re.fullmatch(r"[0-9]+mod(?:bhe|bfe)\.pac", key)):
+            raise ValueError(f"Unselected overlay in base could mask current output: {path}")
+    return excluded
+
+
 def prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime_root=RUNTIME_ROOT, vanilla=False,
                  fresh_save=False, save_seed_dir=None, app_manifest_path=None, native_driver_state=False):
     case_path(runtime_root, case_name)  # Reject external output before touching any input or creating directories.
     if native_driver_state:
         raise ValueError("Native driver-state writes are disabled by the repository-only policy")
+    pac_paths = tuple(pac_paths)
     inputs = [base_dir, exe_path, save_dir, *pac_paths,
               *([save_seed_dir] if save_seed_dir is not None else []),
               *([app_manifest_path] if app_manifest_path is not None else [])]
@@ -310,12 +332,7 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
     for source in extra_sources:
         if source == case or source.is_relative_to(case) or case.is_relative_to(source):
             raise ValueError(f"Case and diagnostic input overlap: {source}")
-    names = [path.name.casefold() for path in pacs]
-    if len(names) != len(set(names)) or any(not re.fullmatch(r"update[3-7]\.pac", name) for name in names):
-        raise ValueError("Select unique Update3.pac through Update7.pac files explicitly")
-    for path in base.iterdir():
-        if re.fullmatch(r"update[3-7]\.pac", path.name, re.I) and path.name.casefold() not in names:
-            raise ValueError(f"Unselected overlay in base could mask current output: {path}")
+    excluded = overlay_exclusions(base, pacs)
     check_crt(exe)
     source_base = tree_manifest(base)
     source_save = tree_manifest(save)
@@ -327,6 +344,9 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
     case.mkdir(parents=True, exist_ok=False)
     state = {"status": "preparing", "case": str(case), "created_at": utc_now(),
              "owned_directory": str(case), "source_files_deleted": False,
+             # A full private copy may take seconds. Publish the exact leased
+             # inputs first so unrelated builds need not wait for manifest.json.
+             "preparing_inputs": list(map(str, (base, exe, save, *pacs, *extra_sources))),
              "fresh_save": bool(fresh_save), "seed_mode": seed_mode,
              "driver_state_mode": driver_mode,
              "seed_source": str(seed_source) if seed_source is not None else None,
@@ -380,12 +400,16 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
         if inf_before != inf_after or inf_copied != inf_before:
             raise ValueError("Observed PNF caches changed during copying; evidence retained")
         game = case / "game"
-        shutil.copytree(base, game)
+        if excluded:
+            # Do not copy stale overlays, even temporarily. Nested assets keep their own names.
+            shutil.copytree(base, game, ignore=lambda directory, names: excluded if Path(directory) == base else ())
+        else:
+            shutil.copytree(base, game)
         # These are newly owned copies. Original inputs never become destinations.
         existing_exe = next((p for p in game.iterdir() if p.name.casefold() == "baldrsky.exe"), None)
         destination_exe = existing_exe or game / "BaldrSky.exe"
         shutil.copy2(exe, destination_exe)
-        expected_game = dict(source_base)
+        expected_game = {name: record for name, record in source_base.items() if name not in excluded}
         expected_game[destination_exe.name] = source_files[str(exe)]
         app_manifest_name = None
         if app_manifest is not None:
@@ -419,6 +443,7 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                     "app_manifest_source": str(app_manifest) if app_manifest is not None else None,
                     "app_manifest_name": app_manifest_name,
                     "base_dir": str(base), "exe_source": str(exe), "pac_sources": [str(p) for p in pacs],
+                    "excluded_base_pacs": sorted(excluded),
                     "exe_name": destination_exe.name, "original_save": str(save),
                     "original_documents": str(save.parents[2]), "isolated_documents": str(documents),
                     "original_save_files": source_save, "save_seed_files": source_seed, "base_files": source_base,
@@ -435,6 +460,7 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                                      "files": driver_before, "file_count": len(driver_before),
                                      "total_bytes": sum(item["size"] for item in driver_before.values())}}
         write_json(case / "manifest.json", manifest)
+        state.pop("preparing_inputs")
         state.update(status="prepared", manifest_sha256=file_record(case / "manifest.json")["sha256"])
         write_json(case / "state.json", state)
         return case
