@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,11 +29,12 @@ class ModZipTest(unittest.TestCase):
         (self.root / base.SWITCH).write_bytes(b"switch")
         (self.root / base.MANUAL).write_bytes(base.textbytes(
             "# Guide\n\n[记录](<../../src/test/resources/proof.json>)\n[来源](https://example.org)\n"))
-        self.receipt = dict(gameFiles={n: base.info(b) for n, b in self.main.items()},
+        self.receipt = dict(sourceBuild="fixture-r6", gameFiles={n: base.info(b) for n, b in self.main.items()},
                             manualSha256=base.record(self.root / base.MANUAL)["sha256"],
                             tooruVoice=dict(switch=base.info(b"switch"), alternate=base.info(b"alt4")),
                             eightUpdate=dict(alternate=base.info(b"alt5")))
-        for stub in (patch.object(base, "RELEASE", self.root), patch.object(mod_zip, "OUTPUT", self.zip),
+        for stub in (patch.object(base, "RELEASE", self.root), patch.object(named, "WORK", self.root / "delivery"),
+                     patch.object(mod_zip, "OUTPUT", self.zip),
                      patch.object(named, "check_installed", return_value=self.receipt)):
             stub.start()
             self.addCleanup(stub.stop)
@@ -80,6 +82,109 @@ class ModZipTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod_zip.export(check=True)
         self.assertFalse(self.zip.exists())
+
+    def previous(self, default_only=True):
+        mod_zip.export(default_only=default_only)
+        path = named.WORK / self.receipt["sourceBuild"] / "candidate.json"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(base.jsonbytes(dict(schema=named.SCHEMA, release=self.receipt)))
+        with ZipFile(self.zip) as package:
+            guide = None if default_only else base.info(package.read(base.MANUAL))
+        self.enterContext(patch.multiple(mod_zip, R6_RUN=self.receipt["sourceBuild"],
+                                         R6_CANDIDATE_SHA256=base.record(path)["sha256"], R6_GUIDE=guide,
+                                         R6_ZIPS={base.record(self.zip)["sha256"]: default_only}))
+        (self.game / named.PATCH).write_bytes(b"final")
+        self.receipt["gameFiles"][named.PATCH] = base.info(b"final")
+        return path
+
+    def test_default_only_uses_the_primary_even_when_parked(self):
+        (self.root / named.VOICE).rename(self.game / named.VOICE)
+        (self.game / named.PATCH).write_bytes(b"alt5")
+        (self.root / named.PATCH).write_bytes(self.main[named.PATCH])
+        mod_zip.export(default_only=True)
+        mod_zip.export(default_only=True, check=True)
+        with ZipFile(self.zip) as package:
+            self.assertEqual({f"game/{k}" for k in self.main}, set(package.namelist()))
+            self.assertEqual(self.main[named.PATCH], package.read("game/" + named.PATCH))
+        self.assertEqual((self.game / named.PATCH).read_bytes(), b"alt5")
+        with self.assertRaises(ValueError):
+            mod_zip.export(check=True, replace_verified=True)
+
+    def test_replace_known_six_with_full_and_verify_installed_bytes(self):
+        self.previous()
+        original = self.zip.read_bytes()
+        with self.assertRaises(ValueError):
+            mod_zip.export()
+        self.assertEqual(original, self.zip.read_bytes())
+        mod_zip.export(replace_verified=True)
+        mod_zip.export(check=True)
+        with ZipFile(self.zip) as package:
+            self.assertEqual(10, len(package.namelist()))
+            self.assertEqual(b"final", package.read("game/" + named.PATCH))
+        self.assertEqual([], list(self.root.glob(".mod-export-*")))
+
+    def test_replace_known_ten_with_default_only(self):
+        self.previous(default_only=False)
+        mod_zip.export(default_only=True, replace_verified=True)
+        mod_zip.export(default_only=True, check=True)
+        with ZipFile(self.zip) as package:
+            self.assertEqual(6, len(package.namelist()))
+            self.assertEqual(b"final", package.read("game/" + named.PATCH))
+
+    def test_reject_unknown_zip_or_wrong_receipt_even_with_replacement_enabled(self):
+        candidate = self.previous()
+        original = self.zip.read_bytes()
+        candidate.write_bytes(candidate.read_bytes() + b" ")
+        with self.assertRaises(ValueError):
+            mod_zip.export(replace_verified=True)
+        self.assertEqual(original, self.zip.read_bytes())
+        # A recognized ZIP hash cannot substitute for matching receipt entries.
+        bad = base.load(candidate)
+        bad["release"]["gameFiles"][named.PATCH] = base.info(b"unrelated")
+        candidate.write_bytes(base.jsonbytes(bad))
+        with patch.object(mod_zip, "R6_CANDIDATE_SHA256", base.record(candidate)["sha256"]):
+            with self.assertRaises(ValueError):
+                mod_zip.export(replace_verified=True)
+        self.assertEqual(original, self.zip.read_bytes())
+        self.zip.write_bytes(b"other ZIP")
+        with self.assertRaises(ValueError):
+            mod_zip.export(replace_verified=True)
+        self.assertEqual(self.zip.read_bytes(), b"other ZIP")
+
+    def test_terminal_readback_failure_restores_old_zip(self):
+        self.previous()
+        original = self.zip.read_bytes()
+        verify = mod_zip.verify
+
+        def fail_final(path, members):
+            verify(path, members)
+            if path == self.zip and path.read_bytes() != original:
+                raise ValueError("injected final read")
+
+        with patch.object(mod_zip, "verify", side_effect=fail_final), self.assertRaisesRegex(ValueError, "final read"):
+            mod_zip.export(replace_verified=True)
+        self.assertEqual(original, self.zip.read_bytes())
+        self.assertEqual([], list(self.root.glob(".mod-export-*")))
+
+    def test_late_zip_change_and_shared_file_are_never_overwritten(self):
+        self.previous()
+        peer = self.root / "other.zip"
+        os.link(self.zip, peer)
+        with self.assertRaises(ValueError):
+            mod_zip.export(replace_verified=True)
+        self.assertTrue(peer.samefile(self.zip))
+        peer.unlink()
+        verify = mod_zip.verify
+
+        def change_during_pack(path, members):
+            verify(path, members)
+            if path != self.zip:
+                self.zip.write_bytes(b"new owner")
+
+        with patch.object(mod_zip, "verify", side_effect=change_during_pack), self.assertRaises(ValueError):
+            mod_zip.export(replace_verified=True)
+        self.assertEqual(self.zip.read_bytes(), b"new owner")
+        self.assertEqual([], list(self.root.glob(".mod-export-*")))
 
 
 if __name__ == "__main__":

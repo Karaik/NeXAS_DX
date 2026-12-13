@@ -44,6 +44,12 @@ REPLACE = ("game/" + EXE, "game/" + CONFIG, MANUAL, SWITCH, BUILD)
 OLD_PAIR = ("game/" + trio.PATCH, trio.PATCH)
 NEW_PAIR = ("game/" + PATCH, PATCH)
 METADATA = (MANUAL, SWITCH, BUILD)
+# Genha v2 replaces exactly these R6 battle assets. The portraits, HUD, shared
+# sounds and other characters remain part of the cumulative 05 contract.
+GENHA_LINES = ("0101 0102 0103 0104 0201 0202 0301 0401 0402 0501 0502 0503 "
+               "0601 0602 0701 0702 0703 0801 0802 0901").split()
+GENHA_SHEETS = {"genha_021_0002.png", "genha_021_0003.png"}
+GENHA_RETIRED = GENHA_SHEETS | {f"genha{code}_v1.ogg" for code in GENHA_LINES}
 
 
 def system_names(files):
@@ -135,6 +141,26 @@ def installed_base():
     return previous
 
 
+def check_genha_replacement(src, members):
+    """Both voice tables must resolve the new clips and no sheet may point at a removed PNG."""
+    clips = {f"genha{code}" for code in GENHA_LINES} | {"genhasilent"}
+    require({"genha.spm", "genha_021_0001.png"} | {name + ".ogg" for name in clips} <= members.keys(),
+            "Incomplete Genha replacement media")
+    with ExitStack() as stack:
+        for path in (src["pac"], src["alternateVoicePac"]):
+            archive = Archive(bounded(path), stack)
+            voices = archive.read("batvoice.grp").lower()
+            require(all(name.encode("ascii") + b"\0" in voices for name in clips)
+                    and not any(f"genha{code}_v1".encode("ascii") in voices for code in GENHA_LINES),
+                    f"Stale or missing Genha voice in {path}")
+        # inspect_archives already compared all non-voice members byte for byte.
+        for key in members:
+            if key.endswith(".spm"):
+                spm = archive.read(key).lower()
+                require(not any(name.encode("ascii") in spm for name in GENHA_SHEETS),
+                        f"Retired Genha sheet referenced by {key}")
+
+
 def inspect(build):
     previous = installed_base()
     files = previous["gameFiles"]
@@ -154,6 +180,9 @@ def inspect(build):
     check_system_pair(src["pac"], src["alternateVoicePac"])
     members, alternate_voice = trio.inspect_archives(src, {"batvoice.grp"})
     required = second.REQUIRED | {"leviathan.mek", "leviathan2.mek"} | old["members"].keys()
+    if "eightUpdate" in previous and required - members.keys() == GENHA_RETIRED:
+        check_genha_replacement(src, members)
+        required -= GENHA_RETIRED
     require(required <= members.keys(), "Incomplete cumulative 05ModBfe package")
     return previous, src, members, alternate_voice
 

@@ -58,7 +58,7 @@ class NamedDeliveryTest(unittest.TestCase):
         self.proof.write_bytes(base.jsonbytes(dict(cases=["normal8", "alternate8"])))
         self.fixture("run_eight")
 
-    def fixture(self, run, primary=b"eight primary", alternate=b"eight alternate"):
+    def fixture(self, run, primary=b"eight primary", alternate=b"eight alternate", extra=None):
         self.run = named.BUILDS / run
         self.build = self.run / base.BUILD
         self.assets = self.run / "eight/assets"
@@ -71,6 +71,7 @@ class NamedDeliveryTest(unittest.TestCase):
         self.members = {**self.first.members, "system.dat": self.system, "BatVoice.grp": primary, "Quwon.mek": b"quwon",
                         "Ayane.mek": b"ayane", "Tukina.mek": b"tukina", "Leviathan.mek": b"reika",
                         "Leviathan2.mek": b"renn", "Leviathan2.waz": b"same action table" * 50}
+        self.members.update(extra or {})
         self.alt_members = {**self.members, "BatVoice.grp": alternate}
         for name, blob in self.members.items():
             (self.assets / name).write_bytes(blob)
@@ -299,6 +300,35 @@ class NamedDeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.generate()
         self.assertEqual(saved, candidate.read_bytes())
+        self.assertEqual(before, self.inventory())
+
+    def test_only_genha_v2_media_may_replace_specific_retired_assets_during_refresh(self):
+        codes = "0101 0102 0103 0104 0201 0202 0301 0401 0402 0501 0502 0503 0601 0602 0701 0702 0703 0801 0802 0901".split()
+        common = {"C_GENHA.png": b"hud", "Genha_021_0001.png": b"keep", "BFE3_musi.ogg": b"shared"}
+        old = {f"Genha{i}_v1.ogg": b"v1" for i in codes}
+        old.update({"Genha_021_0002.png": b"2", "Genha_021_0003.png": b"3", "Genha.spm": b"v1"})
+        self.fixture("run_v1", extra={**common, **old})
+        named.install(self.generate())  # Synthetic fixture only.
+        before = self.inventory()
+        new = {f"Genha{i}.ogg": b"v2" for i in codes}
+        new["GenhaSilent.ogg"] = b"silent"
+        voices = b"".join(k[:-4].encode() + b"\0" for k in new)
+        new.update(common)
+        new["Genha.spm"] = b"Genha_021_0001.png\0"
+        self.fixture("run_v2", voices + b"primary", voices + b"alternate", new)
+        self.assertIn("genha0101.ogg", named.inspect(self.build)[2])
+        for i, key in enumerate(("C_GENHA.png", "Genha_021_0001.png", "BFE3_musi.ogg", "Genha0104.ogg")):
+            missing = {k: v for k, v in new.items() if k != key}
+            self.fixture(f"run_missing_{i}", voices + b"main", voices + b"alt", missing)
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                named.inspect(self.build)
+        self.fixture("run_old_spm", voices + b"main", voices + b"alt",
+                     {**new, "Genha.spm": b"Genha_021_0002.png\0"})
+        with self.assertRaises(ValueError):
+            named.inspect(self.build)
+        self.fixture("run_alt_only", voices + b"main", voices + b"Genha0101_v1\0", new)
+        with self.assertRaises(ValueError):
+            named.inspect(self.build)
         self.assertEqual(before, self.inventory())
 
     def test_refresh_only_changed_banks_and_metadata_then_rollback_to_r4(self):
