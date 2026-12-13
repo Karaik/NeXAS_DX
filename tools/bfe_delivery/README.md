@@ -52,6 +52,10 @@ python -B tools/bfe_delivery/named.py verify --installed
 
 游戏关闭时双击 `切换透语音.cmd`，再次双击恢复。两种位置都可执行 `verify --installed`。要回退时，保留每次交付的 `candidate.json` 和相邻的 `rollback` 目录，按安装顺序从新到旧执行 `python -B tools/bfe_delivery/named.py rollback --candidate $candidate`。清空 `target` 会同时删除试玩目录和回退数据。
 
+### 导出独立 MOD 包
+
+在已安装的八机目录通过校验后，运行 `python -B tools/bfe_delivery/mod_zip.py` 生成 `target/BHE_BFE_Mod.zip`。使用 `--check` 逐项核对压缩包。默认和备用语音各放在对应位置，原版游戏、存档、测试录像和本地构建收据不进入压缩包。再次运行会核对已有文件，不会改写同名的其他版本。
+
 ## 历史透单机版
 
 以下旧名工具仅用于旧目录和当时生成的回执。带有新包名表的资源须配合新版配置使用。
