@@ -118,6 +118,23 @@ class LeviathanActionsTest(unittest.TestCase):
                 self.assertEqual(f"BFE_LINE{number:03}_PARENT", beam["skillNameEnglish"])
                 self.assertGreater(damage_list(next(hits(beam)))[0], 0)
 
+    def test_trap_arms_at_body_contact_and_only_the_discharge_can_hit(self):
+        setup, pulse, expiry = map(units, self.shot(372)["phasesInfo"])
+        close = setup[71][0]["bsdxInfoCollectionList1"][0]
+        self.assertEqual([2, 3, 6, 2], close["typeList"])
+        # R4 的甲在双方贴身后仍有 60 像素中心距，100 像素的起始位置应留在圈外。
+        self.assertTrue(60 < close["paramList"][0] < 100)
+        self.assertNotIn(41, setup)
+        self.assertNotIn(41, expiry)
+        self.assertEqual({201}, {o["actionGroupNumber"] for o in pulse[0]})
+        for slot in (41, 42):
+            strike, = pulse[slot]
+            self.assertEqual((0, 11), (strike["startFrame"], strike["endFrame"]))
+        self.assertEqual((60, 1), (damage_list(pulse[41][0])[0], pulse[41][0]["hitCount"]))
+        self.assertEqual((15, 2), (damage_list(next(hits(self.shot(373))))[0],
+                                   next(hits(self.shot(373)))["hitCount"]))
+        self.assertEqual([26, 30], [damage_list(hit)[0] for hit in hits(self.shot(342))])
+
     def test_fc_routes_and_limited_volley_sizes(self):
         world = self.skill("Leviathan2", 12)
         pull, finish = hits(world)

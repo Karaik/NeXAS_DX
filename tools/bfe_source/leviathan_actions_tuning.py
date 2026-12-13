@@ -99,6 +99,10 @@ def configure_tama(tama):
     tama[334]["phases"][1]["p_dist_in"] = 88
     # PS2 ground-relative sentinels are absolute offsets on the DX emitter.
     tama[267]["phases"][0]["fire"]["height_corr"] = [0, 0, 0]
+    # DX stops the two bodies 60 px apart. The original 50 px trigger never
+    # fired against a stationary opponent even at point blank. Keep the
+    # training start (100 px) outside the trap and retain its timed expiry.
+    tama[372]["phases"][0]["p_dist_in"] = 72
     # Each bolt used to jump up to 300 px away before gaining an attack
     # area. Keep all five within the warning field's 64-px radius.
     tama[372]["phases"][1]["fire"]["count"] = [1, 1, 0]
@@ -182,19 +186,45 @@ def tune_emitters(skill, item):
             emit.append(side)
 
 
+def trap_discharge(fx):
+    """The visible ground ring supplies the first hit. Keep the five narrow follow-up bolts."""
+    def private(index):
+        group, seq = fx.tcache[index]
+        return fx.appended[group][seq - len(fx.SH[group]["skillList"])]
+
+    field, bolt = private(372), private(373)
+    # Slot 201 already has a 128 x 64 attack box in the original SPR.
+    # Enable it only on the first three patterns of the discharge. Never
+    # attach a hit to the waiting phase or the harmless timeout.
+    pulse = field["phasesInfo"][1]["skillUnitCollection"]
+    require(not any(u["unitQuantity"] in (41, 42) for u in pulse), "Unexpected trap contact")
+    contacts = [deepcopy(u) for u in bolt["phasesInfo"][1]["skillUnitCollection"]
+                if u["unitQuantity"] in (41, 42)]
+    require([u["unitQuantity"] for u in contacts] == [41, 42], "Missing bolt contact pair")
+    for unit in contacts:
+        event, = unit["skillInfoObjectList"]
+        event.update(startFrame=0, endFrame=11)
+    pulse.extend(contacts)
+    pulse.sort(key=lambda unit: unit["unitQuantity"])
+    profile(field, [60])
+
+
 def tune_projectiles(fx, manifest, files):
     # Raw damage before DiveX's player multiplier. All repeat contacts and
     # emitters are finite, including the virus children and the FC volleys.
     profiles = {
         267: [(6, 3)], 282: [12, 10], 334: [20, 20, 20, (8, 2)],
         337: [38, (12, 2), 25], 338: [10, 8], 339: [14],
-        340: [28, 28, 14], 341: [38, 12], 342: [12, (15, 2)], 373: [(15, 2)],
+        # At body contact only two of the four orbs usually connect (38 HP
+        # on the old profile). Aim for a light opener without adding hits.
+        340: [28, 28, 14], 341: [38, 12], 342: [26, (30, 2)], 373: [(15, 2)],
     }
     for index, (group, seq) in fx.tcache.items():
         action = fx.appended[group][seq - len(fx.SH[group]["skillList"])]
         if index == 282:
             tune_projectile(action, index)  # Keep the trio's ground-wave landing fix.
         profile(action, profiles.get(index, ()), index == 341)
+    trap_discharge(fx)
     for line in fx.appended[fx.LF]:
         values = {"BFE_LINE102_PARENT": [(23, 6)], "BFE_LINE086_PARENT": [(12, 5)],
                   "BFE_LINE112_PARENT": [(45, 12)]}
