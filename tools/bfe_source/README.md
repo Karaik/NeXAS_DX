@@ -116,6 +116,8 @@ python -B tools/bfe_source/leviathan_actions.py
 
 只调整最后两机时，从 `leviathan_actions.py` 开始即可。只调整赤緒强化差分、白边或语音装配时，可直接运行 `testBuildEight`。前一批改动了公共动作时，要顺序更新所有下游动作与封包。每次对照 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀，避免新弹体引用到旧编号。
 
+动作脚本依赖 `target/classes` 中的 Java 编解码器。等 Maven 结束再运行脚本，避免重新编译期间读到不完整的类。每次转换的中间 JSON 与二进制都在独立临时目录里处理，正常或异常返回时自动清理。显式请求 `--preview` 时保留本次预览成品。
+
 四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，主备包只有 `BatVoice.grp` 不同。后续见[本地交付与回退](../bfe_delivery/README.md)。
 
 ## 格式参考

@@ -1,6 +1,8 @@
 """Integration checks for the BFE trio. Run with python -B trio_actions_test.py."""
 import sys
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from prepare import DISC, Disc, json_bytes
 from trio_actions import Actions, Codecs, DEST, baseline, bfe_waz, effect_target, objects, sources
@@ -41,6 +43,38 @@ def opening(skill, ground):
         index = route["paramList"][0]
         elapsed += frame + 1
     raise AssertionError(f"Loop before first attack {skill['skillNameJapanese']}")
+
+
+class CodecStorageTest(unittest.TestCase):
+    def test_only_requested_outputs_survive_a_round_trip_or_failed_job(self):
+        WORK.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=WORK) as tmp:
+            codec = Codecs.__new__(Codecs)
+            codec.work = folder = Path(tmp)
+            source = folder / "source.waz"
+            source.write_bytes(b"input")
+            reserved = folder / "example.waz.json"
+            reserved.write_bytes(b"unrelated file")
+
+            def conversion(jobs):
+                for *_, dest in jobs:
+                    self.assertTrue(dest.resolve().is_relative_to(folder))
+                    dest.write_bytes(b'{"kind": 7}' if dest.suffix == ".json" else b"validated")
+
+            codec.run = conversion
+            result = codec.decode({"example.waz": source})
+            self.assertEqual({"example.waz": {"kind": 7}}, result)
+            self.assertEqual({"example.waz": b"validated"}, codec.encode(result))
+
+            def failed(jobs):
+                conversion(jobs)
+                raise RuntimeError("interrupted conversion")
+
+            codec.run = failed
+            with self.assertRaises(RuntimeError):
+                codec.encode(result)
+            self.assertEqual(b"unrelated file", reserved.read_bytes())
+            self.assertEqual({source, reserved}, set(folder.iterdir()))
 
 
 class TrioActionsTest(unittest.TestCase):

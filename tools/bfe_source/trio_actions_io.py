@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
 
-from prepare import MEDIA, ROOT, SECTOR, cstring, digest, require
+from prepare import MEDIA, ROOT, SECTOR, cstring, require
 
 
 WORK = ROOT / "target/bfe-trio-tmp/actions/v4"
@@ -63,24 +64,26 @@ class Codecs:
                             "-cp", self.cp, "PortTool", *args], check=True, cwd=self.temp)
 
     def decode(self, sources):
-        jobs, result = [], {}
-        for filename, path in sources.items():
-            fingerprint = digest(path.read_bytes())
-            output = self.work / f"{fingerprint}_{filename}.json"
-            if not output.is_file():
-                jobs.append(("b2j", "bsdx", path, output))
-            result[filename] = output
-        self.run(jobs)
-        return {name: read_json(path) for name, path in result.items()}
+        # A decoded shared WAZ can exceed 25 MiB. Keep no per-build JSON
+        # copies, and never reuse stale parser results after a codec change.
+        with TemporaryDirectory(dir=self.work, prefix="decode-") as tmp:
+            result = {name: Path(tmp) / f"{i}.json" for i, name in enumerate(sources)}
+            self.run([("b2j", "bsdx", path, result[name]) for name, path in sources.items()])
+            return {name: read_json(path) for name, path in result.items()}
 
     def encode(self, files):
-        jobs = []
-        for filename, value in files.items():
-            dump = self.work / (filename + ".json")
-            dump.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-            jobs.append(("j2b", dump, self.work / filename))
-        self.run(jobs)
-        return {filename: (self.work / filename).read_bytes() for filename in files}
+        # PortTool determines the codec from the output suffix. Only the
+        # caller publishes the returned bytes, including explicit --preview.
+        with TemporaryDirectory(dir=self.work, prefix="encode-") as tmp:
+            jobs, result = [], {}
+            for i, (filename, value) in enumerate(files.items()):
+                require(Path(filename).name == filename, f"Unexpected output name {filename}")
+                dump = Path(tmp) / f"{i}.json"
+                dump.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+                result[filename] = Path(tmp) / filename
+                jobs.append(("j2b", dump, result[filename]))
+            self.run(jobs)
+            return {name: path.read_bytes() for name, path in result.items()}
 
 
 def sources(base):
