@@ -5,7 +5,8 @@ import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftRequest;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftResult;
 import com.giga.nexas.transfer.jinki2bsdx.v2.Jinki2BsdxTransferV2;
 import com.giga.nexas.transfer.jinki2bsdx.v2.output.OutputManifestComparator;
-import com.giga.nexas.transfer.jinki2bsdx.v2.exe.PatchedExeComparator;
+import com.giga.nexas.transfer.jinki2bsdx.v2.graft.AkaoHitEnhancement;
+import com.giga.nexas.transfer.util.BattleVoiceEligibilityPatches;
 import com.giga.nexas.util.PacUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Set;
 
 public class TestJinki2BsdxPipelineV2FinalParity {
 
@@ -23,11 +27,13 @@ public class TestJinki2BsdxPipelineV2FinalParity {
     @Test
     public void jinkiPipelineV2_shouldMatchOldPipelineFinalOutputsAndPackedContents() throws IOException {
         AkaoGraftRequest oldRequest = new AkaoGraftRequest();
+        oldRequest.setExeOutputDir(tempDir.resolve("v1"));
         oldRequest.setPatchMenuData(true);
         AkaoGraftResult oldResult = new Jinki2BsdxSingleRunner().run(oldRequest);
         Path oldPacCopy = copyPac(oldResult.getPacPackPlan().getOutputPacPath(), tempDir.resolve("old-update3.pac"));
 
         AkaoGraftRequest v2Request = new AkaoGraftRequest();
+        v2Request.setExeOutputDir(tempDir.resolve("v2"));
         v2Request.setPatchMenuData(true);
         AkaoGraftResult v2Result = Jinki2BsdxTransferV2.process(v2Request);
         Path v2PacCopy = copyPac(v2Result.getPacPackPlan().getOutputPacPath(), tempDir.resolve("v2-update3.pac"));
@@ -83,37 +89,56 @@ public class TestJinki2BsdxPipelineV2FinalParity {
                 "V2 rebound WAZ skill keys should match old pipeline"
         );
 
-        Assertions.assertTrue(
-                new PatchedExeComparator().byteIdentical(
-                        oldResult.getExePatchPlan().getOutputExePath(),
-                        v2Result.getExePatchPlan().getOutputExePath()
-                ),
-                "V2 patched exe should be byte-identical to old pipeline patched exe"
-        );
-        Assertions.assertEquals(
-                oldResult.getExePatchPlan().getTargetOffsets(),
-                v2Result.getExePatchPlan().getTargetOffsets(),
-                "V2 exe patch target offsets should match old pipeline"
-        );
-
-        OutputManifestComparator comparator = new OutputManifestComparator();
-        OutputManifestComparator.ComparisonResult outputDirCompare = comparator.compareDirectories(
-                oldResult.getImportedAssetSet().getOutputRootDir(),
-                v2Result.getImportedAssetSet().getOutputRootDir(),
-                true
-        );
-        Assertions.assertTrue(
-                outputDirCompare.isIdentical(),
-                "V2 output directory differs from old pipeline output: " + outputDirCompare.allDifferences()
-        );
+        checkExecutable(oldResult, v2Result);
+        checkAkaoAssets(oldResult.getImportedAssetSet().getOutputRootDir(),
+                v2Result.getImportedAssetSet().getOutputRootDir());
 
         Path oldUnpacked = unpackPac(oldPacCopy);
         Path v2Unpacked = unpackPac(v2PacCopy);
-        OutputManifestComparator.ComparisonResult unpackedCompare = comparator.compareDirectories(oldUnpacked, v2Unpacked, true);
-        Assertions.assertTrue(
-                unpackedCompare.isIdentical(),
-                "V2 packed object contents differ from old pipeline packed contents: " + unpackedCompare.allDifferences()
-        );
+        checkAkaoAssets(oldUnpacked, v2Unpacked);
+    }
+
+    private static void checkExecutable(AkaoGraftResult legacy, AkaoGraftResult v2) throws IOException {
+        // V2 已恢复原生 CRT 和无语音 NPC 的资格判断，这两处不能再按旧程序验收。
+        byte[] expected = Files.readAllBytes(legacy.getExePatchPlan().getOutputExePath());
+        var hex = HexFormat.of();
+        replace(expected, 0x2789F8, hex.parseHex("c390"), hex.parseHex("8bff"));
+        replace(expected, 0x20C2CD, hex.parseHex("9090eb06"), hex.parseHex("84c07506"));
+        for (var site : BattleVoiceEligibilityPatches.sites()) {
+            replace(expected, site.offset(), site.expectedBytes(), site.targetBytes());
+        }
+        Assertions.assertArrayEquals(expected, Files.readAllBytes(v2.getExePatchPlan().getOutputExePath()));
+        var oldSites = legacy.getExePatchPlan().getTargetOffsets().stream()
+                .filter(s -> !s.startsWith("0x2789F8:")).map(s -> s.split(":")[0]).toList();
+        var newSites = v2.getExePatchPlan().getTargetOffsets().stream().map(s -> s.split(":")[0]).toList();
+        var expectedSites = new java.util.ArrayList<>(oldSites);
+        BattleVoiceEligibilityPatches.sites().forEach(site -> expectedSites.add(String.format("0x%06X", site.offset())));
+        Assertions.assertEquals(expectedSites, newSites);
+    }
+
+    private static void replace(byte[] bytes, int offset, byte[] from, byte[] to) {
+        Assertions.assertEquals(from.length, to.length);
+        Assertions.assertArrayEquals(from, Arrays.copyOfRange(bytes, offset, offset + from.length));
+        System.arraycopy(to, 0, bytes, offset, to.length);
+    }
+
+    private static void checkAkaoAssets(Path oldRoot, Path v2Root) throws IOException {
+        // 只允许强化版的六个命中字节。散件和解包后分别走同一套检查。
+        var diff = new OutputManifestComparator().compareDirectories(oldRoot, v2Root, true);
+        Assertions.assertTrue(diff.getMissingFiles().isEmpty() && diff.getExtraFiles().isEmpty(),
+                () -> diff.allDifferences().toString());
+        // 单机体 JINKI 层只写英文名，后续多角色合包时才添加赤緒.waz 别名。
+        Assertions.assertFalse(Files.exists(oldRoot.resolve("赤緒.waz")));
+        Assertions.assertEquals(Set.of("Akao.waz"), Set.copyOf(diff.getDifferentFiles()));
+        for (String file : diff.getDifferentFiles()) {
+            byte[] original = Files.readAllBytes(oldRoot.resolve(file));
+            byte[] expected = original.clone();
+            AkaoHitEnhancement.applyToCopy(expected);
+            int count = 0;
+            for (int i = 0; i < original.length; i++) if (original[i] != expected[i]) count++;
+            Assertions.assertEquals(6, count, file);
+            Assertions.assertArrayEquals(expected, Files.readAllBytes(v2Root.resolve(file)), file);
+        }
     }
 
     private Path copyPac(Path sourcePac, Path targetPac) throws IOException {
@@ -126,7 +151,7 @@ public class TestJinki2BsdxPipelineV2FinalParity {
     private Path unpackPac(Path pacPath) throws IOException {
         Path unpackDir = siblingWithoutExtension(pacPath);
         deleteRecursively(unpackDir);
-        PacUtil.unpack(pacPath.toString());
+        PacUtil.unpack(pacPath.toString(), tempDir);
         Assertions.assertTrue(Files.exists(unpackDir), "unpacked folder should exist: " + unpackDir);
         return unpackDir;
     }
