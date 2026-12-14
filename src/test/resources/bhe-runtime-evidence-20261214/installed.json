@@ -1,0 +1,166 @@
+{
+  "dateJST": "2026-12-14",
+  "build": "run_b2_5b974eb7c236de32c6199f45",
+  "acceptance": "eed6f8d646610c3c37a2c99e50e9b2e16fa036d0ebc08eb570253232517957ca",
+  "zip": {
+    "files": [
+      "game/BaldrSky.exe",
+      "game/Config.pac",
+      "game/01ModBhe.pac",
+      "game/02ModBhe.pac",
+      "game/03ModBfe.pac",
+      "game/05ModBfe.pac"
+    ],
+    "bytes": 1574323352,
+    "sha256": "96a4ff7249117e9e6bbd7e3f3719256401ea841a3571bc9ab592aac87f55bc9c"
+  },
+  "voiceSequence": [
+    "TOORU",
+    "TOORU2",
+    "TOORU"
+  ],
+  "tests": {
+    "frida-background-init-installed-b2-default104": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "6b25dd5aa7b5815a8834920966a386aef6fcdf44825557607c415ba797916da2",
+      "exitCode": 0,
+      "foregroundSamples": 581,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-installed-b2-alt108": {
+      "mode": "menu_preview",
+      "bank": "alternate",
+      "count": 1,
+      "eventsSHA256": "b8b56f50a3477b875c21b0d24a33b4398a0df7bd4b8684d586a3295179bb6fdc",
+      "exitCode": 0,
+      "foregroundSamples": 578,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 40,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    }
+  },
+  "previews": {
+    "installed-b2-default104": {
+      "meka": 104,
+      "arm": 18,
+      "sample": "Tsukuyomi_a0116",
+      "play": 4,
+      "observations": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "poses": [
+        [
+          0,
+          60,
+          0,
+          578
+        ],
+        [
+          5,
+          60,
+          2,
+          594
+        ],
+        [
+          10,
+          60,
+          4,
+          610
+        ],
+        [
+          15,
+          60,
+          6,
+          626
+        ],
+        [
+          21,
+          60,
+          4,
+          610
+        ],
+        [
+          26,
+          60,
+          2,
+          594
+        ],
+        [
+          31,
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    "installed-b2-alt108": {
+      "meka": 108,
+      "arm": 20,
+      "sample": "Misaki_a0105",
+      "play": 4,
+      "observations": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "poses": [
+        [
+          0,
+          60,
+          0,
+          202
+        ],
+        [
+          5,
+          60,
+          1,
+          210
+        ],
+        [
+          10,
+          60,
+          2,
+          218
+        ],
+        [
+          15,
+          60,
+          3,
+          226
+        ],
+        [
+          21,
+          60,
+          2,
+          218
+        ],
+        [
+          26,
+          60,
+          1,
+          210
+        ],
+        [
+          31,
+          0,
+          0,
+          2
+        ]
+      ]
+    }
+  }
+}
