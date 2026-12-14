@@ -52,6 +52,43 @@ python -B tools/bfe_delivery/named.py verify --installed
 
 游戏关闭时双击 `切换透语音.cmd`，再次双击恢复。两种位置都可执行 `verify --installed`。要回退时，保留每次交付的 `candidate.json` 和相邻的 `rollback` 目录，按安装顺序从新到旧执行 `python -B tools/bfe_delivery/named.py rollback --candidate $candidate`。清空 `target` 会同时删除试玩目录和回退数据。
 
+### 从已安装八机版更新九台 BHE 初始化器
+
+只需当前已命名的试玩目录和安装收据。脚本从实际生效的 01、02、03、默认 05 中取出九组 MEK、WAZ、SPM 及四张共用表。已有输入须与安装一致。Java 只向 `target/bhe-init-build/patched` 写入九组 MEK 和 WAZ。
+
+```powershell
+python -B tools/bfe_delivery/bhe_init.py prepare
+./tools/Invoke-BheChecks.ps1 -Test 'TestBheInitializerOverlay#writeOverlay'
+$build = python -B tools/bfe_delivery/bhe_init.py pack
+$run = Split-Path $build -Parent
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+`$run` 下的 `05ModBfe.pac` 和 `alternate/05ModBfe.pac` 只更换或追加上述 18 个成员，其余压缩数据保持原样。相同输入复用已核验的输出目录。用这两份 05 分别完成实测，备用版同时选择 04。随后沿用上节的 `generate`、`verify`、`install`，指定本轮指南和实测证据。
+
+### 同时补齐新增机体的初始器集中线
+
+集中线版本包含九人的动作和短句，可从旧版直接生成。执行这一组命令即可。
+
+```powershell
+python -B tools/bfe_delivery/bhe_init.py prepare --lines
+./tools/Invoke-BheChecks.ps1 -Test 'InitializerRadialLinesTest,TestBheInitializerOverlay#writeLinesOverlay'
+$build = python -B tools/bfe_delivery/bhe_init.py pack --lines
+$run = Split-Path $build -Parent
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+脚本提取 54 个文件到 `target/bhe-init-build/lines-inputs`。Java 将九份 MEK、二十份 WAZ 和 `赤緒.waz` 别名写到同级 `lines-patched`。任一阶段已有集中线的初始器沿用原效果。普通 FC 和蒼的隐藏配置保持原样。输出目录以 `run_b2_` 开头，保留原 `run_b1_` 目录。脚本要求 `Akao.waz` 和 `赤緒.waz` 内容相同，拒绝蒼等额外十一台的 MEK。后续校验和交付步骤相同，证据文件用 `src/test/resources/bhe-runtime-evidence-20261214/initializers.json`。
+
+已有六件 ZIP 时，生成候选会核对旧 ZIP 与安装清单。安装后按下列命令更新 ZIP。原 ZIP 和旧包保留在本轮候选旁的 `rollback` 目录，回退前请保留该目录和候选。
+
+```powershell
+python -B tools/bfe_delivery/mod_zip.py --default-only --replace-verified
+python -B tools/bfe_delivery/mod_zip.py --default-only --check
+```
+
+需要同时恢复试玩目录和旧 ZIP 时，关闭游戏，先执行 `named.py rollback --candidate $candidate`，再执行 `python -B tools/bfe_delivery/mod_zip.py --restore-verified $candidate`。
+
 ### 导出独立 MOD 包
 
 在已安装的八机目录通过校验后，可运行以下命令生成并逐项核对 `target/BHE_BFE_Mod.zip`。

@@ -28,6 +28,7 @@ from publish import (BUILD, EXE, MANUAL, ROOT, SWITCH, TARGET, bounded, info, js
 
 
 BUILDS = TARGET / "bfe-eight-builds"
+INIT = TARGET / "bhe-init-build"
 NAMED = TARGET / "bfe-second-tmp/named"
 WORK = TARGET / "bfe-second-tmp/named-delivery"
 SCHEMA = "nexas.bfe-eight-named-delivery/v1"
@@ -162,6 +163,10 @@ def check_genha_replacement(src, members):
 
 
 def inspect(build):
+    build = bounded(build)
+    if build.parent.parent == INIT / "runs":
+        import bhe_init
+        return bhe_init.inspect(build, check_installed())
     previous = installed_base()
     files = previous["gameFiles"]
     src = build_sources(build)
@@ -230,7 +235,7 @@ def switch_script(files, alternate4, alternate5):
 
 
 def prepare(build, guide, evidence, cases):
-    build, guide, evidence = bounded(build, BUILDS), bounded(guide), bounded(evidence)
+    build, guide, evidence = bounded(build), bounded(guide), bounded(evidence)
     require(guide.suffix.lower() == ".md" and evidence.suffix.lower() == ".json"
             and not guide.is_relative_to(base.RELEASE) and not evidence.is_relative_to(base.RELEASE)
             and isinstance(load(evidence), (dict, list)) and load(evidence), "Expected guide and nonempty JSON evidence")
@@ -244,7 +249,8 @@ def prepare(build, guide, evidence, cases):
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
-        manual = manual[:-len(link)] + textbytes(f"[八机验收记录](<{target}>)\n")
+        title = "初始器验收记录" if build.parent.parent == INIT / "runs" else "八机验收记录"
+        manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
     switch = switch_script(files, alt4, alt5)
     release = dict(previous)
     refresh = "eightUpdate" in previous
@@ -264,6 +270,10 @@ def prepare(build, guide, evidence, cases):
                   before={k: record(base.RELEASE / k) for k in before})
     if refresh:
         inputs["refresh"] = True  # Preserve existing migration receipts byte for byte.
+    if build.parent.parent == INIT / "runs":
+        import mod_zip
+        if os.path.lexists(mod_zip.OUTPUT):
+            inputs["previousZip"] = mod_zip.pin_default(previous)
     return dict(schema=SCHEMA, inputs=inputs, release=release), src, manual, switch
 
 
