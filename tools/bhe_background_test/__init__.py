@@ -1,6 +1,12 @@
 """Process-local, muted BSDX replay testing without desktop input."""
 
 BFE_VOICE_GROUPS = {10: 41, 77: 42, 76: 43, 65: 44, 56: 45, 33: 46, 39: 47, 53: 48, 35: 49}
+# BHE initializer equipment, BatVoice group and zero-based direct voice number.
+INITIALIZER_VOICES = {
+    104: (18, 31, 15), 105: (14, 32, 15), 106: (16, 33, 18),
+    107: (17, 34, 29), 108: (20, 35, 4), 109: (19, 36, 37),
+    110: (19, 37, 46), 111: (16, 38, 29), 112: (16, 39, 37),
+}
 MENU_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + tuple(range(103, 114))
 HELL_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + (113,)
 
@@ -19,3 +25,6 @@ for _actor, _count, _fc in ((77, 24, {17, 18, 19, 20, 21, 23}),
                             (39, 40, {8, 22, 23, 37, 38, 39}),
                             (53, 16, {12, 13}), (35, 18, {12, 13, 14})):
     EQUIPMENT_SLOTS[_actor] = (frozenset(range(_count)) - _fc, frozenset(_fc), _count)
+
+INITIALIZER_ARMS = {actor: entry[2] for actor, entry in EQUIPMENT_SLOTS.items()}
+INITIALIZER_ARMS.update({actor: entry[0] for actor, entry in INITIALIZER_VOICES.items()})

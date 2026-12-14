@@ -247,7 +247,8 @@ function createVoiceProbe(env) {
 if(typeof module!=='undefined') module.exports={createVoiceProbe};
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.hooks.voice_request) {
   const bfe=backgroundPlan.bfe_voice_groups;
-  const focusMeka=bfe?Object.keys(bfe).map(Number):[27,29,4,113];
+  const groups={...bfe,...backgroundPlan.initializer_voice_groups};
+  const focusMeka=Object.keys(groups).length?Object.keys(groups).map(Number):[27,29,4,113];
   const probe=createVoiceProbe({global:bgGlobal,pointer:ptr,emit:bgEmit,focusMeka,menuGroups:bfe?Object.values(bfe):[],
     canRead:(address,size)=>{
       const region=Process.findRangeByAddress(address);

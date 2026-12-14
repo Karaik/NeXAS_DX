@@ -36,6 +36,21 @@ python -B tools/bhe_background_test/run.py run --case frida-background-sou-previ
 
 单份Replay测试在退出167之前保存实际末态：角色/敌人HP、位置、active/state/control、热量与门、弹体及脚本数；另每60个Replay counter作稀疏只读采样。它用于区分技能自然收尾与退出场景后的清理，不作为连续热峰或每帧轨迹证明。`prepare`和`prepare-template`都可显式覆盖新EXE/PAC，私有Save仍继承指定源case。
 
+## 初始化器语音、姿势与放射线
+
+`initializer.py` 沿用后台静音与私有存档保护。以下例子用当前主包验证 104 和 108。模板在游戏内生成，104～112 使用录像槽 41～49，赤緒、透和其余八名 BFE 角色使用 50～59。生成前检查原存档对应槽位为空。每次启动都要使用新标签。
+
+```powershell
+python -B tools/bhe_background_test/initializer.py templates --label init-ui --actors 104 108
+python -B tools/bhe_background_test/initializer.py preview --label init-menu104 --source init-ui --actors 104
+python -B tools/bhe_background_test/initializer.py batch --label init-pair --source init-ui --actors 104 108
+python -B tools/bhe_background_test/initializer.py report --label init-pair
+```
+
+可用 `--pac` 指定构建目录的 `05ModBfe.pac`，候选备用包使用 `--alternate --pac <构建目录>/alternate/05ModBfe.pac`。工具按 04 所在位置选取对应语音包，保留玩家当前切换状态。批量录像保留游戏原生前两块，只替换普通按键输入。104～112 每人先单发 B+C，再对 A、B、C 各做一次插入 B+C 和省略 B+C 的同键对照。其余角色只做单发。加 `--solo` 可对两名以上角色只跑单发。
+
+完整事件保存在 `target/bhe-playable-runtime/frida-background-init-<标签>`，摘要在 `target/bhe-init-runtime/<标签>.json`。语音按同一机体的直接请求、样本加载和静音 Play 成功关联。放射线记录原生管理器参数和计数归零。姿势记录原生解算后的动作组、子帧和方向图块变化，不能据此判断最终画面的美观程度。已有案例可单独用 `report` 复查，无需启动游戏。
+
 ## 正常 UI 创建角色与14槽模板
 
 追加的 BFE 角色须使用对应构建。下表均为从零开始的装备编号，每位角色的普通槽可填其范围内除 FC 和初始化器以外的编号。与透一样，预览和配装按计划机体限定语音组，选机时无机体指针的登场台词要求派发与播放使用同一组。

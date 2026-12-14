@@ -8,7 +8,7 @@ import struct
 from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_replay, MAX_FILE_BYTES
 from bhe_runtime_observer import profile_for_exe, require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
-from bhe_background_test import BFE_VOICE_GROUPS, EQUIPMENT_SLOTS
+from bhe_background_test import BFE_VOICE_GROUPS, EQUIPMENT_SLOTS, INITIALIZER_ARMS, INITIALIZER_VOICES
 from bhe_background_test.preview import make_preview_plan
 
 SOURCE_ROOT = Path(__file__).resolve().parent
@@ -381,10 +381,22 @@ def script_for_case(exe_path, replay_path, plan):
     participants = plan['rounds'] if batch else plan['templates'] if templates else [plan]
     actors = {item.get(field) for item in participants for field in ('player_meka', 'enemy_meka')}
     bfe_groups = {actor: group for actor, group in BFE_VOICE_GROUPS.items() if actor in actors}
+    initializer_arms = {}
+    for participant in participants:
+        actor = participant.get('player_meka')
+        if actor in INITIALIZER_ARMS and (preview or batch):
+            initializer = INITIALIZER_ARMS[actor]
+            equipment = participant.get('equipment_ids', [])
+            if (preview and initializer in participant['weapon_ids']) or (
+                    len(equipment) == 14 and equipment[13] == initializer):
+                initializer_arms[actor] = initializer
+    initializer_groups = {a: INITIALIZER_VOICES[a][1] for a in initializer_arms if a in INITIALIZER_VOICES}
     addresses = dict(ADDRESSES)
-    if hell or bfe_groups:
+    if initializer_arms:
+        addresses.update(radial_work=0x64DE80, radial_manager=0x77E0C0, resolve_sprite=0x61C5E0)
+    if hell or bfe_groups or initializer_groups:
         addresses.update(HELL_VOICE_ADDRESSES)
-    if bfe_groups:
+    if bfe_groups or initializer_groups:
         addresses.update(TOORU_VOICE_ADDRESSES)
     for name, va in addresses.items():
         rva = va - 0x400000
@@ -400,6 +412,10 @@ def script_for_case(exe_path, replay_path, plan):
     config = {**plan, 'hooks': hooks}
     if bfe_groups:
         config['bfe_voice_groups'] = bfe_groups
+    if initializer_groups:
+        config['initializer_voice_groups'] = initializer_groups
+    if initializer_arms:
+        config['initializer_arms'] = initializer_arms
     if batch:
         config['replay_paths'] = [str(path) for path in replay_paths]
     if template:
@@ -414,5 +430,7 @@ def script_for_case(exe_path, replay_path, plan):
             + ((SOURCE_ROOT / 'preview.js').read_text(encoding='utf-8') + '\n' if preview else '')
             + ((SOURCE_ROOT / 'opponent.js').read_text(encoding='utf-8') + '\n' if template and 'training_opponent' in plan else '')
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
+            + ((SOURCE_ROOT / 'initializer.js').read_text(encoding='utf-8') + '\n' if initializer_arms else '')
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell else '')
-            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n' if hell or bfe_groups else '') + '})();\n')
+            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
+               if hell or bfe_groups or initializer_groups else '') + '})();\n')
