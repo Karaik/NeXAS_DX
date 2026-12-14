@@ -8,6 +8,7 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.menu.TooruMenu;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
+import com.giga.nexas.transfer.util.InitializerRadialLines;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 
@@ -49,6 +50,7 @@ public final class TooruGraftPipeline {
             merger.accept(file, read(baseline, file, Waz.class), read(donor, file, Waz.class));
         }
         merger.merge(mek, waz);
+        InitializerRadialLines.addMissing("Tooru.waz", waz);
         for (var entry : merger.shared().entrySet()) write(output, entry.getKey(), entry.getValue());
 
         var clips = TooruVoiceInstaller.install(mek, waz, groups.getBatVoiceGrp(),

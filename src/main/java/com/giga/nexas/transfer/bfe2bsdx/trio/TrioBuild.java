@@ -15,6 +15,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
 import com.giga.nexas.transfer.util.NamedModPacks;
+import com.giga.nexas.transfer.util.InitializerRadialLines;
 import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
@@ -246,6 +247,7 @@ public final class TrioBuild {
         }
         gear.getData().set(id, equip);
         write(name + ".mek", mek);
+        InitializerRadialLines.addMissing(name + ".waz", waz);
         write(name + ".waz", waz);
     }
 

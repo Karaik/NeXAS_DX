@@ -7,6 +7,7 @@ import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.*;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.transfer.util.InitializerRadialLines;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 
 import java.io.IOException;
@@ -93,6 +94,7 @@ final class GenhaV2 {
         for (var skill : main.getSkillList()) rebind(skill);
         reorderWeapons(mek, main, old);
         rebindVoiceAndMaterials(mek);
+        InitializerRadialLines.addMissing("Genha.waz", main);
         write("Genha.mek", mek);
         write("Genha.waz", main);
     }

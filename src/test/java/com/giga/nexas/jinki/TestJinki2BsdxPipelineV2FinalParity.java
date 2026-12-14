@@ -1,5 +1,7 @@
 package com.giga.nexas.jinki;
 
+import com.giga.nexas.dto.bsdx.waz.generator.WazGenerator;
+import com.giga.nexas.dto.bsdx.waz.parser.WazParser;
 import com.giga.nexas.transfer.jinki2bsdx.Jinki2BsdxSingleRunner;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftRequest;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftResult;
@@ -122,8 +124,8 @@ public class TestJinki2BsdxPipelineV2FinalParity {
         System.arraycopy(to, 0, bytes, offset, to.length);
     }
 
-    private static void checkAkaoAssets(Path oldRoot, Path v2Root) throws IOException {
-        // 只允许强化版的六个命中字节。散件和解包后分别走同一套检查。
+    private void checkAkaoAssets(Path oldRoot, Path v2Root) throws IOException {
+        // 只允许强化版六个命中字节和初始器的一次集中线。散件和解包分别验证。
         var diff = new OutputManifestComparator().compareDirectories(oldRoot, v2Root, true);
         Assertions.assertTrue(diff.getMissingFiles().isEmpty() && diff.getExtraFiles().isEmpty(),
                 () -> diff.allDifferences().toString());
@@ -137,7 +139,19 @@ public class TestJinki2BsdxPipelineV2FinalParity {
             int count = 0;
             for (int i = 0; i < original.length; i++) if (original[i] != expected[i]) count++;
             Assertions.assertEquals(6, count, file);
-            Assertions.assertArrayEquals(expected, Files.readAllBytes(v2Root.resolve(file)), file);
+            byte[] generated = Files.readAllBytes(v2Root.resolve(file));
+            var actual = new WazParser().parse(generated, file, "windows-31j");
+            var init = actual.getSkillList().get(32);
+            Assertions.assertEquals("イニシャライザ", init.getSkillNameJapanese());
+            var units = init.getPhasesInfo().get(0).getSkillUnitCollection();
+            var lines = units.stream().filter(u -> u.getUnitQuantity() == 64).toList();
+            Assertions.assertEquals(1, lines.size());
+            Assertions.assertEquals(1, lines.get(0).getSkillInfoObjectList().size());
+            Assertions.assertEquals(14, lines.get(0).getSkillInfoObjectList().get(0).getStartFrame());
+            units.remove(lines.get(0));
+            var normalized = tempDir.resolve("akao-without-init-lines.waz");
+            new WazGenerator().generate(normalized.toString(), actual, "windows-31j");
+            Assertions.assertArrayEquals(expected, Files.readAllBytes(normalized), file);
         }
     }
 

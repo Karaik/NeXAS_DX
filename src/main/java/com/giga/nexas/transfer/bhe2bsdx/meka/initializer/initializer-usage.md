@@ -94,14 +94,13 @@
 
 这里不能复制模板 `Zako116a` 的 material，因为它会把模板机体自己的素材链挂进来。
 
-现在的策略是：
+补齐时先复制本机已有条目，保持武装与素材同位。月詠至礎九人在角色定制完成、素材表扩宽后，由 `InitializerPresentation.apply` 将该槽换成实际动作各方向的图片、原有的两条 SE 和本人短句。当前机体声组取自重绑后的 MEK，语音序号按文件名在该组内查询。
 
-- 复制当前机体已有的一条安全 material
+### 3.4 演出与取消
 
-它的目的不是完美还原 initializer 专属演示，而是：
+动作在 0、5、10、15、21、26 帧换姿势，31 帧回到站立。语音在第 3 帧请求一次。沿用原有的 17 帧取消和 49 帧收招。蒼跳过这一步，保留隐藏初始器的原动作和两条台词。
 
-- 保证菜单/hover/演示的读取结构同位自洽
-- 不引入别的机体资源链
+`InitializerRadialLines.addMissing` 在各机体最终 WAZ 上单独执行。初始器的任一阶段已有集中线时直接返回。定向效果线和普通 FC 保持原样。
 
 ## 4. 调用时机
 
@@ -160,8 +159,10 @@ ensureInitializerWeaponStep.ensureAfterRebind(
 1. `rebindMekStep.rebindTsukuyomiMek(...)`
 2. `rebindWazStep.rebindTsukuyomiWaz(...)`
 3. `ensureInitializerWeaponStep.ensureAfterRebind(...)`
-4. `syncMainWazaSkillCountAfterInitializer(...)`
-5. `importStaticAssetsStep.importAssets(...)`
+4. 完成角色定制和 `padMaterialBlock(...)`
+5. `InitializerPresentation.apply(...)`、`InitializerRadialLines.addMissing(...)`
+6. `syncMainWazaSkillCountAfterInitializer(...)`
+7. `importStaticAssetsStep.importAssets(...)`
 
 调用代码形态：
 
@@ -176,6 +177,10 @@ ensureInitializerWeaponStep.ensureAfterRebind(
         convertedBundle.getNotes()
 );
 
+// 完成本机定制和素材表扩宽之后。
+InitializerPresentation.apply(request.getWazFileName(), reboundTsukuyomiMek, reboundTsukuyomiWaz,
+        tsukuyomiPackage.getSpmByFileName(), bsdxBaseline.getBatVoiceGrp());
+InitializerRadialLines.addMissing(request.getWazFileName(), reboundTsukuyomiWaz);
 syncMainWazaSkillCountAfterInitializer(
         bsdxBaseline,
         grpAppendPlan,
@@ -208,9 +213,9 @@ syncMainWazaSkillCountAfterInitializer(
 
 模板资源链是模板机体自己的，不是通用资源。
 跨机体直接复制，动态上已经验证会炸。
-- Voice：清空模板角色语音。
+- Voice 先清空模板角色语音，再按本人声组绑定。
 - SE：保留 `unit 52` 的 initializer SE。
-- material：复制当前机体已有条目，不复制模板机体的素材链。
+- material 先复制本机条目，绑定专属演出时按实际素材重建。
 
 ### 9.3 这一步是“后置目标侧补齐”
 

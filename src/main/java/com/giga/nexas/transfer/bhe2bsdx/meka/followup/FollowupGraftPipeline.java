@@ -14,6 +14,8 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.FollowupConvertOve
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaCustomizer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.initializer.EnsureInitializerWeaponStep;
+import com.giga.nexas.transfer.bhe2bsdx.meka.initializer.InitializerPresentation;
+import com.giga.nexas.transfer.util.InitializerRadialLines;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchExeStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.AppendGrpEntriesStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.BuildResourceClosureStep;
@@ -189,6 +191,9 @@ public class FollowupGraftPipeline {
 
         // 专属定制可能追加武装/技能；最终素材容量和WazaGroup必须使用定制后的数量。
         padBaselineMekMaterialStep.padMaterialBlock(reboundMek, bsdxBaseline);
+        InitializerPresentation.apply(request.getWazFileName(), reboundMek, reboundWaz,
+                selectedPackage.getSpmByFileName(), bsdxBaseline.getBatVoiceGrp());
+        InitializerRadialLines.addMissing(request.getWazFileName(), reboundWaz);
         syncMainWazaSkillCountAfterInitializer(bsdxBaseline, grpAppendPlan, reboundWaz);
         var customExeSites = customizer.createExePatchSites(context);
 
