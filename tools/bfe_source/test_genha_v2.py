@@ -83,6 +83,15 @@ class GenhaV2Test(unittest.TestCase):
         self.assertEqual(clean(deepcopy(src[:12])), normalized[:12])
         by_name = {s["skillNameJapanese"]: s for s in normalized[12:]}
         self.assertEqual(25, len(by_name))
+        # The assembled DX initializer adds the same 3-frame burst as the
+        # other playable imports. Keep all original gameplay comparisons.
+        units = by_name["イニシャライザ"]["phasesInfo"][0]["skillUnitCollection"]
+        added, = [u for u in units if u["unitQuantity"] == 64]
+        burst, = added["skillInfoObjectList"]
+        self.assertEqual((14, 16, 29), (burst["startFrame"], burst["endFrame"], burst["typeId"]))
+        self.assertEqual([0, 0, 0, 100, 0, 700, 5, 156, 1, 255, 255, 255],
+                         [burst[f"int{i}"] for i in range(1, 13)])
+        units.remove(added)
         for s in src[12:]:
             self.assertEqual(clean(deepcopy(s)), by_name[s["skillNameJapanese"]], s["skillNameJapanese"])
         reached = set()
