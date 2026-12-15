@@ -2,7 +2,8 @@
 // Only this injected test process: audio/window policy and normal replay lifecycle.
 const bgBase = Process.mainModule.base;
 const bgBatchMode=backgroundPlan.mode==='replay_batch';
-const bgHellMode=backgroundPlan.mode==='hell_friendlies';
+const bgStageMode=backgroundPlan.mode==='hell_stages';
+const bgHellMode=backgroundPlan.mode==='hell_friendlies'||bgStageMode;
 const bgPreviewMode=backgroundPlan.mode==='menu_preview';
 const bgTemplateBatchMode=backgroundPlan.mode==='create_templates';
 const bgUsesTemplateUi=backgroundPlan.mode==='create_template'||bgTemplateBatchMode||bgPreviewMode;
@@ -389,7 +390,8 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
   onLeave() {
     // 5FA990/4C2600 later replace edge/held from Replay, after this device poll.
     bgNeutralUiInput();
-    if(typeof bgHellMode!=='undefined'&&bgHellMode) bgHellRecordingInput();
+    if(typeof bgStageMode!=='undefined'&&bgStageMode) bgStageInput();
+    else if(typeof bgHellMode!=='undefined'&&bgHellMode) bgHellRecordingInput();
     if(bgFailed||bgStats.stage!=='boot'||bgTitleConfirmed) return;
     try {
       const manager=bgPointer(0xBF23B8);
@@ -531,6 +533,7 @@ bgListeners.push(Interceptor.attach(bgAddr('ui_ready'),{
     if(!this.templateUi||(result.toUInt32()&0xFF)!==0||bgFailed||bgBusy||bgNativeRunning.readU32()!==0||bgUiCommandDepth!==0) return;
     bgBusy=true;
     try {
+      if(backgroundPlan.mode==='hell_stages') { bgStageUiTick(bgPointer(0x879A0C),Date.now()); return; }
       if(bgHellMode) { bgHellUiTick(bgPointer(0x879A0C),Date.now()); return; }
       if(!['boot','entering_training','finishing','verifying_exit','completed','failed'].includes(bgStats.stage))
         bgTemplateTick(bgPointer(0x879A0C),Date.now());
@@ -790,6 +793,7 @@ bgListeners.push(Interceptor.attach(bgAddr('input'),{
       if(now-bgStarted>((bgBatchMode||bgHellMode||bgPreviewMode||bgTemplateBatchMode)?backgroundPlan.timeout_ms:120000)) throw new Error('Background lifecycle timeout');
       if(sys.isNull()) return;
       if(bgU32(0x879578)===0||bgU32(0x87958C)===0) throw new Error('Private settings do not permit windowed background updates');
+      if(backgroundPlan.mode==='hell_stages') { bgStagePoll(now); return; }
       if(bgHellMode) { bgHellPoll(sys,now); return; }
       if(bgBatchMode&&!['boot','entering_training'].includes(bgStats.stage)) { bgBatchTick(sys,now);return; }
       if(bgUsesTemplateUi&&!['boot','entering_training'].includes(bgStats.stage)) {
