@@ -110,7 +110,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         branding.setMinWidth(146);
         var menu = new MenuButton("Project");
         menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
-                item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
+                item("Edit Stage Script…", this::editScript), item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
                 new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
@@ -184,7 +184,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         var pan = style(row(5,
                 button("Fit Units", "Fit all starting units in the view", () -> canvas.fit(false), "compact"),
                 button("Fit Map", "Show the full map and its bounds", () -> canvas.fit(true), "compact"),
-                toggle, flags, spacer(), button("−", "Zoom out", () -> canvas.zoom(.8), "compact"),
+                toggle, flags, spacer(), button("Script", "Edit high-level or low-level pseudocode  Ctrl+E", this::editScript, "compact", "outline"), button("−", "Zoom out", () -> canvas.zoom(.8), "compact"),
                 button("＋", "Zoom in", () -> canvas.zoom(1.25), "compact")), "map-tools");
         var canvasPane = new StackPane(canvas);
         VBox.setVgrow(canvasPane, Priority.ALWAYS);
@@ -211,6 +211,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         switch (e.getCode()) {
             case S -> { requestFocus(); files.save(e.isShiftDown()); }
             case O -> files.open();
+            case E -> editScript();
             case Z -> history(e.isShiftDown());
             case Y -> history(true);
             default -> { return; }
@@ -526,6 +527,19 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 }
             });
         }
+    }
+
+    private void editScript() {
+        requestFocus();
+        new ScriptEditor(this).open();
+    }
+
+    void applyScript(HellStage result) {
+        history.replace(rowIndex, result);
+        wave = unit = 0;
+        inspector.choose(false);
+        refresh(true);
+        message("Applied script to the stage. Ctrl+Z undoes this edit.", false);
     }
 
     void chooseMap() { files.chooseMap(); }

@@ -151,3 +151,10 @@
 .divider-arrow { -fx-text-fill: #6a839c; -fx-font-size: 20px; }
 .status-bar { -fx-background-color: #101821; -fx-border-color: #2a3849; -fx-border-width: 1 0 0 0; -fx-padding: 8 18; }
 .tooltip { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; -fx-background-color: #293a4c; -fx-text-fill: #ebf1f8; }
+.script-footer { -fx-background-color: #151f2b; -fx-padding: 12 18; }
+.script-reference { -fx-cursor: hand; -fx-padding: 2; }
+.script-reference:hover { -fx-background-color: #274849; }
+.script-example { -fx-font-size: 12.5px; -fx-text-fill: #8de9d2; -fx-padding: 8; -fx-background-color: #0e1821; -fx-background-radius: 5; }
+.alias { -fx-text-fill: #78ddc6; }
+.script-editor #script-source { -fx-text-fill: #e2e8ef; -fx-padding: 12; }
+.script-editor .viewport { -fx-background-color: transparent; }

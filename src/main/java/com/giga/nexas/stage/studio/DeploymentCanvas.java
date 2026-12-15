@@ -291,11 +291,26 @@ final class DeploymentCanvas extends Region {
         double top = self ? y + r + 8 : y - r - 34;
         top = Math.max(2, Math.min(view.height - 26, top));
         if (x + r < 0 || x - r > view.width || y + r < 0 || y - r > view.height) return;
+        // Compact formations can put two captions on the same baseline. Spread
+        // only the labels, never the world coordinates or the drag targets.
+        double labelX = x;
+        if (!self && !compact) {
+            for (int other = 0; other < stage.opening().size(); other++) {
+                if (other == index) continue;
+                double otherX = view.px(other == drag ? targetX : x(other));
+                double otherY = view.py(other == drag ? targetY : y(other));
+                if (Math.abs(otherY - y) > 31) continue;
+                double mid = (x + otherX) / 2;
+                if (x < otherX || x == otherX && index < other) labelX = Math.min(labelX, mid - w / 2 - 3);
+                else labelX = Math.max(labelX, mid + w / 2 + 3);
+            }
+        }
+        labelX = Math.max(w / 2 + 2, Math.min(view.width - w / 2 - 2, labelX));
         g.setFill(Color.web("#0d1620", .94));
-        g.fillRoundRect(x - w / 2, top, w, 24, 7, 7);
+        g.fillRoundRect(labelX - w / 2, top, w, 24, 7, 7);
         g.setFill(accent);
         g.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
-        g.fillText(label, x, top + 12, w - 9);
+        g.fillText(label, labelX, top + 12, w - 9);
     }
 
     private void scaleRuler(GraphicsContext g) {

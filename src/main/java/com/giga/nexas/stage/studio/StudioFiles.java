@@ -296,10 +296,14 @@ final class StudioFiles {
                 note("Drag an enemy to move it. Hold Shift to snap to 16-unit tiles. Drag P to move the formation. Double-click empty space to add an enemy. Scroll to zoom and drag empty space to pan."),
                 label("03    Plan reinforcements", "section-title"),
                 note("Select a wave below the map. Edit its trigger, delay and units on the right. Each stage supports up to 8 enemy types and 11 reinforcements. Players choose their own unit."),
-                label("04    Save and export", "section-title"),
+                label("04    Scripts and names", "section-title"),
+                note("Names switches stage, map and unit labels between EN and JP. Ctrl+E opens the stage script. Use High-level for formations or Low-level for native calls. Check with F5. Ctrl+Enter applies the edit to the canvas."),
+                label("05    Save and export", "section-title"),
                 note("Ctrl+S saves your JSON project. Ctrl+Z undoes a change and Ctrl+Y redoes it. Export Pack builds a new 05ModBfe.pac using your connected game folder."));
         content.setPrefWidth(450);
-        dlg.getDialogPane().setContent(content);
+        var help = scroll(content);
+        help.setPrefViewportHeight(475);
+        dlg.getDialogPane().setContent(help);
         dlg.showAndWait();
     }
 }
