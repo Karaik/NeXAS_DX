@@ -1,0 +1,806 @@
+{
+  "scope": "同一3fb6正式包和普通按键，单次只改变一件新增武装私有弹体和其爆点的对机威力；保留对照的发射动作与轨迹。",
+  "damageColumns": [
+    "replayFrame",
+    "hpLost",
+    "targetHp",
+    "targetStateBefore",
+    "targetControlBefore",
+    "eventLine"
+  ],
+  "groups": [
+    {
+      "roleAndWeapon": "motoki21",
+      "finding": "礎20→21。前招42/43帧三击相同，后招74/76/78帧三击从8/3/3升为17/8/8。三击前目标持续受控。删后招和延后组均只有前招伤害。",
+      "changeManifest": "target/bhe-background-tests/motoki21-attribution-20261127/manifest.json",
+      "changeManifestSha256": "8cda7934beaa98696f1864698f1517f129bdccf39c7b9fa5bfe635f34890b221",
+      "baseline": {
+        "case": "frida-background-20261127-link-controls",
+        "rawEventsSha256": "f8335fb832610f2b49f38fba5dfecf0abd6904a69a21468ef2089121f0339e6a",
+        "stateSha256": "05ce468ee61adf4bf72373d1c483e81238d4b0b2bb778a5b6400636ea330015b",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+        },
+        "replays": {
+          "30": "a27275fa3f7200acb0d75eb27660493f534349acb05408b9c9017e12544ffcbc",
+          "31": "0e857f9e4a9cdd7bf29b235d5c50647c9ae3c6681d47aad39d2c0289c99faf1e",
+          "32": "ea5690ed38651e5e7cf43231d65a1f62c0ff6195813a58d119e725f8b13719c2"
+        }
+      },
+      "isolatedPowerChange": {
+        "case": "frida-background-20261127-motoki21-ownership",
+        "rawEventsSha256": "8fff474066acee7f4039a6dedc86aa6547b0e7912bf37a961ff52cf1699e4ad0",
+        "stateSha256": "ca69f689146fd627bc19756e6f034f17318fd2071e6b72d2a7c5f7f9ff84404c",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+          "Update4.pac": "eaadbe305cb9b02d38466646e7ac653279e88612c0d5ad95bcc567528f8915e2"
+        },
+        "replays": {
+          "30": "a27275fa3f7200acb0d75eb27660493f534349acb05408b9c9017e12544ffcbc",
+          "31": "0e857f9e4a9cdd7bf29b235d5c50647c9ae3c6681d47aad39d2c0289c99faf1e",
+          "32": "ea5690ed38651e5e7cf43231d65a1f62c0ff6195813a58d119e725f8b13719c2"
+        }
+      },
+      "baselineRounds": {
+        "30": {
+          "starts": [
+            [
+              30,
+              20
+            ],
+            [
+              55,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              6863
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              6869
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              6871
+            ],
+            [
+              74,
+              8,
+              5760,
+              8,
+              11,
+              6896
+            ],
+            [
+              76,
+              3,
+              5757,
+              8,
+              9,
+              6901
+            ],
+            [
+              78,
+              3,
+              5754,
+              8,
+              9,
+              6906
+            ]
+          ],
+          "recover": [
+            222
+          ]
+        },
+        "31": {
+          "starts": [
+            [
+              30,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              6969
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              6975
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              6977
+            ]
+          ],
+          "recover": [
+            179
+          ]
+        },
+        "32": {
+          "starts": [
+            [
+              30,
+              20
+            ],
+            [
+              63,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              7039
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              7045
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              7047
+            ]
+          ],
+          "recover": [
+            179
+          ]
+        }
+      },
+      "comparisonRounds": {
+        "30": {
+          "starts": [
+            [
+              30,
+              20
+            ],
+            [
+              55,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              1073
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              1084
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              1087
+            ],
+            [
+              74,
+              17,
+              5751,
+              8,
+              11,
+              1170
+            ],
+            [
+              76,
+              8,
+              5743,
+              8,
+              9,
+              1176
+            ],
+            [
+              78,
+              8,
+              5735,
+              8,
+              9,
+              1181
+            ]
+          ],
+          "recover": [
+            222
+          ]
+        },
+        "31": {
+          "starts": [
+            [
+              30,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              1251
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              1257
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              1259
+            ]
+          ],
+          "recover": [
+            179
+          ]
+        },
+        "32": {
+          "starts": [
+            [
+              30,
+              20
+            ],
+            [
+              63,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              42,
+              90,
+              5910,
+              0,
+              0,
+              1318
+            ],
+            [
+              43,
+              75,
+              5835,
+              7,
+              30,
+              1324
+            ],
+            [
+              43,
+              67,
+              5768,
+              7,
+              40,
+              1326
+            ]
+          ],
+          "recover": [
+            179
+          ]
+        }
+      }
+    },
+    {
+      "roleAndWeapon": "wilhelm20",
+      "finding": "ヴィルヘルム21→20。前招57/63帧90/25相同；受控目标150帧的39变为78。第二击从165帧96变为166帧192。删后招、晚接组均没有后两击。",
+      "changeManifest": "target/bhe-background-tests/wilhelm20-attribution-20261127/manifest.json",
+      "changeManifestSha256": "a76a706df3b1ff45e42e11d586fba2ce4c71586d64a328be30e74c3bda1e4f3c",
+      "baseline": {
+        "case": "frida-background-20261127-link-controls",
+        "rawEventsSha256": "f8335fb832610f2b49f38fba5dfecf0abd6904a69a21468ef2089121f0339e6a",
+        "stateSha256": "05ce468ee61adf4bf72373d1c483e81238d4b0b2bb778a5b6400636ea330015b",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+        },
+        "replays": {
+          "21": "74450b81d5f37869582de12cfe45a31d2cd3b3a5cd8eeae2303ebc1e694cfa6f",
+          "22": "54f55b7b5da9030d9e31334ae04daaf0d7a5a435dcf437338966a5b2726bdf20",
+          "23": "cd023935fb286e0753ba2ad403ac547ba2ff486769b16c86e07300010c7e285c"
+        }
+      },
+      "isolatedPowerChange": {
+        "case": "frida-background-20261127-wilhelm20-ownership",
+        "rawEventsSha256": "324ccfe46504c170ddc226920ebe461051d123e6c0e5f211099f727062d0ee5e",
+        "stateSha256": "12fd3c752b3d95e1935d27f24bf7620871cd4538dc076d65d9444bee305bd09f",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+          "Update4.pac": "2858cd7498d0c19417dca76d7799d766da30722d5c93a544153d7f96696e63bc"
+        },
+        "replays": {
+          "21": "74450b81d5f37869582de12cfe45a31d2cd3b3a5cd8eeae2303ebc1e694cfa6f",
+          "22": "54f55b7b5da9030d9e31334ae04daaf0d7a5a435dcf437338966a5b2726bdf20",
+          "23": "cd023935fb286e0753ba2ad403ac547ba2ff486769b16c86e07300010c7e285c"
+        }
+      },
+      "baselineRounds": {
+        "21": {
+          "starts": [
+            [
+              30,
+              21
+            ],
+            [
+              82,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              5701
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              5713
+            ],
+            [
+              150,
+              39,
+              5846,
+              10,
+              22,
+              5754
+            ],
+            [
+              165,
+              96,
+              5750,
+              10,
+              40,
+              5761
+            ]
+          ],
+          "recover": [
+            283
+          ]
+        },
+        "22": {
+          "starts": [
+            [
+              30,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              5820
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              5829
+            ]
+          ],
+          "recover": [
+            209
+          ]
+        },
+        "23": {
+          "starts": [
+            [
+              30,
+              21
+            ],
+            [
+              90,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              5895
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              5905
+            ]
+          ],
+          "recover": [
+            209
+          ]
+        }
+      },
+      "comparisonRounds": {
+        "21": {
+          "starts": [
+            [
+              30,
+              21
+            ],
+            [
+              82,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              1036
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              1049
+            ],
+            [
+              150,
+              78,
+              5807,
+              10,
+              22,
+              1094
+            ],
+            [
+              166,
+              192,
+              5615,
+              10,
+              40,
+              1103
+            ]
+          ],
+          "recover": [
+            287
+          ]
+        },
+        "22": {
+          "starts": [
+            [
+              30,
+              21
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              1164
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              1173
+            ]
+          ],
+          "recover": [
+            209
+          ]
+        },
+        "23": {
+          "starts": [
+            [
+              30,
+              21
+            ],
+            [
+              90,
+              20
+            ]
+          ],
+          "hits": [
+            [
+              57,
+              90,
+              5910,
+              0,
+              0,
+              1244
+            ],
+            [
+              63,
+              25,
+              5885,
+              7,
+              49,
+              1253
+            ]
+          ],
+          "recover": [
+            209
+          ]
+        }
+      }
+    },
+    {
+      "roleAndWeapon": "wilhelm19",
+      "finding": "ヴィルヘルム19→18。18的踢击77帧180保持，目标仍在硬直时，19的导弹168帧由40变为81。177帧当次40没有随19改变。把19提前8帧时116帧的45也变为91。19单独释放时没有击中静止靶。",
+      "changeManifest": "target/bhe-background-tests/wilhelm19-attribution-20261127-b/manifest.json",
+      "changeManifestSha256": "cf7c9e581666a6a94413ea82e8b6e6f2e2959a8d8cc237cae7c69dd31edc1b98",
+      "baseline": {
+        "case": "frida-background-20261127-links-followup",
+        "rawEventsSha256": "5e38ad5ef781dc5292a6b7e28fdc56590416bc7924d1549db562f47c37f26225",
+        "stateSha256": "6b1ffbb14a01eb1c5143114b7fd6cdbc33137a7f433522e4d7a82144659d20f0",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+        },
+        "replays": {
+          "22": "ad6aee609274101ef11314b483d31aaa18577b0cbcc4fea81973528f0e74c812",
+          "24": "de0718bc16736cf465a74cf50095a9e6dd3f3ec7ebe6b89460943b48343cc9b5",
+          "25": "ed30033152c276bb4704f7ff614c0402cd0ee3f481d6e91956d08ccf672076fc"
+        }
+      },
+      "isolatedPowerChange": {
+        "case": "frida-background-20261127-wilhelm19-ownership",
+        "rawEventsSha256": "5d57a5767d5c336faa8b9df561e5472dbe8ae6d6a88386695c9d9d9627c087fe",
+        "stateSha256": "0f0185ca3bcb83fef9233b9c4006ea4f4019a44f45b017b9d76f14e4596c43ef",
+        "packages": {
+          "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+          "Update3.pac": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+          "Update4.pac": "a0175aa011059fb8c5394a50b9dab96e27392f474b96cbd504466188dd04c8d5"
+        },
+        "replays": {
+          "22": "ad6aee609274101ef11314b483d31aaa18577b0cbcc4fea81973528f0e74c812",
+          "24": "de0718bc16736cf465a74cf50095a9e6dd3f3ec7ebe6b89460943b48343cc9b5",
+          "25": "ed30033152c276bb4704f7ff614c0402cd0ee3f481d6e91956d08ccf672076fc"
+        }
+      },
+      "baselineRounds": {
+        "22": {
+          "starts": [
+            [
+              30,
+              19
+            ],
+            [
+              56,
+              18
+            ]
+          ],
+          "hits": [
+            [
+              77,
+              180,
+              5820,
+              0,
+              0,
+              4868
+            ],
+            [
+              168,
+              40,
+              5780,
+              10,
+              19,
+              4904
+            ],
+            [
+              177,
+              40,
+              5740,
+              10,
+              46,
+              4908
+            ]
+          ],
+          "recover": [
+            253
+          ]
+        },
+        "24": {
+          "starts": [
+            [
+              30,
+              19
+            ]
+          ],
+          "hits": [],
+          "recover": []
+        },
+        "25": {
+          "starts": [
+            [
+              22,
+              19
+            ],
+            [
+              56,
+              18
+            ]
+          ],
+          "hits": [
+            [
+              77,
+              180,
+              5820,
+              0,
+              0,
+              5135
+            ],
+            [
+              116,
+              45,
+              5775,
+              8,
+              0,
+              5148
+            ]
+          ],
+          "recover": [
+            285
+          ]
+        }
+      },
+      "comparisonRounds": {
+        "22": {
+          "starts": [
+            [
+              30,
+              19
+            ],
+            [
+              56,
+              18
+            ]
+          ],
+          "hits": [
+            [
+              77,
+              180,
+              5820,
+              0,
+              0,
+              1007
+            ],
+            [
+              168,
+              81,
+              5739,
+              10,
+              19,
+              1049
+            ],
+            [
+              177,
+              40,
+              5699,
+              10,
+              46,
+              1055
+            ]
+          ],
+          "recover": [
+            253
+          ]
+        },
+        "24": {
+          "starts": [
+            [
+              30,
+              19
+            ]
+          ],
+          "hits": [],
+          "recover": []
+        },
+        "25": {
+          "starts": [
+            [
+              22,
+              19
+            ],
+            [
+              56,
+              18
+            ]
+          ],
+          "hits": [
+            [
+              77,
+              180,
+              5820,
+              0,
+              0,
+              1207
+            ],
+            [
+              116,
+              91,
+              5729,
+              8,
+              0,
+              1219
+            ]
+          ],
+          "recover": [
+            285
+          ]
+        }
+      }
+    }
+  ]
+}

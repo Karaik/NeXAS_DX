@@ -1,5 +1,7 @@
 # 10. SurvivalMeka DAT 运行时逻辑分析
 
+[透的接入与选机](../../../../docs/project-deep-dive/bhe-playable-rework/相馬透移植.md) · [当前交付范围](../../../../tools/bfe_delivery/README.md)
+
 ## 一、结论摘要
 
 当前 AKAO 追加后不能在生存模式出现，第一层原因不是 MEK/WAZ/SPM 主链，也不是 EXE 机体容量 patch，而是：

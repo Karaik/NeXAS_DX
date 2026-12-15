@@ -1,0 +1,309 @@
+{
+  "weapon": {
+    "meka": 113,
+    "menu": 134,
+    "name": "フレアシーカー",
+    "equippedLevel": 3,
+    "baseFiles": {
+      "BaldrSky.exe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+      "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045"
+    }
+  },
+  "originalBhe": {
+    "source": "tama05.waz 0335 / 0334",
+    "budget": 15,
+    "radius": 300,
+    "selection": "先登记范围内的显式ROCK，再按距离取未登记敌机。首次显式登记失败或后续名单耗尽时，原P3逐个发剩余预算。每次锁定登记最多一个，0x20只消耗尚未发射的名单项。",
+    "countColumns": [
+      "eligible",
+      "guided",
+      "scatter"
+    ],
+    "stableEligibleCounts": [
+      [
+        0,
+        0,
+        15
+      ],
+      [
+        1,
+        1,
+        14
+      ],
+      [
+        2,
+        2,
+        13
+      ],
+      [
+        15,
+        15,
+        0
+      ]
+    ],
+    "sourceBasis": "原BHE Lv3实际WAZ的P0/P2/P3计数、FF、FAILED与发射参数，以及75DCC0、736750、7365C0、761520的静态语义。"
+  },
+  "finalPackage": {
+    "overlaySha256": "4cde1cb92a537b3d12db0a09bd3fcd46862291805133f81eec14a9f319306137",
+    "members": {
+      "tama05.waz": "f1f0c46a2fc361f6b8da2cd90d0b2a8eec0f0b74116460d6348fca541ef0445e",
+      "WazaGroup.grp": "74f2064bb448039e1f45b028926e5f1780afe885c4ff73e9cccad86af4c50c0e"
+    },
+    "independentPackSha256": [
+      "4cde1cb92a537b3d12db0a09bd3fcd46862291805133f81eec14a9f319306137",
+      "4cde1cb92a537b3d12db0a09bd3fcd46862291805133f81eec14a9f319306137"
+    ],
+    "focusedTests": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "installedLegacyCarrierCheck": "直接通过正式定制器升级实际旧包的Sou.mek、sou.waz、tama05.waz、bomb.waz和WazaGroup。旧sou.waz逐字节相同，两份修改后的文件与实机包一致，再次应用保持技能列表对象身份。"
+  },
+  "staticPair": {
+    "case": "frida-background-20261203-sou134-two-static-delayed",
+    "testOnlyStageUpdate7Sha256": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4",
+    "stageRowRankMap": [
+      2,
+      8,
+      57
+    ],
+    "sourceHashes": {
+      "background-plan.json": "a3b61429997f6773b8e26e602bf9dd916bbb08ebcd14b9165865db2837711674",
+      "events.jsonl": "94d16d665f62c2c406e85558082b3b5be4593091b9b665e98c33c012488497be",
+      "state.json": "248b99c218440c72f02438b5a95b4e465cdf0ff79b35d62dc1364ba0a4d957de",
+      "flare-assignments.json": "dcf2e34eea84c52ad9ef3251e6d390d95faebd8e948cc35a6359bf1cc8e8abb9"
+    },
+    "playerRoot": "0x29144898",
+    "assignmentColumns": [
+      "wormActor",
+      "directParentMark",
+      "originAtRegistration",
+      "markSkill",
+      "selectedMeka",
+      "savedTarget",
+      "firstPositiveMarkCounter",
+      "firstSampledWormCounter",
+      "lastSampledWormCounter"
+    ],
+    "casts": [
+      {
+        "startCounter": 186,
+        "fixedAcquisitionSample": 227,
+        "originBaseXYZ": [
+          1028,
+          852,
+          40
+        ],
+        "targetBaseXYZ": [
+          [
+            2,
+            1030,
+            850,
+            0
+          ],
+          [
+            3,
+            1190,
+            850,
+            0
+          ]
+        ],
+        "assignments": [
+          [
+            "0x29915248",
+            "0x2990d520",
+            "0x2941c698",
+            598,
+            2,
+            "0x29435050",
+            233,
+            234,
+            1216
+          ],
+          [
+            "0x2992ccf8",
+            "0x29854168",
+            "0x2941c698",
+            599,
+            3,
+            "0x2916c018",
+            248,
+            249,
+            1231
+          ]
+        ],
+        "scatterCount": 13,
+        "scatterObservedWindow": [
+          250,
+          345
+        ],
+        "scatterEntriesSeen": [
+          0,
+          6
+        ]
+      },
+      {
+        "startCounter": 636,
+        "fixedAcquisitionSample": 677,
+        "originBaseXYZ": [
+          1172,
+          852,
+          40
+        ],
+        "targetBaseXYZ": [
+          [
+            2,
+            942,
+            850,
+            0
+          ],
+          [
+            3,
+            1190,
+            850,
+            0
+          ]
+        ],
+        "assignments": [
+          [
+            "0x29924fd0",
+            "0x294275d0",
+            "0x2990bc18",
+            598,
+            3,
+            "0x2916c018",
+            683,
+            1217,
+            1666
+          ],
+          [
+            "0x29850f58",
+            "0x29937c30",
+            "0x2990bc18",
+            599,
+            2,
+            "0x29435050",
+            698,
+            1232,
+            1681
+          ]
+        ],
+        "scatterCount": 13,
+        "scatterObservedWindow": [
+          700,
+          794
+        ],
+        "scatterEntriesSeen": [
+          0,
+          6
+        ]
+      }
+    ],
+    "maxLivingGuides": 4,
+    "maxSampledPerProjectileType": 2,
+    "measurement": "父标记在发射前实采，虫体直接父与其相同。第二次施放与首轮重叠时，每类最多同时取样两体，因此第二轮虫体指针可能晚于真实出生计数出现在表内。",
+    "savedNormalHellReplaySha256": "682a136daa6e4aa7838d57b017b7ffe6bc0288af9f9d34f061d39b028a7dc09e",
+    "nativeEndCounter": 1885,
+    "sceneExitObjects": {
+      "meka": 3,
+      "tama": 0,
+      "script": 0
+    },
+    "gameExit": 0,
+    "guardCleanup": true,
+    "externalWrites": 0
+  },
+  "hotTarget": {
+    "resourceVersion": "3316245017d115910730054b5bfdc6dbe20ea31dee63dda95fe68d69cbd3af71",
+    "menuTemplate": {
+      "case": "frida-background-20261203-sou134-heat-template",
+      "slot": 98,
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        134,
+        120,
+        1,
+        -1,
+        -1
+      ],
+      "sameOriginalFirstTwoReplayBlocks": true
+    },
+    "armedCase": "frida-background-20261203-sou134-armed-heat",
+    "controlCase": "frida-background-20261203-sou134-heat-only",
+    "armedSourceHashes": {
+      "state.json": "c8651827bc0fef47580a015a97a818d1c102911af1c08a600ded08b8a512ee5e",
+      "events.jsonl": "86822a156a7662762cc3d6c5fdbeecff017c0626b66655866cf6c3e7694bb946",
+      "background-plan.json": "88c3f1830f8afa40a2627db26bd4cc5a9fa5cb1f623a8f6351d0318e7ee0aa2d",
+      "flare-geometry.json": "f1ea9de311d6b0321698b6545866d08d4a810d842d138d63c1ce45a276578841"
+    },
+    "controlSourceHashes": {
+      "state.json": "d7234d9cb2a8b447189043442e0c72146f32cf0b5fd5375a66d9e864462419f5",
+      "events.jsonl": "4a64c4f1ede7fb7115bcabb6f625bbaf6bb66403e74976299d6751291e469cd6",
+      "background-plan.json": "49935c4e33a1784512a3b636a8cdeb58092fc8cb7f38743c64fcfc11995c2bec",
+      "flare-geometry.json": "9aceddffea0d673f0aae9c1e3e118887f65577800723ba13e6bb3bb44f598a3f"
+    },
+    "armedInputs": [
+      [
+        30,
+        134
+      ],
+      [
+        160,
+        120
+      ]
+    ],
+    "controlInputs": [
+      [
+        160,
+        120
+      ]
+    ],
+    "wormHeatGate": 8000,
+    "sampleAtCrossing": [
+      864,
+      8004
+    ],
+    "wormChargeEntryCounter": 865,
+    "wormAttackEntry": 3,
+    "bombGroupSkill": [
+      7,
+      383
+    ],
+    "firstBombCounter": 886,
+    "wormClockAtBirth": 20,
+    "lastBombCounter": 971,
+    "parentage": "已接受的爆点观测均以600为直接父，600以598为父，三者根均为玩家。爆点出生XYZ与虫体相同。",
+    "enemyHpEndArmedAndControl": [
+      5169,
+      5312
+    ],
+    "wholeTrialHpDifference": 143,
+    "earlierCarrierContact": 75,
+    "remainingNetHpDifference": 68,
+    "controlMaxBombs": 0,
+    "armedEndObjects": [
+      0,
+      0
+    ],
+    "controlEndObjects": [
+      0,
+      0
+    ],
+    "exactCombatPayloadMatch": "最终包与此实机版本的600整图、598/599两个标记的P2至P6逐字节相同。",
+    "coldCase": "frida-background-20261203-sou134-frame1-cold",
+    "coldFirstAllTamaGone": [
+      1053,
+      2477
+    ]
+  },
+  "coverage": "两台不同机体的独立分配、每次2追踪加13散射、热触爆、重复施放与退场已分别实测。DX使用落点附近14个互斥整度方向各取最近敌机，同一区间多机或采样点附近有范围外敌人时仍可能漏选；该余位转原散射。运动目标、转向和高度按DX的真实基点逐更新，与BHE的中心锚点及选敌名单存在差异。"
+}

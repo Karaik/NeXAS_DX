@@ -1,0 +1,560 @@
+{
+  "build": "run_20261125_165656_934_49d9f8a7",
+  "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+  "pacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+  "motokiExitRetest": {
+    "case": "frida-background-20261125-79",
+    "actor": 112,
+    "weapons": [
+      21,
+      22
+    ],
+    "passedRequests": [
+      1,
+      2
+    ],
+    "exitInputs": [
+      1
+    ],
+    "menuExited": true,
+    "exitCode": 0,
+    "eventsSha256": "fa57965ff535d7d497e8ab91e691b7b6f70514da928390f73ac4288eb0f88ae5"
+  },
+  "columns": [
+    "weapon",
+    "status",
+    "variant",
+    "requestSeq",
+    "startSeq",
+    "requestTick",
+    "readyTick",
+    "targetHpAtReady"
+  ],
+  "cases": [
+    {
+      "case": "frida-background-20261125-68",
+      "actor": 105,
+      "eventsSha256": "62bb7d4474029cbcdefb298f639600303f6f90cb5a85adc5139f128a1bb5a289",
+      "stateSha256": "60c258c9eac8b31c7e9882ecf3f0c5952ffc0973d9933718b33d04e2d3a448a1",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 2, 2, 436, 481, 5955],
+        [15, "passed", 0, 3, 3, 489, 534, 5955],
+        [1, "passed", 0, 4, 4, 543, 727, 5790],
+        [2, "passed", 0, 5, 5, 735, 926, 5895],
+        [3, "passed", 0, 6, 6, 933, 1121, 5880],
+        [4, "passed", 0, 7, 7, 1126, 1177, 5880],
+        [5, "passed", 0, 8, 8, 1186, 1278, 5971],
+        [6, "passed", 0, 9, 9, 1282, 1366, 6000],
+        [7, "passed", 0, 10, 10, 1373, 1455, 6000],
+        [8, "passed", 0, 11, 11, 1463, 1640, 5925],
+        [9, "passed", 0, 12, 12, 1649, 1781, 6000],
+        [10, "passed", 0, 13, 13, 1787, 1978, 6000],
+        [11, "passed", 0, 14, 14, 1985, 2307, 5480],
+        [12, "passed", 0, 15, 15, 2315, 3082, 6000],
+        [13, "passed", 0, 16, 16, 3089, 3171, 6000],
+        [14, "passed", 0, 17, 17, 3180, 3231, 6000],
+        [16, "passed", 0, 18, 18, 3240, 3410, 5730],
+        [17, "passed", 0, 19, 19, 3419, 3471, 5805],
+        [18, "passed", 0, 20, 20, 3480, 3590, 6000],
+        [19, "passed", 0, 21, 21, 3600, 3668, 6000],
+        [20, "passed", 0, 22, 22, 3674, 3807, 6000]
+      ],
+      "unclosed": [],
+      "statuses": {
+        "passed": 21
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 407,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 3817,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-69",
+      "actor": 104,
+      "eventsSha256": "1ecfcd2aebd9b9c1cad9939cab1129511972a91300879ed8375bcf5667bd70b3",
+      "stateSha256": "c93efb3854ecdad2cbf6e99977779a9e5eded439f47f8943a7f06ec4329ce738",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 440, 571, 6000],
+        [1, "passed", 0, 2, 2, 580, 612, 6000],
+        [2, "passed", 0, 3, 3, 617, 759, 5955],
+        [3, "passed", 0, 4, 4, 767, 1003, 5732],
+        [4, "passed", 0, 5, 5, 1008, 1199, 5955],
+        [5, "passed", 0, 6, 6, 1207, 1399, 5955],
+        [6, "passed", 0, 7, 7, 1405, 1687, 5835],
+        [7, "passed", 0, 8, 8, 1693, 1948, 5775],
+        [8, "passed", 0, 9, 9, 1953, 2153, 5910],
+        [9, "passed", 0, 10, 10, 2157, 2333, 6000],
+        [10, "passed", 0, 11, 11, 2338, 2404, 5813],
+        [11, "passed", 0, 12, 12, 2410, 2659, 5795],
+        [12, "passed", 0, 13, 13, 2667, 2858, 5755],
+        [13, "passed", 0, 14, 14, 2866, 3115, 6000],
+        [14, "passed", 0, 15, 15, 3124, 3471, 5079],
+        [15, "passed", 0, 16, 16, 3479, 3511, 6000],
+        [16, "passed", 0, 17, 17, 3515, 3707, 5955],
+        [17, "passed", 0, 18, 18, 3714, 3975, 5475],
+        [18, "passed", 0, 19, 19, 3979, 4030, 6000],
+        [19, "passed", 0, 20, 20, 4034, 4110, 5910],
+        [20, "passed", 0, 21, 21, 4121, 4311, 5888],
+        [21, "passed", 0, 22, 22, 4317, 4519, 5820],
+        [22, "passed", 0, 23, 23, 4530, 4782, 5715],
+        [23, "passed", 0, 24, 24, 4787, 4853, 5813],
+        [24, "passed", 0, 25, 25, 4861, 5116, 5820]
+      ],
+      "unclosed": [],
+      "statuses": {
+        "passed": 25
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 558,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 5128,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-70",
+      "actor": 106,
+      "eventsSha256": "edbee2881a27039a0b148951d264edc46f2ec2145eb60afe625389fc9f951866",
+      "stateSha256": "d24b65f265313f8e0ba1cec44006c22e25317ff70b5d83a16fafa63e36261029",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 438, 686, 5700],
+        [1, "passed", 0, 2, 2, 691, 785, 6000],
+        [2, "passed", 0, 3, 3, 793, 981, 5775],
+        [3, "passed", 0, 4, 4, 986, 1091, 5775],
+        [4, "passed", 0, 5, 5, 1101, 1196, 5730],
+        [5, "passed", 0, 6, 6, 1203, 1401, 5625],
+        [6, "passed", 0, 7, 7, 1409, 1575, 5745],
+        [7, "passed", 0, 8, 8, 1578, 1652, 5940],
+        [8, "passed", 0, 9, 9, 1657, 1761, 5850],
+        [9, "passed", 0, 10, 10, 1765, 1844, 6000],
+        [10, "passed", 0, 11, 11, 1850, 1943, 6000],
+        [11, "passed", 0, 12, 12, 1953, 2277, 5567],
+        [12, "passed", 0, 13, 13, 2283, 2605, 5769],
+        [13, "passed", 0, 14, 14, 2615, 2857, 5775],
+        [14, "passed", 0, 15, 15, 2861, 3051, 5700],
+        [15, "passed", 0, 16, 16, 3059, 3257, 5625],
+        [16, "passed", 0, 17, 17, 3264, 3315, 6000],
+        [17, "passed", 0, 18, 18, 3324, 3421, 5625],
+        [18, "passed", 0, 19, 19, 3426, 3594, 5640],
+        [19, "passed", 0, 20, 20, 3601, 3666, 6000],
+        [20, "passed", 0, 21, 21, 3675, 3871, 5730],
+        [21, "passed", 0, 22, 22, 3878, 3967, 5882],
+        [22, "passed", 0, 23, 23, 3976, 4074, 5940]
+      ],
+      "unclosed": [],
+      "statuses": {
+        "passed": 23
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 387,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 4087,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-71",
+      "actor": 107,
+      "eventsSha256": "a04d2ffe3494335f5f6f94d9aa5dfb72dc5fbad04fbf9281411adfe86dc41aec",
+      "stateSha256": "8ead89a8df3a056ba700fe93c8fd2aff91f99a48645719c0904c220327fa6bed",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 2, 2, 440, 622, 5910],
+        [1, "passed", 0, 3, 3, 630, 880, 5799],
+        [2, "passed", 0, 4, 4, 888, 1002, 5850],
+        [3, "passed", 0, 5, 5, 1009, 1196, 5925],
+        [4, "failed", 0, 6, 6, 1202, null, null],
+        [5, "passed", 0, 7, 7, 6883, 6952, 6000],
+        [6, "passed", 0, 8, 8, 6961, 6996, 6000],
+        [7, "passed", 0, 9, 9, 7004, 7015, 6000],
+        [8, "passed", 0, 10, 10, 7022, 7230, 5700],
+        [9, "passed", 0, 11, 11, 7238, 7428, 5850],
+        [10, "passed", 0, 12, 12, 7437, 7582, 5850],
+        [11, "passed", 0, 13, 13, 7588, 7684, 6000],
+        [12, "passed", 0, 14, 14, 7690, 7805, 6000],
+        [13, "passed", 0, 15, 15, 7810, 7930, 6000],
+        [14, "passed", 0, 16, 16, 7937, 8057, 6000],
+        [15, "passed", 0, 17, 17, 8063, 8177, 6000],
+        [16, "passed", 0, 18, 18, 8183, 8473, 5423],
+        [17, "passed", 0, 19, 19, 8479, 8530, 6000],
+        [18, "passed", 0, 20, 20, 8539, 8580, 6000],
+        [19, "passed", 0, 21, 21, 8587, 8759, 5820],
+        [20, "passed", 0, 22, 22, 8770, 8807, 5943],
+        [21, "passed", 0, 23, 23, 8816, 8888, 5850],
+        [22, "passed", 0, 24, 24, 8896, 8948, 6000],
+        [23, "passed", 0, 25, 25, 8954, 8990, 6000]
+      ],
+      "unclosed": [
+        {
+          "weapon": 4,
+          "reason": "Item timeout during preview_wait",
+          "releaseFramesAndObjectCounts": [
+            [1346, 4, 0]
+          ],
+          "nextRequest": {
+            "weapon": 5,
+            "tick": 6883,
+            "tama": 4,
+            "script": 0
+          }
+        }
+      ],
+      "statuses": {
+        "passed": 23,
+        "failed": 1
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 388,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 9001,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-72",
+      "actor": 108,
+      "eventsSha256": "4e66a93dfbc72856874207a40fd45b59667dadc73c90f9ca798eeb5525dff614",
+      "stateSha256": "49fb06748c88d695ce4c9de81b04c37564af8efe27e01bc682d1f9e3e63d4f38",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 442, 565, 5850],
+        [1, "passed", 0, 2, 2, 571, 648, 5956],
+        [2, "passed", 0, 3, 3, 655, 885, 5670],
+        [3, "passed", 0, 4, 4, 895, 1278, 5641],
+        [4, "passed", 0, 5, 5, 1286, 1443, 5850],
+        [5, "passed", 0, 6, 6, 1448, 1644, 5700],
+        [6, "passed", 0, 7, 7, 1652, 1848, 5700],
+        [7, "passed", 0, 8, 8, 1856, 2109, 5550],
+        [8, "passed", 0, 9, 9, 2114, 2393, 5925],
+        [9, "passed", 0, 10, 10, 2402, 2916, 5093],
+        [10, "passed", 0, 11, 11, 2925, 3326, 5981],
+        [11, "passed", 0, 12, 12, 3334, 3458, 5700],
+        [12, "failed", 0, 13, 13, 3466, null, null],
+        [13, "passed", 0, 14, 14, 9135, 9267, 6000],
+        [14, "passed", 0, 15, 15, 9272, 9408, 5851],
+        [15, "passed", 0, 16, 16, 9417, 12463, 5970],
+        [16, "passed", 0, 17, 17, 12468, 12730, 5970],
+        [17, "failed", 0, 18, 18, 12738, null, null],
+        [18, "passed", 0, 19, 19, 18414, 18927, 5239],
+        [19, "passed", 0, 20, 20, 18930, 19511, 6000],
+        [20, "passed", 0, 21, 21, 19520, 19571, 6000],
+        [21, "passed", 0, 22, 22, 19578, 19798, 5400],
+        [22, "passed", 0, 23, 23, 19808, 19873, 5949],
+        [23, "passed", 0, 24, 24, 19878, 20035, 5850],
+        [24, "passed", 0, 25, 25, 20043, 20140, 5904],
+        [25, "passed", 0, 26, 26, 20150, 20274, 5700],
+        [26, "passed", 0, 27, 27, 20284, 20815, 4810]
+      ],
+      "unclosed": [
+        {
+          "weapon": 12,
+          "reason": "Item timeout during preview_wait",
+          "releaseFramesAndObjectCounts": [
+            [3687, 10, 0]
+          ],
+          "nextRequest": {
+            "weapon": 13,
+            "tick": 9135,
+            "tama": 10,
+            "script": 0
+          }
+        },
+        {
+          "weapon": 17,
+          "reason": "Item timeout during preview_wait",
+          "releaseFramesAndObjectCounts": [
+            [12834, 1, 0]
+          ],
+          "nextRequest": {
+            "weapon": 18,
+            "tick": 18414,
+            "tama": 1,
+            "script": 0
+          }
+        }
+      ],
+      "statuses": {
+        "passed": 25,
+        "failed": 2
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 1419,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 20829,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-73",
+      "actor": 109,
+      "eventsSha256": "7a66ddae170c4a5b1744d20da12b4aba8c36aa7d2161c38a7aa81e990139b4c1",
+      "stateSha256": "9dd9615a582fc7fa159f9d3bb610de48d237de8ce2424aebbf757b3cbd3e8244",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 442, 485, 5970],
+        [1, "passed", 0, 2, 2, 491, 546, 5910],
+        [2, "passed", 0, 3, 3, 551, 645, 5850],
+        [3, "passed", 0, 4, 4, 652, 885, 5475],
+        [4, "passed", 0, 5, 5, 892, 966, 6000],
+        [5, "passed", 0, 6, 6, 971, 1215, 6000],
+        [6, "passed", 0, 7, 7, 1222, 1398, 6000],
+        [7, "passed", 0, 8, 8, 1403, 1428, 6000],
+        [8, "passed", 0, 9, 9, 1433, 1701, 5685],
+        [9, "passed", 0, 10, 10, 1709, 1980, 5685],
+        [10, "passed", 0, 11, 11, 1985, 2287, 5739],
+        [11, "passed", 0, 12, 12, 2297, 2571, 5758],
+        [12, "passed", 0, 13, 13, 2580, 2850, 5868],
+        [13, "passed", 0, 14, 14, 2857, 3197, 5637],
+        [14, "passed", 0, 15, 15, 3201, 3276, 5993],
+        [15, "passed", 0, 16, 16, 3285, 3508, 5614],
+        [16, "passed", 0, 17, 17, 3514, 3858, 6000],
+        [17, "passed", 0, 18, 18, 3863, 3999, 6000],
+        [18, "passed", 0, 19, 19, 4008, 4273, 5850],
+        [19, "passed", 0, 20, 20, 4278, 4329, 6000],
+        [20, "passed", 0, 21, 21, 4340, 4411, 5880],
+        [21, "passed", 0, 22, 22, 4416, 4510, 5850],
+        [22, "passed", 0, 23, 23, 4520, 4747, 5685],
+        [23, "passed", 0, 24, 24, 4752, 4964, 5739],
+        [24, "passed", 0, 25, 25, 4971, 5055, 5981],
+        [25, "passed", 0, 26, 26, 5065, 5288, 5666]
+      ],
+      "unclosed": [],
+      "statuses": {
+        "passed": 26
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 702,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 5299,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-74",
+      "actor": 110,
+      "eventsSha256": "c59f4c6dcc63526ea7bf8ad27414bf2aa1a8853bdbe6fc9d2727939b25e4f722",
+      "stateSha256": "dc33c3d8b75a3da9dfcc5a19244cc1f04295c5c5b2ff05b4c817bbf36cf7e5b8",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 442, 613, 5880],
+        [1, "passed", 0, 2, 2, 621, 875, 5820],
+        [2, "passed", 0, 3, 3, 880, 980, 6000],
+        [3, "passed", 0, 4, 4, 988, 1072, 6000],
+        [4, "passed", 0, 5, 5, 1078, 1101, 6000],
+        [5, "passed", 0, 6, 6, 1108, 1241, 6000],
+        [6, "passed", 0, 7, 7, 1247, 1379, 5963],
+        [7, "passed", 0, 8, 8, 1386, 1524, 5706],
+        [8, "passed", 0, 9, 9, 1530, 1732, 5820],
+        [9, "passed", 0, 10, 10, 1740, 1934, 5925],
+        [10, "passed", 0, 11, 11, 1939, 2112, 5775],
+        [11, "passed", 0, 12, 12, 2120, 2326, 5850],
+        [12, "passed", 0, 13, 13, 2331, 2552, 5820],
+        [13, "passed", 0, 14, 14, 2559, 2792, 5682],
+        [14, "passed", 0, 15, 15, 2801, 3149, 5810],
+        [15, "passed", 0, 16, 16, 3156, 3332, 6000],
+        [16, "passed", 0, 17, 17, 3336, 3490, 6000],
+        [17, "passed", 0, 18, 18, 3498, 3843, 5655],
+        [18, "passed", 0, 19, 19, 3847, 4211, 5850],
+        [19, "passed", 0, 20, 20, 4215, 4266, 6000],
+        [20, "passed", 0, 21, 21, 4277, 4359, 5913],
+        [21, "passed", 0, 22, 22, 4366, 4547, 5963],
+        [22, "passed", 0, 23, 23, 4555, 4626, 5963],
+        [23, "passed", 0, 24, 24, 4632, 4833, 5843],
+        [24, "passed", 0, 25, 25, 4845, 5047, 5820],
+        [25, "passed", 0, 26, 26, 5052, 5351, 6000]
+      ],
+      "unclosed": [],
+      "statuses": {
+        "passed": 26
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 505,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 5362,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-75",
+      "actor": 111,
+      "eventsSha256": "9c235c1b914bccb1da03110bd46389b2b0b01b6b7c9c593426245c4789023c2a",
+      "stateSha256": "2b047891b29522d7987a0fb88af17b119704ce7bf640af14724f00dd1c642197",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 438, 602, 5820],
+        [1, "passed", 0, 2, 2, 606, 1196, 5735],
+        [2, "passed", 0, 3, 3, 1201, 1425, 5589],
+        [3, "passed", 0, 4, 4, 1429, 1591, 6000],
+        [4, "passed", 0, 5, 5, 1598, 2003, 5885],
+        [5, "failed", 0, 6, 6, 2007, null, null],
+        [6, "passed", 0, 7, 7, 7690, 7863, 6000],
+        [7, "passed", 0, 8, 8, 7870, 8017, 6000],
+        [8, "passed", 0, 9, 9, 8026, 8053, 6000],
+        [9, "passed", 0, 10, 10, 8062, 8376, 5948],
+        [10, "passed", 0, 11, 11, 8380, 8618, 6000],
+        [11, "passed", 0, 12, 12, 8627, 8890, 5452],
+        [12, "passed", 0, 13, 13, 8898, 9083, 6000],
+        [13, "passed", 0, 14, 14, 9090, 9372, 5549],
+        [14, "passed", 0, 15, 15, 9378, 9686, 6000],
+        [15, "passed", 0, 16, 16, 9691, 12960, 6000],
+        [16, "passed", 0, 17, 17, 12969, 13020, 6000],
+        [17, "passed", 0, 18, 18, 13029, 13225, 5712],
+        [18, "passed", 0, 19, 19, 13233, 13402, 5820],
+        [19, "passed", 0, 20, 20, 13408, 13561, 5955],
+        [20, "passed", 0, 21, 21, 13566, 13728, 6000],
+        [21, "passed", 0, 22, 22, 13733, 13961, 5812],
+        [22, "passed", 0, 23, 23, 13971, 14151, 5724]
+      ],
+      "unclosed": [
+        {
+          "weapon": 5,
+          "reason": "Item timeout during preview_wait",
+          "releaseFramesAndObjectCounts": [
+            [2094, 1, 0]
+          ],
+          "nextRequest": {
+            "weapon": 6,
+            "tick": 7690,
+            "tama": 1,
+            "script": 0
+          }
+        }
+      ],
+      "statuses": {
+        "passed": 22,
+        "failed": 1
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "mutedPlays": 536,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 14159,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "exited",
+      "menuExited": true,
+      "failure": null,
+      "backgroundComplete": true
+    },
+    {
+      "case": "frida-background-20261125-76",
+      "actor": 112,
+      "eventsSha256": "a4604c178366471c7a4aef282a0329ba320882a4e2c78455cb69ef681dbc5e6a",
+      "stateSha256": "7fbbeb0743f43d3efabfffd0bb90fdd7522e9eba16218951f5efc540f13dd4a7",
+      "itemTimeoutMs": 95000,
+      "rows": [
+        [0, "passed", 0, 1, 1, 438, 572, 5883],
+        [1, "passed", 0, 2, 2, 581, 894, 5695],
+        [2, "passed", 0, 3, 3, 900, 1117, 5828],
+        [3, "passed", 0, 4, 4, 1122, 1187, 6000],
+        [4, "passed", 0, 5, 5, 1195, 1301, 5983],
+        [5, "failed", 0, 6, 6, 1309, null, null],
+        [6, "passed", 0, 7, 7, 6983, 7152, 5904],
+        [7, "passed", 0, 8, 8, 7157, 7294, 5925],
+        [8, "passed", 0, 9, 9, 7301, 7477, 6000],
+        [9, "passed", 0, 10, 10, 7483, 7630, 6000],
+        [10, "passed", 0, 11, 11, 7639, 7671, 6000],
+        [11, "passed", 0, 12, 12, 7676, 7929, 6000],
+        [12, "passed", 0, 13, 13, 7936, 8156, 5906],
+        [13, "passed", 0, 14, 14, 8165, 8423, 6000],
+        [14, "passed", 0, 15, 15, 8429, 9091, 4990],
+        [15, "passed", 0, 16, 16, 9096, 10509, 5216],
+        [16, "passed", 0, 17, 17, 10515, 10566, 6000],
+        [17, "passed", 0, 18, 18, 10575, 10764, 4875],
+        [18, "passed", 0, 19, 19, 10773, 10910, 5694],
+        [19, "passed", 0, 20, 20, 10918, 10955, 6000],
+        [20, "passed", 0, 21, 21, 10962, 10996, 6000],
+        [21, "passed", 0, 22, 22, 11003, 11035, 5992],
+        [22, "passed", 0, 23, 23, 11041, 11140, 5333]
+      ],
+      "unclosed": [
+        {
+          "weapon": 5,
+          "reason": "Item timeout during preview_wait",
+          "releaseFramesAndObjectCounts": [
+            [1395, 4, 0]
+          ],
+          "nextRequest": {
+            "weapon": 6,
+            "tick": 6983,
+            "tama": 2,
+            "script": 0
+          }
+        }
+      ],
+      "statuses": {
+        "passed": 22,
+        "failed": 1
+      },
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 3758096385,
+      "externalWrites": 0,
+      "mutedPlays": 4186,
+      "ownsForegroundSamples": 0,
+      "foregroundSamples": 18291,
+      "gameInputBytesReclaimed": 5805718260,
+      "sessionStatus": "failed",
+      "menuExited": false,
+      "failure": "TimeoutError('Menu controller unresponsive at item or navigation deadline')",
+      "backgroundComplete": false
+    }
+  ]
+}

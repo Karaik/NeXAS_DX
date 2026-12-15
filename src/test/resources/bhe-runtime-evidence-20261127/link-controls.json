@@ -1,0 +1,424 @@
+{
+  "schema": "nexas.link-controls-evidence/v1",
+  "date": "2026-11-27",
+  "说明": "35轮已实测；逐轮核普通输入、顺序、模板种子、START/USE、伤害和恢复。8组可证，4组归属未闭合。只把可归属的后继有效命中记为跨武装链，残留伤害和延后脱控独立列明。",
+  "package": {
+    "BaldrSky.exe": {
+      "size": 4793856,
+      "sha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
+    },
+    "Update3.pac": {
+      "size": 1460561377,
+      "sha256": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+    }
+  },
+  "sourceDirectory": "target/bhe-playable-runtime/frida-background-20261127-link-controls",
+  "columns": {
+    "starts": [
+      "line",
+      "frame",
+      "weapon",
+      "tama",
+      "script",
+      "useLine",
+      "usedBefore",
+      "chainBefore"
+    ],
+    "damage": [
+      "line",
+      "frame",
+      "damage",
+      "hpAfter",
+      "controlBeforeReaction",
+      "stateBeforeReaction"
+    ],
+    "recovery": [
+      "line",
+      "frame"
+    ],
+    "motion": [
+      "line",
+      "frame",
+      "fromState",
+      "toState"
+    ],
+    "reset": [
+      "line",
+      "frame"
+    ],
+    "line": "对应原始events.jsonl的1起始物理行；payload=/message/payload。"
+  },
+  "runReceipt": {
+    "status": "exited",
+    "exitCode": 0,
+    "completedRounds": 35,
+    "allObserversValid": true,
+    "allNaturallyClosed": true,
+    "allLifecyclesExited": true,
+    "exceptionCount": 1,
+    "runtimeAcceptanceField": "not_evaluated",
+    "scopeNote": "not_evaluated是运行器未做玩法判定；本文件只对列出的组作后验判定。"
+  },
+  "counts": {
+    "comparisonGroups": 12,
+    "verifiedGroups": 8,
+    "attributionPendingGroups": 4,
+    "currentPackageDirectlyVerifiedNewWeapons": 14,
+    "additionalToPrior25": 13,
+    "case77And88PlusControlsVerifiedWeaponUnion": 38,
+    "historicalAdditionalWeaponsIdentityPending": 2,
+    "anyHistoricalOrCurrentVerifiedChainWeapons": 40
+  },
+  "currentPackageDirectlyVerifiedWeapons": [
+    {
+      "mekaId": 108,
+      "weaponId": 21
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 22
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 23
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 25
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 26
+    },
+    {
+      "mekaId": 110,
+      "weaponId": 21
+    },
+    {
+      "mekaId": 110,
+      "weaponId": 22
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 17
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 18
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 21
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 22
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 19
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 20
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 22
+    }
+  ],
+  "remainingAttributionPendingFromOriginal18": [
+    {
+      "mekaId": 108,
+      "weaponId": 24
+    },
+    {
+      "mekaId": 109,
+      "weaponId": 21
+    },
+    {
+      "mekaId": 109,
+      "weaponId": 22
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 20
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 21
+    }
+  ],
+  "uncoveredInCase77And88PlusControls": [
+    {
+      "mekaId": 105,
+      "weaponId": 18,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 105,
+      "weaponId": 19,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 105,
+      "weaponId": 20,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 106,
+      "weaponId": 19,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 18,
+      "status": "not_recorded_in_link_cases"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 21,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 22,
+      "status": "historical_link_identity_pending"
+    },
+    {
+      "mekaId": 107,
+      "weaponId": 23,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 108,
+      "weaponId": 24,
+      "status": "controlled_link_attribution_pending"
+    },
+    {
+      "mekaId": 109,
+      "weaponId": 21,
+      "status": "controlled_link_attribution_pending"
+    },
+    {
+      "mekaId": 109,
+      "weaponId": 22,
+      "status": "controlled_link_attribution_pending"
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 19,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 111,
+      "weaponId": 20,
+      "status": "controlled_link_attribution_pending"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 17,
+      "status": "historical_link_identity_pending"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 18,
+      "status": "started_only_or_continuity_not_proven"
+    },
+    {
+      "mekaId": 112,
+      "weaponId": 21,
+      "status": "controlled_link_attribution_pending"
+    }
+  ],
+  "baselineBeforeSummaryUpdate": {
+    "path": "src/test/resources/bhe-runtime-evidence-20261125/new-weapon-links.json",
+    "sha256": "4683f2533121dfe24cf13c28814a9956dc285ae04f9d95b5761ad00308a02f85",
+    "counts": {
+      "newWeapons": 54,
+      "case88RecordedRounds": 86,
+      "case88ActualStarts": 174,
+      "case88UniqueStartedNewWeapons": 53,
+      "perWeaponStatus": {
+        "verified_cross_weapon_chain": 25,
+        "started_only_or_continuity_not_proven": 10,
+        "not_recorded_in_link_cases": 1,
+        "controlled_link_attribution_pending": 18
+      },
+      "verifiedNewWeapons": 25,
+      "unverifiedNewWeapons": 29,
+      "auditedAdjacentDistinctWeaponLinks": 104,
+      "verifiedLinkOccurrences": 27,
+      "attributionPendingLinkOccurrences": 25
+    },
+    "说明": "该哈希标识更新前原文件；当前文件已按本证据更新，不宣称该哈希仍是当前哈希。"
+  },
+  "historicalEvidence": [
+    {
+      "id": "nagi22-to20",
+      "mekaId": 107,
+      "weapons": [
+        22,
+        20
+      ],
+      "evidence": "src/test/resources/bhe-runtime-evidence-20261114/nagi-cross-weapon-runtime.json",
+      "status": "historical_real_link_preserved; current-package equivalence not asserted",
+      "observed": "case56 round1 START22@30/20@90; hits450@50,180@70,35@96,32@99,29@102; enemy recovery224; both STARTs no residual tama/script. Also19→20 in round2.",
+      "sourceExeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+      "sourcePacSha256": "dd8f74186243be3f9c9336687f8e688cc6ea0e9cfd5fa18b5bac9e58349507f3",
+      "identityNeeded": [
+        "Nagi.mek entries22/20 and resolved WAZ roots/call graph",
+        "all reached private/public projectile, attack, Hit/reaction and cancel nodes",
+        "role/group mapping, target reaction parameters, relevant executable mechanics"
+      ],
+      "reuseDecision": "If relevant resolved resources and executable behaviour are proven equivalent, preserve this evidence with explicit identity bridge; otherwise preserve historical success and replay the existing route on the formal package, not mark it failed because absent from case88.",
+      "身份核查": "已重读旧/正式包：EXE身份相同；Nagi.waz完整169766字节相同；MEK20与22行逐字节相同，机体基本块及其余非武装块相同，变化仅其它9/10/13/14行。MekaGroup.grp相同；Tama05.waz与WazaGroup.grp不同，未完成具体依赖子图比较，故保留旧成功、暂不计本包直接实证。",
+      "mekEntrySha256": {
+        "20": "54b4a3b6d101b44d0e82fcde0b565b5bbd99d7a92cb29849ff603e69091c7db7",
+        "22": "fca1660c0dfe714448240564bea4aaf020931c13f28e0876ba885403d3da10e2"
+      },
+      "wazSha256": "063fe86093ab2f59d771e1c382e876afbba1d3f82a6968a8ebe54de4dc6f6e7e",
+      "rawEventsHashRechecked": true
+    },
+    {
+      "id": "motoki11-to17",
+      "mekaId": 112,
+      "weapons": [
+        11,
+        17
+      ],
+      "evidence": "docs/project-deep-dive/bhe-playable-rework/motoki-target-combo-runtime-20261029.md",
+      "archivedEvidence": "src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_131244_development_20261030_031021/motoki-target-combo-runtime-20261029.md.json",
+      "status": "historical_real_link_and_repeat_preserved; current-package equivalence not asserted",
+      "observed": "026 START11@60/17@94, damage270@89 then six bomb hits@144/145; target motion8 before bombs, recovery312.032 repeats at550/584 with damage579/634/635, recovery802, each1204;17→12 had START12 but no damage and remains unproven.",
+      "sourceExeSha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae",
+      "sourcePacSha256": "a94c6c3550e498fb03cda5c949e06cb93e8b48ce576fbcacd0c5fca3501297b4",
+      "identityNeeded": [
+        "Motoki.mek11/17 and their resolved WAZ graph including private17 skill/suffix routing",
+        "six-bomb Effect geometry and reached Tama05[468] graph, target Z+80, velocity/gravity and landing graph",
+        "enemy motion8/recovery behaviour and relevant executable differences"
+      ],
+      "reuseDecision": "Whole PAC differs and EXE differs; retain old factual result. Only transfer bounded acceptance after dependency-level equivalence; names or equal damage alone are insufficient.",
+      "身份核查": "重读历史正文及归档，不复用缺失的旧target日志作为本轮直接证据。旧EXE/PAC与正式包均不同；历史11→17和两次1204事实保留，具体依赖身份桥未闭合。"
+    },
+    {
+      "id": "motoki18-history",
+      "mekaId": 112,
+      "weapons": [
+        18
+      ],
+      "evidence": "src/test/resources/bhe-runtime-evidence-20261125/new-weapon-links.json#/case83IsolatedReferences/49",
+      "status": "same-package single-weapon evidence located; older cross-weapon receipt still requires locating, not discarded",
+      "observed": "case83 round50 START18@30; damage135@68 and171@93; recovery156. case88 routes17→18 and19→18 start18 but did not show successor damage, so those routes cannot invalidate earlier successful routes.",
+      "identityNeeded": [
+        "Locate the exact earlier18 cross-weapon raw recording and input/target/recovery evidence before asserting a specific historical chain",
+        "Compare Motoki.mek18 plus resolved WAZ Hit/cancel/recovery graph and all reached attack resources to the formal package; November13 tuning altered18 attack and recovery, so a pre-tuning receipt cannot transfer by name alone"
+      ],
+      "reuseDecision": "Preserve historical18 investigations and the confirmed standalone effect separately from this narrow case88 route failure; do not fabricate a prior cross-weapon pass.",
+      "本轮状态": "本35轮没有112:18，不新增该件连段结论；既有单招实证和尚未定位的旧连段线索保留。"
+    }
+  ],
+  "sources": [
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-link-controls/state.json",
+      "bytes": 389975,
+      "sha256": "05ce468ee61adf4bf72373d1c483e81238d4b0b2bb778a5b6400636ea330015b"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-link-controls/events.jsonl",
+      "bytes": 16225272,
+      "sha256": "f8335fb832610f2b49f38fba5dfecf0abd6904a69a21468ef2089121f0339e6a"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-link-controls/background-plan.json",
+      "bytes": 24674,
+      "sha256": "0f1ebcef113940536338dcd823aa81c6690c6158c78dc4f425ba3f71d31aa6d8"
+    },
+    {
+      "path": "target/bhe-background-tests/frida-background-20261127-link-controls.json",
+      "bytes": 341743,
+      "sha256": "602f90e4968c59652e7274dea74bef1ae1c6fd38058de2431747bba19de4e6c8"
+    },
+    {
+      "path": "target/bhe-tmp/link-controls-20261127.json",
+      "bytes": 88064,
+      "sha256": "91825536127a32ada27d368219a3cd7005d938705b1d1f3bb8747fe78f05433e"
+    },
+    {
+      "path": "src/test/resources/bhe-runtime-evidence-20261114/nagi-cross-weapon-runtime.json",
+      "bytes": 25947,
+      "sha256": "5104e2fa0f4fffc0be853d4eef74d0b2583c744e7260186848bb9ce9bcbfcb1f"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261114-56/events.jsonl",
+      "bytes": 449137,
+      "sha256": "d21ef88d41867915512252110dff89a7f6fc22e7ed3407e7496392239275abf0"
+    },
+    {
+      "path": "docs/project-deep-dive/bhe-playable-rework/motoki-target-combo-runtime-20261029.md",
+      "bytes": 12179,
+      "sha256": "a284a17d2d3a5099beb84e9935830abbbaf43dc8789f69a8407677b3d0f72bd3"
+    },
+    {
+      "path": "target/bhe-combat-builds/run_20261127_110903_723_14f533bd/build.json",
+      "bytes": 1162,
+      "sha256": "7109d9bff285150e6bfbae38ea85975ce5194f9a7edbae58e331177e84b21e0a"
+    },
+    {
+      "path": "target/bhe-tmp/verified-effective-assets-before-full-build-20261127.json",
+      "bytes": 381471,
+      "sha256": "db57dca44e88d1453ab87287c5d3f103177b13128da37c74809dbe93a442abfc"
+    }
+  ],
+  "controlGroups": [
+    {"id":"108-21-22","actor":108,"weapons":[21,22],"rounds":{"original":1,"omitSuccessor":2,"delaySuccessor":3},"status":"verified_cross_weapon_chain","结论":"删后招只余96/110帧四次150；后招实际START113→120为+7，首簇小伤125→132同为+7，两个时点目标均state8，原/延后恢复263/287。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[113,120],"actualSuccessorStartShift":7,"selectedOriginalDamage":[[1131,125,2,5398,28,8],[1133,125,2,5396,28,8],[1135,125,2,5394,28,8]],"selectedDelayedDamage":[[1528,132,2,5398,21,8]],"omitDamage":[[1388,96,150,5850,0,0],[1390,96,150,5700,20,0],[1405,110,150,5550,29,8],[1407,110,150,5400,29,8]],"originalContinuity":{"predecessorHitLine":1107,"successorHitLine":1131,"enemyActor":"0x316d4788","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":28,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":1506,"successorHitLine":1528,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":21,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"108-23-22","actor":108,"weapons":[23,22],"rounds":{"original":4,"omitSuccessor":5,"delaySuccessor":6},"status":"verified_cross_weapon_chain","结论":"删后招仅103帧150；START120→128，首簇伤害132→140同步+8，目标state7且无中间恢复。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[120,128],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[1812,132,2,5848,30,7],[1814,132,2,5846,30,7]],"selectedDelayedDamage":[[2198,140,2,5848,25,7],[2200,140,2,5846,25,7]],"omitDamage":[[2113,103,150,5850,0,0]],"originalContinuity":{"predecessorHitLine":1790,"successorHitLine":1812,"enemyActor":"0x316d4788","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":30,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":2178,"successorHitLine":2198,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":25,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"108-25-24","actor":108,"weapons":[25,24],"rounds":{"original":7,"omitSuccessor":8,"delaySuccessor":9},"status":"attribution_pending","结论":"删后招只有69帧300；原24候选118/128帧时目标受控。后招START+6但首伤+16，延后组125帧已恢复、134才受伤，当前对照不能单靠移时闭合原候选归属。保留支持性证据，不判通过。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[86,92],"actualSuccessorStartShift":6,"selectedOriginalDamage":[[2583,118,14,5686,6,7],[2595,128,13,5673,20,7]],"selectedDelayedDamage":[[2797,134,14,5686,0,0],[2799,135,13,5673,0,0],[2807,142,12,5661,0,0]],"omitDamage":[[2676,69,300,5700,0,0]],"originalContinuity":{"predecessorHitLine":2559,"successorHitLine":2583,"enemyActor":"0x3ae8e020","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":6,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":2760,"successorHitLine":2797,"enemyActor":"0x3ae8e020","sameEnemy":true,"targetStateBeforeSuccessorReaction":0,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[2789],"intermediateIdleLines":[2790],"playerResetLines":[],"passed":false},"directAttackerWeaponFieldAvailable":false},
+    {"id":"108-25-26","actor":108,"weapons":[25,26],"rounds":{"original":10,"omitSuccessor":8,"delaySuccessor":11},"status":"verified_cross_weapon_chain","结论":"共享删后招轮8仅69帧300；START86→92，首个召唤伤害117→123同步+6，命中前control7→1，仍state7；只证明各轮首个后继有效命中的连接，不把其后长驻场总伤扩成全程连段。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[86,92],"actualSuccessorStartShift":6,"selectedOriginalDamage":[[2907,117,14,5686,7,7]],"selectedDelayedDamage":[[3684,123,14,5686,1,7]],"omitDamage":[[2676,69,300,5700,0,0]],"originalContinuity":{"predecessorHitLine":2884,"successorHitLine":2907,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":7,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":3657,"successorHitLine":3684,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":1,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"109-22-21","actor":109,"weapons":[22,21],"rounds":{"original":12,"omitSuccessor":13,"delaySuccessor":14},"status":"attribution_pending","结论":"原钩拳候选160帧80且state10/control50；删后招无此伤，延后组实际START21@134但没有后继伤害。仅删除差异不足以排除取消前招/几何改变，暂不转记通过。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[126,134],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[4715,160,80,5605,50,10]],"selectedDelayedDamage":[],"omitDamage":[[4784,116,45,5955,0,0],[4789,117,45,5910,0,0],[4793,118,45,5865,0,0],[4798,119,45,5820,0,0],[4804,120,45,5775,0,0],[4808,121,90,5685,0,0]],"originalContinuity":{"predecessorHitLine":4692,"successorHitLine":4715,"enemyActor":"0x31e74118","sameEnemy":true,"targetStateBeforeSuccessorReaction":10,"targetControlBeforeSuccessorReaction":50,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":null,"directAttackerWeaponFieldAvailable":false},
+    {"id":"110-21-22","actor":110,"weapons":[21,22],"rounds":{"original":15,"omitSuccessor":16,"delaySuccessor":17},"status":"verified_cross_weapon_chain","结论":"删后招仅86帧37，99帧恢复；后招START88→94，新增36伤害95→101同步+6。原95命中state7/control3且无恢复，属于连段；延后101前99已恢复，只证归属，不记作延后连段。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[88,94],"actualSuccessorStartShift":6,"selectedOriginalDamage":[[5134,95,36,5927,3,7]],"selectedDelayedDamage":[[5285,101,36,5927,0,0]],"omitDamage":[[5200,86,37,5963,0,0]],"originalContinuity":{"predecessorHitLine":5118,"successorHitLine":5134,"enemyActor":"0x316d4788","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":3,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":5267,"successorHitLine":5285,"enemyActor":"0x316d4788","sameEnemy":true,"targetStateBeforeSuccessorReaction":0,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[5280],"intermediateIdleLines":[5281],"playerResetLines":[],"passed":false},"directAttackerWeaponFieldAvailable":false},
+    {"id":"111-18-17","actor":111,"weapons":[18,17],"rounds":{"original":18,"omitSuccessor":19,"delaySuccessor":20},"status":"verified_cross_weapon_chain","结论":"删后招仅51帧180；四段炮击90/94/104/111→99/103/113/120整体+9，START65→73为+8，首弹飞行差1帧。两轮同靶state8，无中间恢复，删除炮击整串消失；不把固定+1容差外推为自动规则。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[65,73],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[5390,90,64,5756,0,8],[5397,94,137,5619,40,8],[5401,104,57,5562,40,8],[5407,111,123,5439,40,8]],"selectedDelayedDamage":[[5572,99,64,5756,0,8],[5580,103,139,5617,40,8],[5588,113,57,5560,40,8],[5596,120,124,5436,40,8]],"omitDamage":[[5469,51,180,5820,0,0]],"originalContinuity":{"predecessorHitLine":5362,"successorHitLine":5390,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":5547,"successorHitLine":5572,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"111-21-20","actor":111,"weapons":[21,20],"rounds":{"original":21,"omitSuccessor":22,"delaySuccessor":23},"status":"attribution_pending","结论":"原瞄准炮候选150/165帧39/96，目标state10；删后招只余57/63帧90/25，延后START20@90但无后继伤害，归属移时证据未闭合。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[82,90],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[5754,150,39,5846,22,10],[5761,165,96,5750,40,10]],"selectedDelayedDamage":[],"omitDamage":[[5820,57,90,5910,0,0],[5829,63,25,5885,49,7]],"originalContinuity":{"predecessorHitLine":5713,"successorHitLine":5754,"enemyActor":"0x316d4788","sameEnemy":true,"targetStateBeforeSuccessorReaction":10,"targetControlBeforeSuccessorReaction":22,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":null,"directAttackerWeaponFieldAvailable":false},
+    {"id":"111-22-21","actor":111,"weapons":[22,21],"rounds":{"original":24,"omitSuccessor":25,"delaySuccessor":26},"status":"verified_cross_weapon_chain","结论":"删后招仅47..55六击；后招START74→82，肩导弹两击101/107→109/115同步+8，命中时state8，未恢复。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[74,82],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[6045,101,78,5693,0,8],[6056,107,21,5672,49,8]],"selectedDelayedDamage":[[6258,109,78,5693,0,8],[6266,115,21,5672,49,8]],"omitDamage":[[6116,47,6,5994,0,0],[6119,48,75,5919,0,0],[6128,51,5,5914,29,8],[6131,52,71,5843,29,8],[6135,54,5,5838,30,8],[6138,55,67,5771,30,8]],"originalContinuity":{"predecessorHitLine":6019,"successorHitLine":6045,"enemyActor":"0x326925f8","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":6226,"successorHitLine":6258,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":0,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"112-22-20","actor":112,"weapons":[22,20],"rounds":{"original":27,"omitSuccessor":28,"delaySuccessor":29},"status":"verified_cross_weapon_chain","结论":"删后招光束44/51/57/64/85/91/97/104；原换招55后57帧86仍是前招残束，延后63后64帧84同属残束。排热双Hit68帧70/63→76帧69/61同步+8，命中前control9/8，随后control40反应区别于残束，不混算。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[55,63],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[6528,68,70,5666,9,7],[6530,68,63,5603,40,7]],"selectedDelayedDamage":[[6792,76,69,5583,8,7],[6794,76,61,5522,40,7]],"omitDamage":[[6600,44,90,5910,0,0],[6612,51,88,5822,13,7],[6619,57,86,5736,14,7],[6627,64,84,5652,13,7],[6641,85,82,5570,0,0],[6651,91,81,5489,14,7],[6661,97,79,5410,14,7],[6671,104,77,5333,13,7]],"originalContinuity":{"predecessorHitLine":6487,"successorHitLine":6528,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":9,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":6762,"successorHitLine":6792,"enemyActor":"0x222563a0","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":8,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false},
+    {"id":"112-20-21","actor":112,"weapons":[20,21],"rounds":{"original":30,"omitSuccessor":31,"delaySuccessor":32},"status":"attribution_pending","结论":"原枪舱候选74/76/78帧8/3/3且state8；删后招仅42/43帧排热三击，延后实际START21@63却无后伤。保留原连控与删除差异，不能由此保证残体归属。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[55,63],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[6896,74,8,5760,11,8],[6901,76,3,5757,9,8],[6906,78,3,5754,9,8]],"selectedDelayedDamage":[],"omitDamage":[[6969,42,90,5910,0,0],[6975,43,75,5835,30,7],[6977,43,67,5768,40,7]],"originalContinuity":{"predecessorHitLine":6871,"successorHitLine":6896,"enemyActor":"0x326925f8","sameEnemy":true,"targetStateBeforeSuccessorReaction":8,"targetControlBeforeSuccessorReaction":11,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":null,"directAttackerWeaponFieldAvailable":false},
+    {"id":"112-22-19","actor":112,"weapons":[22,19],"rounds":{"original":33,"omitSuccessor":34,"delaySuccessor":35},"status":"verified_cross_weapon_chain","结论":"残束57帧86/延后64帧84独立排除；钻击68/69帧62/126→76/77帧61/124同步+8，START55→63，目标state7且无中间恢复。","initialStatesEqual":true,"preDivergenceDamageIdentical":true,"actualSuccessorStartFrames":[55,63],"actualSuccessorStartShift":8,"selectedOriginalDamage":[[7197,68,62,5674,9,7],[7202,69,126,5548,19,7]],"selectedDelayedDamage":[[7455,76,61,5591,8,7],[7460,77,124,5467,19,7]],"omitDamage":[[7270,44,90,5910,0,0],[7281,51,88,5822,13,7],[7288,57,86,5736,14,7],[7296,64,84,5652,13,7],[7312,85,82,5570,0,0],[7320,91,81,5489,14,7],[7327,97,79,5410,14,7],[7338,104,77,5333,13,7]],"originalContinuity":{"predecessorHitLine":7164,"successorHitLine":7197,"enemyActor":"0x326925f8","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":9,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"delayedContinuity":{"predecessorHitLine":7424,"successorHitLine":7455,"enemyActor":"0x22971740","sameEnemy":true,"targetStateBeforeSuccessorReaction":7,"targetControlBeforeSuccessorReaction":8,"intermediateRecoveryLines":[],"intermediateIdleLines":[],"playerResetLines":[],"passed":true},"directAttackerWeaponFieldAvailable":false}
+  ],
+  "rounds": [
+    {"roundId":1,"runId":"108-21-22-original","controlGroup":"108-21-22","variant":"original","actor":108,"replaySlot":1,"frames":480,"replaySha256":"e75320b9b0482bf059bc729d13dc33facb1a939491483a40a87ea68319e4eb6b","compiledInputSha256":"f5d8ae6dcccfb21855b7dcb37c86a12bb42797b59c35f4a99b7372f33605c63f","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[1049,30,21,0,0,1050,0,0],[1121,113,22,4,0,1122,1,1]],"enemyActor":"0x316d4788","damage":[[1082,96,150,5850,0,0],[1084,96,150,5700,20,0],[1105,110,150,5550,29,8],[1107,110,150,5400,29,8],[1131,125,2,5398,28,8],[1133,125,2,5396,28,8],[1135,125,2,5394,28,8],[1143,126,2,5392,27,8],[1145,126,2,5390,27,8],[1147,126,2,5388,27,8],[1153,127,2,5386,26,8],[1155,127,2,5384,26,8],[1157,127,2,5382,26,8],[1162,128,2,5380,25,8],[1164,128,2,5378,25,8],[1166,128,2,5376,25,8],[1171,129,2,5374,24,8],[1173,129,2,5372,24,8],[1177,130,2,5370,23,8],[1179,130,2,5368,23,8],[1184,131,2,5366,22,8],[1186,131,2,5364,22,8],[1191,132,2,5362,21,8],[1193,132,2,5360,21,8],[1195,132,2,5358,21,8],[1202,133,2,5356,20,8],[1204,133,2,5354,20,8],[1212,143,1,5353,10,8],[1215,144,1,5352,9,8],[1217,144,1,5351,9,8],[1221,145,1,5350,8,8],[1223,145,1,5349,8,8],[1228,147,1,5348,6,8],[1230,147,1,5347,6,8],[1234,148,1,5346,5,8],[1236,148,1,5345,5,8],[1238,148,1,5344,5,8],[1242,149,1,5343,4,8],[1244,149,1,5342,5,8],[1246,149,1,5341,5,8],[1250,150,1,5340,4,8],[1253,151,1,5339,4,8],[1255,151,1,5338,5,8],[1259,152,1,5337,4,8],[1261,152,1,5336,5,8],[1263,152,1,5335,5,8],[1265,152,1,5334,5,8],[1267,152,1,5333,5,8],[1269,152,1,5332,5,8],[1271,152,1,5331,5,8],[1279,153,1,5330,4,8],[1281,153,1,5329,5,8],[1283,153,1,5328,5,8],[1287,154,1,5327,4,8],[1289,154,1,5326,5,8],[1291,154,1,5325,5,8],[1293,154,1,5324,5,8],[1298,155,1,5323,4,8],[1300,155,1,5322,5,8],[1304,157,1,5321,3,8],[1306,157,1,5320,5,8],[1311,158,1,5319,4,8],[1313,158,1,5318,5,8]],"recovery":[[1347,263]],"motion":[[1096,97,0,8],[1104,109,10,8],[1128,123,10,8],[1344,243,10,11],[1348,263,11,0]],"reset":[[1349,264]],"enemyHp":[6000,5318],"totalDamage":682,"validAndNaturallyClosed":true},
+    {"roundId":2,"runId":"108-21-22-omit_successor","controlGroup":"108-21-22","variant":"omit_successor","actor":108,"replaySlot":2,"frames":480,"replaySha256":"cd71298804c2c19a9fb2ebb920cbec99c70351cdabad58f2bdf31d45a4bb9702","compiledInputSha256":"f12bd78549e3e6afc0bca71fabafd8d87d78f2b8411726fe3bd62b83d788298c","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[1375,30,21,0,0,1376,0,0]],"enemyActor":"0x222563a0","damage":[[1388,96,150,5850,0,0],[1390,96,150,5700,20,0],[1405,110,150,5550,29,8],[1407,110,150,5400,29,8]],"recovery":[[1446,230]],"motion":[[1400,97,0,8],[1404,109,10,8],[1419,123,10,8],[1441,210,10,11],[1447,230,11,0]],"reset":[[1448,231]],"enemyHp":[6000,5400],"totalDamage":600,"validAndNaturallyClosed":true},
+    {"roundId":3,"runId":"108-21-22-delay_successor","controlGroup":"108-21-22","variant":"delay_successor","actor":108,"replaySlot":3,"frames":480,"replaySha256":"c36536c9a5bb5272cce9858849695fb058ca1e3132ebc7b151050ced980d6343","compiledInputSha256":"41877c2d59a1fce5099135046daa94da19f38e9ef2162d51e403eb1026b64b5f","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[1473,30,21,0,0,1474,0,0],[1518,120,22,4,0,1519,1,1]],"enemyActor":"0x22971740","damage":[[1487,96,150,5850,0,0],[1489,96,150,5700,20,0],[1504,110,150,5550,29,8],[1506,110,150,5400,29,8],[1528,132,2,5398,21,8],[1532,133,2,5396,20,8],[1534,133,2,5394,20,8],[1542,134,2,5392,19,8],[1544,134,2,5390,19,8],[1546,134,2,5388,19,8],[1548,134,2,5386,19,8],[1550,134,2,5384,19,8],[1557,135,2,5382,18,8],[1559,135,2,5380,18,8],[1561,135,2,5378,18,8],[1566,136,2,5376,17,8],[1568,136,2,5374,17,8],[1570,136,2,5372,17,8],[1575,137,2,5370,16,8],[1577,137,2,5368,16,8],[1579,137,2,5366,16,8],[1584,138,2,5364,15,8],[1586,138,2,5362,15,8],[1590,139,2,5360,14,8],[1592,139,2,5358,14,8],[1594,139,2,5356,14,8],[1596,139,2,5354,14,8],[1602,140,2,5352,13,8],[1604,140,2,5350,13,8],[1608,141,2,5348,12,8],[1610,141,2,5346,12,8],[1615,142,2,5344,11,8],[1621,146,2,5342,7,8],[1627,149,1,5341,4,8],[1630,150,1,5340,4,8],[1633,151,1,5339,4,8],[1636,152,1,5338,4,8],[1638,152,1,5337,5,8],[1647,155,1,5336,2,8],[1650,156,1,5335,4,8],[1652,156,1,5334,5,8],[1654,156,1,5333,5,8],[1656,156,1,5332,5,8],[1658,156,1,5331,5,8],[1660,156,1,5330,5,8],[1662,156,1,5329,5,8],[1667,157,1,5328,4,8],[1669,157,1,5327,5,8],[1671,157,1,5326,5,8],[1673,157,1,5325,5,8],[1675,157,1,5324,5,8],[1677,157,1,5323,5,8],[1679,157,1,5322,5,8],[1684,158,1,5321,4,8],[1686,158,1,5320,5,8],[1688,158,1,5319,5,8],[1690,158,1,5318,5,8],[1692,158,1,5317,5,8],[1694,158,1,5316,5,8],[1698,160,1,5315,3,8],[1702,161,1,5314,4,8],[1705,162,1,5313,4,8],[1707,162,1,5312,5,8],[1711,163,1,5311,4,8],[1719,165,1,5310,3,8],[1724,170,10,5300,0,8]],"recovery":[[1745,287]],"motion":[[1499,97,0,8],[1503,109,10,8],[1523,123,10,8],[1742,267,10,11],[1746,287,11,0]],"reset":[[1747,288]],"enemyHp":[6000,5300],"totalDamage":700,"validAndNaturallyClosed":true},
+    {"roundId":4,"runId":"108-23-22-original","controlGroup":"108-23-22","variant":"original","actor":108,"replaySlot":4,"frames":480,"replaySha256":"cae910938252340eb8d27f84d32df6f2171270effd44261f07ad4db0179c0420","compiledInputSha256":"13f9037e3d2247f503b0816a224fd536948ad2616a5483973198569841b55830","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[1776,30,23,0,0,1777,0,0],[1803,120,22,1,0,1804,1,1]],"enemyActor":"0x316d4788","damage":[[1790,103,150,5850,0,0],[1812,132,2,5848,30,7],[1814,132,2,5846,30,7],[1818,133,2,5844,30,7],[1820,133,2,5842,30,7],[1826,134,2,5840,30,7],[1831,135,2,5838,30,7],[1835,136,2,5836,29,7],[1837,136,2,5834,29,7],[1839,136,2,5832,29,7],[1844,137,2,5830,28,7],[1846,137,2,5828,28,7],[1848,137,2,5826,28,7],[1850,137,2,5824,28,7],[1856,138,2,5822,27,7],[1858,138,2,5820,27,7],[1863,139,2,5818,26,7],[1865,139,2,5816,26,7],[1867,139,2,5814,26,7],[1869,139,2,5812,26,7],[1876,140,2,5810,25,7],[1878,140,2,5808,25,7],[1880,140,2,5806,25,7],[1882,140,2,5804,25,7],[1884,140,2,5802,25,7],[1886,140,2,5800,25,7],[1891,141,2,5798,24,7],[1893,141,2,5796,24,7],[1895,141,2,5794,24,7],[1897,141,2,5792,24,7],[1902,142,2,5790,23,7],[1904,142,2,5788,23,7],[1906,142,2,5786,23,7],[1908,142,2,5784,23,7],[1910,142,2,5782,23,7],[1912,142,2,5780,23,7],[1919,144,2,5778,21,7],[1923,148,2,5776,17,7],[1928,149,1,5775,16,7],[1930,149,1,5774,16,7],[1932,149,1,5773,16,7],[1934,149,1,5772,16,7],[1939,150,1,5771,15,7],[1941,150,1,5770,15,7],[1944,152,1,5769,13,7],[1946,152,1,5768,13,7],[1948,152,1,5767,13,7],[1950,152,1,5766,13,7],[1952,152,1,5765,13,7],[1954,152,1,5764,13,7],[1956,152,1,5763,13,7],[1960,153,1,5762,12,7],[1962,153,1,5761,12,7],[1964,153,1,5760,12,7],[1966,153,1,5759,12,7],[1968,153,1,5758,12,7],[1973,154,1,5757,11,7],[1975,154,1,5756,11,7],[1979,155,1,5755,10,7],[1982,156,1,5754,9,7],[1990,157,1,5753,8,7],[1993,159,1,5752,6,7],[1995,159,1,5751,6,7],[1999,160,1,5750,5,7],[2003,162,1,5749,3,7],[2005,162,1,5748,5,7],[2007,162,1,5747,5,7],[2009,162,1,5746,5,7],[2011,162,1,5745,5,7],[2013,162,1,5744,5,7],[2015,162,1,5743,5,7],[2017,162,1,5742,5,7],[2022,163,1,5741,4,7],[2024,163,1,5740,5,7],[2026,163,1,5739,5,7],[2028,163,1,5738,5,7],[2030,163,1,5737,5,7],[2032,163,1,5736,5,7],[2034,163,1,5735,5,7],[2039,164,1,5734,4,7],[2041,164,1,5733,5,7],[2045,165,1,5732,4,7],[2049,169,1,5731,1,7],[2051,169,1,5730,5,7]],"recovery":[[2056,175]],"motion":[[1795,104,0,7],[2057,175,7,0]],"reset":[[2069,269]],"enemyHp":[6000,5730],"totalDamage":270,"validAndNaturallyClosed":true},
+    {"roundId":5,"runId":"108-23-22-omit_successor","controlGroup":"108-23-22","variant":"omit_successor","actor":108,"replaySlot":5,"frames":480,"replaySha256":"894e6f426c7bfff74331fcffb5a0b937acc0fc716198adf174f3ac78c6c7b14d","compiledInputSha256":"59d5372c383a0072d8ca5a3c2016ab07b7219519da5adf562ad8651dc0eaf6cc","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2098,30,23,0,0,2099,0,0]],"enemyActor":"0x326a6010","damage":[[2113,103,150,5850,0,0]],"recovery":[[2127,166]],"motion":[[2118,104,0,7],[2128,166,7,0]],"reset":[[2132,206]],"enemyHp":[6000,5850],"totalDamage":150,"validAndNaturallyClosed":true},
+    {"roundId":6,"runId":"108-23-22-delay_successor","controlGroup":"108-23-22","variant":"delay_successor","actor":108,"replaySlot":6,"frames":480,"replaySha256":"aa2aa46d904696a8712655bceb0980afb6a92fa57999836088f10ccbb9c598f1","compiledInputSha256":"d752cb592d18c5af3ce64f9ca61b4ae90c31fe9299f0eeadef2cfe8f3d9076e8","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2164,30,23,0,0,2165,0,0],[2190,128,22,0,0,2191,1,1]],"enemyActor":"0x22971740","damage":[[2178,103,150,5850,0,0],[2198,140,2,5848,25,7],[2200,140,2,5846,25,7],[2204,141,2,5844,24,7],[2206,141,2,5842,24,7],[2208,141,2,5840,24,7],[2215,142,2,5838,23,7],[2217,142,2,5836,23,7],[2225,143,2,5834,22,7],[2227,143,2,5832,22,7],[2229,143,2,5830,22,7],[2234,144,2,5828,21,7],[2236,144,2,5826,21,7],[2238,144,2,5824,21,7],[2246,145,2,5822,20,7],[2248,145,2,5820,20,7],[2250,145,2,5818,20,7],[2252,145,2,5816,20,7],[2259,146,2,5814,19,7],[2261,146,2,5812,19,7],[2263,146,2,5810,19,7],[2265,146,2,5808,19,7],[2270,147,2,5806,18,7],[2272,147,2,5804,18,7],[2274,147,2,5802,18,7],[2280,148,2,5800,17,7],[2282,148,2,5798,17,7],[2284,148,2,5796,17,7],[2289,149,2,5794,16,7],[2291,149,2,5792,16,7],[2296,150,2,5790,15,7],[2298,150,2,5788,15,7],[2300,150,2,5786,15,7],[2302,150,2,5784,15,7],[2313,157,1,5783,8,7],[2315,157,1,5782,8,7],[2319,158,1,5781,7,7],[2322,159,1,5780,6,7],[2324,159,1,5779,6,7],[2326,159,1,5778,6,7],[2330,160,1,5777,5,7],[2333,161,1,5776,4,7],[2335,161,1,5775,5,7],[2339,162,1,5774,4,7],[2342,163,1,5773,4,7],[2344,163,1,5772,5,7],[2346,163,1,5771,5,7],[2348,163,1,5770,5,7],[2350,163,1,5769,5,7],[2355,164,1,5768,4,7],[2357,164,1,5767,5,7],[2361,165,1,5766,4,7],[2363,165,1,5765,5,7],[2365,165,1,5764,5,7],[2367,165,1,5763,5,7],[2369,165,1,5762,5,7],[2373,166,1,5761,4,7],[2375,166,1,5760,5,7],[2379,167,1,5759,4,7],[2381,167,1,5758,5,7],[2383,167,1,5757,5,7],[2385,167,1,5756,5,7],[2387,167,1,5755,5,7],[2391,168,1,5754,4,7],[2394,169,1,5753,4,7],[2396,169,1,5752,5,7],[2398,169,1,5751,5,7],[2402,170,1,5750,4,7],[2405,171,1,5749,4,7],[2407,171,1,5748,5,7],[2410,172,1,5747,4,7],[2413,173,1,5746,4,7],[2415,173,1,5745,5,7],[2417,173,1,5744,5,7],[2419,173,1,5743,5,7],[2421,173,1,5742,5,7],[2428,177,1,5741,1,7]],"recovery":[[2433,183]],"motion":[[2183,104,0,7],[2434,183,7,0]],"reset":[[2447,277]],"enemyHp":[6000,5741],"totalDamage":259,"validAndNaturallyClosed":true},
+    {"roundId":7,"runId":"108-25-24-original","controlGroup":"108-25-24","variant":"original","actor":108,"replaySlot":7,"frames":840,"replaySha256":"071a92ee4bf3a7234fb3e0dceb58c87a7f68e7def481508529e79550f19b4713","compiledInputSha256":"716e9b692002ec8158fef05db61cc66eb22621044c2415085e2c2775c226172e","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2527,30,25,0,0,2528,0,0],[2571,86,24,0,2,2572,1,1]],"enemyActor":"0x3ae8e020","damage":[[2559,69,300,5700,0,0],[2583,118,14,5686,6,7],[2595,128,13,5673,20,7]],"recovery":[[2611,159]],"motion":[[2568,72,0,7],[2612,159,7,0]],"reset":[[2615,168]],"enemyHp":[6000,5673],"totalDamage":327,"validAndNaturallyClosed":true},
+    {"roundId":8,"runId":"108-25-24-omit_successor","controlGroup":"108-25-24","variant":"omit_successor","actor":108,"replaySlot":8,"frames":840,"replaySha256":"7c1d949b0fba2ef2cdab0edb8a347addecb8bce23fecfb917044f707c6e200bf","compiledInputSha256":"d86cfdb43162a463fdbdc0ecc3c500e999e4516e56ea5c96de1de8e7dd844c24","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2655,30,25,0,0,2656,0,0]],"enemyActor":"0x31e6c118","damage":[[2676,69,300,5700,0,0]],"recovery":[[2688,125]],"motion":[[2685,72,0,7],[2689,125,7,0]],"reset":[[2698,173]],"enemyHp":[6000,5700],"totalDamage":300,"validAndNaturallyClosed":true},
+    {"roundId":9,"runId":"108-25-24-delay_successor","controlGroup":"108-25-24","variant":"delay_successor","actor":108,"replaySlot":9,"frames":840,"replaySha256":"b19be30e469e80eaa6797344aeba28e414c49503b96e9be0b0f536d45bc550c4","compiledInputSha256":"bfbe226ea235a2d9b98e5f448587a876e3a6d9e011e4c53ec4803f0155106d25","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2737,30,25,0,0,2738,0,0],[2772,92,24,0,2,2773,1,1]],"enemyActor":"0x3ae8e020","damage":[[2760,69,300,5700,0,0],[2797,134,14,5686,0,0],[2799,135,13,5673,0,0],[2807,142,12,5661,0,0]],"recovery":[[2789,125]],"motion":[[2769,72,0,7],[2790,125,7,0]],"reset":[[2821,174]],"enemyHp":[6000,5661],"totalDamage":339,"validAndNaturallyClosed":true},
+    {"roundId":10,"runId":"108-25-26-original","controlGroup":"108-25-26","variant":"original","actor":108,"replaySlot":10,"frames":840,"replaySha256":"eb6272af7d9a302f43687906cf1b543e5d83d05b7d6df3864e44d23391fe5867","compiledInputSha256":"571705511a2eb68830e2531fab1ec0d71e404cc40c4c64e74fda79a9215398cb","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[2861,30,25,0,0,2862,0,0],[2896,86,26,0,2,2897,1,1]],"enemyActor":"0x22971740","damage":[[2884,69,300,5700,0,0],[2907,117,14,5686,7,7],[2915,119,14,5672,8,8],[2922,121,13,5659,8,8],[2939,131,13,5646,0,8],[2943,133,13,5633,8,8],[2951,137,13,5620,5,8],[2957,139,13,5607,8,8],[2962,143,13,5594,5,8],[2964,143,13,5581,5,8],[2975,149,13,5568,0,8],[2977,149,13,5555,3,8],[2982,153,13,5542,0,8],[2984,153,13,5529,3,8],[2991,156,13,5516,1,8],[2995,157,13,5503,3,8],[3002,159,13,5490,8,8],[3004,159,13,5477,8,8],[3009,161,13,5464,7,8],[3013,163,13,5451,6,8],[3021,169,13,5438,1,8],[3027,173,13,5425,0,8],[3035,175,13,5412,2,8],[3039,177,13,5399,2,8],[3047,180,13,5386,1,8],[3053,185,13,5373,0,8],[3057,187,13,5360,2,8],[3064,189,13,5347,2,8],[3070,193,13,5334,0,8],[3076,194,13,5321,3,8],[3085,199,13,5308,0,8],[3089,200,13,5295,3,8],[3096,204,13,5282,0,8],[3100,205,13,5269,3,8],[3106,209,13,5256,0,8],[3108,209,13,5243,3,8],[3110,209,13,5230,3,8],[3117,211,13,5217,2,8],[3123,213,13,5204,8,8],[3130,217,13,5191,5,8],[3136,219,13,5178,8,8],[3140,220,13,5165,8,8],[3145,223,13,5152,6,8],[3157,228,13,5139,2,8],[3161,229,13,5126,3,8],[3169,232,13,5113,1,8],[3173,233,13,5100,3,8],[3175,233,13,5087,3,8],[3177,233,13,5074,3,8],[3186,236,13,5061,1,8],[3194,243,13,5048,0,8],[3196,243,13,5035,3,8],[3203,244,13,5022,3,8],[3209,246,13,5009,2,8],[3217,253,13,4996,0,8],[3219,253,13,4983,3,8],[3221,253,13,4970,3,8],[3228,256,13,4957,1,8],[3236,263,14,4943,0,8],[3238,263,14,4929,3,8],[3240,263,14,4915,3,8],[3247,264,14,4901,3,8],[3260,274,14,4887,0,8],[3268,279,14,4873,0,8],[3285,293,14,4859,0,8],[3292,295,14,4845,2,8],[3296,296,14,4831,3,8],[3298,296,14,4817,3,8],[3310,299,14,4803,1,8],[3324,306,14,4789,0,8],[3335,309,14,4775,1,8],[3339,311,14,4761,2,8],[3347,316,14,4747,0,8],[3354,319,14,4733,1,8],[3361,322,14,4719,1,8],[3368,326,14,4705,0,8],[3385,343,14,4691,0,8],[3391,344,14,4677,3,8],[3406,353,14,4663,0,8],[3412,354,14,4649,3,8],[3430,364,14,4635,0,8],[3460,389,15,4620,0,8],[3469,399,15,4605,0,8],[3482,409,15,4590,0,8],[3496,419,15,4575,0,8],[3507,429,15,4560,0,8],[3522,443,15,4545,0,8],[3528,444,15,4530,3,8],[3542,453,15,4515,0,8],[3548,454,15,4500,3,8],[3566,463,15,4485,0,8],[3587,483,15,4470,0,8]],"recovery":[[3611,622]],"motion":[[2893,72,0,7],[2914,118,7,8],[3608,602,10,11],[3612,622,11,0]],"reset":[[3613,623]],"enemyHp":[6000,4470],"totalDamage":1530,"validAndNaturallyClosed":true},
+    {"roundId":11,"runId":"108-25-26-delay_successor","controlGroup":"108-25-26","variant":"delay_successor","actor":108,"replaySlot":11,"frames":840,"replaySha256":"91ba8ccc28e67eb7c8c78ea798e9d43f4a8d672df9aec9b1ec6f94ce4a7fc01c","compiledInputSha256":"70f397ddf1cf5b415734ee75e80fb21fa92eee1ad2f6629f0816c1d90f196c12","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[3636,30,25,0,0,3637,0,0],[3670,92,26,0,2,3671,1,1]],"enemyActor":"0x22971740","damage":[[3657,69,300,5700,0,0],[3684,123,14,5686,1,7],[3693,125,14,5672,8,8],[3710,135,14,5658,0,8],[3718,145,14,5644,0,8],[3720,145,14,5630,3,8],[3726,147,13,5617,9,8],[3730,149,13,5604,8,8],[3740,155,13,5591,3,8],[3744,159,13,5578,0,8],[3750,163,13,5565,0,8],[3756,165,13,5552,2,8],[3758,165,13,5539,3,8],[3764,166,13,5526,10,8],[3768,167,13,5513,10,8],[3772,169,13,5500,8,8],[3774,169,13,5487,8,8],[3781,171,13,5474,7,8],[3785,173,13,5461,8,8],[3787,173,13,5448,8,8],[3795,175,13,5435,9,8],[3799,176,13,5422,9,8],[3806,179,13,5409,7,8],[3808,179,13,5396,7,8],[3817,182,13,5383,5,8],[3821,183,13,5370,5,8],[3827,185,13,5357,8,8],[3829,185,13,5344,8,8],[3834,186,13,5331,8,8],[3839,189,13,5318,6,8],[3841,189,13,5305,6,8],[3848,190,13,5292,6,8],[3852,191,13,5279,6,8],[3856,193,13,5266,5,8],[3862,195,12,5254,8,8],[3864,195,12,5242,8,8],[3866,195,12,5230,8,8],[3868,195,12,5218,8,8],[3874,196,12,5206,8,8],[3881,199,12,5194,6,8],[3883,199,12,5182,6,8],[3892,201,12,5170,5,8],[3896,203,12,5158,4,8],[3902,205,12,5146,3,8],[3904,205,12,5134,3,8],[3909,207,12,5122,2,8],[3913,208,12,5110,3,8],[3919,209,12,5098,3,8],[3925,211,12,5086,2,8],[3933,215,12,5074,0,8],[3935,215,12,5062,3,8],[3939,216,12,5050,3,8],[3944,217,12,5038,3,8],[3949,219,12,5026,2,8],[3955,221,12,5014,2,8],[3959,223,12,5002,2,8],[3961,223,12,4990,3,8],[3970,225,12,4978,9,8],[3972,225,12,4966,9,8],[3982,231,12,4954,4,8],[3988,233,12,4942,3,8],[3990,233,12,4930,3,8],[4000,235,12,4918,9,8],[4002,235,12,4906,9,8],[4004,235,12,4894,9,8],[4014,241,12,4882,4,8],[4019,243,12,4870,3,8],[4021,243,12,4858,3,8],[4029,245,12,4846,9,8],[4031,245,12,4834,9,8],[4033,245,12,4822,9,8],[4035,245,12,4810,9,8],[4053,255,12,4798,0,8],[4055,255,12,4786,3,8],[4057,255,12,4774,3,8],[4064,257,12,4762,2,8],[4072,263,12,4750,0,8],[4078,265,12,4738,8,8],[4080,265,12,4726,8,8],[4082,265,12,4714,8,8],[4095,270,12,4702,4,8],[4102,272,12,4690,3,8],[4112,275,12,4678,1,8],[4114,275,12,4666,3,8],[4125,281,12,4654,0,8],[4127,281,12,4642,3,8],[4132,282,12,4630,3,8],[4139,285,12,4618,1,8],[4141,285,12,4606,3,8],[4155,290,12,4594,0,8],[4159,291,12,4582,3,8],[4175,300,13,4569,0,8],[4179,301,13,4556,3,8],[4184,303,13,4543,2,8],[4195,306,13,4530,1,8],[4205,313,13,4517,0,8],[4212,314,13,4504,3,8],[4216,316,13,4491,2,8],[4226,323,13,4478,0,8],[4232,325,13,4465,2,8],[4237,326,13,4452,3,8],[4248,333,13,4439,0,8],[4250,333,13,4426,3,8],[4259,335,13,4413,2,8],[4269,343,13,4400,0,8],[4276,346,13,4387,1,8],[4282,348,13,4374,2,8],[4291,353,13,4361,0,8],[4300,358,13,4348,0,8],[4308,363,13,4335,0,8],[4316,365,13,4322,2,8],[4320,368,13,4309,1,8],[4329,373,13,4296,0,8],[4339,378,13,4283,0,8],[4356,391,13,4270,0,8],[4367,399,13,4257,0,8],[4380,409,13,4244,0,8],[4398,429,14,4230,0,8],[4414,439,14,4216,0,8],[4433,449,14,4202,0,8],[4449,458,14,4188,0,8],[4473,475,14,4174,0,8],[4485,485,14,4160,0,8]],"recovery":[[4507,624]],"motion":[[3667,72,0,7],[3692,124,7,8],[4505,604,10,11],[4508,624,11,0]],"reset":[[4510,625]],"enemyHp":[6000,4160],"totalDamage":1840,"validAndNaturallyClosed":true},
+    {"roundId":12,"runId":"109-22-21-original","controlGroup":"109-22-21","variant":"original","actor":109,"replaySlot":12,"frames":480,"replaySha256":"54463a431acad2537ab28374348fed6f9f0292edffcd4cdaeca35a0092b800de","compiledInputSha256":"9be0e2444f814cdca0c55969c91d1fc5ecba1a75cd75dc059676f83b174d4a07","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[4599,30,22,0,0,4600,0,0],[4703,126,21,0,2,4704,1,1]],"enemyActor":"0x31e74118","damage":[[4668,116,45,5955,0,0],[4673,117,45,5910,0,0],[4677,118,45,5865,0,0],[4682,119,45,5820,0,0],[4688,120,45,5775,0,0],[4692,121,90,5685,0,0],[4715,160,80,5605,50,10]],"recovery":[[4737,234]],"motion":[[4697,122,0,8],[4735,214,10,11],[4738,234,11,0]],"reset":[[4739,235]],"enemyHp":[6000,5605],"totalDamage":395,"validAndNaturallyClosed":true},
+    {"roundId":13,"runId":"109-22-21-omit_successor","controlGroup":"109-22-21","variant":"omit_successor","actor":109,"replaySlot":13,"frames":480,"replaySha256":"619bdbd93153263cfd5e7cfcab62fbca2c26c39e3d1e32b6ff5b1feddba1ba8b","compiledInputSha256":"10a32ef58d736aadeec7dfde7b66cf559748ef11c019f8679eeb2d2712fa9fc0","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[4766,30,22,0,0,4767,0,0]],"enemyActor":"0x31e74118","damage":[[4784,116,45,5955,0,0],[4789,117,45,5910,0,0],[4793,118,45,5865,0,0],[4798,119,45,5820,0,0],[4804,120,45,5775,0,0],[4808,121,90,5685,0,0]],"recovery":[[4836,236]],"motion":[[4814,122,0,8],[4834,216,10,11],[4837,236,11,0]],"reset":[[4838,237]],"enemyHp":[6000,5685],"totalDamage":315,"validAndNaturallyClosed":true},
+    {"roundId":14,"runId":"109-22-21-delay_successor","controlGroup":"109-22-21","variant":"delay_successor","actor":109,"replaySlot":14,"frames":480,"replaySha256":"23bcfc7c69934a0611c9f1ad09c8de6cab22b4c5e32263fbe30d52e95f3b4dd7","compiledInputSha256":"bd7dd75aaa22be0139623dca3464fd7b1e49e21bf0fed448d6feafb40c3c2e83","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[4863,30,22,0,0,4864,0,0],[4916,134,21,0,0,4917,1,1]],"enemyActor":"0x31e74118","damage":[[4881,116,45,5955,0,0],[4886,117,45,5910,0,0],[4890,118,45,5865,0,0],[4895,119,45,5820,0,0],[4901,120,45,5775,0,0],[4906,121,90,5685,0,0]],"recovery":[[4944,236]],"motion":[[4911,122,0,8],[4942,216,10,11],[4945,236,11,0]],"reset":[[4946,237]],"enemyHp":[6000,5685],"totalDamage":315,"validAndNaturallyClosed":true},
+    {"roundId":15,"runId":"110-21-22-original","controlGroup":"110-21-22","variant":"original","actor":110,"replaySlot":15,"frames":480,"replaySha256":"5cc73cd46cc0bdb6e50f6f8a9c51dc91d1b143e3fd753cb36a6a91ee4ef4e447","compiledInputSha256":"feab39ac8e8d28bc88215c177ba4ad9223a21d0fdeca01c2bd51dcd0a1afae1a","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5087,30,21,0,0,5088,0,0],[5127,88,22,0,2,5128,1,1]],"enemyActor":"0x316d4788","damage":[[5118,86,37,5963,0,0],[5134,95,36,5927,3,7]],"recovery":[[5140,116]],"motion":[[5123,87,0,7],[5141,116,7,0]],"reset":[[5149,179]],"enemyHp":[6000,5927],"totalDamage":73,"validAndNaturallyClosed":true},
+    {"roundId":16,"runId":"110-21-22-omit_successor","controlGroup":"110-21-22","variant":"omit_successor","actor":110,"replaySlot":16,"frames":480,"replaySha256":"fb3136e61c9e1cb6322784cb0ad9ce9d216247d30e8b3da971b2a8fefbd6ebcd","compiledInputSha256":"6074d177b090c48644c8f6ca869ecac319fe96dca5936d9706e0235d99ae1360","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5183,30,21,0,0,5184,0,0]],"enemyActor":"0x31e74118","damage":[[5200,86,37,5963,0,0]],"recovery":[[5207,99]],"motion":[[5205,87,0,7],[5208,99,7,0]],"reset":[[5217,231]],"enemyHp":[6000,5963],"totalDamage":37,"validAndNaturallyClosed":true},
+    {"roundId":17,"runId":"110-21-22-delay_successor","controlGroup":"110-21-22","variant":"delay_successor","actor":110,"replaySlot":17,"frames":480,"replaySha256":"13bd4bfbec4598d012dcfc860a3006e03c60f00054e28f2947e012ec6e044a9e","compiledInputSha256":"9b406af78e02a54c8e68a3c4b6bbbb8f1c6ebb59d90f57288fb01f6b2dd4b22b","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5248,30,21,0,0,5249,0,0],[5276,94,22,0,2,5277,1,1]],"enemyActor":"0x316d4788","damage":[[5267,86,37,5963,0,0],[5285,101,36,5927,0,0]],"recovery":[[5280,99],[5291,114]],"motion":[[5272,87,0,7],[5281,99,7,0],[5289,102,0,7],[5292,114,7,0]],"reset":[[5304,185]],"enemyHp":[6000,5927],"totalDamage":73,"validAndNaturallyClosed":true},
+    {"roundId":18,"runId":"111-18-17-original","controlGroup":"111-18-17","variant":"original","actor":111,"replaySlot":18,"frames":480,"replaySha256":"68b274c358892224e8dfef62f9b28ea10a50d69263a26eedc5a4ab280672cba8","compiledInputSha256":"0355f999e36d9554fd935ede49534c7b8c3a4bd54d9fdca3f66258999ad8fc29","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5354,30,18,0,0,5355,0,0],[5378,65,17,0,4,5379,1,1]],"enemyActor":"0x22971740","damage":[[5362,51,180,5820,0,0],[5390,90,64,5756,0,8],[5397,94,137,5619,40,8],[5401,104,57,5562,40,8],[5407,111,123,5439,40,8]],"recovery":[[5437,282]],"motion":[[5373,52,0,8],[5434,262,10,11],[5438,282,11,0]],"reset":[[5439,283]],"enemyHp":[6000,5439],"totalDamage":561,"validAndNaturallyClosed":true},
+    {"roundId":19,"runId":"111-18-17-omit_successor","controlGroup":"111-18-17","variant":"omit_successor","actor":111,"replaySlot":19,"frames":480,"replaySha256":"173dc98b2c34b2be51bc3dfff17607a801127f158647edfaed2b6de52c905e1e","compiledInputSha256":"0f465ce4bedeb832564e66d7dba0035078191521e02cf5d3fe510c1196b6e377","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5464,30,18,0,0,5465,0,0]],"enemyActor":"0x316d4788","damage":[[5469,51,180,5820,0,0]],"recovery":[[5504,182]],"motion":[[5476,52,0,8],[5495,162,10,11],[5505,182,11,0]],"reset":[[5506,183]],"enemyHp":[6000,5820],"totalDamage":180,"validAndNaturallyClosed":true},
+    {"roundId":20,"runId":"111-18-17-delay_successor","controlGroup":"111-18-17","variant":"delay_successor","actor":111,"replaySlot":20,"frames":480,"replaySha256":"0e1db8371c0fffc658ac8cc785e383a106dfe11e9ba7a23824d68bcd0abee187","compiledInputSha256":"f5f5bd3a41972d302c79243bd6137b8a8e55be8eeec5803a652bfabd870ab660","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5540,30,18,0,0,5541,0,0],[5560,73,17,0,4,5561,1,1]],"enemyActor":"0x22971740","damage":[[5547,51,180,5820,0,0],[5572,99,64,5756,0,8],[5580,103,139,5617,40,8],[5588,113,57,5560,40,8],[5596,120,124,5436,40,8]],"recovery":[[5623,289]],"motion":[[5554,52,0,8],[5621,269,10,11],[5624,289,11,0]],"reset":[[5625,290]],"enemyHp":[6000,5436],"totalDamage":564,"validAndNaturallyClosed":true},
+    {"roundId":21,"runId":"111-21-20-original","controlGroup":"111-21-20","variant":"original","actor":111,"replaySlot":21,"frames":600,"replaySha256":"74450b81d5f37869582de12cfe45a31d2cd3b3a5cd8eeae2303ebc1e694cfa6f","compiledInputSha256":"e26f325bfa3cb6adfde1ee72e1a8a5f6bc031ba5c72847c94742f5232f3d8efb","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5688,30,21,0,0,5689,0,0],[5724,82,20,2,0,5725,1,1]],"enemyActor":"0x316d4788","damage":[[5701,57,90,5910,0,0],[5713,63,25,5885,49,7],[5754,150,39,5846,22,10],[5761,165,96,5750,40,10]],"recovery":[[5777,283]],"motion":[[5706,58,0,7],[5718,64,7,8],[5767,166,10,8],[5775,263,10,11],[5778,283,11,0]],"reset":[[5779,284]],"enemyHp":[6000,5750],"totalDamage":250,"validAndNaturallyClosed":true},
+    {"roundId":22,"runId":"111-21-20-omit_successor","controlGroup":"111-21-20","variant":"omit_successor","actor":111,"replaySlot":22,"frames":600,"replaySha256":"54f55b7b5da9030d9e31334ae04daaf0d7a5a435dcf437338966a5b2726bdf20","compiledInputSha256":"971c4b22944b6576c12c398af53443c1430c40a60bb9a8457436f633a6d5205c","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5809,30,21,0,0,5810,0,0]],"enemyActor":"0x22971740","damage":[[5820,57,90,5910,0,0],[5829,63,25,5885,49,7]],"recovery":[[5854,209]],"motion":[[5824,58,0,7],[5833,64,7,8],[5851,189,10,11],[5855,209,11,0]],"reset":[[5856,210]],"enemyHp":[6000,5885],"totalDamage":115,"validAndNaturallyClosed":true},
+    {"roundId":23,"runId":"111-21-20-delay_successor","controlGroup":"111-21-20","variant":"delay_successor","actor":111,"replaySlot":23,"frames":600,"replaySha256":"cd023935fb286e0753ba2ad403ac547ba2ff486769b16c86e07300010c7e285c","compiledInputSha256":"871c190de57ea163a2b933ddd6206444c5aaa76db73460cf6f6443f1c44654a7","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5886,30,21,0,0,5887,0,0],[5916,90,20,2,0,5917,1,1]],"enemyActor":"0x22971740","damage":[[5895,57,90,5910,0,0],[5905,63,25,5885,49,7]],"recovery":[[5954,209]],"motion":[[5899,58,0,7],[5909,64,7,8],[5952,189,10,11],[5955,209,11,0]],"reset":[[5956,210]],"enemyHp":[6000,5885],"totalDamage":115,"validAndNaturallyClosed":true},
+    {"roundId":24,"runId":"111-22-21-original","controlGroup":"111-22-21","variant":"original","actor":111,"replaySlot":24,"frames":480,"replaySha256":"8a81636cb7b8e89113303415ae639b1aa6604896a59ca5c3a1ef43d4dc8be703","compiledInputSha256":"10841fa4fe4d94c4b85bd0fc594376434433927dcb619385904bf808663d04cc","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[5986,30,22,0,0,5987,0,0],[6032,74,21,9,0,6033,1,1]],"enemyActor":"0x326925f8","damage":[[5997,47,6,5994,0,0],[6000,48,75,5919,0,0],[6009,51,5,5914,29,8],[6012,52,71,5843,29,8],[6016,54,5,5838,30,8],[6019,55,67,5771,30,8],[6045,101,78,5693,0,8],[6056,107,21,5672,49,8]],"recovery":[[6081,253]],"motion":[[6005,49,0,8],[6078,233,10,11],[6082,253,11,0]],"reset":[[6083,254]],"enemyHp":[6000,5672],"totalDamage":328,"validAndNaturallyClosed":true},
+    {"roundId":25,"runId":"111-22-21-omit_successor","controlGroup":"111-22-21","variant":"omit_successor","actor":111,"replaySlot":25,"frames":480,"replaySha256":"486641af6e4734863d3f4fe3242cd6fd2526e2a2d9f82a2ebbdbc217fc3c05bd","compiledInputSha256":"10a32ef58d736aadeec7dfde7b66cf559748ef11c019f8679eeb2d2712fa9fc0","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6107,30,22,0,0,6108,0,0]],"enemyActor":"0x316d4788","damage":[[6116,47,6,5994,0,0],[6119,48,75,5919,0,0],[6128,51,5,5914,29,8],[6131,52,71,5843,29,8],[6135,54,5,5838,30,8],[6138,55,67,5771,30,8]],"recovery":[[6168,188]],"motion":[[6124,49,0,8],[6165,168,10,11],[6169,188,11,0]],"reset":[[6170,189]],"enemyHp":[6000,5771],"totalDamage":229,"validAndNaturallyClosed":true},
+    {"roundId":26,"runId":"111-22-21-delay_successor","controlGroup":"111-22-21","variant":"delay_successor","actor":111,"replaySlot":26,"frames":480,"replaySha256":"3e39b173b758136023cf2c5163011fd453bfdd18bd88feeef19e9ee07451f8b1","compiledInputSha256":"5b2195b25a0faa8a1896c7a2364ae65375919c72fd5baa0da94b87439d868fb3","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6196,30,22,0,0,6197,0,0],[6240,82,21,8,0,6241,1,1]],"enemyActor":"0x22971740","damage":[[6204,47,6,5994,0,0],[6207,48,75,5919,0,0],[6216,51,5,5914,29,8],[6219,52,71,5843,29,8],[6223,54,5,5838,30,8],[6226,55,67,5771,30,8],[6258,109,78,5693,0,8],[6266,115,21,5672,49,8]],"recovery":[[6287,261]],"motion":[[6212,49,0,8],[6284,241,10,11],[6288,261,11,0]],"reset":[[6289,262]],"enemyHp":[6000,5672],"totalDamage":328,"validAndNaturallyClosed":true},
+    {"roundId":27,"runId":"112-22-20-original","controlGroup":"112-22-20","variant":"original","actor":112,"replaySlot":27,"frames":480,"replaySha256":"9bf7f65d32bb84472b04cf3881bfba021c9ddb4d5d0a5ff499593618ee7f52b3","compiledInputSha256":"bc5c5f260a99841f8f297fe5c47f546fe25d20be1e0a8c91ab9007993ac4cea5","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6402,30,22,0,0,6404,0,0],[6508,55,20,1,1,6509,1,1]],"enemyActor":"0x22971740","damage":[[6447,44,90,5910,0,0],[6487,51,88,5822,13,7],[6518,57,86,5736,14,7],[6528,68,70,5666,9,7],[6530,68,63,5603,40,7]],"recovery":[[6559,202]],"motion":[[6458,45,0,7],[6534,69,7,8],[6557,182,10,11],[6560,202,11,0]],"reset":[[6561,203]],"enemyHp":[6000,5603],"totalDamage":397,"validAndNaturallyClosed":true},
+    {"roundId":28,"runId":"112-22-20-omit_successor","controlGroup":"112-22-20","variant":"omit_successor","actor":112,"replaySlot":28,"frames":480,"replaySha256":"297b7d70c0092e0bb08fdba2e060b492e2b99c8bf816f4d5736cc52b36ecd496","compiledInputSha256":"10a32ef58d736aadeec7dfde7b66cf559748ef11c019f8679eeb2d2712fa9fc0","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6587,30,22,0,0,6588,0,0]],"enemyActor":"0x222563a0","damage":[[6600,44,90,5910,0,0],[6612,51,88,5822,13,7],[6619,57,86,5736,14,7],[6627,64,84,5652,13,7],[6641,85,82,5570,0,0],[6651,91,81,5489,14,7],[6661,97,79,5410,14,7],[6671,104,77,5333,13,7]],"recovery":[[6639,85],[6687,125]],"motion":[[6605,45,0,7],[6640,85,7,0],[6645,86,0,7],[6688,125,7,0]],"reset":[[6704,204]],"enemyHp":[6000,5333],"totalDamage":667,"validAndNaturallyClosed":true},
+    {"roundId":29,"runId":"112-22-20-delay_successor","controlGroup":"112-22-20","variant":"delay_successor","actor":112,"replaySlot":29,"frames":480,"replaySha256":"18cbd17e748b7ac10fd98b1f5acf12043aa7d83140be29b38c2ad11b9e7793a0","compiledInputSha256":"0894d16f5b733e2899d32958074dce9811b37503ec3559bb0343f9ec41a009b7","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6731,30,22,0,0,6732,0,0],[6773,63,20,1,1,6774,1,1]],"enemyActor":"0x222563a0","damage":[[6743,44,90,5910,0,0],[6755,51,88,5822,13,7],[6762,57,86,5736,14,7],[6778,64,84,5652,13,7],[6792,76,69,5583,8,7],[6794,76,61,5522,40,7]],"recovery":[[6825,210]],"motion":[[6748,45,0,7],[6798,77,7,8],[6823,190,10,11],[6826,210,11,0]],"reset":[[6827,211]],"enemyHp":[6000,5522],"totalDamage":478,"validAndNaturallyClosed":true},
+    {"roundId":30,"runId":"112-20-21-original","controlGroup":"112-20-21","variant":"original","actor":112,"replaySlot":30,"frames":480,"replaySha256":"a27275fa3f7200acb0d75eb27660493f534349acb05408b9c9017e12544ffcbc","compiledInputSha256":"40ed31a476eec51313860471aaf6562058f38932f93984a94a7e7fc8ed961261","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6852,30,20,0,0,6853,0,0],[6879,55,21,2,0,6880,1,1]],"enemyActor":"0x326925f8","damage":[[6863,42,90,5910,0,0],[6869,43,75,5835,30,7],[6871,43,67,5768,40,7],[6896,74,8,5760,11,8],[6901,76,3,5757,9,8],[6906,78,3,5754,9,8]],"recovery":[[6933,222]],"motion":[[6868,43,0,7],[6876,44,7,8],[6930,202,10,11],[6934,222,11,0]],"reset":[[6935,223]],"enemyHp":[6000,5754],"totalDamage":246,"validAndNaturallyClosed":true},
+    {"roundId":31,"runId":"112-20-21-omit_successor","controlGroup":"112-20-21","variant":"omit_successor","actor":112,"replaySlot":31,"frames":480,"replaySha256":"0e857f9e4a9cdd7bf29b235d5c50647c9ae3c6681d47aad39d2c0289c99faf1e","compiledInputSha256":"f12bd78549e3e6afc0bca71fabafd8d87d78f2b8411726fe3bd62b83d788298c","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[6961,30,20,0,0,6962,0,0]],"enemyActor":"0x22797028","damage":[[6969,42,90,5910,0,0],[6975,43,75,5835,30,7],[6977,43,67,5768,40,7]],"recovery":[[6998,179]],"motion":[[6974,43,0,7],[6982,44,7,8],[6996,159,10,11],[6999,179,11,0]],"reset":[[7001,180]],"enemyHp":[6000,5768],"totalDamage":232,"validAndNaturallyClosed":true},
+    {"roundId":32,"runId":"112-20-21-delay_successor","controlGroup":"112-20-21","variant":"delay_successor","actor":112,"replaySlot":32,"frames":480,"replaySha256":"ea5690ed38651e5e7cf43231d65a1f62c0ff6195813a58d119e725f8b13719c2","compiledInputSha256":"f9a9b049af64c7fb2344a8b5dba966439715f5f949162f1e57c4fa181a581142","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[7029,30,20,0,0,7030,0,0],[7057,63,21,2,0,7058,1,1]],"enemyActor":"0x326925f8","damage":[[7039,42,90,5910,0,0],[7045,43,75,5835,30,7],[7047,43,67,5768,40,7]],"recovery":[[7094,179]],"motion":[[7044,43,0,7],[7052,44,7,8],[7089,159,10,11],[7095,179,11,0]],"reset":[[7097,180]],"enemyHp":[6000,5768],"totalDamage":232,"validAndNaturallyClosed":true},
+    {"roundId":33,"runId":"112-22-19-original","controlGroup":"112-22-19","variant":"original","actor":112,"replaySlot":33,"frames":480,"replaySha256":"2fb9f1cbf4846bd68106becd79202b7fa38ccdc16141a8cfad00ea8d2c0d559f","compiledInputSha256":"5020f89873042fbb086d04e634cba7216767c5f99c058892481d9e4acdab6209","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[7141,30,22,0,0,7142,0,0],[7173,55,19,1,1,7174,1,1]],"enemyActor":"0x326925f8","damage":[[7153,44,90,5910,0,0],[7164,51,88,5822,13,7],[7176,57,86,5736,14,7],[7197,68,62,5674,9,7],[7202,69,126,5548,19,7]],"recovery":[[7232,197]],"motion":[[7158,45,0,7],[7208,70,7,8],[7228,177,10,11],[7233,197,11,0]],"reset":[[7234,198]],"enemyHp":[6000,5548],"totalDamage":452,"validAndNaturallyClosed":true},
+    {"roundId":34,"runId":"112-22-19-omit_successor","controlGroup":"112-22-19","variant":"omit_successor","actor":112,"replaySlot":34,"frames":480,"replaySha256":"a07d8630275e9f112667a3567a1a34c6168fac3ec8ce63cd32b9331b1d0854a9","compiledInputSha256":"0f465ce4bedeb832564e66d7dba0035078191521e02cf5d3fe510c1196b6e377","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[7260,30,22,0,0,7261,0,0]],"enemyActor":"0x22971740","damage":[[7270,44,90,5910,0,0],[7281,51,88,5822,13,7],[7288,57,86,5736,14,7],[7296,64,84,5652,13,7],[7312,85,82,5570,0,0],[7320,91,81,5489,14,7],[7327,97,79,5410,14,7],[7338,104,77,5333,13,7]],"recovery":[[7310,85],[7354,125]],"motion":[[7275,45,0,7],[7311,85,7,0],[7316,86,0,7],[7355,125,7,0]],"reset":[[7368,204]],"enemyHp":[6000,5333],"totalDamage":667,"validAndNaturallyClosed":true},
+    {"roundId":35,"runId":"112-22-19-delay_successor","controlGroup":"112-22-19","variant":"delay_successor","actor":112,"replaySlot":35,"frames":480,"replaySha256":"29766dc0f864959c62c7975e382df29f942e36ad99634718aaad4faa76daa98e","compiledInputSha256":"dfee2a5d3a4da17f33f0ce667ff3e976b9c2957bed0c6cd0cbcab8e25feb8b06","initialSeedBlocksMatchPlannedTemplate":true,"inputBlocksMatchPlan":true,"allRecordedInputEventsMatchCompiledFrames":true,"eventSequenceComplete":true,"starts":[[7395,30,22,0,0,7396,0,0],[7434,63,19,1,1,7435,1,1]],"enemyActor":"0x22971740","damage":[[7406,44,90,5910,0,0],[7417,51,88,5822,13,7],[7424,57,86,5736,14,7],[7437,64,84,5652,13,7],[7455,76,61,5591,8,7],[7460,77,124,5467,19,7]],"recovery":[[7497,205]],"motion":[[7411,45,0,7],[7469,78,7,8],[7495,185,10,11],[7498,205,11,0]],"reset":[[7500,206]],"enemyHp":[6000,5467],"totalDamage":533,"validAndNaturallyClosed":true}
+  ]
+}

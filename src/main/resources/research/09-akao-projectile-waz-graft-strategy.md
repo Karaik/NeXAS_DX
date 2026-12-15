@@ -1,5 +1,7 @@
 # 09. AKAO 弹幕 WAZ 嫁接策略
 
+[V2 结构](../../java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE 公共资源](12-bhe-common-projectile-append-checklist.md)
+
 ## 目的
 
 确认并固定 `AKAO` 移植里弹幕相关 WAZ 的处理规则。

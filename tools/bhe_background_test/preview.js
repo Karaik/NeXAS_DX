@@ -1,0 +1,135 @@
+// One outstanding menu selection. The host acknowledges the ordered native events.
+let bgPreviewIndex = 0, bgPreviewItem = null;
+let bgPreviewExitMenu = null, bgPreviewExitAttempts = 0, bgPreviewExitAfter = 0;
+
+function bgPreviewMiss(reason) {
+  bgEmit('background_preview_missed', {...bgPreviewItem.identity, reason});
+  bgStats.stage = 'preview_ack';
+}
+
+function bgPreviewLeaveEquipment(sys, menu, now) {
+  if (menu.isNull()) {
+    // The shared template route verifies the return to normal training.
+    bgStats.stage = 'template_equipment_exit';
+    return;
+  }
+  if (bgPreviewExitMenu === null) bgPreviewExitMenu = menu.toString();
+  const sameEquipment = () => {
+    const current = bgTemplateEquipmentMenu();
+    return !current.isNull() && current.toString() === bgPreviewExitMenu && current.add(0x180).readS32() < 0 &&
+      bgU32(0x86CD54) === backgroundPlan.player_meka && bgU8(0x86CD23) === 1 &&
+      bgU32(0x879A10) === 64 && bgGlobal(0x876F58).readU64().toString() === '32' &&
+      bgPointer(0xBF240C).isNull() && bgPointer(0xBF2478).isNull();
+  };
+  if (now < bgPreviewExitAfter || !sameEquipment()) return;
+  if (bgPreviewExitAttempts >= 3) throw new Error('Equipment menu still open after three B input pulses');
+  bgPreviewExitAttempts++;
+  bgPreviewExitAfter = now + 750;
+  const selected = sys.add(0x24).readPointer();
+  bgEmit('background_preview_exit_input', {attempt: bgPreviewExitAttempts, menu: bgPreviewExitMenu,
+    selectedCommand: selected.isNull() ? null : selected.add(0x9C).readS32()});
+  bgTemplatePulse(0x200, sameEquipment, 'preview_leaving');
+}
+
+function bgPreviewTick(sys, now) {
+  const menu = bgTemplateEquipmentMenu();
+  if (bgStats.stage === 'preview_leaving' ||
+      (bgPreviewItem === null && bgPreviewIndex === backgroundPlan.weapon_ids.length)) {
+    bgPreviewLeaveEquipment(sys, menu, now);
+    return;
+  }
+  if (menu.isNull()) {
+    if (bgPreviewItem) throw new Error('Equipment menu closed during a preview');
+    return;
+  }
+  if (bgU32(0x86CD54) !== backgroundPlan.player_meka || bgU8(0x86CD23) !== 1 ||
+      menu.add(0x180).readS32() >= 0) throw new Error('Unexpected menu actor, preview mode or pending equipment');
+  if (!bgPreviewItem) {
+    if (bgPreviewIndex === 0)
+      bgEmit('background_menu_loadout', {meka: bgU32(0x86CD54), equipment: bgTemplateEquipment()});
+    const identity = {index: bgPreviewIndex, weapon: backgroundPlan.weapon_ids[bgPreviewIndex],
+      meka: backgroundPlan.player_meka};
+    bgPreviewItem = {identity, deadline: now + backgroundPlan.item_timeout_ms, focus: null, ack: null};
+    recv('preview-result', message => {
+      const result = message.payload;
+      if (!bgPreviewItem || result.index !== identity.index || result.weapon !== identity.weapon ||
+          !['passed', 'failed'].includes(result.status)) {
+        bgFail('Host acknowledged an unexpected menu preview');
+        return;
+      }
+      bgPreviewItem.ack = result;
+    });
+    bgEmit('background_preview_begin', identity);
+    bgStats.stage = 'preview_locate';
+  }
+  const item = bgPreviewItem, weapon = item.identity.weapon;
+  if (item.ack !== null) {
+    // Keep the first menu read intact. A second sample after each native
+    // preview distinguishes a transient empty row from a persistent loadout.
+    bgEmit('background_menu_loadout_check', {...item.identity, status: item.ack.status,
+      equipment: bgTemplateEquipment()});
+    bgPreviewIndex++;
+    bgPreviewItem = null;
+    bgStats.stage = 'preview_locate';
+    return;
+  }
+  if (bgStats.stage === 'preview_ack') return;
+  if (now >= item.deadline) {
+    bgPreviewMiss('Item timeout during ' + bgStats.stage);
+    return;
+  }
+  if (bgStats.stage === 'preview_page') {
+    if (bgU32(0x877454) !== bgTemplateScrollFrom) bgStats.stage = 'preview_locate';
+    return;
+  }
+  if (bgStats.stage === 'preview_park') {
+    if (bgTemplateSelected(sys, item.park)) bgStats.stage = 'preview_locate';
+    return;
+  }
+  if (bgStats.stage === 'preview_locate') {
+    const command = bgTemplateFindButton(374, 433, button =>
+      button.add(0x3C0).readS32() === weapon && !button.add(0x3BC).readPointer().isNull());
+    if (command === null) {
+      if (bgTemplateScrollWeapon(sys, weapon, 'preview_page') === false)
+        bgPreviewMiss('Weapon absent from the current menu filter');
+      return;
+    }
+    if (!bgButtonAvailable(command)) {
+      bgPreviewMiss('Weapon row is unavailable');
+      return;
+    }
+    const descriptor = bgTemplateButton(command).add(0x3BC).readPointer();
+    if (descriptor.readS32() !== weapon || descriptor.add(4).readS32() !== 0) {
+      bgPreviewMiss('Weapon row does not expose the planned variant 0');
+      return;
+    }
+    // A scroll can replace the row behind the same selected command. Move off
+    // it through a normal list heading before asking for this command again.
+    if (bgTemplateSelected(sys, command) && item.park === undefined) {
+      const park = [353, 351].find(bgButtonAvailable);
+      if (park !== undefined) {
+        item.park = park;
+        bgTemplateFocus(sys, park, 'preview_park');
+        return;
+      }
+    }
+    const preview = bgPointer(0x86CE14);
+    if (preview.isNull()) throw new Error('Preview object disappeared from the equipment menu');
+    item.focus = {...item.identity, command, descriptor: descriptor.toString(), preview: preview.toString(), variant: 0};
+    bgEmit('background_preview_focus', item.focus);
+    bgTemplateFocus(sys, command, 'preview_focus');
+    return;
+  }
+  const selected = bgTemplateSelected(sys, item.focus.command);
+  if (!selected && bgStats.stage === 'preview_focus') return;
+  const button = bgTemplateButton(item.focus.command);
+  if (!selected || button.add(0x3BC).readPointer().toString() !== item.focus.descriptor ||
+      button.add(0x3C0).readS32() !== weapon || bgPointer(0x86CE14).toString() !== item.focus.preview) {
+    bgPreviewMiss('Menu focus or descriptor changed while waiting for READY');
+    return;
+  }
+  if (bgStats.stage === 'preview_focus') {
+    bgEmit('background_preview_selected', item.focus);
+    bgStats.stage = 'preview_wait';
+  }
+}

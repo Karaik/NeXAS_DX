@@ -1,5 +1,7 @@
 # BsdxInfoCollection 语义笔记（BSDX）
 
+[维护指南](agent.md) · [BHE 条件结构](../bhe/BheInfoCollection.notes.md) · [转换实现](../../transfer/bhe2bsdx/meka/bhecommon/term/README.md)
+
 ## 1. 这块到底是什么
 
 `BsdxInfoCollection` 不是普通参数包，而是一段挂在事件对象上的 DSL 实例数据。

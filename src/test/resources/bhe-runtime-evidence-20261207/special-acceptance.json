@@ -1,0 +1,706 @@
+{
+  "date": "2026-12-07",
+  "overlaySha256": "34b1e1cdc31649d1a3e9da8e5186d01a6109e5d5d382ad0f3b93c036aa550d1e",
+  "exeSha256": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+  "gameExitCodesAreZero": true,
+  "scope": "使用交付资源进行训练。双靶场另加测试用原生关卡和两台敌机的待机配置。对象归属与原设计对照见各武装证据。",
+  "trainingCase": "frida-background-20261207-final-special",
+  "trainingRawEventsSha256": "dfb1ca7a7856b218fc7dfe01597bd5b368ca3df582754c7fc64c2c77b32e9bdd",
+  "training": [
+    {
+      "slot": 1,
+      "kind": "flare-hot",
+      "nativeInputSha256": "d5903ddc336ab722174d2642e9cab028bb6371fc635fefbe0a4c2dec6d3a9fc7",
+      "sourceCase": "frida-background-20261203-sou134-armed-heat",
+      "starts": [
+        [
+          30,
+          134
+        ],
+        [
+          160,
+          120
+        ]
+      ],
+      "hitCount": 112,
+      "hpLoss": 831,
+      "hpAtEnd": 5169,
+      "firstHit": [
+        67,
+        75
+      ],
+      "lastHit": [
+        931,
+        47
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 2,
+      "kind": "heat-only",
+      "nativeInputSha256": "112746f885f722a86d0bff3220dd8a5aaa258e98d092f92817f46e255adbbdcb",
+      "sourceCase": "frida-background-20261203-sou134-heat-only",
+      "starts": [
+        [
+          160,
+          120
+        ]
+      ],
+      "hitCount": 101,
+      "hpLoss": 688,
+      "hpAtEnd": 5312,
+      "firstHit": [
+        187,
+        75
+      ],
+      "lastHit": [
+        787,
+        1
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 3,
+      "kind": "flare-cold",
+      "nativeInputSha256": "3a727346092dae87e96e46705fea89998d4d2182174982f38e9d62ebfa57d4a1",
+      "sourceCase": "frida-background-20261203-sou134-frame1-cold",
+      "starts": [
+        [
+          30,
+          134
+        ],
+        [
+          1450,
+          134
+        ]
+      ],
+      "hitCount": 2,
+      "hpLoss": 150,
+      "hpAtEnd": 5850,
+      "firstHit": [
+        67,
+        75
+      ],
+      "lastHit": [
+        1491,
+        75
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 4,
+      "kind": "snow",
+      "nativeInputSha256": "2db265d55014c55a69fb7d344e1ac9cf0b397290e34fa832d9cf9964982b4d1e",
+      "sourceCase": "frida-background-20261203-snow-victim-v5-controls",
+      "starts": [
+        [
+          30,
+          135
+        ]
+      ],
+      "hitCount": 2,
+      "hpLoss": 236,
+      "hpAtEnd": 5764,
+      "firstHit": [
+        80,
+        75
+      ],
+      "lastHit": [
+        180,
+        161
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 5,
+      "kind": "snow",
+      "nativeInputSha256": "35ea1b66c15a87792087fd8e4510b0597cac4576a0212deba4c7ec64a517fa79",
+      "sourceCase": "frida-background-20261203-snow-victim-v5-controls",
+      "starts": [
+        [
+          30,
+          135
+        ]
+      ],
+      "hitCount": 2,
+      "hpLoss": 245,
+      "hpAtEnd": 5755,
+      "firstHit": [
+        90,
+        75
+      ],
+      "lastHit": [
+        200,
+        170
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 6,
+      "kind": "snow",
+      "nativeInputSha256": "612f3a46ed9e43cedb5bbbf5849b83fac17404173551d477a6459bbaafa101a3",
+      "sourceCase": "frida-background-20261203-snow-victim-v5-controls",
+      "starts": [
+        [
+          30,
+          135
+        ],
+        [
+          400,
+          135
+        ]
+      ],
+      "hitCount": 4,
+      "hpLoss": 472,
+      "hpAtEnd": 5528,
+      "firstHit": [
+        80,
+        75
+      ],
+      "lastHit": [
+        550,
+        161
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 7,
+      "kind": "laser",
+      "nativeInputSha256": "6abaec6d49a29109261e9b17e2c79843c680605d589bb9f42629efdff8dbc39f",
+      "sourceCase": "frida-background-20261203-sou95-lock-count",
+      "starts": [
+        [
+          30,
+          95
+        ]
+      ],
+      "hitCount": 16,
+      "hpLoss": 432,
+      "hpAtEnd": 5568,
+      "firstHit": [
+        112,
+        27
+      ],
+      "lastHit": [
+        143,
+        27
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 8,
+      "kind": "laser",
+      "nativeInputSha256": "f2feaafcce0c4c73fc253414928747d76c314f6df3d2192e4b98ff9f6f392d8d",
+      "sourceCase": "frida-background-20261203-sou95-lock-count",
+      "starts": [
+        [
+          30,
+          95
+        ]
+      ],
+      "hitCount": 6,
+      "hpLoss": 162,
+      "hpAtEnd": 5838,
+      "firstHit": [
+        82,
+        27
+      ],
+      "lastHit": [
+        91,
+        27
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 9,
+      "kind": "laser",
+      "nativeInputSha256": "6f5f96e5213e397989fe08c53ed30edb38f29c07e81af0192487a320c53d0f56",
+      "sourceCase": "frida-background-20261203-sou95-lock-count",
+      "starts": [
+        [
+          130,
+          95
+        ]
+      ],
+      "hitCount": 0,
+      "hpLoss": 0,
+      "hpAtEnd": 6000,
+      "firstHit": null,
+      "lastHit": null,
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 10,
+      "kind": "cooling",
+      "nativeInputSha256": "2072ea0378009b60f947cf58f9bda5fd369fcff2392d6523b93376dc8a0546eb",
+      "sourceCase": "frida-background-20261114-51",
+      "starts": [
+        [
+          30,
+          0
+        ],
+        [
+          90,
+          133
+        ],
+        [
+          150,
+          2
+        ]
+      ],
+      "hitCount": 3,
+      "hpLoss": 264,
+      "hpAtEnd": 5736,
+      "firstHit": [
+        38,
+        120
+      ],
+      "lastHit": [
+        169,
+        142
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [
+        [
+          "player",
+          "enter",
+          53
+        ],
+        [
+          "player",
+          "leave",
+          53
+        ]
+      ],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    },
+    {
+      "slot": 11,
+      "kind": "cooling",
+      "nativeInputSha256": "ddefcfb15792ebafae3b2c10b11476267e94f8394763f7063916a13cac2f1f33",
+      "sourceCase": "frida-background-20261114-51",
+      "starts": [
+        [
+          30,
+          0
+        ],
+        [
+          90,
+          133
+        ],
+        [
+          150,
+          2
+        ],
+        [
+          630,
+          0
+        ],
+        [
+          690,
+          133
+        ],
+        [
+          750,
+          2
+        ]
+      ],
+      "hitCount": 9,
+      "hpLoss": 427,
+      "hpAtEnd": 5573,
+      "firstHit": [
+        38,
+        120
+      ],
+      "lastHit": [
+        769,
+        150
+      ],
+      "sameStartsAndHitsAsEarlierRun": true,
+      "coolingMinus100Calls": [
+        [
+          "player",
+          "enter",
+          106
+        ],
+        [
+          "player",
+          "leave",
+          106
+        ]
+      ],
+      "nativeEnd": [
+        0,
+        0,
+        true
+      ]
+    }
+  ],
+  "changedTrainingComparisons": [],
+  "twoTargetCases": [
+    {
+      "case": "frida-background-20261207-final-twin63",
+      "originalComparison": "frida-background-20261203-sou63-two-static-native",
+      "inputFixtureSha256": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4",
+      "starts": [
+        [
+          212,
+          63
+        ],
+        [
+          662,
+          63
+        ]
+      ],
+      "recordedFrames": 1945,
+      "hpSampleColumns": [
+        "counter",
+        "team2Slot",
+        "meka",
+        "hp",
+        "x",
+        "y",
+        "z"
+      ],
+      "enemyHpChanges": [
+        [
+          195,
+          1,
+          2,
+          1200,
+          1030,
+          850,
+          0
+        ],
+        [
+          195,
+          2,
+          3,
+          2000,
+          1190,
+          850,
+          0
+        ],
+        [
+          270,
+          1,
+          2,
+          1155,
+          1030,
+          850,
+          0
+        ],
+        [
+          285,
+          1,
+          2,
+          1073,
+          1030,
+          850,
+          0
+        ],
+        [
+          300,
+          1,
+          2,
+          999,
+          1030,
+          850,
+          0
+        ],
+        [
+          315,
+          2,
+          3,
+          1967,
+          1190,
+          850,
+          0
+        ],
+        [
+          720,
+          1,
+          2,
+          954,
+          1133,
+          850,
+          0
+        ],
+        [
+          735,
+          1,
+          2,
+          872,
+          1133,
+          850,
+          0
+        ],
+        [
+          750,
+          1,
+          2,
+          798,
+          1133,
+          850,
+          0
+        ],
+        [
+          765,
+          1,
+          2,
+          765,
+          1133,
+          850,
+          0
+        ]
+      ],
+      "sameHealthWindowsAndPositionsAsCandidate": true,
+      "rawEventsSha256": "1c289b5cafdd431dab0b7f3c848af241aedc46d6b5ad9caa376d9069e4488a6a",
+      "normalExit": true
+    },
+    {
+      "case": "frida-background-20261207-final-twin134",
+      "originalComparison": "frida-background-20261203-sou134-two-static-delayed",
+      "inputFixtureSha256": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4",
+      "starts": [
+        [
+          186,
+          134
+        ],
+        [
+          636,
+          134
+        ]
+      ],
+      "recordedFrames": 1885,
+      "hpSampleColumns": [
+        "counter",
+        "team2Slot",
+        "meka",
+        "hp",
+        "x",
+        "y",
+        "z"
+      ],
+      "enemyHpChanges": [
+        [
+          195,
+          1,
+          2,
+          1200,
+          1030,
+          850,
+          0
+        ],
+        [
+          195,
+          2,
+          3,
+          2000,
+          1190,
+          850,
+          0
+        ],
+        [
+          225,
+          1,
+          2,
+          1125,
+          1030,
+          850,
+          0
+        ],
+        [
+          675,
+          2,
+          3,
+          1925,
+          1190,
+          850,
+          0
+        ]
+      ],
+      "sameHealthWindowsAndPositionsAsCandidate": true,
+      "rawEventsSha256": "3b10341bcd82f23cc6d45658013245053e287546cbd76c3daeb7211c0f6cb826",
+      "normalExit": true
+    },
+    {
+      "case": "frida-background-20261207-final-twin135",
+      "originalComparison": "frida-background-20261203-snow-victim-v5-static-pair",
+      "inputFixtureSha256": "edeec7428df32cdadb8ec05d90a0892d21947a6f2b781e153ea71108234337f4",
+      "starts": [
+        [
+          212,
+          135
+        ],
+        [
+          662,
+          135
+        ]
+      ],
+      "recordedFrames": 1889,
+      "hpSampleColumns": [
+        "counter",
+        "team2Slot",
+        "meka",
+        "hp",
+        "x",
+        "y",
+        "z"
+      ],
+      "enemyHpChanges": [
+        [
+          195,
+          1,
+          2,
+          1200,
+          1030,
+          850,
+          0
+        ],
+        [
+          195,
+          2,
+          3,
+          2000,
+          1190,
+          850,
+          0
+        ],
+        [
+          270,
+          1,
+          2,
+          1125,
+          1030,
+          850,
+          0
+        ],
+        [
+          270,
+          2,
+          3,
+          1925,
+          1190,
+          850,
+          0
+        ],
+        [
+          375,
+          1,
+          2,
+          964,
+          1030,
+          850,
+          0
+        ],
+        [
+          375,
+          2,
+          3,
+          1764,
+          1190,
+          850,
+          0
+        ],
+        [
+          720,
+          1,
+          2,
+          889,
+          1030,
+          850,
+          0
+        ],
+        [
+          720,
+          2,
+          3,
+          1689,
+          1190,
+          850,
+          0
+        ],
+        [
+          825,
+          1,
+          2,
+          728,
+          1030,
+          850,
+          0
+        ],
+        [
+          825,
+          2,
+          3,
+          1528,
+          1190,
+          850,
+          0
+        ]
+      ],
+      "sameHealthWindowsAndPositionsAsCandidate": true,
+      "rawEventsSha256": "eabb9830a11c490ebfa118f1035c02aaa7c5bc2414bdaebae08ce7642fb0c28d",
+      "normalExit": true
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 05 Misaki 公共弹幕发射数按身份及追加计划定位
 
+> みさき的公共动作索引修复记录。　[角色变体](../bhe-playable-rework/misaki-naoto-report.md) · [追加计划](../../../src/main/resources/research/12-bhe-common-projectile-append-checklist.md) · [修复汇总](progress.md)
+
 完成日期：2026-10-08；本项对应五项中的第5个独立提交。
 
 ## 根因与边界

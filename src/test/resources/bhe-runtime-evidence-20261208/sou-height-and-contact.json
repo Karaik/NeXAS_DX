@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-08",
+  "scope": "蒼113的普通训练输入。以原生START、敌机HP、自然末帧和退出录像记录区分出招、命中、受击中断与收尾。",
+  "gameFiles": {
+    "BaldrSky.exe": "133bcf068c6c4b71604538ed66374f8e264526bcfd20da273b6ad0c3fdb0bbe5",
+    "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "Update4.pac": "34b1e1cdc31649d1a3e9da8e5186d01a6109e5d5d382ad0f3b93c036aa550d1e"
+  },
+  "caseReceipts": {
+    "hover": {
+      "case": "frida-background-20261208-sou-ordinary-hover",
+      "status": "exited",
+      "controllerError": null,
+      "rawEventsSha256": "c5a3d0049751e75b07355c51d8afb873adc574e4f80825d1a773ec756ea11c74",
+      "planSha256": "8b1dd14e61b5fa1c4af201bbab9f8731dc4a38f0b94404c4bb6beab90903a8dc",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [158,158],
+      "foreground": [0,3281],
+      "exceptions": [["system","KERNELBASE.dll"]],
+      "captureEnd": null,
+      "captureSha256": "aa62dd4b227799a74d11f7ee68bc4d95b9cde1946be66ff864dd4f16f32184a9",
+      "stableSnapshots": 2847,
+      "rejectedConcurrentReads": 137
+    },
+    "settled": {
+      "case": "frida-background-20261208-sou-ordinary-settled",
+      "status": "exited",
+      "controllerError": null,
+      "rawEventsSha256": "63bdebe3c8b0350a3b426082f001a94cde36395f97d9282b6de1a3051d0f390a",
+      "planSha256": "169cb1d811ffae441737d0837f00a4cfc11e48456ff03a0760d27bd69f95c793",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [274,274],
+      "foreground": [0,5036],
+      "exceptions": [["system","KERNELBASE.dll"]],
+      "captureEnd": null,
+      "captureSha256": "66f56414477d5127e858dfa14f94169e9ac249364c0e9384191fa2fd2a867b13",
+      "stableSnapshots": 4574,
+      "rejectedConcurrentReads": 176
+    },
+    "incoming-template": {
+      "case": "frida-background-20261208-sou-ordinary-incoming-template",
+      "status": "exited",
+      "controllerError": null,
+      "rawEventsSha256": "9646b2f1c0d2020f2d680324171d4c6c61a88fc6f224756fef41b17b48ce498d",
+      "planSha256": "746f46c40b2da1325c1f7887a1bbd58c5ded7eea690989f865363de9cf66f933",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [259,259],
+      "foreground": [0,910],
+      "exceptions": [["system","KERNELBASE.dll"]],
+      "normalMenuTemplate": [9,113,97,3,[-1,-1,-1,-1,-1,-1,-1,-1,-1,38,57,21,151,-1],"3d26ab5d897ea44065058d60077993683f08f39f42096b59062788b4f72c6231"]
+    },
+    "incoming": {
+      "case": "frida-background-20261208-sou-ordinary-incoming",
+      "status": "exited",
+      "controllerError": null,
+      "rawEventsSha256": "87b3f52fa656770cc062cce72b03d266b2fa82dc384838e8c160f9b69aff62dd",
+      "planSha256": "2469159293d6aa4341993975cbf07c7ad6e1a395af27610041d476aa305f1766",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [129,129],
+      "foreground": [0,1468],
+      "exceptions": [["system","KERNELBASE.dll"]]
+    },
+    "large-template": {
+      "case": "frida-background-20261208-sou-ordinary-large-template",
+      "status": "exited",
+      "controllerError": null,
+      "rawEventsSha256": "1ae216e1fc0e02a4ac5f40780e30a94b4f3af7fb10d6dbb0f239be65d5eea300",
+      "planSha256": "335bb8d05862dd647a2a9e402757787bf519a9a29b41d7e587123e62528194d5",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [259,259],
+      "foreground": [0,906],
+      "exceptions": [["system","KERNELBASE.dll"]],
+      "normalMenuTemplate": [9,113,18,0,[-1,-1,-1,-1,-1,-1,-1,-1,-1,38,57,21,151,-1],"df3c5b5e4365a215572afcd7824230b08f0605da463b6721b611d976d8927ff5"]
+    },
+    "large-corners": {
+      "case": "frida-background-20261208-sou-ordinary-large-corners",
+      "status": "failed",
+      "controllerError": "Replay terminal target is unavailable",
+      "rawEventsSha256": "024adef4e0fba6369d29cd47427078cfbfb2861b4087ad5976c9e92164142677",
+      "planSha256": "2ac7631776b7efc61dbcfc7cdb2ed2c228196725598862a44579a64d4d5b76e8",
+      "exit": 0,
+      "guardReleased": true,
+      "originalSaveUnchanged": true,
+      "externalWrites": 0,
+      "audio": [251,251],
+      "foreground": [0,4039],
+      "exceptions": [["system","KERNELBASE.dll"]],
+      "captureEnd": "RuntimeError('Process exited: 0')",
+      "captureSha256": "4f23237bb1a1680bbe79299c6ffd3b6a76716213da0c95626cb1cff37771b9ab",
+      "stableSnapshots": 3603,
+      "rejectedConcurrentReads": 169
+    }
+  },
+  "columns": {
+    "trial": [
+      "templateCase",
+      "slot",
+      "weapon",
+      "enemy",
+      "start",
+      "targetPoseBeforeStart [counter,X distance,Y distance,player Z,target Z]",
+      "firstSampleInAttackWindow [counter,phase,clock,X distance,Y distance,player Z,target Z]",
+      "firstEnemyHit [native input frame,damage,hpAfter]",
+      "enemyDamageEvents",
+      "nativeEnd [counter,playerActive,playerControl,targetHP,tama,script,naturallyClosed,returnedToTraining]"
+    ],
+    "attackWindows": ["phase","firstFrame","lastFrame","basePower"]
+  },
+  "trials": [
+    ["hover",1,21,46,32,[32,79,0,0,32],[66,0,33,79,0,70,66],[65,195,165],3,[360,-1,0,120,0,0,true,true]],
+    ["hover",2,21,46,32,[32,40,0,0,32],[66,0,33,40,0,70,66],[65,195,165],3,[360,-1,0,120,0,0,true,true]],
+    ["hover",3,27,46,32,[32,79,0,0,32],[71,3,13,79,0,91,71],[73,270,90],1,[360,-1,0,90,0,0,true,true]],
+    ["hover",4,27,46,32,[32,40,0,0,32],[71,3,13,40,0,91,71],[70,270,90],1,[360,-1,0,90,0,0,true,true]],
+    ["hover",5,57,46,32,[32,40,0,0,32],[69,1,6,40,0,0,69],null,0,[360,-1,0,360,0,0,true,true]],
+    ["hover",6,57,46,32,[32,79,0,0,31],[75,1,6,79,0,0,75],null,0,[360,-1,0,360,0,0,true,true]],
+    ["hover",7,151,46,32,[32,100,0,0,32],[63,3,4,33,0,171,59],null,0,[360,-1,0,360,0,0,true,true]],
+    ["hover",8,151,46,40,[40,163,0,0,40],null,null,0,[360,-1,0,360,0,0,true,true]],
+    ["settled",9,151,46,156,[156,40,0,0,96],[187,3,4,9,0,171,96],[186,30,330],8,[420,151,0,0,0,0,false,true]],
+    ["settled",10,151,46,156,[156,65,0,0,96],[187,3,4,15,0,172,96],[186,30,330],8,[420,151,0,0,0,0,false,true]],
+    ["settled",11,151,46,156,[156,100,0,0,96],[187,3,4,33,0,171,96],[186,30,330],8,[420,151,0,0,0,0,false,true]],
+    ["settled",12,151,46,156,[156,121,0,0,96],[188,3,4,54,0,171,96],[186,30,330],8,[420,151,0,0,0,0,false,true]],
+    ["settled",13,151,46,156,[156,149,0,0,96],[187,3,4,82,0,171,96],[186,30,330],8,[420,151,0,0,0,0,false,true]],
+    ["settled",14,151,46,156,[156,163,0,0,96],[187,3,4,96,0,171,96],[186,30,330],18,[420,151,0,0,0,0,false,true]],
+    ["settled",15,57,46,154,[154,40,0,0,96],[197,1,6,40,0,0,96],null,0,[420,-1,0,360,0,0,true,true]],
+    ["settled",16,57,46,143,[143,109,0,0,96],[182,1,6,160,0,0,96],null,0,[420,-1,0,360,0,0,true,true]],
+    ["settled",17,38,0,60,[60,48,0,0,0],[103,2,2,118,0,0,0],null,0,[420,-1,0,6000,0,0,true,true]],
+    ["settled",18,38,0,23,[23,100,0,0,0],[66,2,2,164,0,0,0],null,0,[420,-1,0,6000,0,0,true,true]],
+    ["settled",19,38,0,60,[60,48,0,0,0],[103,2,2,118,0,0,0],null,0,[420,-1,0,6000,0,0,true,true]],
+    ["large-corners",20,38,18,55,[55,96,0,0,0],[98,2,2,96,0,0,0],[97,19,7181],1,[330,-1,0,7181,0,0,true,true]],
+    ["large-corners",21,38,18,55,[55,63,100,0,0],[98,2,2,60,96,0,0],[97,19,7181],1,[330,-1,0,7181,0,0,true,true]],
+    ["large-corners",22,38,18,55,[55,63,100,0,0],[98,2,2,60,96,0,0],[97,19,7181],1,[330,-1,0,7181,0,0,true,true]],
+    ["large-corners",23,38,18,59,[59,126,135,0,0],[102,2,2,87,96,0,0],[101,19,7181],1,[330,-1,0,7181,0,0,true,true]],
+    ["large-corners",24,57,18,55,[55,96,0,0,0],[97,1,6,96,0,0,0],null,0,[330,-1,0,7200,0,0,true,true]],
+    ["large-corners",25,57,18,55,[55,63,100,0,0],[97,1,6,63,100,0,0],null,0,[330,-1,0,7200,0,0,true,true]],
+    ["large-corners",26,57,18,55,[55,63,100,0,0],[98,1,7,63,100,0,0],null,0,[330,-1,0,7200,0,0,true,true]],
+    ["large-corners",27,57,18,59,[59,126,135,0,0],[101,1,6,126,135,0,0],null,0,[330,-1,0,7200,0,0,true,true]],
+    ["large-corners",28,57,18,34,[34,100,126,0,0],[87,1,6,65,82,0,0],[86,282,6918],1,[330,-1,0,6918,0,0,true,true]]
+  ],
+  "activeOpponent": {
+    "ordinaryInputSha256": "8712c804948274b67a6aa7bcd318d00009bb16b6b4b66e40ddbd63a1f1c3e6ad",
+    "opponent": 97,
+    "cpu": 3,
+    "frames": 1100,
+    "starts": [[40,38],[306,38],[397,57],[524,38],[765,57],[922,38]],
+    "enemyDamageEvents": 0,
+    "playerInterruptions": [[407,57,213,0,10,66,1934,410],[975,38,156,2,13,66,1767,978]]
+  },
+  "extended151": {
+    "case": "frida-background-20261208-sou-ordinary-large-corners",
+    "slot": 29,
+    "slot14InputPrefixMatched": true,
+    "additionalInput": "neutral",
+    "plannedFrames": 1400,
+    "sealed": false,
+    "stopReason": "Replay terminal target is unavailable",
+    "phasesFirstObserved": [[158,1],[183,3],[230,4],[273,5],[449,6],[572,7]],
+    "damageFrameAmountAndRemainingHP": [
+      [186,30,330],
+      [187,30,300],
+      [188,30,270],
+      [189,30,240],
+      [190,30,210],
+      [191,30,180],
+      [302,30,150],
+      [303,30,120],
+      [304,30,90],
+      [305,45,45],
+      [306,45,0],
+      [386,45,-45],
+      [387,45,-45],
+      [388,45,-45],
+      [389,45,-45],
+      [390,45,-45],
+      [391,45,-45],
+      [392,306,-306]
+    ],
+    "nativeResetFrames": [642],
+    "firstObservedInactiveAfter640": [640,-1,0,0,0],
+    "lastObservedInactive": [661,-1,0,0,0],
+    "rawReplaySha256": "f4f2375c3296fc0b84d29e70b3fd9dadb9410462ad5d47a61570e81d3ebdd742",
+    "inputSha256": "58dbaaab9617fecb09c5365646b505bbc1f12af8f6f6f2ed1075b89f94b3002c"
+  },
+  "assetComparison": {
+    "files": {
+      "src/main/resources/game/bhe/waz/sou/sou.waz": "4a06693a9bb33127aa60aa04f2460fd44beadc08a7725876793820f5a23bfc43",
+      "src/main/resources/modsample/Update4/aki.waz": "010bc6e0d8b9ea8c9519c7378d836513a0c11cb21744b65c9377ef352680a8ad",
+      "target/bhe-release-builds/run_20261203_050131_891_754b5c4a/sou/sou_assets_20261203_050324_112/sou.waz": "b3e52af466416c6e130ca0c4c19253942ed440a8331c29fbc31bee7ee0e1aa16"
+    },
+    "skills": {
+      "104": {"name":"電光パンチLv3","friendIndex":32,"attackWindows":[[0,33,36,130]],"firstHitHeader":[1,7,1,2,2]},
+      "122": {"name":"オーバーヘッドキックLv3","friendIndex":38,"attackWindows":[[3,13,16,180],[3,17,20,300]],"firstHitHeader":[1,7,0,0,3]},
+      "156": {"name":"スウェーバックナイフLv3","friendIndex":49,"attackWindows":[[2,2,7,130]],"firstHitHeader":[1,7,1,0,1]},
+      "213": {"name":"インペリアルストライクLv3","friendIndex":68,"attackWindows":[[1,6,8,350]],"firstHitHeader":[1,7,1,0,2]},
+      "619": {"name":"デスペレイター","friendIndex":164,"attackWindows":[[3,4,6,20],[3,7,10,20],[3,11,11,200],[5,30,32,20],[5,33,40,30],[5,41,41,200]],"firstHitHeader":[1,7,1,0,2]}
+    }
+  },
+  "resourceConditions": {
+    "38": "BHE W156 和朋友49均在P0第24帧完成后撤。P1从2至14帧按距离不大于75转P2，第14帧另有无条件出口。P2第2至7帧存在单次刺击。",
+    "57": "BHE W213与朋友68在P0第27至172帧按松键转P1，第6至8帧为单次攻击。交付Hit含地面、空中、落地和倒地反应子项，攻击目标掩码1。只凭这些字段无法证明装甲或强制抓取条件。",
+    "151": "W619的地面分支P1在24至43帧检查相对长度/高度；P3第20帧依实际已命中次数分向P4或P6。P4、P5追击出现在上列普通输入中。",
+    "comparison": "核查三份实际WAZ的攻击时间窗、基础威力参数和Hit头；未声称朋友mod/原版游戏整招动态等价。",
+    "timing": "攻击采样counter与原生damage lastReplayFrame分别记录；一次采样可能早或晚一个更新。击败训练敌后仍可记录倒地伤害，事件伤害总数不代表独立对手或实际有效剩余HP。"
+  },
+  "observations": {
+    "21and27": "原生敌46从地面上升。相距40或79的两组中，21号首击195，27号首击270，各自返回训练。",
+    "38": "原生敌18的四轮都在W156 P2造成19伤害并自然闭合。原生敌0的三轮在攻击窗距离102以上时没有命中。",
+    "57": "原生敌18站立。槽28向上移后普通搜索冲刺接B，W213 P1第6帧邻近读数为水平两轴差65/82、高度均0，敌HP 7200降至6918。另四种走位未命中。",
+    "151": "等待敌46自然悬浮至96再发动，六个起始位置均造成伤害。延长同一槽14的输入尾部，实读P3→P4→P5→P6→P7、原生reset 642，随后角色回到普通动作。敌机已退场，长录像未封存，前九轮的原生收尾记录完整。",
+    "activeOpponent": "敌97启用正常AI，57在蓄力P0受伤中断；38在有效攻击窗结束后、P2恢复阶段受伤中断。两次均记录玩家HP减少66并转入受击状态。"
+  },
+  "representativeInputs": {
+    "hover": {
+      "1": {"heldRanges":[[8,11,["right"]],[32,36,["A"]]],"inputSha256":"c430005b7ff827cd3374af24a9038b42c62d40352c05515d8101783d752f0a0a"},
+      "3": {"heldRanges":[[8,11,["right"]],[32,36,["B"]]],"inputSha256":"3084fe586263ca5cdf13e68faa8c08444d6211d99a9d65abf1731bf9c2a5b020"}
+    },
+    "settled": {"14":{"heldRanges":[[12,21,["left"]],[156,160,["A","B"]]],"inputSha256":"98c7a1736dbc7d9909906653e0b06df5f54f4308f456315d82e73dca3a4c6f82"}},
+    "large-corners": {
+      "20": {"heldRanges":[[6,37,["right"]],[55,59,["A"]]],"inputSha256":"1c886d3f534a9c23c28b6784aae84d2d415ff451371c539ab8009d446dce0aa0"},
+      "28": {"heldRanges":[[6,24,["up"]],[25,33,["D"]],[34,80,["B"]]],"inputSha256":"66a425461eee8a5d3838eb28d13b3ca5c883ac103627eb3c3e1400c7f33f46eb"},
+      "29": {"heldRanges":[[12,21,["left"]],[156,160,["A","B"]]],"inputSha256":"58dbaaab9617fecb09c5365646b505bbc1f12af8f6f6f2ed1075b89f94b3002c"}
+    }
+  }
+}

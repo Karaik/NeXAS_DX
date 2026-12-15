@@ -1,0 +1,130 @@
+{
+  "build": "run_20261213_160006_570_cea28da9",
+  "zip": {
+    "name": "BHE_BFE_Mod.zip",
+    "size": 1573877873,
+    "sha256": "a37fa5e476c6250fab2fe5f7d68a235cbb1b790f36cb8862b1093687d59c4b3d",
+    "members": {
+      "game/BaldrSky.exe": "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b56d948e4741381",
+      "game/Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+      "game/01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "game/02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+      "game/03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+      "game/05ModBfe.pac": "9fbaaff34fb0ff1d59ba6bd7b5a091b65b166e3ad1f3a942f8c07c7723a3e81c"
+    }
+  },
+  "installed": {
+    "default": {
+      "case": "frida-background-20261213-second-r7-inst-default",
+      "exitCode": 0,
+      "cleanupPending": false,
+      "inputCopyReclaimed": 5914124862,
+      "saveUnchanged": true,
+      "foreground": 0,
+      "muted": 181,
+      "manifestSha256": "77cc3c949939a945fb7719c099870b448435aa1313eb88b3f4af72738a207acc",
+      "cases": [
+        [
+          10,
+          0,
+          90
+        ],
+        [
+          10,
+          66,
+          1052
+        ],
+        [
+          10,
+          87,
+          0
+        ],
+        [
+          77,
+          0,
+          171
+        ],
+        [
+          77,
+          17,
+          309
+        ],
+        [
+          77,
+          24,
+          0
+        ]
+      ],
+      "voices": {
+        "10": {
+          "Tooru0101A": 1,
+          "Tooru0402A": 1,
+          "Tooru0104A": 1,
+          "TooruStory604020": 1
+        },
+        "77": {
+          "Genha0402": 1,
+          "Genha0401": 1
+        }
+      }
+    },
+    "alternate": {
+      "case": "frida-background-20261213-second-r7-inst-alternate",
+      "exitCode": 0,
+      "cleanupPending": false,
+      "inputCopyReclaimed": 5914355005,
+      "saveUnchanged": true,
+      "foreground": 0,
+      "muted": 180,
+      "manifestSha256": "0faec966750f73eb897253f3c8193b3bc4504e7206ca3e2b5a2d49d2fcf9400c",
+      "cases": [
+        [
+          10,
+          0,
+          90
+        ],
+        [
+          10,
+          66,
+          1052
+        ],
+        [
+          10,
+          87,
+          0
+        ],
+        [
+          77,
+          0,
+          171
+        ],
+        [
+          77,
+          17,
+          309
+        ],
+        [
+          77,
+          24,
+          0
+        ]
+      ],
+      "voices": {
+        "10": {
+          "Tooru0411": 1,
+          "Tooru0111": 1,
+          "TooruStory538030": 1
+        },
+        "77": {
+          "Genha0401": 1,
+          "Genha0402": 1
+        }
+      }
+    }
+  },
+  "columns": [
+    "actor",
+    "weapon",
+    "actualDamage"
+  ]
+}

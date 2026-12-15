@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>NeXAS_DX</title>
+<desc>熔金面甲</desc>
+<defs>
+<linearGradient id="a-shell" x1="0.16" y1="0" x2="0.7" y2="1"><stop offset="0.0000" stop-color="#fff1c7"/><stop offset="0.3100" stop-color="#ffab40"/><stop offset="0.6500" stop-color="#ff6624"/><stop offset="1.0000" stop-color="#c32a16"/></linearGradient>
+<linearGradient id="a-eye" x1="0.2" y1="0.7" x2="1" y2="0.1"><stop offset="0.0000" stop-color="#fffed9"/><stop offset="0.5000" stop-color="#ffe653"/><stop offset="1.0000" stop-color="#ff9017"/></linearGradient>
+<linearGradient id="a-crown" x1="0.55" y1="0" x2="0.95" y2="0.8"><stop offset="0.0000" stop-color="#fffce2"/><stop offset="0.5000" stop-color="#ffa35a"/><stop offset="1.0000" stop-color="#f24817"/></linearGradient>
+<linearGradient id="a-x" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0.0000" stop-color="#fff0ac"/><stop offset="0.4200" stop-color="#ffb222"/><stop offset="1.0000" stop-color="#fa3b05"/></linearGradient>
+</defs>
+<path fill="#121321" d="M13 109 52 62 110 26 171 15 209 26 234 68 228 115 207 153 159 174 133 207 93 222 55 206 42 167 26 149 29 128 11 124Z" stroke="#ffaf57" stroke-width="4" stroke-linejoin="round"/>
+<path fill="#422334" d="M20 111 53 73 111 30 171 18 204 29 230 68 222 115 183 143 163 134 165 82 106 86 43 118Z" />
+<path fill="url(#a-shell)" d="M17 115 56 65 113 31 170 20 203 32 220 65 194 59 159 69 132 94 122 90 45 120Z" />
+<path fill="#ffe7a7" d="M17 115 56 65 113 31 170 20 135 38 107 49 48 93Z" />
+<path fill="#fffdeb" d="M58 67 113 31 144 25 96 53 54 85 48 88Z" />
+<path fill="#ed4e15" d="M51 111 114 60 128 57 112 78 145 68 128 88 122 84Z" />
+<path fill="#7b261c" d="M124 66 137 42 179 28 163 55 150 56 127 79Z" />
+<path fill="#ffbe62" d="M142 49 179 28 168 48 134 63Z" />
+<path fill="url(#a-crown)" d="M166 55 183 30 201 36 210 52 194 48Z" />
+<path fill="#e54e21" d="M224 73 220 109 207 130 187 134 169 120 186 96 195 66Z" />
+<path fill="#822220" d="M190 92 218 75 213 102 199 119 177 119Z" />
+<path fill="#ff8230" d="M159 80 192 65 180 91 157 105 145 99Z" />
+<path fill="#943321" d="M125 97 158 71 143 99 118 109Z" />
+<path fill="#7a321d" d="M33 133 110 102 118 108 164 93 131 122 62 158 44 156Z" />
+<path fill="url(#a-eye)" d="M35 133 111 106 116 111 157 100 130 118 64 151 47 150Z" />
+<path fill="#ffffdb" d="M35 133 107 108 66 139 46 148Z" />
+<path fill="#e5662c" d="M61 162 95 148 85 171 104 202 86 211 59 200 50 169Z" />
+<path fill="#ffbd68" d="M53 167 90 151 72 176 74 203 59 198Z" />
+<path fill="#ff7331" d="M117 138 167 113 183 138 157 167 124 178 107 167Z" />
+<path fill="#9b2b21" d="M120 144 166 122 149 148 118 167 110 161Z" />
+<path fill="#472537" d="M95 177 128 190 117 204 105 200Z" />
+<path fill="#ff8845" d="M77 209 91 214 114 207 94 218Z" /><path fill="#ffe7ba" d="M59 83 105 54 82 76 41 104Z" />
+<path fill="#fff4c4" d="M166 55 183 30 188 32 178 49Z" />
+<path fill="#ffce87" d="M182 77 176 88 154 101 157 92Z" />
+<path fill="#f65921" d="M66 159 91 151 83 158 64 167Z" />
+<path fill="#121321" d="M129 144 154 132 151 138 126 151Z M124 154 147 143 143 150 121 161Z" />
+<path fill="#ffbf74" d="M195 70 220 75 198 79Z" />
+<path fill="#fffae3" d="M90 115 104 110 72 133Z" />
+<path fill="#121321" d="M60 179 65 177 69 193 64 191Z M74 180 79 174 86 202 79 196Z" /><path fill="url(#a-x)" d="M113 145H150L170 169 208 132H239L188 186 224 232H188L166 205 129 240H95L149 186Z" stroke="#121321" stroke-width="14" stroke-linejoin="round"/><path fill="url(#a-x)" d="M113 145H150L170 169 208 132H239L188 186 224 232H188L166 205 129 240H95L149 186Z" /><path fill="#fff9dc" d="M95 240 149 186 113 145 123 145 158 186 106 240Z M170 169 208 132H239L209 139 172 173Z" />
+<path fill="#ff7526" d="M166 205 178 195 220 229 188 232Z" />
+</svg>

@@ -1,0 +1,505 @@
+{
+  "sourceDirectory": "target/bhe-playable-runtime",
+  "package": {
+    "BaldrSky.exe": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+    "Update3.pac": "dd8f74186243be3f9c9336687f8e688cc6ea0e9cfd5fa18b5bac9e58349507f3"
+  },
+  "columns": {
+    "held": [
+      "firstFrame",
+      "endExclusive",
+      "buttons"
+    ],
+    "starts": [
+      "frame",
+      "weapon"
+    ],
+    "use": [
+      "frame",
+      "weapon",
+      "usedBefore",
+      "chainBefore",
+      "fcRaw"
+    ],
+    "release": [
+      "frame",
+      "weapon",
+      "skill",
+      "block",
+      "clock",
+      "ordinaryCancel"
+    ],
+    "hits": [
+      "frame",
+      "damage",
+      "priorTargetControl",
+      "hpAfter"
+    ]
+  },
+  "cases": [
+    {
+      "case": "frida-background-20261125-61",
+      "stateSha256": "acbd21bf53017e984dae540b859a5d5a0e9ffb595371fee19d91dbd6c4d08b64",
+      "eventsSha256": "628c557e096d7e96dcd1d5af4ec787c17fe2d43546952fead0aff967a5aaf428",
+      "audioPlaysMutedAndSuccessful": 97,
+      "gameForegroundSamples": [0, 599],
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "reclaimedBytes": 5805718253,
+      "gameSavedTemplate": {
+        "replay_slot": 37,
+        "player_meka": 107,
+        "enemy_meka": 0,
+        "map": 68,
+        "enemy_cpu": 0,
+        "equipment_ids": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 6, 7, 15, 17],
+        "frames": 31,
+        "replay_sha256": "c6c022c39d7e717eb8cbe80e812d15752d719be8ee5f93b82c786b5944e490f9"
+      }
+    },
+    {
+      "case": "frida-background-20261125-62",
+      "stateSha256": "c035b7b63ad5cd1cb8de074d0df1a493050077661ab8fadd273240c3f7a15c27",
+      "eventsSha256": "d59ce097fbc7863701ab8b08ab6535e27a76ece0935c5e87d728e555ac4eb414",
+      "audioPlaysMutedAndSuccessful": 25,
+      "gameForegroundSamples": [0, 1571],
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "reclaimedBytes": 5805718253,
+      "rounds": [
+        {
+          "slot": 38,
+          "player": 107,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 6, 7, 15, 17],
+          "replaySha256": "97fe93062af006026082ec66edc42b3bf8ba6df044d7fc62728ef0b3a8c56567",
+          "inputFrames": 600,
+          "observedEvents": 27,
+          "held": [
+            [30, 34, "A"],
+            [90, 94, "B"],
+            [150, 154, "C"],
+            [220, 224, "C"]
+          ],
+          "starts": [
+            [30, 5],
+            [90, 6],
+            [150, 7],
+            [220, 7]
+          ],
+          "use": [
+            [30, 5, 0, 0, 20000],
+            [90, 6, 1, 1, 20000],
+            [150, 7, 2, 2, 20000],
+            [220, 7, 0, 0, 20000]
+          ],
+          "release": [
+            [68, 5, 18, 0, 9, 1],
+            [145, 6, 18, 0, 9, 1],
+            [160, 7, 18, 0, 9, 0],
+            [230, 7, 18, 0, 9, 0]
+          ],
+          "hits": [],
+          "recoveryFrames": [],
+          "resetFrames": [190, 260],
+          "naturalEndTargetHp": 6000,
+          "naturalClosure": true
+        },
+        {
+          "slot": 39,
+          "player": 107,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 6, 7, 15, 17],
+          "replaySha256": "13529af50149ab3601840c7ed31f98f56f284e0a9f67ce5dcf87c3d2a251168a",
+          "inputFrames": 600,
+          "observedEvents": 22,
+          "held": [
+            [30, 34, "A+B"],
+            [300, 304, "B"],
+            [390, 394, "C"]
+          ],
+          "starts": [
+            [30, 15],
+            [300, 6],
+            [390, 7]
+          ],
+          "use": [
+            [30, 15, 0, 0, 10000],
+            [300, 6, 0, 0, 20000],
+            [390, 7, 0, 0, 20000]
+          ],
+          "release": [
+            [143, 15, 26, 0, 112, 0],
+            [344, 6, 18, 0, 9, 1],
+            [400, 7, 18, 0, 9, 0]
+          ],
+          "hits": [],
+          "recoveryFrames": [],
+          "resetFrames": [173, 374, 430],
+          "naturalEndTargetHp": 6000,
+          "naturalClosure": true
+        }
+      ]
+    },
+    {
+      "case": "frida-background-20261125-63",
+      "stateSha256": "1724ebb23d148a4260c811fd2ce81e7985221fb1d3d85965883462916ef95b2b",
+      "eventsSha256": "4ceea87a5e804247ea21e34e251eb667621a1b1f17415405083ea3f5dc595170",
+      "audioPlaysMutedAndSuccessful": 147,
+      "gameForegroundSamples": [0, 642],
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "reclaimedBytes": 5805718253,
+      "gameSavedTemplate": {
+        "replay_slot": 40,
+        "player_meka": 105,
+        "enemy_meka": 0,
+        "map": 68,
+        "enemy_cpu": 0,
+        "equipment_ids": [15, 16, 17, 1, 4, 7, 18, 19, 8, 20, 10, 3, 11, 14],
+        "frames": 31,
+        "replay_sha256": "6cd060a6951212fbe25636bdab4bce719d58295d946ee6a8fa81fd4aefec5d93"
+      }
+    },
+    {
+      "case": "frida-background-20261125-64",
+      "stateSha256": "418a89ac5b51fa16186ef05911201019900ee7010016b7b648cb47d08b85b470",
+      "eventsSha256": "6d9216fa3346aeb0d379cd777c1586abd6cb3b1e925cb083520f3cca8f834170",
+      "audioPlaysMutedAndSuccessful": 331,
+      "gameForegroundSamples": [0, 4896],
+      "exceptions": {
+        "system": 1
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "reclaimedBytes": 5805718253,
+      "rounds": [
+        {
+          "slot": 24,
+          "player": 109,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, 1, -1, -1],
+          "replaySha256": "3c827cb98488385a2dd0fe97342317ef49637ba66c8eaad43339f076d796d0db",
+          "inputFrames": 360,
+          "observedEvents": 31,
+          "held": [
+            [30, 34, "A"],
+            [44, 48, "B"],
+            [70, 74, "C"]
+          ],
+          "starts": [
+            [30, 0],
+            [44, 20],
+            [70, 1]
+          ],
+          "use": [
+            [30, 0, 0, 0, 20000],
+            [44, 20, 1, 1, 20000],
+            [70, 1, 2, 2, 20000]
+          ],
+          "release": [
+            [44, 0, 11, 0, 13, 1],
+            [70, 20, 12, 0, 13, 1],
+            [119, 1, 12, 0, 48, 1]
+          ],
+          "hits": [
+            [41, 30, 0, 5970],
+            [55, 27, 3, 5943],
+            [64, 81, 13, 5862],
+            [78, 81, 13, 5781]
+          ],
+          "recoveryFrames": [106],
+          "resetFrames": [149],
+          "naturalEndTargetHp": 5781,
+          "naturalClosure": true
+        },
+        {
+          "slot": 21,
+          "player": 112,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 22, 19, -1, -1],
+          "replaySha256": "2fb9f1cbf4846bd68106becd79202b7fa38ccdc16141a8cfad00ea8d2c0d559f",
+          "inputFrames": 480,
+          "observedEvents": 29,
+          "held": [
+            [30, 34, "B"],
+            [55, 59, "C"]
+          ],
+          "starts": [
+            [30, 22],
+            [55, 19]
+          ],
+          "use": [
+            [30, 22, 0, 0, 20000],
+            [55, 19, 1, 1, 20000]
+          ],
+          "release": [
+            [55, 22, 37, 0, 24, 1],
+            [88, 19, 34, 4, 12, 1]
+          ],
+          "hits": [
+            [44, 90, 0, 5910],
+            [51, 88, 13, 5822],
+            [57, 86, 14, 5736],
+            [68, 62, 9, 5674],
+            [69, 126, 19, 5548]
+          ],
+          "recoveryFrames": [197],
+          "resetFrames": [198],
+          "naturalEndTargetHp": 5548,
+          "naturalClosure": true
+        },
+        {
+          "slot": 25,
+          "player": 109,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, 1, -1, -1],
+          "replaySha256": "15cbebdb91f82c94b3ff50fc04f974f0e8f1927614338877aa65173d68a7f37b",
+          "inputFrames": 720,
+          "observedEvents": 61,
+          "held": [
+            [30, 34, "A"],
+            [44, 48, "B"],
+            [70, 74, "C"],
+            [330, 334, "A"],
+            [344, 348, "B"],
+            [370, 374, "C"]
+          ],
+          "starts": [
+            [30, 0],
+            [44, 20],
+            [70, 1],
+            [330, 0],
+            [344, 20],
+            [370, 1]
+          ],
+          "use": [
+            [30, 0, 0, 0, 20000],
+            [44, 20, 1, 1, 20000],
+            [70, 1, 2, 2, 20000],
+            [330, 0, 0, 0, 20000],
+            [344, 20, 1, 1, 20000],
+            [370, 1, 2, 2, 20000]
+          ],
+          "release": [
+            [44, 0, 11, 0, 13, 1],
+            [70, 20, 12, 0, 13, 1],
+            [119, 1, 12, 0, 48, 1],
+            [344, 0, 11, 0, 13, 1],
+            [370, 20, 12, 0, 13, 1],
+            [419, 1, 12, 0, 48, 1]
+          ],
+          "hits": [
+            [41, 30, 0, 5970],
+            [55, 27, 3, 5943],
+            [64, 81, 13, 5862],
+            [78, 81, 13, 5781],
+            [341, 30, 0, 5751],
+            [355, 27, 3, 5724],
+            [364, 81, 13, 5643],
+            [378, 81, 13, 5562]
+          ],
+          "recoveryFrames": [106, 406],
+          "resetFrames": [149, 449],
+          "naturalEndTargetHp": 5562,
+          "naturalClosure": true
+        },
+        {
+          "slot": 22,
+          "player": 112,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 22, 19, -1, -1],
+          "replaySha256": "d34fd68d50a3de7d40e0b8b3560afa891c1d0381d5274ed7fa28e0488a120fd4",
+          "inputFrames": 720,
+          "observedEvents": 62,
+          "held": [
+            [30, 34, "B"],
+            [55, 59, "C"],
+            [180, 226, "right"],
+            [300, 304, "B"],
+            [325, 329, "C"]
+          ],
+          "starts": [
+            [30, 22],
+            [55, 19],
+            [300, 22],
+            [325, 19]
+          ],
+          "use": [
+            [30, 22, 0, 0, 20000],
+            [55, 19, 1, 1, 20000],
+            [300, 22, 0, 0, 20000],
+            [325, 19, 1, 1, 20000]
+          ],
+          "release": [
+            [55, 22, 37, 0, 24, 1],
+            [88, 19, 34, 4, 12, 1],
+            [325, 22, 37, 0, 24, 1],
+            [358, 19, 34, 4, 12, 1]
+          ],
+          "hits": [
+            [44, 90, 0, 5910],
+            [51, 88, 13, 5822],
+            [57, 86, 14, 5736],
+            [68, 62, 9, 5674],
+            [69, 126, 19, 5548],
+            [315, 90, 0, 5458],
+            [321, 88, 14, 5370],
+            [328, 86, 13, 5284],
+            [338, 62, 10, 5222],
+            [339, 126, 19, 5096]
+          ],
+          "recoveryFrames": [197, 467],
+          "resetFrames": [198, 468],
+          "naturalEndTargetHp": 5096,
+          "naturalClosure": true
+        },
+        {
+          "slot": 41,
+          "player": 107,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [-1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 6, 7, 15, 17],
+          "replaySha256": "aeb1f761bdacedb99b13f67ba5e9889c81ee2e17d71174971f6fdecc67143e64",
+          "inputFrames": 480,
+          "observedEvents": 27,
+          "held": [
+            [30, 34, "A"],
+            [45, 49, "C"],
+            [200, 204, "B"],
+            [212, 216, "C"]
+          ],
+          "starts": [
+            [30, 5],
+            [45, 7],
+            [200, 6],
+            [212, 7]
+          ],
+          "use": [
+            [30, 5, 0, 0, 20000],
+            [45, 7, 1, 1, 20000],
+            [200, 6, 0, 0, 20000],
+            [212, 7, 1, 1, 20000]
+          ],
+          "release": [
+            [45, 5, 17, 0, 8, 1],
+            [55, 7, 18, 0, 9, 0],
+            [212, 6, 17, 0, 11, 1],
+            [222, 7, 18, 0, 9, 0]
+          ],
+          "hits": [],
+          "recoveryFrames": [],
+          "resetFrames": [85, 252],
+          "naturalEndTargetHp": 6000,
+          "naturalClosure": true
+        },
+        {
+          "slot": 42,
+          "player": 105,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [15, 16, 17, 1, 4, 7, 18, 19, 8, 20, 10, 3, 11, 14],
+          "replaySha256": "5f445ced7bc3a4098dfff0fc34f15c84c6e9e7124c3948017c0572efecb68851",
+          "inputFrames": 840,
+          "observedEvents": 56,
+          "held": [
+            [14, 19, "right"],
+            [30, 34, "B"],
+            [96, 100, "A"],
+            [108, 112, "A"],
+            [220, 228, "right"],
+            [265, 269, "C"],
+            [324, 328, "B"],
+            [395, 399, "A"]
+          ],
+          "starts": [
+            [30, 16],
+            [265, 8],
+            [324, 19],
+            [395, 18]
+          ],
+          "use": [
+            [30, 16, 0, 0, 20000],
+            [265, 8, 0, 0, 20000],
+            [324, 19, 1, 1, 20000],
+            [395, 18, 2, 2, 20000]
+          ],
+          "release": [
+            [188, 16, 28, 3, 68, 1],
+            [324, 8, 19, 1, 11, 1],
+            [391, 19, 31, 3, 40, 2],
+            [443, 18, 30, 2, 23, 1]
+          ],
+          "hits": [
+            [84, 270, 0, 5730],
+            [335, 75, 0, 5655]
+          ],
+          "recoveryFrames": [206, 441],
+          "resetFrames": [218, 473],
+          "naturalEndTargetHp": 5655,
+          "naturalClosure": true
+        },
+        {
+          "slot": 43,
+          "player": 105,
+          "target": 0,
+          "map": 68,
+          "enemyCpu": 0,
+          "equipment": [15, 16, 17, 1, 4, 7, 18, 19, 8, 20, 10, 3, 11, 14],
+          "replaySha256": "535781dd0d88ada80667bf3781f7abe8e08e3f231b1e5b9a88e9a52220806c9e",
+          "inputFrames": 900,
+          "observedEvents": 26,
+          "held": [
+            [0, 70, "left"],
+            [100, 175, "A"],
+            [270, 335, "B"],
+            [470, 474, "C"]
+          ],
+          "starts": [
+            [100, 18],
+            [270, 19],
+            [470, 8]
+          ],
+          "use": [
+            [100, 18, 0, 0, 20000],
+            [270, 19, 0, 0, 20000],
+            [470, 8, 0, 0, 20000]
+          ],
+          "release": [
+            [162, 18, 30, 2, 23, 1],
+            [376, 19, 31, 3, 40, 0],
+            [546, 8, 19, 1, 28, 1]
+          ],
+          "hits": [],
+          "recoveryFrames": [],
+          "resetFrames": [192, 406, 576],
+          "naturalEndTargetHp": 6000,
+          "naturalClosure": true
+        }
+      ]
+    }
+  ]
+}

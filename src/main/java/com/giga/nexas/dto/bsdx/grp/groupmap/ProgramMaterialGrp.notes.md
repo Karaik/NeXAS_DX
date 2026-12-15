@@ -1,5 +1,7 @@
 # ProgramMaterialGrp 关系笔记（BSDX）
 
+现行构建的扩容与验收请结合[资源索引和素材预载](../../../../../../../../../../docs/protocol-notes/index.md)。本页的 138、38、30 均指原版样本的三张组表，组合包的容量随阶段变化。
+
 ## 1. 这块是什么
 
 `ProgramMaterial.grp` 不是一个独立自足的随机配置表。

@@ -2,15 +2,7 @@
 
 ## 1. 使用场景
 
-当任务涉及 `transfer` 目录下的移植流水线时，优先按本 skill 的规则理解问题：
-
-- `JINKI -> BSDX` 当前 V2 重构。
-- 未来 `BHE -> BSDX+JINKI` 接入。
-- 资源 graft、菜单 override、EXE patch、输出沉淀、PAC 打包。
-- 新旧 pipeline 生成物一致性排查。
-- `BSDX -> BSDX+JINKI -> BSDX+JINKI+BHE -> ...` 链式成果物继承。
-
-本 skill 的目的不是引入新的大框架，而是把已经跑通的移植经验沉淀成可复用的工作方法：先保证 JINKI V2 和旧 pipeline 完全一致，再把这条稳定主线留给后续 BHE 复用。
+维护 JINKI V2、BHE、BFE 的转换、重绑、菜单、输出和验收时，先确认故障所在阶段及上游输入。仓库根目录运行 `./tools/Invoke-ModPipeline.ps1`，桌面应用独立运行。组合入口、单机体试改和验收见[交付手册](../../../../../../../../tools/bfe_delivery/README.md)。
 
 ## 2. 背景
 
@@ -24,26 +16,20 @@
 V2 的真实目标是整理出一个稳定基线：
 
 ```text
-BSDX -> BSDX+JINKI -> BSDX+JINKI+BHE -> ...
+BSDX → JINKI V2 赤緒 → 月詠 → Followup 九台（含蒼）→ 透 → Trio → Second → Eight
 ```
 
-上一层成果物会成为下一层 baseline。后续 BHE 不应每次从原始 BSDX 另开一条线，而应继承 `BSDX+JINKI` 的输出、EXE patch 和资源状态。
+各阶段依次继承上一层的组表索引、资源和 EXE。BHE 串行构建在自己的可写目录上叠加，独立移植保留独立输出。
 
 ## 3. 最高完成标准
 
 所有 transfer pipeline 重构都以最终生成物一致为准。
 
-对 `JINKI -> BSDX V2`，当前完成标准固定为：
+独立 JINKI V2 的基准和普通组合版的基准分别核对。
 
-- 新旧 pipeline 输出目录文件总数一致。
-- 新旧 pipeline 输出目录相对路径集合一致。
-- 新旧 pipeline 输出目录每个同名文件 byte-identical。
-- 新旧 pipeline 生成的 `Update3.pac` 解包后内部文件总数一致。
-- 新旧 pipeline 生成的 `Update3.pac` 解包后内部相对路径集合一致。
-- 新旧 pipeline 生成的 `Update3.pac` 解包后内部每个同名文件 byte-identical。
-- 新旧 pipeline patched exe byte-identical。
-
-任何少文件、多文件、路径层级不同、同名文件内容不同、PAC 解包集合不同，都算失败。失败时先定位差异来源，不要通过扩大忽略列表、跳过断言或修改旧 pipeline 来掩盖。
+- `TestJinki2BsdxPipelineV2FinalParity` 对比新旧独立输出和解包成员。赤緒两个动作文件只允许测试中逐字节确定的强化和初始器集中线，程序按 `checkExecutable` 处理原生 CRT 和战斗语音资格差异。不得放宽断言或扩大忽略集合。
+- 组合版执行 `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled`，对照 EXE、默认与备用两种加载顺序的有效成员及现有六件版 ZIP。回归失败先检查阶段输入、路径集合和具体差异。
+- 此处的交付一致性和实机验收分开记录。已有哈希或成功封包只能证明对应数据范围。
 
 ## 4. 四层工作模型
 
@@ -51,7 +37,7 @@ BSDX -> BSDX+JINKI -> BSDX+JINKI+BHE -> ...
 
 负责把源游戏资产整理成 BSDX graft 主线能消费的资产对象。
 
-当前 JINKI 基本天然成立，因为已有 parser / DTO 可以直接加载资源。未来 BHE 会真正需要 converter，把 BHE 的 MEK/WAZ/SPM/GRP 结构转换成 BSDX 兼容对象。
+JINKI 使用 BSDX 兼容解析器和 DTO。BHE 在接入前先把 MEK、WAZ、SPM、GRP 转换成 BSDX 兼容对象。
 
 不负责：
 
@@ -92,7 +78,7 @@ BSDX -> BSDX+JINKI -> BSDX+JINKI+BHE -> ...
 - 收集依赖资源。
 - 输出产物沉淀。
 
-如果一个逻辑未来 BHE 也能直接用，它优先属于这里。如果只对 AKAO 菜单或某个角色成立，它不属于这里。
+跨角色共享逻辑优先放在通用步骤。单个角色的菜单、动作和配置保留在相应的定制层。
 
 ### 4.4 后置客制化 / 兼容 patch / 输出沉淀
 
@@ -127,19 +113,17 @@ BSDX -> BSDX+JINKI -> BSDX+JINKI+BHE -> ...
 
 定位：
 
-- 当前重构主战场。
+- 组合移植的首段。
 - 已按 `graft` / `menu` / `exe` / `output` / `pack` 拆分。
 - 以旧 pipeline 最终生成物为验收基准。
 
 ### `transfer/bhe2bsdx`
 
-历史 BHE 移植实验。
+`meka/tsukuyomi` 负责首台 BHE，`meka/followup` 依次接入后续角色。角色规则留在各自 Customizer 中。旧的独立批量实验入口单独维护。
 
-定位：
+### `transfer/bfe2bsdx` 与调度
 
-- 后续接入 BHE 时的重要参考。
-- 不应直接把旧实验逻辑硬塞进 JINKI V2 主线。
-- 未来应先经过源游戏转换层，再进入通用 graft 主线。
+`TooruBuild` 和 `TrioBuild` 接管 BFE 各层资源。`src/test/java/com/giga/nexas/bhe2bsdx/byJinki` 中的 `TestModPipeline` 调度整链，`BheCheckpoint` 保存交接点，`ManagedPlayableBuild` 负责构建清单及回收。`tools/bfe_delivery` 处理候选差分、安装、回退和只读比较。
 
 ## 6. 修改细则
 

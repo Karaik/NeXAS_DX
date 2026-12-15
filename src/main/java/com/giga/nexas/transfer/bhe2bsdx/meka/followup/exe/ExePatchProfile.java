@@ -1,8 +1,11 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.MekaLoaderLayoutPatches;
+import com.giga.nexas.transfer.util.BattleVoiceEligibilityPatches;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 @Data
@@ -68,27 +71,39 @@ public class ExePatchProfile {
         profile.addImm8(0x30390A, sourceMekaCapacity, targetMekaCapacity, capacityLabel("meka cap standalone prealloc path", sourceMekaCapacity, targetMekaCapacity));
         profile.addImm32(0x05498B, sourceWeaponEquipRows * 56, targetWeaponEquipRows * 56, capacityLabel("weapon-equip fill hard cap: sub_454E60 cmp eax", sourceWeaponEquipRows, targetWeaponEquipRows));
 
-        // ── 2. 战斗语音门禁旁路（支持移植机体战斗与 FC 发声）─────────────
+        for (var site : MekaLoaderLayoutPatches.forCapacities(sourceMekaCapacity, targetMekaCapacity)) {
+            profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
+        }
+
+        // ── 2. 直接战斗语音兼容与本地语音表保护 ───────────────────────
         profile.addBytes(
                 0x20C1FD,
                 new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
                 "battle voice gate bypass: sub_60CDF0 ignores sub_60CC20 zero-return for direct AT/FC requests"
         );
+        // 修复旧版全局旁路；原生基线已经匹配安全目标字节。
         profile.addBytes(
                 0x20C2CD,
-                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
-                "battle voice gate bypass: sub_60CEC0 ignores sub_60CC20 zero-return for table-driven combat voice requests"
+                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
+                "battle voice gate bypass repair: sub_60CEC0 preserves native table eligibility for voiceless NPCs"
         );
 
-        // ── 3. CRT 非法参数 Watson 弹窗旁路─────────────────────────────
+        for (var site : BattleVoiceEligibilityPatches.sites()) {
+            profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
+        }
+
+        // 存档标题排版 454070：保留原显示宽度限制。双字节字符还需有第二个源字节，
+        // 否则返回已排好的前缀，避免把结尾 NUL 当作尾字节送给后续日文排版。
         profile.addBytes(
-                0x2789F8,
-                new byte[]{(byte) 0x8B, (byte) 0xFF},
-                new byte[]{(byte) 0xC3, (byte) 0x90},
-                "CRT invalid parameter Watson bypass: _invalid_parameter_noinfo returns safely instead of aborting"
+                0x5366F,
+                HexFormat.of().parseHex("0f8d000100003b73147605e89f532200"),
+                HexFormat.of().parseHex("7d088d46013b43147206e9f700000090"),
+                "save title: stop before an incomplete double-byte character"
         );
+
+        // 保留原生CRT错误处理入口；非法参数必须修复输入，不能用RET掩盖。
 
         return profile;
     }

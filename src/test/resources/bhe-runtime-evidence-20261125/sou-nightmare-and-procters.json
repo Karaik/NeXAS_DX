@@ -1,0 +1,234 @@
+{
+  "build": "run_20261125_165656_934_49d9f8a7",
+  "cases": [
+    {
+      "case": "frida-background-20261125-80",
+      "eventsSha256": "dbfe92cc8a89a062cbd023362d5f657c16955e4d1b0d0973c558d948d3e0ce88",
+      "stateSha256": "6ec87e8c5d419eaba730d3726e8a079afd55bb752a15ef1c147218c83647f0a5",
+      "replay": 1,
+      "replaySha256": "cf2aceea7b813d13fb9962150d5f3807cbc5c8078b4576077a77e5b875c5f8ce",
+      "frames": 780,
+      "starts": [
+        [30, 34, 0],
+        [390, 34, 0]
+      ],
+      "release": [
+        [125, 34, 0, 0],
+        [534, 34, 1, 70]
+      ],
+      "targetDamage": [
+        [420, 75, 5925]
+      ],
+      "end": {
+        "playerHp": 2000,
+        "targetHp": 5925,
+        "tama": 66,
+        "script": 0
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "inputBytesReclaimed": 5805718260,
+      "samples": [
+        [0, 0, -1, 0],
+        [60, 0, 34, 1],
+        [120, 0, 34, 0],
+        [180, 0, -1, 0],
+        [240, 0, -1, 0],
+        [300, 0, -1, 0],
+        [360, 0, -1, 0],
+        [420, 0, 34, 1],
+        [480, 0, 34, 72],
+        [540, 0, -1, 70],
+        [600, 0, -1, 67],
+        [660, 0, -1, 66],
+        [720, 0, -1, 66]
+      ],
+      "geometry": {
+        "fileSha256": "86b8155b2becefa1226857c6174ddeece863c12689d21927245db674e04eb883",
+        "rows": 770,
+        "lastCounter": 780,
+        "missingCounterRanges": [
+          [3, 3],
+          [162, 163],
+          [395, 395],
+          [431, 431],
+          [441, 442],
+          [450, 450],
+          [523, 523],
+          [594, 594],
+          [641, 641]
+        ],
+        "readErrors": 169,
+        "precision": "DX target base plus half its body height; BHE trajectory not measured",
+        "frameAtDirectionEvent": 447,
+        "slot15Clock": 15,
+        "player": [
+          "0x22896638",
+          2344,
+          1808,
+          28,
+          0
+        ],
+        "rockTarget": [
+          "0x32296dc8",
+          2551,
+          1808,
+          20,
+          72,
+          8
+        ],
+        "offsetXYZ": [207, 0, 28],
+        "horizontalRange": 207.0,
+        "projectedXYAtSourceSpeed64": 63.42241607050677,
+        "projectedZAtSourceSpeed64": 8.578877536107196,
+        "objectsAtDirectionEvent": {
+          "5/525": 72
+        },
+        "objectsAtEnd": {
+          "5/525": 66
+        }
+      }
+    },
+    {
+      "case": "frida-background-20261125-81",
+      "eventsSha256": "8e7ff89f05c22a1ef70eba63f45207567d8689b62a980149d8a8d494d8ebcfa6",
+      "stateSha256": "8815a2baf6c54fd00e0d46c57bef884cec0762a8142ece5616903775a2c543e9",
+      "replay": 2,
+      "replaySha256": "a89578cc9c9d11036710ce726523c74730723c402e6c26dc36bd346d4ea77a74",
+      "frames": 1200,
+      "starts": [
+        [30, 121, 0],
+        [150, 0, 6],
+        [240, 2, 5],
+        [540, 121, 4],
+        [690, 0, 6],
+        [780, 2, 5]
+      ],
+      "release": [
+        [83, 121, 0, 6],
+        [191, 0, 0, 6],
+        [327, 2, 2, 5],
+        [593, 121, 0, 10],
+        [730, 0, 0, 6],
+        [867, 2, 2, 5]
+      ],
+      "targetDamage": [
+        [154, 30, 5970],
+        [158, 120, 5850],
+        [245, 30, 5820],
+        [259, 150, 5670],
+        [695, 30, 5640],
+        [784, 30, 5610],
+        [799, 150, 5460]
+      ],
+      "end": {
+        "playerHp": 2000,
+        "targetHp": 5460,
+        "tama": 4,
+        "script": 0
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "inputBytesReclaimed": 5805718260,
+      "samples": [
+        [0, 0, -1, 0],
+        [60, 0, 121, 6],
+        [120, 0, -1, 6],
+        [180, 0, 0, 6],
+        [240, 0, -1, 5],
+        [300, 0, 2, 5],
+        [360, 0, -1, 4],
+        [420, 0, -1, 4],
+        [480, 0, -1, 4],
+        [540, 0, -1, 4],
+        [600, 0, -1, 10],
+        [660, 0, -1, 6],
+        [720, 0, 0, 6],
+        [780, 0, -1, 5],
+        [840, 0, 2, 5],
+        [900, 0, -1, 4],
+        [960, 0, -1, 4],
+        [1020, 0, -1, 4],
+        [1080, 0, -1, 4],
+        [1140, 0, -1, 4]
+      ]
+    },
+    {
+      "case": "frida-background-20261125-82",
+      "eventsSha256": "eb582c394bacfb2106eeae5f36a8f9f42328100f8380cf5dc0cf407785bb8fb5",
+      "stateSha256": "09e6607299517cc4e3d5a086bb37d9937d32ca009d3d6746de2e132c99b3a5e7",
+      "replay": 3,
+      "replaySha256": "9d90323c9bda96f6a73c6b4a366b21b9c8589ebf7e7c3442a18ac7c7de10f146",
+      "frames": 600,
+      "starts": [
+        [30, 122, 0]
+      ],
+      "release": [
+        [63, 122, 0, 2]
+      ],
+      "targetDamage": [
+        [161, 150, 5850]
+      ],
+      "end": {
+        "playerHp": 2000,
+        "targetHp": 5850,
+        "tama": 0,
+        "script": 0
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "inputBytesReclaimed": 5805718260,
+      "samples": [
+        [0, 0, -1, 0],
+        [60, 0, 122, 2],
+        [120, 0, -1, 2],
+        [180, 3, -1, 1],
+        [240, 3, -1, 1],
+        [300, 0, -1, 0],
+        [360, 0, -1, 0],
+        [420, 0, -1, 0],
+        [480, 0, -1, 0],
+        [540, 0, -1, 0]
+      ]
+    }
+  ],
+  "columns": {
+    "starts": [
+      "frame",
+      "weapon",
+      "tamaBefore"
+    ],
+    "release": [
+      "frame",
+      "weapon",
+      "block",
+      "tama"
+    ],
+    "targetDamage": [
+      "frame",
+      "damage",
+      "hpAfter"
+    ],
+    "samples": [
+      "frame",
+      "playerState",
+      "activeWeapon",
+      "tama"
+    ],
+    "geometryPlayer": [
+      "actor",
+      "x",
+      "y",
+      "z",
+      "skillSpeedRaw"
+    ],
+    "geometryTarget": [
+      "actor",
+      "x",
+      "y",
+      "z",
+      "bodyHeight",
+      "state"
+    ]
+  }
+}

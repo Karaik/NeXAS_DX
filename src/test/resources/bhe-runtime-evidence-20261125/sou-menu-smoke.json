@@ -1,0 +1,42 @@
+{
+  "case": "frida-background-20261125-65",
+  "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+  "pacSha256": "dd8f74186243be3f9c9336687f8e688cc6ea0e9cfd5fa18b5bac9e58349507f3",
+  "eventsSha256": "00343899762d301274dd5d7bc018e21a673173633d693a8c86ef42a383373ff8",
+  "items": [
+    {
+      "weapon": 0,
+      "variant": 0,
+      "requestSeq": 1,
+      "startSeq": 1,
+      "requestTick": 436,
+      "readyTick": 492,
+      "hpAtReady": 5880,
+      "maxHp": 6000
+    },
+    {
+      "weapon": 2,
+      "variant": 0,
+      "requestSeq": 2,
+      "startSeq": 2,
+      "requestTick": 500,
+      "readyTick": 665,
+      "hpAtReady": 5850,
+      "maxHp": 6000
+    },
+    {
+      "weapon": 152,
+      "variant": 0,
+      "requestSeq": 4,
+      "startSeq": 4,
+      "requestTick": 808,
+      "readyTick": 1321,
+      "hpAtReady": 4782,
+      "maxHp": 6000
+    }
+  ],
+  "nativeMenuExited": true,
+  "exitCode": 0,
+  "externalWrites": 0,
+  "inputBytesReclaimed": 5805718253
+}

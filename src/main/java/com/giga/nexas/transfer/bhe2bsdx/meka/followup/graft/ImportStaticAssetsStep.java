@@ -16,9 +16,14 @@ import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.ImportStaticAssetRuntimeCache;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.LayeredAssetResolver;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidator;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.BheAssetWorkspace;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.CombatWeaponLabels;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PlayableWeaponLoadouts;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.MekaPreloadBudget;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidationContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.BaselineAssetComparison;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
+import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term.BheActionWazaReferenceRebinder;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.output.OutputBheCommonProjectileResourcesStep;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
@@ -33,7 +38,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -92,14 +96,12 @@ public class ImportStaticAssetsStep {
         importedAssetSet.getAuxiliaryFiles().addAll(importPlan.getRequiredMekFiles());
 
         try {
-            // outputRoot 仍然按机体名落盘，原因是你后面看产物目录时要一眼知道当前是哪一轮机体。
-            Path outputRoot = request.getExeOutputDir().resolve(resolveOutputPrefix(request) + "_assets_" + LocalDateTime.now().format(TS));
-            Files.createDirectories(outputRoot);
-            importedAssetSet.setOutputRootDir(outputRoot);
-            // follow-up 机体是在上一轮目录基础上继续追加，不是从空目录重建完整世界。
-            copyInheritedJinkiAssets(request, outputRoot, importedAssetSet);
+            Path outputRoot = BheAssetWorkspace.prepare(request, importedAssetSet,
+                    request.getExeOutputDir().resolve(resolveOutputPrefix(request) + "_assets_" + LocalDateTime.now().format(TS)));
             writePatchedGrpOutputs(bsdxBaseline, syncedProgramMaterial, outputRoot, importedAssetSet);
-            writePatchedConfigDatOutputs(tsukuyomiPackage, bsdxBaseline, outputRoot, importedAssetSet);
+            MekaPreloadBudget.writeIfExpanded(request, bsdxBaseline, outputRoot, importedAssetSet);
+            writePatchedConfigDatOutputs(reboundTsukuyomiMek, bsdxBaseline, outputRoot, importedAssetSet);
+            BheActionWazaReferenceRebinder.rememberPrivateTargets(commonProjectileAppendPlan, grpAppendPlan);
             outputCommonProjectileResourcesStep.output(
                     request,
                     bsdxBaseline,
@@ -114,7 +116,7 @@ public class ImportStaticAssetsStep {
             String targetMekFileName = resolveTargetMekFileName(bsdxBaseline, grpAppendPlan, request.getMekFileName());
             writeReboundMek(targetMekFileName, reboundTsukuyomiMek, outputRoot, importedAssetSet);
             writePatchedBaselineMeks(bsdxBaseline, targetMekFileName, request.getMekFileName(), outputRoot, importedAssetSet);
-            padExistingOutputMeks(outputRoot, bsdxBaseline, importedAssetSet);
+            finalizeOutputMeks(outputRoot, bsdxBaseline, importedAssetSet);
             writeReboundWaz(request, reboundTsukuyomiWaz, outputRoot, importedAssetSet);
             writeRequiredAuxiliaryWazFiles(
                     request,
@@ -163,55 +165,6 @@ public class ImportStaticAssetsStep {
         writeGrp(outputRoot, "ProgramMaterial.grp", syncedProgramMaterial != null ? syncedProgramMaterial : bsdxBaseline.getProgramMaterialGrp(), importedAssetSet);
     }
 
-    private void copyInheritedJinkiAssets(
-            TsukuyomiGraftRequest request,
-            Path outputRoot,
-            TsukuyomiImportedAssetSet importedAssetSet
-    ) throws IOException {
-        if (request == null || request.getJinkiGeneratedAssetDir() == null) {
-            return;
-        }
-        Path inheritedAssetDir = Path.of("").toAbsolutePath().normalize()
-                .resolve(request.getJinkiGeneratedAssetDir())
-                .normalize();
-        if (!Files.exists(inheritedAssetDir)) {
-            return;
-        }
-
-        // 这里复制的是“上一轮已经确认正确的最终物料”，不是源资源。
-        // 因此只跳过 exe/pac，其余文件都先继承下来，再由本轮产物覆盖。
-        try (Stream<Path> stream = Files.walk(inheritedAssetDir)) {
-            for (Path source : stream.filter(Files::isRegularFile).toList()) {
-                String fileName = source.getFileName().toString();
-                if (fileName.endsWith(".pac") || fileName.endsWith(".exe")) {
-                    continue;
-                }
-                Path output = outputRoot.resolve(fileName);
-                Files.copy(source, output, StandardCopyOption.REPLACE_EXISTING);
-                registerInheritedCopiedAsset(importedAssetSet, output);
-            }
-        }
-    }
-
-    private void registerInheritedCopiedAsset(TsukuyomiImportedAssetSet importedAssetSet, Path output) {
-        String lower = output.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".png")) {
-            importedAssetSet.getCopiedImageFiles().add(output);
-        } else if (lower.endsWith(".ogg") || lower.endsWith(".wav")) {
-            importedAssetSet.getCopiedAudioFiles().add(output);
-        } else if (lower.endsWith(".spm")) {
-            importedAssetSet.getCopiedSpmFiles().add(output);
-        } else if (lower.endsWith(".mek")) {
-            importedAssetSet.getGeneratedMekFiles().add(output);
-        } else if (lower.endsWith(".waz")) {
-            importedAssetSet.getGeneratedWazFiles().add(output);
-        } else if (lower.endsWith(".dat")) {
-            importedAssetSet.getGeneratedDatFiles().add(output);
-        } else if (lower.endsWith(".grp")) {
-            importedAssetSet.getGeneratedGrpFiles().add(output);
-        }
-    }
-
     private void writeGrp(Path outputRoot, String fileName, Object grp, TsukuyomiImportedAssetSet importedAssetSet) throws IOException {
         if (grp == null) {
             importedAssetSet.getMissingAssets().add("缺少 grp 产物: " + fileName);
@@ -223,12 +176,12 @@ public class ImportStaticAssetsStep {
     }
 
     private void writePatchedConfigDatOutputs(
-            TsukuyomiPackageBundle tsukuyomiPackage,
+            Mek reboundMek,
             TsukuyomiBsdxBaselineBundle bsdxBaseline,
             Path outputRoot,
             TsukuyomiImportedAssetSet importedAssetSet
     ) throws IOException {
-        Dat patchedWeaponEquip = buildPatchedWeaponEquipDat(tsukuyomiPackage, bsdxBaseline);
+        Dat patchedWeaponEquip = PlayableWeaponLoadouts.append(bsdxBaseline.getWeaponEquipDat(), reboundMek);
         if (patchedWeaponEquip == null) {
             return;
         }
@@ -236,51 +189,6 @@ public class ImportStaticAssetsStep {
         Path rootOutput = outputRoot.resolve("WeaponEquip.dat");
         bsdxBinService.generate(rootOutput.toString(), patchedWeaponEquip, CHARSET);
         importedAssetSet.getGeneratedDatFiles().add(rootOutput);
-    }
-
-    private Dat buildPatchedWeaponEquipDat(TsukuyomiPackageBundle tsukuyomiPackage, TsukuyomiBsdxBaselineBundle bsdxBaseline) {
-        if (bsdxBaseline == null) {
-            return null;
-        }
-        Dat baseline = bsdxBaseline.getWeaponEquipDat();
-        if (baseline == null || baseline.getData() == null) {
-            return null;
-        }
-
-        Dat patched = new Dat();
-        patched.setFileName(baseline.getFileName());
-        patched.setExtensionName(baseline.getExtensionName());
-        patched.setColumnCount(baseline.getColumnCount());
-        patched.setColumnTypes(new ArrayList<>(baseline.getColumnTypes()));
-
-        for (List<Object> row : baseline.getData()) {
-            patched.addRow(copyDatRow(row));
-        }
-        patched.addRow(buildTsukuyomiWeaponEquipRow(baseline));
-        return patched;
-    }
-
-    private List<Object> buildTsukuyomiWeaponEquipRow(Dat baseline) {
-        int width = 0;
-        if (baseline != null && baseline.getColumnTypes() != null && !baseline.getColumnTypes().isEmpty()) {
-            width = baseline.getColumnTypes().size();
-        }
-        if (width <= 0 && baseline != null) {
-            width = baseline.getColumnCount();
-        }
-        if (width <= 0) {
-            throw new IllegalStateException("无法确定 WeaponEquip.dat 的列数");
-        }
-
-        List<Object> row = new ArrayList<>(width);
-        for (int i = 0; i < width; i++) {
-            row.add(i == 0 ? 0 : -1);
-        }
-        return row;
-    }
-
-    private List<Object> copyDatRow(List<Object> row) {
-        return row == null ? new ArrayList<>() : new ArrayList<>(row);
     }
 
     private String resolveTargetMekFileName(
@@ -349,7 +257,7 @@ public class ImportStaticAssetsStep {
         }
     }
 
-    private void padExistingOutputMeks(
+    void finalizeOutputMeks(
             Path outputRoot,
             TsukuyomiBsdxBaselineBundle bsdxBaseline,
             TsukuyomiImportedAssetSet importedAssetSet
@@ -365,6 +273,7 @@ public class ImportStaticAssetsStep {
                     .toList()) {
                 Mek mek = (Mek) bsdxBinService.parse(mekPath.toString(), CHARSET).getData();
                 padBaselineMekMaterialStep.padMaterialBlock(mek, bsdxBaseline);
+                CombatWeaponLabels.apply(mekPath.getFileName().toString(), mek);
                 bsdxBinService.generate(mekPath.toString(), mek, CHARSET);
                 if (!importedAssetSet.getGeneratedMekFiles().contains(mekPath)) {
                     importedAssetSet.getGeneratedMekFiles().add(mekPath);
@@ -399,7 +308,7 @@ public class ImportStaticAssetsStep {
             return;
         }
 
-        BaselineAssetComparison comparison = new BaselineAssetComparison(bsdxBinService);
+        BaselineAssetComparison comparison = BheAssetWorkspace.originals(request, bsdxBinService);
         for (Map.Entry<String, Waz> entry : bsdxBaseline.getWazByFileName().entrySet()) {
             String fileName = entry.getKey();
             Waz waz = entry.getValue();
@@ -430,7 +339,7 @@ public class ImportStaticAssetsStep {
             return;
         }
 
-        BaselineAssetComparison comparison = new BaselineAssetComparison(bsdxBinService);
+        BaselineAssetComparison comparison = BheAssetWorkspace.originals(request, bsdxBinService);
         for (Map.Entry<String, Spm> entry : bsdxBaseline.getSpmByFileName().entrySet()) {
             String fileName = entry.getKey();
             Spm spm = entry.getValue();
@@ -704,7 +613,7 @@ public class ImportStaticAssetsStep {
                     }
                 }
             } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("鏀堕泦 WAZ 鍐呭祵 sprite 鍥惧儚澶辫触: " + field.getName(), e);
+                throw new IllegalStateException("收集 WAZ 内嵌 sprite 图像失败: " + field.getName(), e);
             }
         }
     }
@@ -763,13 +672,8 @@ public class ImportStaticAssetsStep {
         if (animData == null || animData.getPatData() == null) {
             return;
         }
-        for (Spm.SPMPatData patData : animData.getPatData()) {
-            if (patData == null || patData.getPageNo() == null) {
-                continue;
-            }
-            for (Integer pageNo : patData.getPageNo()) {
-                collectImageNamesFromPage(spm, pageNo, imageNames);
-            }
+        for (Integer pageNo : com.giga.nexas.transfer.bhe2bsdx.meka.shared.SpmAnimationPages.reachablePages(spm, animData)) {
+            collectImageNamesFromPage(spm, pageNo, imageNames);
         }
     }
 

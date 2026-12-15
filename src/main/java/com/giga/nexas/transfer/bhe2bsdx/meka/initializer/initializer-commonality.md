@@ -1,5 +1,7 @@
 # Initializer 共性审计与实现策略
 
+九名 BHE 角色会在通用模板之后绑定各自动作和语音。蒼保留原始隐藏武装。赤緒、BHE、BFE 初始器的集中线单独由 `InitializerRadialLines` 补齐，任一阶段已有则不叠加。实测与启用范围见[玩家指南](../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+
 本文档记录 BHE 单机体缺少 `イニシャライザ / INITIALIZER` 武装时，如何在 BSDX 目标侧补齐。
 对应实现入口：`EnsureInitializerWeaponStep`，调用位置：`TsukuyomiGraftPipeline` 的 MEK/WAZ 重绑之后、静态资源写出之前。
 
@@ -63,15 +65,15 @@ BSDX 中共找到 69 个 initializer 武装行。字段共性如下：
 
 | unit | 共性事件 | 迁移策略 |
 |---|---|---|
-| `0` | `CEventSprite...`，数量随机体不同 | 机体专属，不能跨机体原样复制；替换为当前机体 STAND/0 号 skill 的 sprite。 |
+| `0` | `CEventSprite...`，数量随机体不同 | 清洗时暂用本机 STAND，九人在角色定制后使用本人 SPM 动作，31 帧回到 STAND。 |
 | `6` | `CEventSpriteYure` | 保留，属于通用抖动演出。 |
 | `10` | `CEventValRandom` | 保留。 |
 | `19` | `CEventValRandom` | 保留。 |
 | `21` | `CEventValRandom` | 保留。 |
 | `24/26/27/28/30` | `CEventVal + CEventVal` | 保留。 |
 | `36/38/47/68/70` | `CEventVal` | 保留。 |
-| `52` | `CEventSe + CEventSe` | ???Aki / Gregory / Zako116a / ?? Zako ????? SE ??????? BSDX ?? initializer SE? |
-| `53` | `CEventVoice`，仅部分机体存在 | 清空；不能套模板角色语音。 |
+| `52` | `CEventSe + CEventSe` | 保留；沿用模板的 initializer SE，不清空 unit 52。 |
+| `53` | `CEventVoice`，仅部分机体存在 | 清空模板语音，九人改用本机声组的单句，第 3 帧请求。 |
 | `59` | `CEventValRandom + CEventValRandom` | 保留，和画面缩放/演出相关。 |
 | `62` | `CEventScreenEffect` | 保留，全屏暗化/画面演出的核心候选。 |
 | `63` | `CEventScreenLine` | 保留。 |
@@ -86,9 +88,9 @@ BSDX 中共找到 69 个 initializer 武装行。字段共性如下：
 | 尝试 | 结果 | 结论 |
 |---|---|---|
 | BHE `zako116a.waz` 转换后追加 | 运行时 `std::length_error("vector<T> too long")` | BHE 事件结构不能直接塞给 BSDX。 |
-| BSDX `Zako116a.waz` initializer ???? | hover initializer ??? | BSDX ?? skill ???????? sprite/voice/material???????????? unit 52 ? SE ????? BSDX ?? initializer ????????? |
+| BSDX `Zako116a.waz` initializer 原样追加 | hover initializer 时崩溃 | BSDX 原生 skill 仍带模板专属 sprite/voice/material，不能跨机体原样复制；当前清洗策略保留 unit 52 的 initializer SE。 |
 | 指向当前机体 STAND/0 号 skill | 不崩，但语义不完整 | 只能作为排障 fallback，不能作为最终实现。 |
-| 清洗版 initializer skill | 保留共性 screen/change/blur，替换/清空专属资源 | 当前实现策略。 |
+| 清洗版 initializer skill | 保留共性 screen/change/blur，替换/清空专属资源 | 作为绑定本人动作和语音之前的通用模板。 |
 
 ## Material 策略
 
@@ -99,7 +101,12 @@ MEK 尾部 `MekMaterialBlock.trailingEntries` 与武装表按同位顺序消费�
 |---|---|
 | 不追加 material | 结构不自洽，hover/演示风险高。 |
 | 复制 `Zako116a` 同位 material | 会把大量 Zako 专属 sprite/se/voice 资源链挂入 Tsukuyomi，动态仍崩。 |
-| 复制当前机体已有 material | 当前策略。它只保证菜单/演示素材表同位自洽，不引入跨机体资源。 |
+| 复制当前机体已有 material | 模板阶段的临时条目，用来保持武装和素材表同位。 |
+| 九人的最终 material | 按动作方向页、两条 SE 和本人的声组重建，同时替换尾表和展平表的同一个武装槽。 |
+
+## 集中线
+
+DX 的 `63` 是定向效果线，`64` 才是集中线。两者分别处理。赤緒、十台 BHE、九台 BFE 的初始器如果已有任一阶段的 `64` 演出，直接保留。缺少时使用甲 `Kou.waz` 第 366 号动作的白色集中线参数，中心跟随机体。常规窗口为 14～16 帧，蒼按原动作使用 20～22 帧并继续隐藏。普通 FC 不在处理范围内。
 
 ## 当前实现约束
 
@@ -107,6 +114,6 @@ MEK 尾部 `MekMaterialBlock.trailingEntries` 与武装表按同位顺序消费�
 |---|---|
 | 只在 MEK/WAZ 重绑后执行 | 避免补齐内容污染 BHE 源侧资源闭包。 |
 | 新增 WAZ skill 后必须同步 `WazaGroup.param` | 引擎按该值理解 WAZ skill 数量。 |
-| ????? Voice | ???????????????????? |
-| ???? unit 52 ?? SE | ?? BSDX initializer ?????? Zako?????? SE????? initializer ????? |
+| 清空模板 Voice | 避免套用模板角色语音。 |
+| 保留 unit 52 的 SE | 当前清洗步骤沿用模板 initializer SE，不清空 unit 52。 |
 | 允许本包内保留模板路径魔法值 | 用户已明确允许，但必须记录来源和原因。 |

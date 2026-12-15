@@ -1,0 +1,148 @@
+{
+  "schema": "nexas.background-normal-ui-template/v1",
+  "date": "2026-11-14",
+  "scope": "Normal UI creation only; combat and full package acceptance remain open",
+  "build": "run_20261114_031940_290_22df90c6",
+  "wholePackageRuntimeValidated": false,
+  "offlineTests": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0
+  },
+  "success": {
+    "status": "exited",
+    "exit_code": 0,
+    "launcher_result": 0,
+    "failure": null,
+    "background_complete": true,
+    "background": {
+      "type": "background_complete",
+      "stage": "completed",
+      "foregroundSamples": 558,
+      "ownForegroundSamples": 0,
+      "blockedWindowCalls": 2,
+      "buffers": 417,
+      "plays": 61,
+      "mutedPlays": 61,
+      "volumeWrites": 93,
+      "successfulPlays": 61,
+      "result": {
+        "templatePath": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-39\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay023.dat",
+        "observedFile": {
+          "bytes": 937,
+          "sha256": "f26bbe8f8560d5dbea52f4d27f107cadf8b6017c74cb3d0d3ab9305ffa8603a1"
+        },
+        "readbackRequired": true
+      }
+    },
+    "template_readback": {
+      "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-39\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay023.dat",
+      "replay_slot": 23,
+      "player_meka": 109,
+      "enemy_meka": 0,
+      "map": 68,
+      "enemy_cpu": 0,
+      "equipment_ids": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        20,
+        1,
+        -1,
+        -1
+      ],
+      "frames": 31,
+      "replay_sha256": "f26bbe8f8560d5dbea52f4d27f107cadf8b6017c74cb3d0d3ab9305ffa8603a1",
+      "input_sha256": "b3ab6982980fddf460a2f47adb428475ce9afa89092fd034499d017a35993f05",
+      "block_sha256": [
+        "917527fa2e6ecf266a3d7c360354b1bfad49bbd2cf134b1e5061b90c585c458f",
+        "a9b2a32d0bd96c7a4a37540337b9a7af8c8add2b98a46a54e71295174921565e",
+        "31ce044d4f2ee6a9e28681cf7ebe0dea9492b8633eea1d81b17e305588d9703b"
+      ]
+    },
+    "external_write_count": 0,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "cleanup_pending": false,
+    "original_save_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "original_base_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "source_files_check": {
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_031940_290_22df90c6\\sou\\BaldrSky_20261114_032217_506.exe": true,
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261114_031940_290_22df90c6\\sou\\Update3.pac": true
+    }
+  },
+  "exceptions": {
+    "unclassifiedSystem": 21,
+    "accessViolation": 0
+  },
+  "recycledInputCopies": {
+    "files": 28,
+    "bytes": 5805718259,
+    "errors": []
+  },
+  "failedTrials": [
+    {
+      "case": 32,
+      "status": "failed",
+      "reason": "Background lifecycle timeout",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 33,
+      "status": "failed",
+      "reason": "Background lifecycle timeout",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 34,
+      "status": "failed",
+      "reason": "Background lifecycle timeout",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 35,
+      "status": "failed",
+      "reason": "Expected one available template button, found 0",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 36,
+      "status": "failed",
+      "reason": "Template UI input: Expected one available template button, found 0",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 37,
+      "status": "failed",
+      "reason": "Template UI input: Invalid replay page/index",
+      "inputCopyBytesRecycled": 5805718259
+    },
+    {
+      "case": 38,
+      "status": "failed",
+      "reason": "Template UI input: Save confirmation is not the expected selected Yes button",
+      "inputCopyBytesRecycled": 5805718259
+    }
+  ],
+  "rawEvidence": {
+    "state.json": "bba22987a79292c01db029dac952d3a05314f022b4c6182d3ba006a918adab87",
+    "events.jsonl": "9ab4d5986c8ea989a8878faa0a2f7cae10572232bf99cacc168b304021dfa041"
+  }
+}

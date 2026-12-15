@@ -1,0 +1,1279 @@
+{
+  "dateJST": "2026-12-14",
+  "build": "run_b2_5b974eb7c236de32c6199f45",
+  "inputs": {
+    "previous": "run_20261213_160006_570_cea28da9",
+    "engine": "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b56d948e4741381",
+    "default05": "16f78523d1c73f583ec05d09da280c80f31f8ab1e8e7a5bd7e47e8f2ef4d5b3d",
+    "alternate05": "fc91cfbb3cfdbd230c1187670bde9fafaed314c12cf2a8d9f9c515385d226b15"
+  },
+  "scope": {
+    "initialized": 20,
+    "runtime": 19,
+    "perPilotVoiceAndMotion": 9,
+    "menuPreviews": 9,
+    "matchedSameButtonControls": 27,
+    "nonTargets": "Ordinary FC and other skills retain their original bytes. Existing slot 64 events, including unknown data or late phases, are retained. The source set had no such initializer effect.",
+    "staticOnly": {
+      "name": "Sou",
+      "meka": 113,
+      "arm": 174,
+      "skill": 664,
+      "hidden": true,
+      "selectableRows": 153,
+      "burstFrames": [
+        20,
+        22
+      ],
+      "originalMotionAndVoiceRetained": true
+    }
+  },
+  "checks": {
+    "fullRebuild": "JINKI V2, BHE through Sou, Tooru, trio, second, eight. Both effective maps matched the incremental installation with the same EXE.",
+    "effectiveMembers": {
+      "default": 4694,
+      "alternate": 4707
+    },
+    "new05MembersEach": 750,
+    "memberComparison": "All 30 MEK and WAZ outputs matched the full pipeline. Removing just the inserted events and restoring the nine original presentation slots and materials reproduced every original input byte.",
+    "mainArchiveChanges": "Only 9 MEK and 21 WAZ (including both Akao aliases). Original compressed entries outside that set retained.",
+    "runtime": "Private save copies, enemy CPU off, sampled background, muted audio. Native sprite resolution, playback and effect manager events. No listening test or subjective video assessment.",
+    "timing": "Frames relative to skill start, from zero. The radial event is scheduled at 14 through 16. Single-use and canceled actions are both observed until the manager clears.",
+    "radialFields": [
+      0,
+      0,
+      0,
+      100,
+      0,
+      700,
+      5,
+      156,
+      1,
+      255,
+      255,
+      255
+    ],
+    "coordinate": [
+      0,
+      1
+    ],
+    "soloAndMenuColumns": [
+      "startTick",
+      "releaseTick",
+      "effectOffset",
+      "clearOffset",
+      "centerX",
+      "centerY"
+    ],
+    "voiceColumns": [
+      "sample",
+      "group",
+      "index",
+      "requestOffset",
+      "playOffset"
+    ],
+    "motionFrames": [
+      0,
+      5,
+      10,
+      15,
+      21,
+      26,
+      31
+    ],
+    "observedAnimation": "Alternate bank single activation. All 50 frames matched motion and pose. Last keyframe uses STAND 0. Pages depend on heading.",
+    "controls": "Default bank, same seed and A/B/C timings. Slots 0, 1, 2. Positive includes B+C. Control omits only B+C.",
+    "limits": [
+      {
+        "case": "b2-menu112",
+        "issue": "Background menu controller timed out at startup before preview.",
+        "rerun": "b2-retry112",
+        "stateSHA256": "70a5fd5bdfe23173bdb84636b4c20b747666389eb7b1d9f6438df56c03186307"
+      },
+      {
+        "case": "b2-training",
+        "issue": "At 350 frames Wilhelm B round 39 still had two projectiles and a recovering target. Replayed all 49 rounds with the same seeds and input and a 600-frame window.",
+        "rerun": "b2-long-training",
+        "eventsSHA256": "0d46408d1b5f28cd028611df243a586a200431e1d9316cd6b446fc63dc444a8d"
+      }
+    ]
+  },
+  "cases": {
+    "frida-background-init-b2-pair": {
+      "mode": "replay_batch",
+      "bank": "default",
+      "count": 14,
+      "eventsSHA256": "113babe8ff9269b00669fee180a6826b1a652394590ec79315f569f579cce2fd",
+      "exitCode": 0,
+      "foregroundSamples": 5331,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 329,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-long-training": {
+      "mode": "replay_batch",
+      "bank": "default",
+      "count": 49,
+      "eventsSHA256": "b96856983e7de206f86f721f2804a173c8a12d9c3e323eaf042c384454fb552c",
+      "exitCode": 0,
+      "foregroundSamples": 30006,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 1263,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-extra": {
+      "mode": "replay_batch",
+      "bank": "default",
+      "count": 10,
+      "eventsSHA256": "97ea573a68bd150d8d2c609deda5219019ca1ccdbf80a9e25c4b4cb42af7f01f",
+      "exitCode": 0,
+      "foregroundSamples": 3911,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 82,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu104": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "a50f15fa78151042d360559666292170124414e4e7b32e38a6b4e71a7da734e3",
+      "exitCode": 0,
+      "foregroundSamples": 580,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu105": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "af633dfac36233a0c9e0cc5e3c0f047dd472539173eabf8439c5b53e66e9573d",
+      "exitCode": 0,
+      "foregroundSamples": 583,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu106": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "431fc6136c9f868b789423f059b6c6fb3e8d9d26b0d98b348217547c35fb260d",
+      "exitCode": 0,
+      "foregroundSamples": 583,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu107": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "79a349038bf4b2f378938cade7218fad4dece575ce0afb6e1bdeb0effaf7d62e",
+      "exitCode": 0,
+      "foregroundSamples": 580,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu108": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "d430306bd39a7762f660aae12d02ca31f8a129b06d8e07c0f8f129e5f82e8069",
+      "exitCode": 0,
+      "foregroundSamples": 579,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 40,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu109": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "b6830b1fbafbe0fd010185f45ad32e02c2ce1c6fedf8c89563b0660f18f79873",
+      "exitCode": 0,
+      "foregroundSamples": 580,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu110": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "0ec8a98c402598db7c9cfa8aba36e11da8509d4477a888ccc75b3353e6f36c36",
+      "exitCode": 0,
+      "foregroundSamples": 583,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-menu111": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "c84787b2161acbc4e6cd083f3630b2267587c3b4fa6fcfd83a4c57021fdad482",
+      "exitCode": 0,
+      "foregroundSamples": 578,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 39,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-b2-retry112": {
+      "mode": "menu_preview",
+      "bank": "default",
+      "count": 1,
+      "eventsSHA256": "7f36c74cf8a15f48f3893f6150c3f47aac5f014b0fcde46725e381616810be3c",
+      "exitCode": 0,
+      "foregroundSamples": 579,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 38,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-alt-b2-solo": {
+      "mode": "replay_batch",
+      "bank": "alternate",
+      "count": 9,
+      "eventsSHA256": "421d2754a1217144bf6c926c143cf45cbcb5edbd6d7db275cd978411ae230a99",
+      "exitCode": 0,
+      "foregroundSamples": 5806,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 76,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    },
+    "frida-background-init-alt-b2-training": {
+      "mode": "replay_batch",
+      "bank": "alternate",
+      "count": 14,
+      "eventsSHA256": "e09d5a553740c7736b0dc5e3623ba86683f2fcc28860c4861baa701cbd62e3ba",
+      "exitCode": 0,
+      "foregroundSamples": 5331,
+      "ownedForegroundSamples": 0,
+      "mutedPlays": 327,
+      "saveUnchanged": true,
+      "externalWrites": 0
+    }
+  },
+  "actors": [
+    {
+      "meka": 103,
+      "name": "Akao",
+      "arm": 21,
+      "group": 110,
+      "skill": 32,
+      "case": "b2-extra",
+      "solo": [
+        392,
+        442,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 104,
+      "name": "Tsukuyomi",
+      "arm": 18,
+      "group": 111,
+      "skill": 31,
+      "case": "b2-pair",
+      "solo": [
+        392,
+        442,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Tsukuyomi_a0116",
+        31,
+        15,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            18,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            18,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            18,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu104",
+      "observedAnimation": {
+        "motion": 60,
+        "poses": [
+          0,
+          2,
+          4,
+          6,
+          4,
+          2,
+          0
+        ],
+        "pages": [
+          578,
+          594,
+          610,
+          626,
+          610,
+          594,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 105,
+      "name": "Yuri",
+      "arm": 14,
+      "group": 112,
+      "skill": 26,
+      "case": "b2-long-training",
+      "solo": [
+        392,
+        442,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Yuri_a0116",
+        32,
+        15,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            14,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            14,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            14,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu105",
+      "observedAnimation": {
+        "motion": 65,
+        "poses": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0
+        ],
+        "pages": [
+          754,
+          762,
+          770,
+          778,
+          786,
+          754,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 106,
+      "name": "Freja",
+      "arm": 16,
+      "group": 113,
+      "skill": 31,
+      "case": "b2-long-training",
+      "solo": [
+        4627,
+        4677,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Freja_a0403",
+        33,
+        18,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            16,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            16,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            16,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu106",
+      "observedAnimation": {
+        "motion": 61,
+        "poses": [
+          0,
+          0,
+          1,
+          2,
+          1,
+          0,
+          0
+        ],
+        "pages": [
+          530,
+          530,
+          538,
+          554,
+          538,
+          530,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 107,
+      "name": "Nagi",
+      "arm": 17,
+      "group": 114,
+      "skill": 28,
+      "case": "b2-long-training",
+      "solo": [
+        8862,
+        8912,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Nagi_a0201",
+        34,
+        29,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            17,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            17,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            17,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu107",
+      "observedAnimation": {
+        "motion": 66,
+        "poses": [
+          2,
+          1,
+          0,
+          1,
+          2,
+          4,
+          0
+        ],
+        "pages": [
+          898,
+          890,
+          882,
+          890,
+          898,
+          914,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 108,
+      "name": "Misaki",
+      "arm": 20,
+      "group": 115,
+      "skill": 32,
+      "case": "b2-pair",
+      "solo": [
+        2877,
+        2927,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Misaki_a0105",
+        35,
+        4,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            20,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            20,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            20,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu108",
+      "observedAnimation": {
+        "motion": 60,
+        "poses": [
+          0,
+          1,
+          2,
+          3,
+          2,
+          1,
+          0
+        ],
+        "pages": [
+          202,
+          210,
+          218,
+          226,
+          218,
+          210,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 109,
+      "name": "Naoto",
+      "arm": 19,
+      "group": 116,
+      "skill": 30,
+      "case": "b2-long-training",
+      "solo": [
+        13097,
+        13147,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Naoto_b0105",
+        36,
+        37,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            19,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            19,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            19,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu109",
+      "observedAnimation": {
+        "motion": 60,
+        "poses": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          1,
+          0
+        ],
+        "pages": [
+          602,
+          610,
+          618,
+          634,
+          642,
+          610,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 110,
+      "name": "Katou",
+      "arm": 19,
+      "group": 117,
+      "skill": 30,
+      "case": "b2-long-training",
+      "solo": [
+        17332,
+        17382,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Katou_a2602",
+        37,
+        46,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            19,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            19,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            19,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu110",
+      "observedAnimation": {
+        "motion": 62,
+        "poses": [
+          0,
+          2,
+          4,
+          6,
+          7,
+          0,
+          0
+        ],
+        "pages": [
+          586,
+          602,
+          618,
+          634,
+          642,
+          586,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 111,
+      "name": "Wilhelm",
+      "arm": 16,
+      "group": 118,
+      "skill": 30,
+      "case": "b2-long-training",
+      "solo": [
+        21567,
+        21617,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Wilhelm_a0703",
+        38,
+        29,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            16,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            16,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            16,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-menu111",
+      "observedAnimation": {
+        "motion": 60,
+        "poses": [
+          0,
+          0,
+          1,
+          2,
+          1,
+          0,
+          0
+        ],
+        "pages": [
+          378,
+          378,
+          386,
+          394,
+          386,
+          378,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 112,
+      "name": "Motoki",
+      "arm": 16,
+      "group": 119,
+      "skill": 30,
+      "case": "b2-long-training",
+      "solo": [
+        25802,
+        25852,
+        14,
+        52,
+        350,
+        300
+      ],
+      "voice": [
+        "Motoki_a2002",
+        39,
+        37,
+        3,
+        4
+      ],
+      "sameButton": [
+        {
+          "key": "A",
+          "starts": [
+            0,
+            16,
+            0
+          ],
+          "control": [
+            0
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "B",
+          "starts": [
+            1,
+            16,
+            1
+          ],
+          "control": [
+            1
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        },
+        {
+          "key": "C",
+          "starts": [
+            2,
+            16,
+            2
+          ],
+          "control": [
+            2
+          ],
+          "playOffset": 4,
+          "resetOffset": 28
+        }
+      ],
+      "menu": [
+        518,
+        568,
+        14,
+        52,
+        251,
+        247
+      ],
+      "menuCase": "b2-retry112",
+      "observedAnimation": {
+        "motion": 62,
+        "poses": [
+          0,
+          1,
+          2,
+          3,
+          2,
+          1,
+          0
+        ],
+        "pages": [
+          122,
+          130,
+          138,
+          450,
+          138,
+          130,
+          2
+        ]
+      }
+    },
+    {
+      "meka": 10,
+      "name": "Tooru",
+      "arm": 87,
+      "group": 121,
+      "skill": 99,
+      "case": "b2-extra",
+      "solo": [
+        747,
+        797,
+        14,
+        52,
+        374,
+        300
+      ]
+    },
+    {
+      "meka": 77,
+      "name": "Genha",
+      "arm": 24,
+      "group": 122,
+      "skill": 36,
+      "case": "b2-extra",
+      "solo": [
+        1102,
+        1152,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 76,
+      "name": "Yagisawa",
+      "arm": 32,
+      "group": 123,
+      "skill": 44,
+      "case": "b2-extra",
+      "solo": [
+        1457,
+        1507,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 65,
+      "name": "Bachelor",
+      "arm": 29,
+      "group": 124,
+      "skill": 41,
+      "case": "b2-extra",
+      "solo": [
+        1812,
+        1862,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 56,
+      "name": "Quwon",
+      "arm": 14,
+      "group": 125,
+      "skill": 26,
+      "case": "b2-extra",
+      "solo": [
+        2167,
+        2217,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 33,
+      "name": "Ayane",
+      "arm": 24,
+      "group": 126,
+      "skill": 36,
+      "case": "b2-extra",
+      "solo": [
+        2522,
+        2572,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 39,
+      "name": "Tukina",
+      "arm": 40,
+      "group": 127,
+      "skill": 52,
+      "case": "b2-extra",
+      "solo": [
+        2877,
+        2927,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 53,
+      "name": "Leviathan",
+      "arm": 16,
+      "group": 128,
+      "skill": 28,
+      "case": "b2-extra",
+      "solo": [
+        3232,
+        3282,
+        14,
+        52,
+        350,
+        300
+      ]
+    },
+    {
+      "meka": 35,
+      "name": "Leviathan2",
+      "arm": 18,
+      "group": 129,
+      "skill": 30,
+      "case": "b2-extra",
+      "solo": [
+        3587,
+        3637,
+        14,
+        52,
+        350,
+        300
+      ]
+    }
+  ]
+}

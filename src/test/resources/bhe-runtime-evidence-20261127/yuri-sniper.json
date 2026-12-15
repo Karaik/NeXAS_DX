@@ -1,0 +1,275 @@
+{
+  "schema": "nexas.yuri-sniper-runtime-evidence/v1",
+  "date": "2026-11-27",
+  "scope": "新增Yuri19候选：同一静音不激活实例，5份普通输入。仅确认列出的单招、两条具体同靶命中链和自然收尾；不外推任意取消时点/距离。",
+  "package": {
+    "BaldrSky.exe": {
+      "size": 4793856,
+      "sha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9"
+    },
+    "Update3.pac": {
+      "size": 1460561377,
+      "sha256": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3"
+    },
+    "Update4.pac": {
+      "size": 15812,
+      "sha256": "aa46a7145b7cd07165f5581d2b1aeefef05ad70520b6edeb172c98bc16cda02c"
+    }
+  },
+  "overlay": {
+    "path": "target/bhe-tmp/yuri-sniper-runtime-20261127/Update4.pac",
+    "sha256": "aa46a7145b7cd07165f5581d2b1aeefef05ad70520b6edeb172c98bc16cda02c",
+    "bytes": 15812,
+    "actualUnpackDirectory": "target/bhe-tmp/yuri-sniper-runtime-20261127/readback",
+    "exactlyTwoEntries": true,
+    "unpackedBytesMatchCompiledCandidates": true,
+    "entries": [
+      {
+        "name": "Yuri.mek",
+        "bytes": 58452,
+        "sha256": "965cd5a91d5d64cb4a4ea088d350e23638c166d25a918ccb57128e39f23fe77d"
+      },
+      {
+        "name": "Yuri.waz",
+        "bytes": 129893,
+        "sha256": "1900da11228df43b0203c470337d4debeb56db55a51f53709ee99b92a8a86039"
+      }
+    ]
+  },
+  "receipt": {
+    "status": "exited",
+    "exit_code": 0,
+    "failure": null,
+    "finished_at": "2026-11-27T04:34:48.199860+00:00",
+    "background_complete": true,
+    "all_rounds_naturally_closed": true,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "external_write_count": 0,
+    "exception_count": 1
+  },
+  "background": {
+    "ownForegroundSamples": 0,
+    "foregroundSamples": 3446,
+    "plays": 129,
+    "mutedPlays": 129,
+    "successfulPlays": 129
+  },
+  "sourceDirectory": "target/bhe-playable-runtime/frida-background-20261127-yuri-sniper",
+  "columns": {
+    "actualStarts": [
+      "line",
+      "frame",
+      "weapon",
+      "tama",
+      "script",
+      "useLine",
+      "usedBefore",
+      "chainBefore"
+    ],
+    "damage": [
+      "line",
+      "frame",
+      "damage",
+      "hpAfter",
+      "controlBeforeReaction",
+      "stateBeforeReaction"
+    ],
+    "reaction": [
+      "line",
+      "frame",
+      "control",
+      "pendingReaction",
+      "state"
+    ],
+    "recovery": [
+      "line",
+      "frame"
+    ],
+    "motion": [
+      "line",
+      "frame",
+      "fromState",
+      "toState"
+    ],
+    "release": [
+      "line",
+      "frame",
+      "weapon",
+      "entry",
+      "block",
+      "clock",
+      "normalGate",
+      "tama",
+      "script"
+    ],
+    "reset": [
+      "line",
+      "frame",
+      "usedBefore",
+      "chainBefore"
+    ],
+    "sampledObjects": [
+      "line",
+      "frame",
+      "tama",
+      "script",
+      "playerWeapon",
+      "playerBlock"
+    ],
+    "line": "当前events.jsonl的1起始物理行；历史对照另有独立sourceDirectory。"
+  },
+  "observedResults": [
+    {
+      "round": 1,
+      "status": "single_sniper_hit_and_natural_close",
+      "statement": "START19@30，71帧单次90伤，HP6000→5910；首伤距START41帧。"
+    },
+    {
+      "round": 2,
+      "status": "verified_19_to18_link",
+      "statement": "19@30→18@86；71帧枪90，112/113/120/121帧脉冲15/14/14/13，同靶无中间恢复，249恢复。首脉冲前control0但state8，不误判脱控。"
+    },
+    {
+      "round": 3,
+      "status": "mine_only_control",
+      "statement": "20@30，140帧75伤，246恢复。"
+    },
+    {
+      "round": 4,
+      "status": "sniper_started_without_hit",
+      "statement": "20@30→19@108实际START/USE；只有140帧地雷75，没有枪伤，不算连段通过。"
+    },
+    {
+      "round": 5,
+      "status": "verified_mine_to_sniper_link",
+      "statement": "20@30→19@114；140帧雷75、155帧枪90。枪伤前control15/state8，同靶无中间恢复，296恢复。"
+    }
+  ],
+  "historicalLatencyComparison": {
+    "sourceDirectory": "target/bhe-playable-runtime/frida-background-20261125-83",
+    "round": 11,
+    "start": [
+      2093,
+      30
+    ],
+    "firstDamage": [
+      2105,
+      161,
+      90
+    ],
+    "oldLatency": 131,
+    "newLatency": 41,
+    "oldPacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+    "qualification": "旧131帧来自已录制case83，非本轮重跑旧包；本轮正式基线3fb6加候选小覆盖实测41帧，两次单枪观察均90伤。"
+  },
+  "links": [
+    {
+      "round": 2,
+      "weapons": [
+        19,
+        18
+      ],
+      "status": "verified_specific_damage_chain",
+      "startLines": [
+        1168,
+        1190
+      ],
+      "useLines": [
+        1169,
+        1191
+      ],
+      "damageLines": [
+        1177,
+        1200
+      ],
+      "enemyActor": "0x307b3548",
+      "intermediateRecoveryOrIdleLines": [],
+      "followupPreReactionState": 8,
+      "followupPreReactionControl": 0,
+      "recoveryFrame": 249,
+      "attribution": "狙击单独对照只有71帧90；换18后112/113/120/121新增15/14/14/13，与脉冲实际START86对应，不能把原枪伤90混到18。"
+    },
+    {
+      "round": 5,
+      "weapons": [
+        20,
+        19
+      ],
+      "status": "verified_specific_damage_chain",
+      "startLines": [
+        1455,
+        1478
+      ],
+      "useLines": [
+        1456,
+        1479
+      ],
+      "damageLines": [
+        1488,
+        1497
+      ],
+      "enemyActor": "0x214da2e0",
+      "intermediateRecoveryOrIdleLines": [],
+      "followupPreReactionState": 8,
+      "followupPreReactionControl": 15,
+      "recoveryFrame": 296,
+      "attribution": "删狙击的地雷对照只有140帧75；19 START114后155帧新增90，起手至命中41帧，与单狙击30→71的90伤一致。"
+    }
+  ],
+  "limits": [
+    "伤害事件直接记录受伤者而非弹体owner；用单招/删后招对照、真实START/USE、伤害形态和同靶恢复事件归属，未声称逐子体地址全追踪。",
+    "108帧起狙击没有命中，114帧起狙击命中；只确认后一具体时点，接触几何窗口仍影响效果。",
+    "候选仅改变新增19父级瞄准等待及简介，原动作/弹种与原P3发射和取消时点保留；这些静态约束不扩大上述实机范围。",
+    "本轮观察到1条system异常，原记录保留；全部回放完整封存、自然闭合、exit0及回收已实际确认。"
+  ],
+  "sources": [
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-yuri-sniper/state.json",
+      "bytes": 76751,
+      "sha256": "aeae0ae257993e6208f9dc20e83309176632e448550f0634208b65e48a2a43d3"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-yuri-sniper/events.jsonl",
+      "bytes": 793516,
+      "sha256": "6b2f34c42f1a979c85e0b4b7bff05e6d61c2e623264ac55580fc85748e91b00b"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-yuri-sniper/background-plan.json",
+      "bytes": 3679,
+      "sha256": "bbc2be3d052a137db89f430c4d2a9e3dfa4b239c12adc5451a4f01ab4539f92a"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261127-yuri-sniper/manifest.json",
+      "bytes": 33073,
+      "sha256": "3a0d0ff1a3e8485abf2fb7d7b4d8da1c1b602c5514071aa4ba976149cbfbd8cc"
+    },
+    {
+      "path": "target/bhe-background-tests/frida-background-20261127-yuri-sniper.json",
+      "bytes": 50810,
+      "sha256": "862160e1210400ace2a8f061356228a296351d0fdd2c561fb582f61aaaa2bad2"
+    },
+    {
+      "path": "target/bhe-tmp/yuri-sniper-20261127-candidate/inputs-and-candidate.json",
+      "bytes": 6741,
+      "sha256": "c5ce9bb9b8eac522df67f4e3e12477185a7b2c50806f4d956546e99dd33a976c"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261125-83/state.json",
+      "bytes": 969280,
+      "sha256": "4674a8c308b1fd437eaf7f9d976d49a63ff123b61ab361ddeae6d05111b4b41c"
+    },
+    {
+      "path": "target/bhe-playable-runtime/frida-background-20261125-83/events.jsonl",
+      "bytes": 137278791,
+      "sha256": "93fdc6542e372a20164d07a5d5a5b6a5e9a81b67c8db87f29807ef48247a968f"
+    }
+  ],
+  "rounds": [
+    {"round":1,"inputId":"single_sniper","actualStarts":[[1037,30,19,0,0,1038,0,0]],"damage":[[1108,71,90,5910,0,0]],"enemyActor":"0x30ebddf8","reaction":[[1109,71,10,2,0]],"recovery":[[1141,205]],"motion":[[1118,74,0,8],[1137,185,10,11],[1142,205,11,0]],"release":[[1135,139,19,3,3,40,1,0,0]],"reset":[[1143,206,1,1]],"sampledObjects":[[953,0,0,0,-1,0],[1107,60,1,0,19,1],[1125,120,0,0,19,3],[1136,180,0,0,-1,0],[1144,240,0,0,-1,0]],"enemyHp":[6000,5910],"naturalEnd":{"frame":480,"player":{"meka":105,"hp":2000,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"target":{"meka":0,"hp":5910,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"tama":0,"script":0},"observerValid":true,"naturallyClosed":true,"lifecycleExited":true,"replaySha256":"1ecb4cf114128782ee143d5364dee4275fbd04498b0c08222cad15f676c1dacf","inputBytesMatchSchedule":true,"sourceTemplatePrefixPreserved":true},
+    {"round":2,"inputId":"sniper_to_pulse","actualStarts":[[1168,30,19,0,0,1169,0,0],[1190,86,18,1,0,1191,1,1]],"damage":[[1177,71,90,5910,0,0],[1200,112,15,5895,0,8],[1206,113,14,5881,100,8],[1214,120,14,5867,98,8],[1220,121,13,5854,100,8]],"enemyActor":"0x307b3548","reaction":[[1178,71,10,2,0],[1201,112,100,2,8],[1207,113,100,2,8],[1215,120,100,2,8],[1221,121,100,2,8]],"recovery":[[1240,249]],"motion":[[1186,74,0,8],[1237,229,10,11],[1241,249,11,0]],"release":[[1189,86,19,2,2,12,1,1,0],[1230,148,18,2,2,23,1,3,0]],"reset":[[1242,250,2,2]],"sampledObjects":[[1165,0,0,0,-1,0],[1176,60,1,0,19,1],[1213,120,2,0,18,1],[1235,180,2,0,-1,0],[1239,240,0,0,-1,0]],"enemyHp":[6000,5854],"naturalEnd":{"frame":600,"player":{"meka":105,"hp":2000,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"target":{"meka":0,"hp":5854,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"tama":0,"script":0},"observerValid":true,"naturallyClosed":true,"lifecycleExited":true,"replaySha256":"71484236050f81a276bbbb8728db45e9fc6d5cef9e6dc87eb077452c48585be6","inputBytesMatchSchedule":true,"sourceTemplatePrefixPreserved":true},
+    {"round":3,"inputId":"mine_only_control","actualStarts":[[1278,30,20,0,0,1279,0,0]],"damage":[[1302,140,75,5925,0,0]],"enemyActor":"0x216f2010","reaction":[[1303,140,30,2,0]],"recovery":[[1320,246]],"motion":[[1308,141,0,8],[1316,226,10,11],[1321,246,11,0]],"release":[[1294,91,20,1,1,28,1,1,0]],"reset":[[1299,121,1,1]],"sampledObjects":[[1267,0,0,0,-1,0],[1289,60,1,0,20,0],[1298,120,1,0,-1,0],[1312,180,0,0,-1,0],[1319,240,0,0,-1,0]],"enemyHp":[6000,5925],"naturalEnd":{"frame":660,"player":{"meka":105,"hp":2000,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"target":{"meka":0,"hp":5925,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"tama":0,"script":0},"observerValid":true,"naturallyClosed":true,"lifecycleExited":true,"replaySha256":"9993208e949ac36378dee321883edc750e6728e27fb78bc45ee79a3626e3f9ca","inputBytesMatchSchedule":true,"sourceTemplatePrefixPreserved":true},
+    {"round":4,"inputId":"mine_to_sniper","actualStarts":[[1357,30,20,0,0,1358,0,0],[1377,108,19,1,0,1378,1,1]],"damage":[[1387,140,75,5925,0,0]],"enemyActor":"0x215117c0","reaction":[[1388,140,30,2,0]],"recovery":[[1418,246]],"motion":[[1392,141,0,8],[1414,226,10,11],[1419,246,11,0]],"release":[[1373,91,20,1,1,28,1,1,0],[1413,212,19,3,3,40,1,0,0]],"reset":[[1420,247,2,2]],"sampledObjects":[[1347,0,0,0,-1,0],[1367,60,1,0,20,0],[1382,120,1,0,19,0],[1408,180,0,0,19,3],[1416,240,0,0,-1,0]],"enemyHp":[6000,5925],"naturalEnd":{"frame":660,"player":{"meka":105,"hp":2000,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"target":{"meka":0,"hp":5925,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"tama":0,"script":0},"observerValid":true,"naturallyClosed":true,"lifecycleExited":true,"replaySha256":"cb82799994250f37a49ea92d62c1028294aaa5350ef85721825a475192b4c8ad","inputBytesMatchSchedule":true,"sourceTemplatePrefixPreserved":true},
+    {"round":5,"inputId":"mine_to_sniper_delay6","actualStarts":[[1455,30,20,0,0,1456,0,0],[1478,114,19,1,0,1479,1,1]],"damage":[[1488,140,75,5925,0,0],[1497,155,90,5835,15,8]],"enemyActor":"0x214da2e0","reaction":[[1489,140,30,2,0],[1498,155,100,2,8]],"recovery":[[1523,296]],"motion":[[1493,141,0,8],[1521,276,10,11],[1524,296,11,0]],"release":[[1473,91,20,1,1,28,1,1,0],[1518,223,19,3,3,40,1,0,0]],"reset":[[1525,297,2,2]],"sampledObjects":[[1446,0,0,0,-1,0],[1468,60,1,0,20,0],[1483,120,1,0,19,0],[1508,180,0,0,19,2],[1519,240,0,0,-1,0]],"enemyHp":[6000,5835],"naturalEnd":{"frame":660,"player":{"meka":105,"hp":2000,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"target":{"meka":0,"hp":5835,"active":-1,"state":0,"control":0,"zRaw":0,"heatRaw":0,"normalGate":1},"tama":0,"script":0},"observerValid":true,"naturallyClosed":true,"lifecycleExited":true,"replaySha256":"4a7cdf3c0d10d6137b9bbd4e69798d65bc07eb4d4da06c1809fac43f7083c602","inputBytesMatchSchedule":true,"sourceTemplatePrefixPreserved":true}
+  ]
+}

@@ -1,0 +1,2039 @@
+{
+  "schema": "sou-snow-moon-resource-candidate/v1",
+  "date": "2026-11-27",
+  "formalPacPreserved": "3fb6aa8b24efae2ec02ec089c2b136a18e08ea943f63ad06f6917ad652af46d3",
+  "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+  "runtimeValidated": false,
+  "runs": [
+    {
+      "case": "frida-background-20261127-snow-a-short",
+      "candidatePacSha256": "c02b2da46b5de0d30ec8e9ef4318947b92f4b00cd9eadeac0b82b47244b2c821",
+      "input": "A held counters30..33;660frames",
+      "status": "failed_natural_completion",
+      "start": [
+        {
+          "counter": 30,
+          "weapon": 135,
+          "meka": 113
+        }
+      ],
+      "damage": [
+        {
+          "counter": 80,
+          "damage": 75,
+          "hpAfter": 5925
+        },
+        {
+          "counter": 144,
+          "damage": 75,
+          "hpAfter": 5850
+        },
+        {
+          "counter": 180,
+          "damage": 161,
+          "hpAfter": 5689
+        },
+        {
+          "counter": 210,
+          "damage": 75,
+          "hpAfter": 5614
+        },
+        {
+          "counter": 246,
+          "damage": 161,
+          "hpAfter": 5453
+        },
+        {
+          "counter": 276,
+          "damage": 75,
+          "hpAfter": 5378
+        },
+        {
+          "counter": 312,
+          "damage": 161,
+          "hpAfter": 5217
+        },
+        {
+          "counter": 342,
+          "damage": 75,
+          "hpAfter": 5142
+        },
+        {
+          "counter": 378,
+          "damage": 161,
+          "hpAfter": 4981
+        },
+        {
+          "counter": 408,
+          "damage": 75,
+          "hpAfter": 4906
+        },
+        {
+          "counter": 444,
+          "damage": 161,
+          "hpAfter": 4745
+        },
+        {
+          "counter": 474,
+          "damage": 75,
+          "hpAfter": 4670
+        },
+        {
+          "counter": 510,
+          "damage": 161,
+          "hpAfter": 4509
+        },
+        {
+          "counter": 540,
+          "damage": 75,
+          "hpAfter": 4434
+        },
+        {
+          "counter": 576,
+          "damage": 161,
+          "hpAfter": 4273
+        },
+        {
+          "counter": 606,
+          "damage": 75,
+          "hpAfter": 4198
+        },
+        {
+          "counter": 642,
+          "damage": 161,
+          "hpAfter": 4037
+        }
+      ],
+      "naturalEnd": {
+        "tick": 1024,
+        "counter": 660,
+        "player": {
+          "meka": 113,
+          "hp": 2000,
+          "active": 135,
+          "state": 0,
+          "control": 0,
+          "group": 120,
+          "skill": 455,
+          "block": 2,
+          "slot71Clock": 51,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2302,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 1000,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 4037,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 51,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "targetPresent": true,
+        "targetHp": 4037,
+        "lastObservedTargetHp": 4037,
+        "tama": 1,
+        "script": 0,
+        "playerHp": 2000
+      },
+      "exitCode": 0,
+      "guardViolations": [],
+      "mutedPlays": 152,
+      "successfulPlays": 152,
+      "foregroundSamples": 1028,
+      "ownForegroundSamples": 0,
+      "sampler": "rejected before capture: requested659 but prepared length660; failed artifacts retained",
+      "finding": "One START repeatedly released because original recovery NEXT fell into appended phase3, which returned to recovery2."
+    },
+    {
+      "case": "frida-background-20261127-snow-b-short",
+      "candidatePacSha256": "cf0230079d9f44eb3242d2e585a83e2d11766070f5031559852f6ea5ceedf081",
+      "input": "A held counters30..33;660frames",
+      "status": "single_target_naturally_closed",
+      "startCount": 1,
+      "damage": [
+        {
+          "counter": 80,
+          "damage": 75
+        },
+        {
+          "counter": 180,
+          "damage": 161
+        }
+      ],
+      "naturalEnd": {
+        "tick": 1024,
+        "counter": 660,
+        "player": {
+          "meka": 113,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 120,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 144,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2302,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 5764,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 594,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "targetPresent": true,
+        "targetHp": 5764,
+        "lastObservedTargetHp": 5764,
+        "tama": 0,
+        "script": 0,
+        "playerHp": 2000
+      },
+      "exitCode": 0,
+      "guardViolations": [],
+      "mutedPlays": 38,
+      "successfulPlays": 38,
+      "foregroundSamples": 1028,
+      "ownForegroundSamples": 0,
+      "sampler": "not accepted: target wait wrapper rejected launching transition; later direct RPM launch missed the process; existing discrete observer and native end snapshot used",
+      "finding": "Explicit END removed repeated releases; one START, two positive damage events and zero actors/scripts at final state."
+    },
+    {
+      "case": "frida-background-20261127-snow-b-long",
+      "candidatePacSha256": "cf0230079d9f44eb3242d2e585a83e2d11766070f5031559852f6ea5ceedf081",
+      "input": "A held counters30..199;900frames",
+      "status": "naturally_closed_but_charge_fidelity_failed",
+      "startCount": 1,
+      "damage": [
+        {
+          "counter": 90,
+          "damage": 75
+        },
+        {
+          "counter": 190,
+          "damage": 161
+        }
+      ],
+      "naturalEnd": {
+        "tick": 1264,
+        "counter": 900,
+        "player": {
+          "meka": 113,
+          "hp": 2000,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 120,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 174,
+          "nextState": -1,
+          "sdBudgetRaw": 4,
+          "xRaw": 2302,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "target": {
+          "meka": 0,
+          "hp": 5764,
+          "active": -1,
+          "state": 0,
+          "control": 0,
+          "group": 9,
+          "skill": 0,
+          "block": 0,
+          "slot71Clock": 84,
+          "nextState": -999,
+          "sdBudgetRaw": 4,
+          "xRaw": 2402,
+          "yRaw": 1808,
+          "zRaw": 0,
+          "heatRaw": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "fcRaw": 20000
+        },
+        "targetPresent": true,
+        "targetHp": 5764,
+        "lastObservedTargetHp": 5764,
+        "tama": 0,
+        "script": 0,
+        "playerHp": 2000
+      },
+      "exitCode": 0,
+      "guardViolations": [],
+      "mutedPlays": 35,
+      "successfulPlays": 35,
+      "foregroundSamples": 1268,
+      "ownForegroundSamples": 0,
+      "sampler": "not accepted: target wait wrapper rejected suspended_installing_hooks; existing discrete observer and native end snapshot used",
+      "finding": "Held cast releases10frames later but still has100frames between positive hits, identical to tap. The16-wide low bin swallowed the ordinary10-increment budget difference."
+    },
+    {
+      "case": "frida-background-20261127-combined-sou-freja",
+      "candidate": "C",
+      "roundId": 1,
+      "replaySlot": 31,
+      "status": "single_target_sequence_and_cleanup_verified",
+      "observer": {
+        "replaySha256": "2db265d55014c55a69fb7d344e1ac9cf0b397290e34fa832d9cf9964982b4d1e",
+        "inputSha256": "a22d5c8d373d116d8a65fc5c3c41dec32a1fffbc4d5363a8d0a337abf86e90ee",
+        "seedSha256": "2df84a8adaa87ddc3328b59fff1a6fd1935abde3b9f13eeff9efc90be948898f",
+        "inputFrames": 660,
+        "valid": true
+      },
+      "start": [
+        {
+          "counter": 30,
+          "weapon": 135
+        }
+      ],
+      "damage": [
+        {
+          "counter": 80,
+          "damage": 75,
+          "hpAfter": 5925
+        },
+        {
+          "counter": 180,
+          "damage": 161,
+          "hpAfter": 5764
+        }
+      ],
+      "releaseToFinalHitCounterGaps": [
+        100
+      ],
+      "naturalEnd": {
+        "counter": 660,
+        "playerActive": -1,
+        "playerControl": 0,
+        "targetHp": 5764,
+        "targetActive": -1,
+        "tama": 0,
+        "script": 0
+      },
+      "lifecycleExited": true,
+      "exitState": {
+        "tick": 1024,
+        "counter": 660,
+        "tama": 0,
+        "script": 0,
+        "player": {
+          "meka": 111,
+          "active": -1,
+          "control": 0
+        },
+        "target": {
+          "meka": 0,
+          "active": -1,
+          "control": 0
+        },
+        "flagsExited": true,
+        "trainingReady": true
+      }
+    },
+    {
+      "case": "frida-background-20261127-combined-sou-freja",
+      "candidate": "C",
+      "roundId": 2,
+      "replaySlot": 32,
+      "status": "single_target_sequence_and_cleanup_verified",
+      "observer": {
+        "replaySha256": "35ea1b66c15a87792087fd8e4510b0597cac4576a0212deba4c7ec64a517fa79",
+        "inputSha256": "484bfc1bcfdf11edd8410505393c883e64ef38e215ea17f71889e1d6c3f54c75",
+        "seedSha256": "2df84a8adaa87ddc3328b59fff1a6fd1935abde3b9f13eeff9efc90be948898f",
+        "inputFrames": 900,
+        "valid": true
+      },
+      "start": [
+        {
+          "counter": 30,
+          "weapon": 135
+        }
+      ],
+      "damage": [
+        {
+          "counter": 90,
+          "damage": 75,
+          "hpAfter": 5925
+        },
+        {
+          "counter": 200,
+          "damage": 170,
+          "hpAfter": 5755
+        }
+      ],
+      "releaseToFinalHitCounterGaps": [
+        110
+      ],
+      "naturalEnd": {
+        "counter": 900,
+        "playerActive": -1,
+        "playerControl": 0,
+        "targetHp": 5755,
+        "targetActive": -1,
+        "tama": 0,
+        "script": 0
+      },
+      "lifecycleExited": true,
+      "exitState": {
+        "tick": 1929,
+        "counter": 900,
+        "tama": 0,
+        "script": 0,
+        "player": {
+          "meka": 111,
+          "active": -1,
+          "control": 0
+        },
+        "target": {
+          "meka": 0,
+          "active": -1,
+          "control": 0
+        },
+        "flagsExited": true,
+        "trainingReady": true
+      }
+    },
+    {
+      "case": "frida-background-20261127-combined-sou-freja",
+      "candidate": "C",
+      "roundId": 3,
+      "replaySlot": 33,
+      "status": "single_target_sequence_and_cleanup_verified",
+      "observer": {
+        "replaySha256": "612f3a46ed9e43cedb5bbbf5849b83fac17404173551d477a6459bbaafa101a3",
+        "inputSha256": "f9ce003f415c2ba00c226b32ecaef5779c2767932cc78f96aa5a049f627084bb",
+        "seedSha256": "2df84a8adaa87ddc3328b59fff1a6fd1935abde3b9f13eeff9efc90be948898f",
+        "inputFrames": 1000,
+        "valid": true
+      },
+      "start": [
+        {
+          "counter": 30,
+          "weapon": 135
+        },
+        {
+          "counter": 400,
+          "weapon": 135
+        }
+      ],
+      "damage": [
+        {
+          "counter": 80,
+          "damage": 75,
+          "hpAfter": 5925
+        },
+        {
+          "counter": 180,
+          "damage": 161,
+          "hpAfter": 5764
+        },
+        {
+          "counter": 450,
+          "damage": 75,
+          "hpAfter": 5689
+        },
+        {
+          "counter": 550,
+          "damage": 161,
+          "hpAfter": 5528
+        }
+      ],
+      "releaseToFinalHitCounterGaps": [
+        100,
+        100
+      ],
+      "naturalEnd": {
+        "counter": 1000,
+        "playerActive": -1,
+        "playerControl": 0,
+        "targetHp": 5528,
+        "targetActive": -1,
+        "tama": 0,
+        "script": 0
+      },
+      "lifecycleExited": true,
+      "exitState": {
+        "tick": 2934,
+        "counter": 1000,
+        "tama": 0,
+        "script": 0,
+        "player": {
+          "meka": 111,
+          "active": -1,
+          "control": 0
+        },
+        "target": {
+          "meka": 0,
+          "active": -1,
+          "control": 0
+        },
+        "flagsExited": true,
+        "trainingReady": true
+      }
+    },
+    {
+      "case": "frida-background-20261127-snow-pair",
+      "candidatePacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "status": "two_independent_victims_hit_interrupt_cleanup_and_native_exit_verified",
+      "stage": {
+        "row": 2,
+        "rank": 8,
+        "map": 57
+      },
+      "initialRoster": [
+        {
+          "actor": "0x26889938",
+          "slot": 0,
+          "team": 1,
+          "meka": 113,
+          "hp": 2000,
+          "xRaw": 1100,
+          "yRaw": 1250,
+          "zRaw": 0
+        },
+        {
+          "actor": "0x2688d2c8",
+          "slot": 1,
+          "team": 2,
+          "meka": 2,
+          "hp": 1200,
+          "xRaw": 1050,
+          "yRaw": 850,
+          "zRaw": 0
+        },
+        {
+          "actor": "0x268ce020",
+          "slot": 2,
+          "team": 2,
+          "meka": 3,
+          "hp": 2000,
+          "xRaw": 1150,
+          "yRaw": 850,
+          "zRaw": 0
+        }
+      ],
+      "equipment": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        135,
+        136,
+        137,
+        -1,
+        -1
+      ],
+      "inputAttempts": [
+        {
+          "attempt": 1,
+          "counter": 305,
+          "sent": true,
+          "requestedWeapon": 135,
+          "reason": "in_range_ready",
+          "targets": [
+            {
+              "actor": "0x2688d2c8",
+              "slot": 1,
+              "meka": 2,
+              "hp": 1200,
+              "xRaw": 853,
+              "yRaw": 898,
+              "zRaw": 0,
+              "distance": 58.872745513916016
+            },
+            {
+              "actor": "0x268ce020",
+              "slot": 2,
+              "meka": 3,
+              "hp": 2000,
+              "xRaw": 685,
+              "yRaw": 1034,
+              "zRaw": 0,
+              "distance": 161.22654724121094
+            }
+          ],
+          "outsideCount": 0
+        },
+        {
+          "attempt": 2,
+          "counter": 783,
+          "sent": true,
+          "requestedWeapon": 135,
+          "reason": "in_range_ready",
+          "targets": [
+            {
+              "actor": "0x2688d2c8",
+              "slot": 1,
+              "meka": 2,
+              "hp": 1200,
+              "xRaw": 718,
+              "yRaw": 1100,
+              "zRaw": 0,
+              "distance": 157.17823791503906
+            },
+            {
+              "actor": "0x268ce020",
+              "slot": 2,
+              "meka": 3,
+              "hp": 2000,
+              "xRaw": 428,
+              "yRaw": 968,
+              "zRaw": 0,
+              "distance": 161.48374938964844
+            }
+          ],
+          "outsideCount": 0
+        }
+      ],
+      "actualStarts": [
+        {
+          "tick": 798,
+          "recordingCounter": 305,
+          "weapon": 135,
+          "meka": 113
+        },
+        {
+          "tick": 1276,
+          "recordingCounter": 783,
+          "weapon": 135,
+          "meka": 113
+        }
+      ],
+      "nativeActive135Transitions": [
+        {
+          "counter": 306,
+          "actor": "0x26889938",
+          "active": 135,
+          "group": 120,
+          "skill": 455
+        },
+        {
+          "counter": 784,
+          "actor": "0x26889938",
+          "active": 135,
+          "group": 120,
+          "skill": 455
+        }
+      ],
+      "inputReadback": {
+        "frames": 6092,
+        "nativeObservedFrames": 6092,
+        "allRecordedEdgeHeldPairsMatch": true,
+        "actualAEdges": [
+          305,
+          783
+        ],
+        "replaySha256": "b8ebe88be265b603f24aa300fddd73e255ec4abdcb0c8aa1b17b18e7bb7ca460",
+        "inputSha256": "80b883514daae33f0e71831936770134c7bbb83392be103794c6c8ddb9747253"
+      },
+      "firstCast": {
+        "actualInterruptionCounter": 335,
+        "nextSampleCounter": 345,
+        "playerActive": -1,
+        "playerControl": 27,
+        "allTamaAtSample": 0,
+        "qualification": "The first windup was interrupted by real incoming damage; the preparation field did not remain."
+      },
+      "secondCast": {
+        "initialHpLossWindow": [
+          825,
+          840
+        ],
+        "initialHpLossByMeka": {
+          "2": 80,
+          "3": 78
+        },
+        "terminalHpLossWindow": [
+          930,
+          945
+        ],
+        "terminalHpLossByMeka": {
+          "2": 172,
+          "3": 173
+        },
+        "positionsUnchangedAtSampleCounters": [
+          840,
+          855,
+          870,
+          885,
+          900,
+          915
+        ],
+        "clockAdvanceOverThose75Counters": {
+          "2": 37,
+          "3": 37
+        },
+        "multiVictimDamageObserved": true,
+        "fullMovementFreezeCausalityEstablished": false,
+        "qualification": "Both victims were hit by the same cast. Their sampled positions stayed fixed, but their original active skills contain braking segments and their action clocks kept advancing at roughly half rate. This does not establish complete movement/action freeze equivalence."
+      },
+      "selectedSamples": {
+        "victimSlotOrder": [
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "counter": 330,
+            "playerActive": 135,
+            "playerXY": [
+              782,
+              917
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                822,
+                883,
+                0
+              ],
+              [
+                731,
+                1108,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              15,
+              13
+            ],
+            "tama": 1,
+            "script": 2
+          },
+          {
+            "counter": 345,
+            "playerActive": -1,
+            "playerXY": [
+              752,
+              926
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                792,
+                892,
+                0
+              ],
+              [
+                759,
+                1105,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              23,
+              21
+            ],
+            "tama": 0,
+            "script": 4
+          },
+          {
+            "counter": 810,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                752,
+                1063,
+                0
+              ],
+              [
+                480,
+                854,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              59,
+              11
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 825,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1200,
+              2000
+            ],
+            "victimXYZ": [
+              [
+                749,
+                1057,
+                0
+              ],
+              [
+                488,
+                862,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                0
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              66,
+              18
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 840,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              0,
+              27
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 855,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              7,
+              34
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 870,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              15,
+              42
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 885,
+            "playerActive": 135,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              22,
+              49
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 900,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              30,
+              57
+            ],
+            "tama": 7,
+            "script": 0
+          },
+          {
+            "counter": 915,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                747,
+                1056,
+                0
+              ],
+              [
+                519,
+                913,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                13,
+                1
+              ],
+              [
+                14,
+                14,
+                0
+              ]
+            ],
+            "victimClock": [
+              37,
+              64
+            ],
+            "tama": 5,
+            "script": 0
+          },
+          {
+            "counter": 930,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              1120,
+              1922
+            ],
+            "victimXYZ": [
+              [
+                759,
+                1057,
+                0
+              ],
+              [
+                517,
+                897,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                -1,
+                -1
+              ],
+              [
+                14,
+                12,
+                0
+              ]
+            ],
+            "victimClock": [
+              44,
+              2
+            ],
+            "tama": 2,
+            "script": 2
+          },
+          {
+            "counter": 945,
+            "playerActive": -1,
+            "playerXY": [
+              574,
+              1037
+            ],
+            "victimHp": [
+              948,
+              1749
+            ],
+            "victimXYZ": [
+              [
+                825,
+                1064,
+                0
+              ],
+              [
+                495,
+                842,
+                0
+              ]
+            ],
+            "victimSkills": [
+              [
+                13,
+                -1,
+                -1
+              ],
+              [
+                14,
+                12,
+                0
+              ]
+            ],
+            "victimClock": [
+              55,
+              13
+            ],
+            "tama": 1,
+            "script": 0
+          }
+        ]
+      },
+      "recordEndObjects": {
+        "meka": 2,
+        "tama": 1,
+        "script": 0
+      },
+      "sceneExitObjects": {
+        "meka": 2,
+        "tama": 0,
+        "script": 0
+      },
+      "playerDeathCounter": 5608,
+      "nativeRecordEndCounter": 6092,
+      "clearClaim": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": null,
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "mutedPlays": 1239,
+        "successfulPlays": 1239,
+        "foregroundSamples": 6795,
+        "ownForegroundSamples": 0
+      },
+      "eventsSha256": "b175d0f13652aa5b31ec670c1c1b6489bcac2baf2cede35e1733dedb7700d02c"
+    },
+    {
+      "case": "frida-background-20261127-snow-group",
+      "kind": "original_eight_enemy_scene_approach_failed",
+      "status": "failed_before_any_135_start",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "scene": {
+        "stageRow": 1,
+        "stageRank": 6,
+        "map": 27,
+        "equipment": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          135,
+          136,
+          137,
+          -1,
+          -1
+        ],
+        "counter": 181
+      },
+      "roster": [
+        {
+          "slot": 0,
+          "team": 1,
+          "meka": 113,
+          "hp": 2000
+        },
+        {
+          "slot": 1,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 2,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 3,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 4,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 5,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 6,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 7,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        },
+        {
+          "slot": 8,
+          "team": 2,
+          "meka": 63,
+          "hp": 200
+        }
+      ],
+      "inputAttempts": [
+        {
+          "type": "background_hell_input_attempt",
+          "attempt": 1,
+          "counter": 361,
+          "sent": false,
+          "requestedWeapon": 135,
+          "reason": "approaching",
+          "targets": [
+            {
+              "actor": "0x2619b4a0",
+              "slot": 8,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1715,
+              "yRaw": 1608,
+              "zRaw": 0,
+              "distance": 395.6829528808594
+            },
+            {
+              "actor": "0x261707e0",
+              "slot": 5,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1517,
+              "yRaw": 1361,
+              "zRaw": 0,
+              "distance": 468.67047119140625
+            }
+          ],
+          "outsideCount": 8,
+          "movementWitness": null
+        },
+        {
+          "type": "background_hell_input_attempt",
+          "attempt": 2,
+          "counter": 961,
+          "sent": false,
+          "requestedWeapon": 135,
+          "reason": "approaching",
+          "targets": [
+            {
+              "actor": "0x261681b8",
+              "slot": 1,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 1590,
+              "yRaw": 1279,
+              "zRaw": 0,
+              "distance": 345.46923828125
+            },
+            {
+              "actor": "0x2616bb48",
+              "slot": 2,
+              "meka": 63,
+              "hp": 200,
+              "xRaw": 828,
+              "yRaw": 1173,
+              "zRaw": 0,
+              "distance": 426.1842346191406
+            }
+          ],
+          "outsideCount": 8,
+          "movementWitness": {
+            "actor": "0x2616bb48",
+            "slot": 2,
+            "meka": 63,
+            "fromCounter": 946,
+            "toCounter": 961,
+            "from": [
+              843,
+              1158,
+              0
+            ],
+            "to": [
+              828,
+              1173,
+              0
+            ],
+            "previousCounter": 960,
+            "previous": [
+              829,
+              1172,
+              0
+            ],
+            "distanceSquared": 450,
+            "stepDistanceSquared": 2
+          }
+        }
+      ],
+      "observed135Activations": [],
+      "actual135Starts": [],
+      "inputObservation": {
+        "frames": 7201,
+        "first": 0,
+        "last": 7200,
+        "contiguous": true,
+        "aHeldFrames": 0,
+        "dHeldFrames": 0,
+        "savedReplayVerified": false,
+        "boundary": "No native outcome or recording-save completion was observed. Any replay inherited from the seed is not this failed run."
+      },
+      "failure": "Hell recording input: Hell recording reached its finite frame budget without normal completion",
+      "finalSample": {
+        "counter": 7185,
+        "playerHp": 1157,
+        "enemyHp": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "objects": {
+          "meka": 9,
+          "tama": 16,
+          "script": 0
+        }
+      },
+      "naturalCompletion": false,
+      "effectAccepted": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": "background_controller_failed",
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "stage": "hell_recording",
+        "foregroundSamples": 7694,
+        "ownForegroundSamples": 0,
+        "blockedWindowCalls": 2,
+        "buffers": 14808,
+        "plays": 14391,
+        "mutedPlays": 14391,
+        "volumeWrites": 163904,
+        "successfulPlays": 14391
+      },
+      "eventsSha256": "328d080581bd97d45ec93c2c73f521067b8099164279d20baf5761a83acdd8fa",
+      "lesson": "Walking toward the two nearest enemies was insufficient; at961 the pair was on opposite sides. Expired180-counter windows consumed both attempts and disabled later opportunities. The replacement schedule uses only ordinary D/direction inputs, cluster selection and persistent opportunities; this run remains failed."
+    },
+    {
+      "case": "frida-background-20261127-snow-group-dash",
+      "kind": "original_eight_enemy_scene_search_dash_approach",
+      "status": "failed_before_any_135_start",
+      "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+      "pacSha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+      "scene": {
+        "stageRow": 1,
+        "stageRank": 6,
+        "map": 27,
+        "equipment": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          135,
+          136,
+          137,
+          -1,
+          -1
+        ],
+        "counter": 181
+      },
+      "roster": {
+        "player": 113,
+        "enemySlots": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "enemyMeka": 63,
+        "distinctEnemyPointers": 8
+      },
+      "inputObservation": {
+        "frames": 7201,
+        "range": [
+          0,
+          7200
+        ],
+        "contiguous": true,
+        "aHeldFrames": 0,
+        "dHeldFrames": 1080,
+        "dPulseCount": 60,
+        "firstDPulsesExclusive": [
+          [
+            181,
+            199
+          ],
+          [
+            294,
+            312
+          ],
+          [
+            453,
+            471
+          ]
+        ],
+        "observedInputSha256": "ee16fef97893fa6a974d0af3ccc193ed7f8c5a53dc494268f885204cfd2b3be5",
+        "savedReplayVerified": false,
+        "boundary": "No native recording-save completion or HellReplay003.dat exists for this run. Seed Replay003.dat is a separate inherited training replay and is not accepted as this recording."
+      },
+      "observed135Activations": [],
+      "actual135Starts": [],
+      "enemyDamageEvents": 0,
+      "ordinaryDashWitness": {
+        "snapshots": [
+          {
+            "counter": 195,
+            "playerXYZ": [
+              1252,
+              2200,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              4,
+              0
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1141,
+                  1679,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  3,
+                  0,
+                  12
+                ],
+                "distance": 532.6932
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1678,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  3,
+                  0,
+                  12
+                ],
+                "distance": 522.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1202,
+                  1800,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  0,
+                  14,
+                  0,
+                  4
+                ],
+                "distance": 403.1129
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1851,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  14
+                ],
+                "distance": 349.0
+              }
+            ]
+          },
+          {
+            "counter": 210,
+            "playerXYZ": [
+              1252,
+              1990,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              5,
+              10
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1127,
+                  1629,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  12
+                ],
+                "distance": 382.0288
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1618,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  -1,
+                  -1,
+                  26
+                ],
+                "distance": 372.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1202,
+                  1800,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  0,
+                  14,
+                  1,
+                  4
+                ],
+                "distance": 196.4688
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1803,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  14
+                ],
+                "distance": 187.0
+              }
+            ]
+          },
+          {
+            "counter": 225,
+            "playerXYZ": [
+              1252,
+              1915,
+              0
+            ],
+            "playerStateSkillClock": [
+              3,
+              5,
+              25
+            ],
+            "enemies": [
+              {
+                "slot": 1,
+                "hp": 200,
+                "xyz": [
+                  1109,
+                  1584,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  12
+                ],
+                "distance": 360.569
+              },
+              {
+                "slot": 2,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1566,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  0,
+                  12
+                ],
+                "distance": 349.0
+              },
+              {
+                "slot": 4,
+                "hp": 200,
+                "xyz": [
+                  1191,
+                  1773,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  1,
+                  19
+                ],
+                "distance": 154.5477
+              },
+              {
+                "slot": 7,
+                "hp": 200,
+                "xyz": [
+                  1252,
+                  1754,
+                  0
+                ],
+                "stateSkillEntryClock": [
+                  2,
+                  14,
+                  2,
+                  6
+                ],
+                "distance": 161.0
+              }
+            ]
+          }
+        ],
+        "sameMovingEnemySlot": 7,
+        "enemyWorldY": [
+          1851,
+          1803,
+          1754
+        ],
+        "playerWorldY": [
+          2200,
+          1990,
+          1915
+        ],
+        "distance": [
+          349,
+          187,
+          161
+        ],
+        "conclusion": "Ordinary D plus native movement genuinely reduced distance to a retreating enemy. At225 slots4/7 were154.55/161 away and slots1/2 were360.57/349 away, but player remainedstate3/skill5. No A was sent, so no inside/outside effect comparison or freeze acceptance follows.",
+        "nearestSecondEnemyAtNormalStateSample": [
+          4695,
+          171.8284
+        ],
+        "samplingBoundary": "Normal-state closest pair is a15-counter sample observation, not an exhaustive per-counter minimum."
+      },
+      "failure": "Hell recording input: Hell recording reached its finite frame budget without normal completion",
+      "finalPlayerHp": 43,
+      "finalSample": {
+        "counter": 7185,
+        "enemyHp": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "objects": {
+          "meka": 9,
+          "tama": 28,
+          "script": 0
+        }
+      },
+      "naturalCompletion": false,
+      "effectAccepted": false,
+      "exit": {
+        "exit_code": 0,
+        "failure": "background_controller_failed",
+        "owned_process_exit_confirmed": true,
+        "guard_cleanup_complete": true,
+        "cleanup_pending": false,
+        "external_write_count": 0
+      },
+      "muteAndForeground": {
+        "stage": "hell_recording",
+        "foregroundSamples": 7694,
+        "ownForegroundSamples": 0,
+        "blockedWindowCalls": 2,
+        "buffers": 17055,
+        "plays": 16620,
+        "mutedPlays": 16620,
+        "volumeWrites": 197687,
+        "successfulPlays": 16620
+      },
+      "eventsSha256": "a8e96926dc6d6d62531e5d749cd11d934bfb5ee73557c34b2f92b5517e859bf6",
+      "conclusion": "Both genuine cast opportunities remained available throughout the run, but none satisfied the ordinary-state/range/moving-enemy conditions before the finite7200-counter budget. This is an entry failure, not a Snow Moon effect-fidelity failure or successful group-freeze test.",
+      "inputAttemptSummary": {
+        "count": 38,
+        "sent": 0,
+        "counterRange": [
+          361,
+          7085
+        ],
+        "reasonCounts": {
+          "approaching": 36,
+          "player_busy": 2
+        },
+        "selectedObservations": [
+          {
+            "counter": 361,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 8,
+            "targetSlots": [
+              4,
+              1
+            ],
+            "distances": [
+              348.323,
+              514.709
+            ],
+            "movingSlot": null
+          },
+          {
+            "counter": 2923,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 6,
+            "targetSlots": [
+              5,
+              2
+            ],
+            "distances": [
+              180.679,
+              210.238
+            ],
+            "movingSlot": 2
+          },
+          {
+            "counter": 7085,
+            "sent": false,
+            "reason": "approaching",
+            "outsideCount": 8,
+            "targetSlots": [
+              8,
+              6
+            ],
+            "distances": [
+              448.326,
+              624.866
+            ],
+            "movingSlot": 8
+          }
+        ],
+        "fullObservations": "target/snow-flare-audit-20261127/snow-group-dash-result.json and the hash-bound original events.jsonl"
+      }
+    }
+  ],
+  "pending": [
+    "movement freeze with an enemy demonstrably moving through the effect window",
+    "inside/outside and height boundaries",
+    "zero enemy",
+    "special contact解除 and charge replenishment beyond one stored allocation remain approximations"
+  ],
+  "resourceRegressions": {
+    "recoveryRed": "1failure,0errors: final NEXT entered appended3",
+    "recoveryGreen": "7tests,0failures,0errors",
+    "ordinaryChargeRed": "1failure,0errors: normal held budget84 collapsed to80",
+    "gameHandoff": "snow-group-dash failed at the recording budget and was cleaned up; parent was immediately given the game slot for Sou153 actual training. No snow game remains running.",
+    "candidateC": {
+      "tests": 35,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "candidateC": {
+    "state": "single_target_short_long_repeat_verified_multi_target_pending",
+    "change": "Retain integer budgets for the normal fresh-cast charge interval derived from current MEK heat cost and source charge consumption/period; higher budgets still use16-step bins. Recovery exit is explicit END.",
+    "freshCastParentCounters": [
+      8,
+      9,
+      14
+    ],
+    "freshCastBudgets": [
+      84,
+      85,
+      90
+    ],
+    "maximumAllocationBudgets": [
+      160,
+      200,
+      320
+    ],
+    "sourceSha256": "c7b610c26a719042b8bcbeec1be42bb61de8fecb2076260fb1dae8695e0fa218",
+    "testsSha256": "448b74bd3ee8c44812738065e2f0035de5a0c200eb30ae510afe7be59292b9da",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "pacSha256": "1f5c398dba8e17683eeac5250474732e23937a339f25b8982101a9d82ffbd53c",
+    "buildReceipt": "target/bhe-candidate-builds/run_20261127_130101_365_11f4c70a/build.json",
+    "validatedScope": [
+      "one normal short cast",
+      "one normal held cast with10additional counter updates",
+      "two independent short casts in one replay",
+      "natural exit and zero TAMA/SCRIPT at each of the three native final states"
+    ],
+    "sessionExit": {
+      "exit_code": 0,
+      "failure": null,
+      "owned_process_exit_confirmed": true,
+      "guard_cleanup_complete": true,
+      "cleanup_pending": false,
+      "external_write_count": 0,
+      "foregroundSamples": 15911,
+      "ownForegroundSamples": 0,
+      "mutedPlays": 726,
+      "successfulPlays": 726
+    },
+    "batchBoundary": "The full combined batch all_rounds_naturally_closed is false because of Sou63 replay slots21/22/23. Only135 slots31/32/33 are accepted here; these three rounds all naturally closed."
+  },
+  "testEntryPreparation": {
+    "case": "frida-background-20261127-snow-one-moving",
+    "status": "prepared_not_launched",
+    "scenario": "snow-group",
+    "scope": "Only tools/bhe_background_test and this small evidence were edited; original game values, enemyAI and both failed runs remain preserved.",
+    "purpose": "Row2 already proved two independent victims damaged in one release. Row1 now seeks one demonstrably moving close enemy plus an outside comparison reviewed at actual impact.",
+    "entryPolicy": {
+      "targetsRequired": 1,
+      "preferredTarget": "nearest grounded enemy with a real world-displacement witness; otherwise approach the nearest enemy",
+      "rangeAtInput": 170,
+      "outsideAtInputIsGate": false,
+      "fixedPlayerStateIsGate": false,
+      "aRequires": "alive, active=-1, control=0, recent enemy motion; releaseD before ordinaryA",
+      "retry": "An unacceptedA does not consume a successful cast. Retry after a native state change or control recovery, otherwise after30counters in the same available state.",
+      "stop": "Two actual135active transitions, at least420counters apart; then neutral to native outcome within the existing finite budget."
+    },
+    "offlineChecks": {
+      "initialRedFailures": 4,
+      "recoveryRedFailures": 1,
+      "finalTests": 88,
+      "failures": 0,
+      "errors": 0,
+      "jsSyntax": "passed",
+      "diffWhitespace": "passed",
+      "log": "target/snow-flare-audit-20261127/hell-one-moving-final-green.log"
+    },
+    "fixedOldTrajectoryReplay": {
+      "path": "target/snow-flare-audit-20261127/hell-one-moving-trace-replay.json",
+      "inputRequests": 18,
+      "firstRequest": {
+        "counter": 225,
+        "sourceSnapshotCounter": 225,
+        "sourcePlayerState": 3,
+        "targetSlot": 4,
+        "distance": 154.5477272560163,
+        "outsideCount": 2,
+        "motionDerivedFromCoarseSnapshots": true
+      },
+      "observed135Counters": [],
+      "boundary": "No game was started. Missing counters retain the most recent actual15-counter snapshot; no interpolation is used. The motion history therefore has coarse steps. This checks decision behavior on the old trajectory only, and cannot predict movement, START, damage or acceptance after different inputs."
+    },
+    "runtimeAcceptance": false
+  }
+}

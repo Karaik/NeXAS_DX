@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-15",
+  "sourceBuild": "run_20261215_165606_620_91e5ddce",
+  "scope": "相馬透选人、装备预览、训练初始器与相邻角色抽查。全程后台静音。未逐招重测。",
+  "gameFiles": {
+    "BaldrSky.exe": {
+      "size": 4793856,
+      "sha256": "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b56d948e4741381"
+    },
+    "Config.pac": {
+      "size": 115976,
+      "sha256": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9"
+    },
+    "01ModBhe.pac": {
+      "size": 1460587010,
+      "sha256": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045"
+    },
+    "02ModBhe.pac": {
+      "size": 789007,
+      "sha256": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5"
+    },
+    "03ModBfe.pac": {
+      "size": 20201478,
+      "sha256": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9"
+    },
+    "05ModBfe.pac": {
+      "size": 88020642,
+      "sha256": "2f84fc22aa36a3b5f31e30e75b3655e47e7f84ebfe7c9357188aa52062771662"
+    }
+  },
+  "voice": {
+    "defaultBank": "TOORU.DAT",
+    "group": 41,
+    "clips": 24,
+    "reserve": {
+      "code": "TOORU2",
+      "group": 50,
+      "clips": 13
+    },
+    "unchangedGroups": 50,
+    "reserveFiles": [
+      "Tooru0111",
+      "Tooru0211",
+      "Tooru0311",
+      "Tooru0411",
+      "Tooru0511",
+      "Tooru0611",
+      "Tooru0711",
+      "Tooru0911",
+      "Tooru0811",
+      "TooruStory630062",
+      "TooruStory538030",
+      "TooruStory646022",
+      "TooruStory674000"
+    ]
+  },
+  "cases": {
+    "frida-background-init-tooru-group-ui": {
+      "exitCode": 0,
+      "stateSha256": "cd2e9eccf5fe8bfc5c4d21cc341c70c66638857e824e3c5f15d26bd5491abec4",
+      "manifestSha256": "94581325c8813fbcae4bc117f575aa055f9df280a921776774687322cbb46c19",
+      "unchangedSave": true,
+      "externalWrites": 0,
+      "foregroundSamples": 749,
+      "ownForegroundSamples": 0,
+      "mutedPlays": 174,
+      "roundsClosed": 0,
+      "played": [
+        {
+          "group": 41,
+          "voiceNo": 20,
+          "fileName": "TooruStory500008"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        }
+      ]
+    },
+    "frida-background-init-tooru-group-preview": {
+      "exitCode": 0,
+      "stateSha256": "8c735ee1d3e0b126b54c5aa9c19062d5f355c5acbbcb8f33ee3c15eab6cf92fb",
+      "manifestSha256": "ed6e65058d1dfae5b8d9ec16ccd029f4d320536bb928614c17716ffc5a043514",
+      "unchangedSave": true,
+      "externalWrites": 0,
+      "foregroundSamples": 581,
+      "ownForegroundSamples": 0,
+      "mutedPlays": 38,
+      "roundsClosed": 0,
+      "played": [
+        {
+          "group": 41,
+          "voiceNo": 20,
+          "fileName": "TooruStory500008"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        }
+      ]
+    },
+    "frida-background-init-tooru-three-ui": {
+      "exitCode": 0,
+      "stateSha256": "1db23fd477dd40f294b0a2e2ad5b9ad31e4d1ace3377605ae8b5834d9c596393",
+      "manifestSha256": "c7ece4b65acea373e49b2cdfe0269c866dd5a67906a8f13eb86c05ccc66936fc",
+      "unchangedSave": true,
+      "externalWrites": 0,
+      "foregroundSamples": 1303,
+      "ownForegroundSamples": 0,
+      "mutedPlays": 392,
+      "roundsClosed": 0,
+      "played": [
+        {
+          "group": 41,
+          "voiceNo": 20,
+          "fileName": "TooruStory500008"
+        },
+        {
+          "group": 41,
+          "voiceNo": 0,
+          "fileName": "Tooru0101A"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        },
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        },
+        {
+          "group": 42,
+          "voiceNo": 19,
+          "fileName": "Genha0901"
+        },
+        {
+          "group": 42,
+          "voiceNo": 8,
+          "fileName": "Genha0402"
+        },
+        {
+          "group": 42,
+          "voiceNo": 8,
+          "fileName": "Genha0402"
+        },
+        {
+          "group": 42,
+          "voiceNo": 7,
+          "fileName": "Genha0401"
+        },
+        {
+          "group": 49,
+          "voiceNo": 7,
+          "fileName": "Renn0901_v1"
+        }
+      ]
+    },
+    "frida-background-init-tooru-three-battle": {
+      "exitCode": 0,
+      "stateSha256": "505f37a839fd74859582436f4af776fc56c98a07de65b98bffc5c88915280319",
+      "manifestSha256": "1b17006469a61e385fd2597abbd944842c16f6476a2ec1912aefb24de5364dba",
+      "unchangedSave": true,
+      "externalWrites": 0,
+      "foregroundSamples": 2176,
+      "ownForegroundSamples": 0,
+      "mutedPlays": 33,
+      "roundsClosed": 3,
+      "played": [
+        {
+          "group": 41,
+          "voiceNo": 21,
+          "fileName": "TooruStory604020"
+        },
+        {
+          "group": 42,
+          "voiceNo": 8,
+          "fileName": "Genha0402"
+        }
+      ]
+    }
+  }
+}

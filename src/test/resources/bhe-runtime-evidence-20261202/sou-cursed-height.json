@@ -1,0 +1,450 @@
+{
+  "date": "2026-12-03",
+  "scope": "蒼63呪装刀 Lv3，普通65预先击飞训练甲。只验证一个已保存目标在小幅正高度差下的采集、有限挥刀和恢复。",
+  "input": {
+    "nativeSourceCase": "frida-background-20261125-84",
+    "nativeSourceSlot": 70,
+    "inputSlot": 9,
+    "replaySha256": "3c629e7422246144162536c79cabc73a977674d12a31c7895110e9a3b1bf4fbd",
+    "inputSha256": "338dc42398d254aabeb370558ad23fa1346c2d97b50f08506ead25a5c9c1bd5f",
+    "frames": 350,
+    "player": 113,
+    "enemy": 0,
+    "cpu": 0,
+    "map": 68,
+    "dashABC": [
+      63,
+      64,
+      65
+    ],
+    "buttonRanges": [
+      [
+        "C",
+        30,
+        34
+      ],
+      [
+        "A",
+        97,
+        101
+      ]
+    ]
+  },
+  "sampleParentWazaClocks": [
+    22,
+    27,
+    32,
+    37,
+    42,
+    47
+  ],
+  "sampleColumns": [
+    "replayCounter",
+    "parentWazaClock",
+    "playerBaseZ",
+    "rockBaseZ",
+    "horizontalDistance",
+    "helperEntry",
+    "helperSameRock"
+  ],
+  "attackEntryColumns": [
+    "replayCounter",
+    "entry",
+    "block",
+    "slot71Clock",
+    "parentWazaClock"
+  ],
+  "cases": {
+    "baseline": {
+      "case": "frida-background-20261203-sou63-air-baseline",
+      "hashes": {
+        "manifest.json": "bddfb91648034c05144c9fdcc46e30f07407a9e0d4cc33e11a98b06cac6c672f",
+        "background-plan.json": "1bc4e18d504059221620aa40bb139d70568fc35072f1176f71d2dcf988b856ae",
+        "events.jsonl": "f0eb4c2d95ef697155d2736b72fd4ba62fc885fcef9ffb2dd9eb798d85086aab",
+        "state.json": "3614f7bd39d0bbbd071bdef54c497d5aa6acead74d1a65e82b0b767b350ed5f2",
+        "air-height-geometry.json": "5abac3a12c790ca042362c8618c62885c70797bdac2de325cdcd7aad4c464081"
+      },
+      "packageSha256": {
+        "BaldrSky.exe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045"
+      },
+      "acceptedGeometryRows": 345,
+      "missingCounters": [
+        [
+          2,
+          3
+        ],
+        [
+          122,
+          123
+        ],
+        [
+          130,
+          130
+        ],
+        [
+          132,
+          132
+        ]
+      ],
+      "playerStartFrameAndWeapon": [
+        [
+          30,
+          65
+        ],
+        [
+          97,
+          63
+        ]
+      ],
+      "playerUseFrameAndWeapon": [
+        [
+          30,
+          65
+        ],
+        [
+          97,
+          63
+        ]
+      ],
+      "playerReleaseFrameAndWeapon": [
+        [
+          93,
+          65
+        ],
+        [
+          245,
+          63
+        ]
+      ],
+      "targetDamageFrameAmountHpAfter": [
+        [
+          51,
+          150,
+          5850
+        ]
+      ],
+      "samplingRows": [
+        [
+          120,
+          22,
+          0,
+          2,
+          77.0,
+          0,
+          true
+        ],
+        [
+          125,
+          27,
+          0,
+          0,
+          77.0,
+          12,
+          true
+        ],
+        [
+          130,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          135,
+          37,
+          0,
+          0,
+          77.0,
+          12,
+          true
+        ],
+        [
+          140,
+          42,
+          0,
+          0,
+          77.0,
+          12,
+          true
+        ],
+        [
+          145,
+          47,
+          0,
+          0,
+          77.0,
+          12,
+          true
+        ]
+      ],
+      "helperEntryAtCounter121": 13,
+      "observedHelperEntries": [
+        0,
+        12,
+        13
+      ],
+      "actionEntries": [
+        [
+          98,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          149,
+          1,
+          1,
+          0,
+          50
+        ],
+        [
+          196,
+          2,
+          2,
+          0,
+          96
+        ]
+      ],
+      "slashEntries": 1,
+      "end": {
+        "counter": 350,
+        "playerActive": -1,
+        "normalGate": 1,
+        "targetHp": 5850,
+        "playerControl": 0,
+        "targetControl": 0,
+        "tama": 0,
+        "script": 0
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "exceptions": 0,
+      "guardCleanup": true,
+      "originalSaveUnchanged": true,
+      "sourceFilesUnchanged": true
+    },
+    "candidate": {
+      "case": "frida-background-20261203-sou63-air-candidate",
+      "hashes": {
+        "manifest.json": "361ac4e5375f4a3757e48171725483035e604f138ecf747d190a646ce9590ad6",
+        "background-plan.json": "1bc4e18d504059221620aa40bb139d70568fc35072f1176f71d2dcf988b856ae",
+        "events.jsonl": "f0309e2aac916460a626c2cff0d4494037cbea76365212d9491fa9fd703f8984",
+        "state.json": "bf9bfc7d8b1246b35d577ea9fe63f9cc6aa9a576aa6e729876655005f7757ec7",
+        "air-height-geometry.json": "a51657ba8c0d0329d05a8305e18950951c7ecd39ff7c63f0f49175314113972f"
+      },
+      "packageSha256": {
+        "BaldrSky.exe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+        "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+        "Update4.pac": "2d0712d39e2e0edf99140086655ef0af99843fc214584ba7cf01b90829f61aaa"
+      },
+      "acceptedGeometryRows": 347,
+      "missingCounters": [
+        [
+          32,
+          32
+        ],
+        [
+          54,
+          54
+        ],
+        [
+          130,
+          130
+        ],
+        [
+          133,
+          133
+        ]
+      ],
+      "playerStartFrameAndWeapon": [
+        [
+          30,
+          65
+        ],
+        [
+          97,
+          63
+        ]
+      ],
+      "playerUseFrameAndWeapon": [
+        [
+          30,
+          65
+        ],
+        [
+          97,
+          63
+        ]
+      ],
+      "playerReleaseFrameAndWeapon": [
+        [
+          93,
+          65
+        ],
+        [
+          285,
+          63
+        ]
+      ],
+      "targetDamageFrameAmountHpAfter": [
+        [
+          51,
+          150,
+          5850
+        ]
+      ],
+      "samplingRows": [
+        [
+          120,
+          22,
+          0,
+          2,
+          77.0,
+          0,
+          true
+        ],
+        [
+          125,
+          27,
+          0,
+          0,
+          77.0,
+          3,
+          true
+        ],
+        [
+          130,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          135,
+          37,
+          0,
+          0,
+          77.0,
+          7,
+          true
+        ],
+        [
+          140,
+          42,
+          0,
+          0,
+          77.0,
+          9,
+          true
+        ],
+        [
+          145,
+          47,
+          0,
+          0,
+          77.0,
+          11,
+          true
+        ]
+      ],
+      "helperEntryAtCounter121": 1,
+      "observedHelperEntries": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "actionEntries": [
+        [
+          98,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          149,
+          8,
+          8,
+          0,
+          50
+        ],
+        [
+          157,
+          1,
+          1,
+          0,
+          57
+        ],
+        [
+          165,
+          1,
+          1,
+          0,
+          64
+        ],
+        [
+          173,
+          1,
+          1,
+          0,
+          71
+        ],
+        [
+          181,
+          1,
+          1,
+          0,
+          78
+        ],
+        [
+          189,
+          1,
+          1,
+          0,
+          85
+        ],
+        [
+          236,
+          2,
+          2,
+          0,
+          131
+        ]
+      ],
+      "slashEntries": 6,
+      "end": {
+        "counter": 350,
+        "playerActive": -1,
+        "normalGate": 1,
+        "targetHp": 5850,
+        "playerControl": 0,
+        "targetControl": 0,
+        "tama": 0,
+        "script": 0
+      },
+      "exitCode": 0,
+      "externalWrites": 0,
+      "exceptions": 0,
+      "guardCleanup": true,
+      "originalSaveUnchanged": true,
+      "sourceFilesUnchanged": true
+    }
+  },
+  "observed": "首采集点在录像计数120，玩家基点Z0、甲基点Z2、XY距离77且双方始终同一ROCK。下一计数正式采集器转入回退P13，候选采集器转入接纳P1。正式主招只有1次挥刀阶段；候选主招进入六次采集对应的P8，并在157/165/173/181/189五次进入原P1，随即正常收刀。",
+  "limits": "前招65在51帧造成唯一150点伤害。两组63挥刀时均无甲的扣血事件。两次采样均漏掉录像计数130，32时钟当帧的高度留空；六份采集由候选P8及后续五次P1的实机转移和资源分支共同确认。仍缺高空、双侧非零不可证区间、多敌采集和此次空中采集后的有效命中。"
+}

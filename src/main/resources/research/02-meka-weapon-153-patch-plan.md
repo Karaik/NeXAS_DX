@@ -1,5 +1,9 @@
 # 02. BSDX 武装超过 153 的 exe 补丁位点清单
 
+[排查过程](01-meka-weapon-over-153-crash-analysis.md) · [最终根因](05-meka-weapon-over-153-final-root-cause.md)
+
+> **历史方案**　这里记录过的扩容设想不代表组合包采用了扩容。实际做法见[最终根因](05-meka-weapon-over-153-final-root-cause.md)和[菜单边界处理](../../../../docs/project-deep-dive/bhe-playable-rework/sou-menu-bank-20261028.md)。
+
 ## 目标
 
 本文的目标是：

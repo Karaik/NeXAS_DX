@@ -1,0 +1,84 @@
+{
+  "schema": "nexas.condition-observer-epoch-offline/v1",
+  "at": "2026-11-13T00:11:27.806354+00:00",
+  "baseCommit": "312a2177d",
+  "branch": "develop",
+  "runtimeValidated": false,
+  "gameAttached": false,
+  "scope": "Offline condition-observer replay-epoch isolation only; no weapon logic change",
+  "regressionsObservedRed": [
+    {
+      "test": "test_old_replay_calls_cannot_satisfy_the_next_replay_epoch",
+      "actual": 6,
+      "expected": 0
+    },
+    {
+      "test": "test_new_replay_caught_up_counter_cannot_borrow_old_pairs",
+      "actual": true,
+      "expected": false
+    },
+    {
+      "test": "test_terminal_seal_tolerates_bounded_live_stop_delay_then_freezes",
+      "failure": "seal API missing before implementation"
+    }
+  ],
+  "verification": {
+    "command": "python -B -m unittest test_bhe_condition_observer test_bhe_runtime_observer",
+    "workingDirectory": "D:\\Code\\NeXAS_DX\\tools",
+    "exitCode": 0,
+    "testsRun": 65,
+    "conditionTests": 30,
+    "legacyObserverTests": 35,
+    "failures": 0,
+    "errors": 0
+  },
+  "contracts": {
+    "singleArm": true,
+    "unarmedCallsIgnored": true,
+    "fixedTickCounterTolerance": 1,
+    "supportedReplaySpeed": "normal 1x only",
+    "terminalLiveDelayMaxTicks": 5,
+    "terminalMarkerMustMatchPython": true,
+    "actorIdentityBound": true,
+    "pendingCallsRejectCompletion": true,
+    "oldPairsNeverTransferToNextReplay": true,
+    "noActorCacheRegisterReturnValueWrites": true
+  },
+  "sourceFiles": [
+    {
+      "path": "tools/bhe_condition_observer.py",
+      "bytes": 21777,
+      "sha256": "7a62925c67b2acf8a4e952ad8447866db63eff4428887fb4ffd83943d512acec"
+    },
+    {
+      "path": "tools/test_bhe_condition_observer.py",
+      "bytes": 20363,
+      "sha256": "59e55b40767dc443be03db8daf2f5703a642e329b353a70bb3c2ef8e65b43b1c"
+    }
+  ],
+  "review": {
+    "agent": "condition_epoch_review_20261113",
+    "mode": "read-only",
+    "remainingBlockersReported": 0,
+    "runtimeAcceptanceClaim": false
+  },
+  "currentFailure": "Nagi22 remains FAILED_BASELINE; ground miss enters W30 instead of W18; not fixed here",
+  "cpuAudit": {
+    "basicTests": "stationary enemy action0",
+    "cpu3Purpose": "Naoto real incoming-hit interruption and subsequent recovery only",
+    "sources": [
+      "docs/project-deep-dive/bhe-playable-rework/resumed-validation-20261112.md",
+      "docs/project-deep-dive/bhe-playable-rework/katou-dcancel-runtime-20261112.md",
+      "docs/project-deep-dive/bhe-playable-rework/nagi22-ground-baseline-20261112.md"
+    ],
+    "confirmedAccidentalCpuEnabling": false
+  },
+  "preparedCase": "target/bhe-playable-runtime/nine-nagi-condition-20261113-20",
+  "next": "Reuse prepared case; normally save stationary Nagi107/weapon22 replay template, then capture hit/miss conditions",
+  "unrelatedTrackedWipCount": 7,
+  "unrelatedTrackedWipHashesUnchanged": true,
+  "noBuildThisStep": true,
+  "noBinariesAdded": true,
+  "noPush": true,
+  "goalComplete": false
+}

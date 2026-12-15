@@ -1,0 +1,1352 @@
+{
+  "schema": "nexas.motoki-short-beam-recovery-runtime/v1",
+  "buildSource": "nagi21-private-child-runtime.json",
+  "sourceCommit": "4bc1cd3f9",
+  "replay": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay011.dat",
+    "bytes": 845,
+    "sha256": "1e3f3dcf0c979852adb1c1a309603b33b8850afb063b421ce90f9d08c71dac20"
+  },
+  "fixture": {
+    "template": {
+      "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay010.dat",
+      "size": 841,
+      "sha256": "e052394b55673562c16d5afc87caa2ba5a52d705bdd695f4f6064a3a4ecd2884",
+      "header": [
+        104,
+        3852
+      ],
+      "frames": 2004,
+      "nonzero_edge_frames": 0,
+      "input_bits_outside_generator_subset": "0x00000000",
+      "blocks": [
+        {
+          "offset": 8,
+          "encoded_bytes": 558,
+          "decoded_bytes": 1112,
+          "encoded_sha256": "6ba169ec281bd80616747fce16bdfc2af93f42e53881e67fce704683212312a0",
+          "decoded_sha256": "1bffffd4fa9cbafb244931e9442074a1f247078a10b6248addc640d895729eef"
+        },
+        {
+          "offset": 566,
+          "encoded_bytes": 229,
+          "decoded_bytes": 2732,
+          "encoded_sha256": "72c0e10fc9c4f8266e6d5ce42b4955135d9c3c816ca2373e47b842c16c3b9e4b",
+          "decoded_sha256": "d1ac598d8ac566784369d952c5d3840580e3e135c2f7fbdbeb4df48c9bfbf91c"
+        },
+        {
+          "offset": 795,
+          "encoded_bytes": 46,
+          "decoded_bytes": 16032,
+          "encoded_sha256": "7a098c01d3812cece7d66217c2ef2aac8d6660dd71581053601ea84895a7bee7",
+          "decoded_sha256": "9621e4f4e318f070233afac260f51cea95178fb95032c29725ac794e47e619ab"
+        }
+      ],
+      "initial_state": {
+        "player_meka": 112,
+        "enemy_meka": 0,
+        "map": 68,
+        "equipment_ids": [
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          22,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      "controls": {
+        "up": "0x001",
+        "right": "0x004",
+        "down": "0x010",
+        "left": "0x040",
+        "A": "0x100",
+        "B": "0x200",
+        "C": "0x400",
+        "D": "0x800"
+      },
+      "native_evidence": {
+        "target/input-mapping-static-20261028/config-keyboard.json": {
+          "meaning": "Verified Config table slots 0/2/4/6 are Up/Right/Down/Left; 8/9/10/11 are Z/X/C/V = A/B/C/D.",
+          "sha256": null
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/749580.c": {
+          "meaning": "32 mapping slots produce bit 1<<slot from DirectInput scan codes.",
+          "sha256": "ac4fb07422b5eda411834870b4c73e604d670389a109077061d4891002afc7e5"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/61E310.c": {
+          "meaning": "Lines 47-60: 0x100/0x200/0x400 choose ordinary A/B/C; line130 requires actor normal cancel gate.",
+          "sha256": "4dd027d15e3539120957d6eb5cd57e5ca984b10db42d292a15c5c452e1a281f6"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/728290.c": {
+          "meaning": "Final branch maps Shift to the same 0x800 D/search-dash input bit.",
+          "sha256": "ae14f2b05c50a2270e220d22c8b711b3af8626ab871951529ef94e4409c780f2"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/4C2600.c": {
+          "meaning": "Replay consumes each pair as edge then held; no weapon start is stored.",
+          "sha256": "d36fc3052a01bc72aac317c69b71fb416218181febbe72e355fa04278eed07d2"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6221E0.c": {
+          "meaning": "Lines99-100 copy ordinary global input into actor+5548/+5552; normal action logic remains active.",
+          "sha256": "a2ada109efd9c4486cfcc4ab4db00a2adad32221eb269feeb849fdb34e20d12f"
+        }
+      },
+      "runtime_validated": false
+    },
+    "output": {
+      "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay011.dat",
+      "size": 845,
+      "sha256": "1e3f3dcf0c979852adb1c1a309603b33b8850afb063b421ce90f9d08c71dac20",
+      "header": [
+        104,
+        3852
+      ],
+      "frames": 720,
+      "nonzero_edge_frames": 2,
+      "input_bits_outside_generator_subset": "0x00000000",
+      "blocks": [
+        {
+          "offset": 8,
+          "encoded_bytes": 558,
+          "decoded_bytes": 1112,
+          "encoded_sha256": "6ba169ec281bd80616747fce16bdfc2af93f42e53881e67fce704683212312a0",
+          "decoded_sha256": "1bffffd4fa9cbafb244931e9442074a1f247078a10b6248addc640d895729eef"
+        },
+        {
+          "offset": 566,
+          "encoded_bytes": 229,
+          "decoded_bytes": 2732,
+          "encoded_sha256": "72c0e10fc9c4f8266e6d5ce42b4955135d9c3c816ca2373e47b842c16c3b9e4b",
+          "decoded_sha256": "d1ac598d8ac566784369d952c5d3840580e3e135c2f7fbdbeb4df48c9bfbf91c"
+        },
+        {
+          "offset": 795,
+          "encoded_bytes": 50,
+          "decoded_bytes": 5760,
+          "encoded_sha256": "dabde2d39d91e5d8ac8bf58c3fd56bb9255873113f8c09d3706405fe8b5c786f",
+          "decoded_sha256": "7f0e014c0aff3fc551173967d3556f270d5f9e7aad4fbdabe83e61af2ff04940"
+        }
+      ],
+      "initial_state": {
+        "player_meka": 112,
+        "enemy_meka": 0,
+        "map": 68,
+        "equipment_ids": [
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          22,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      "controls": {
+        "up": "0x001",
+        "right": "0x004",
+        "down": "0x010",
+        "left": "0x040",
+        "A": "0x100",
+        "B": "0x200",
+        "C": "0x400",
+        "D": "0x800"
+      },
+      "native_evidence": {
+        "target/input-mapping-static-20261028/config-keyboard.json": {
+          "meaning": "Verified Config table slots 0/2/4/6 are Up/Right/Down/Left; 8/9/10/11 are Z/X/C/V = A/B/C/D.",
+          "sha256": null
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/749580.c": {
+          "meaning": "32 mapping slots produce bit 1<<slot from DirectInput scan codes.",
+          "sha256": "ac4fb07422b5eda411834870b4c73e604d670389a109077061d4891002afc7e5"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/61E310.c": {
+          "meaning": "Lines 47-60: 0x100/0x200/0x400 choose ordinary A/B/C; line130 requires actor normal cancel gate.",
+          "sha256": "4dd027d15e3539120957d6eb5cd57e5ca984b10db42d292a15c5c452e1a281f6"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/728290.c": {
+          "meaning": "Final branch maps Shift to the same 0x800 D/search-dash input bit.",
+          "sha256": "ae14f2b05c50a2270e220d22c8b711b3af8626ab871951529ef94e4409c780f2"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/4C2600.c": {
+          "meaning": "Replay consumes each pair as edge then held; no weapon start is stored.",
+          "sha256": "d36fc3052a01bc72aac317c69b71fb416218181febbe72e355fa04278eed07d2"
+        },
+        "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6221E0.c": {
+          "meaning": "Lines99-100 copy ordinary global input into actor+5548/+5552; normal action logic remains active.",
+          "sha256": "a2ada109efd9c4486cfcc4ab4db00a2adad32221eb269feeb849fdb34e20d12f"
+        }
+      },
+      "runtime_validated": false
+    },
+    "schedule": {
+      "frames": 720,
+      "tail_frames": 120,
+      "range_count": 2,
+      "range_semantics": "start inclusive, end exclusive; overlap OR",
+      "edge_semantics": "held & ~previous_held; previous starts at zero"
+    },
+    "input_json": {
+      "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\motoki22-natural-input.json",
+      "sha256": "b7f817a947781a3edde93d04b84b5b91b3c82201d67138bafd22a998af459b0e"
+    },
+    "preserved_prefix_sha256": "4ea201ff5f84eb7bfa8e7851d2b8b41e0f4b99be4882b8f4179bacf2bb53133b",
+    "preserved_header_and_first_two_encoded_blocks": true
+  },
+  "rpmSource": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\motoki22-natural-rpm.json",
+    "bytes": 1733924,
+    "sha256": "837db37bb1bf0b23228ab3a4d38c8bba0c894ffd25846386041c7c25192ab3bb"
+  },
+  "epoch": 170685,
+  "acceptedRows": 721,
+  "missingCounters": [],
+  "readErrors": 33,
+  "nativeLogSource": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-projectile-fixed-20261113-26\\events.jsonl",
+    "bytes": 518219,
+    "sha256": "a941e1d33d16a1eccf847cfa1789272c03f1ad4ee80cb86778925ef00875fa93"
+  },
+  "nativeEvents": [
+    {
+      "type": "gameplay_start",
+      "tick": 170715,
+      "lastReplayFrame": 30,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170715,
+      "startSeq": 31,
+      "weapon": 22,
+      "previewMode": 0,
+      "requestSeq": null,
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 29,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 0,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "tama": 0,
+      "script": 0
+    },
+    {
+      "type": "combat_use",
+      "tick": 170715,
+      "lastReplayFrame": 30,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170715,
+      "manager": "0x22e39bc0",
+      "usedBefore": 0,
+      "chainBefore": 0,
+      "role": "player",
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 29,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 0,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "slotRaw": 7
+    },
+    {
+      "type": "combat_damage",
+      "tick": 170735,
+      "lastReplayFrame": 50,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170735,
+      "damage": 15,
+      "hpAfter": 5985,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 50,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5985,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "combat_damage",
+      "tick": 170745,
+      "lastReplayFrame": 60,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170745,
+      "damage": 14,
+      "hpAfter": 5971,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 60,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5971,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "gameplay_release_or_cancel",
+      "tick": 170771,
+      "lastReplayFrame": 86,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170771,
+      "previewMode": 0,
+      "requestSeq": null,
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 37,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 55,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 1000,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "tama": 3,
+      "script": 4
+    },
+    {
+      "type": "combat_damage",
+      "tick": 170772,
+      "lastReplayFrame": 87,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170772,
+      "damage": 14,
+      "hpAfter": 5957,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 87,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5957,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "combat_damage",
+      "tick": 170785,
+      "lastReplayFrame": 100,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170785,
+      "damage": 14,
+      "hpAfter": 5943,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 10,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5943,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "combat_damage",
+      "tick": 170796,
+      "lastReplayFrame": 111,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170796,
+      "damage": 13,
+      "hpAfter": 5930,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 21,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5930,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "combat_reset",
+      "tick": 170896,
+      "lastReplayFrame": 211,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 170896,
+      "manager": "0x22e39bc0",
+      "usedBefore": 1,
+      "chainBefore": 1,
+      "role": "player",
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": -1,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 125,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 1000,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "gameplay_start",
+      "tick": 171045,
+      "lastReplayFrame": 360,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171045,
+      "startSeq": 32,
+      "weapon": 22,
+      "previewMode": 0,
+      "requestSeq": null,
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 273,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 0,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "tama": 0,
+      "script": 0
+    },
+    {
+      "type": "combat_use",
+      "tick": 171045,
+      "lastReplayFrame": 360,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171045,
+      "manager": "0x22e39bc0",
+      "usedBefore": 0,
+      "chainBefore": 0,
+      "role": "player",
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 273,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 0,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "slotRaw": 7
+    },
+    {
+      "type": "combat_damage",
+      "tick": 171089,
+      "lastReplayFrame": 404,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171089,
+      "damage": 15,
+      "hpAfter": 5915,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 36,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5915,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "gameplay_release_or_cancel",
+      "tick": 171101,
+      "lastReplayFrame": 416,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171101,
+      "previewMode": 0,
+      "requestSeq": null,
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": 22,
+      "group": 119,
+      "skill": 37,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 55,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 1000,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4,
+      "tama": 4,
+      "script": 4
+    },
+    {
+      "type": "combat_damage",
+      "tick": 171114,
+      "lastReplayFrame": 429,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171114,
+      "damage": 14,
+      "hpAfter": 5901,
+      "controlBeforeReaction": 0,
+      "role": "enemy",
+      "actor": "0x3321cfe0",
+      "meka": 0,
+      "active": -1,
+      "group": 9,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 61,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 5901,
+      "maxHp": 6000,
+      "control": 0,
+      "nextState": -999,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 0,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    },
+    {
+      "type": "combat_reset",
+      "tick": 171214,
+      "lastReplayFrame": 529,
+      "lastReplayConsumer": "0x86f700",
+      "replayReadTick": 171214,
+      "manager": "0x22e39bc0",
+      "usedBefore": 1,
+      "chainBefore": 1,
+      "role": "player",
+      "actor": "0x330d0360",
+      "meka": 112,
+      "active": -1,
+      "group": 119,
+      "skill": 0,
+      "entry": 0,
+      "block": 0,
+      "slot71Clock": 113,
+      "state": 0,
+      "zRaw": 0,
+      "hp": 2000,
+      "maxHp": 2000,
+      "control": 0,
+      "nextState": -1,
+      "pendingReaction": 0,
+      "reaction": 0,
+      "heatRaw": 1000,
+      "normalGate": 1,
+      "sdGate": 0,
+      "sdBudgetRaw": 4
+    }
+  ],
+  "heatPeakRaw": 1000,
+  "damagePerUse": [
+    70,
+    29
+  ],
+  "finalEnemyHp": 5901,
+  "keyRows": [
+    {
+      "counter": 30,
+      "tick": 170715,
+      "skill": 0,
+      "block": 0,
+      "clock": 29,
+      "activeWeapon": -1,
+      "heatRaw": 0,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 49,
+      "tick": 170734,
+      "skill": 37,
+      "block": 0,
+      "clock": 18,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 1,
+      "script": 1,
+      "tamaGroups": {
+        "4/311": 1
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 55,
+      "tick": 170740,
+      "skill": 37,
+      "block": 0,
+      "clock": 24,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 1,
+      "script": 3,
+      "tamaGroups": {
+        "4/311": 1
+      },
+      "normalGate": 2,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 61,
+      "tick": 170746,
+      "skill": 37,
+      "block": 0,
+      "clock": 30,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 2,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 2
+      },
+      "normalGate": 2,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 67,
+      "tick": 170752,
+      "skill": 37,
+      "block": 0,
+      "clock": 36,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 2,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 2
+      },
+      "normalGate": 2,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 73,
+      "tick": 170758,
+      "skill": 37,
+      "block": 0,
+      "clock": 42,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 5,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 2,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 78,
+      "tick": 170763,
+      "skill": 37,
+      "block": 0,
+      "clock": 47,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 3,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 2,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 79,
+      "tick": 170764,
+      "skill": 37,
+      "block": 0,
+      "clock": 48,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 3,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 85,
+      "tick": 170770,
+      "skill": 37,
+      "block": 0,
+      "clock": 54,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 1,
+      "sdGate": 1,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 86,
+      "tick": 170771,
+      "skill": 37,
+      "block": 0,
+      "clock": 55,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 87,
+      "tick": 170772,
+      "skill": 0,
+      "block": 0,
+      "clock": 0,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 100,
+      "tick": 170785,
+      "skill": 0,
+      "block": 0,
+      "clock": 13,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 2,
+      "script": 6,
+      "tamaGroups": {
+        "4/311": 2
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 111,
+      "tick": 170796,
+      "skill": 0,
+      "block": 0,
+      "clock": 24,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 1,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 1
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 114,
+      "tick": 170799,
+      "skill": 0,
+      "block": 0,
+      "clock": 27,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 0,
+      "script": 2,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 129,
+      "tick": 170814,
+      "skill": 0,
+      "block": 0,
+      "clock": 42,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 215,
+      "tick": 170900,
+      "skill": 0,
+      "block": 0,
+      "clock": 128,
+      "activeWeapon": -1,
+      "heatRaw": 0,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 360,
+      "tick": 171045,
+      "skill": 0,
+      "block": 0,
+      "clock": 273,
+      "activeWeapon": -1,
+      "heatRaw": 0,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 379,
+      "tick": 171064,
+      "skill": 37,
+      "block": 0,
+      "clock": 18,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 1,
+      "script": 1,
+      "tamaGroups": {
+        "4/311": 1
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 385,
+      "tick": 171070,
+      "skill": 37,
+      "block": 0,
+      "clock": 24,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 2,
+      "script": 2,
+      "tamaGroups": {
+        "4/311": 2
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 391,
+      "tick": 171076,
+      "skill": 37,
+      "block": 0,
+      "clock": 30,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 3,
+      "script": 3,
+      "tamaGroups": {
+        "4/311": 3
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 397,
+      "tick": 171082,
+      "skill": 37,
+      "block": 0,
+      "clock": 36,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 4,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 4
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 403,
+      "tick": 171088,
+      "skill": 37,
+      "block": 0,
+      "clock": 42,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 5,
+      "script": 5,
+      "tamaGroups": {
+        "4/311": 5
+      },
+      "normalGate": 0,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 416,
+      "tick": 171101,
+      "skill": 37,
+      "block": 0,
+      "clock": 55,
+      "activeWeapon": 22,
+      "heatRaw": 1000,
+      "tama": 4,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 4
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 417,
+      "tick": 171102,
+      "skill": 0,
+      "block": 0,
+      "clock": 0,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 4,
+      "script": 4,
+      "tamaGroups": {
+        "4/311": 4
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 429,
+      "tick": 171114,
+      "skill": 0,
+      "block": 0,
+      "clock": 12,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 4,
+      "script": 5,
+      "tamaGroups": {
+        "4/311": 4
+      },
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 460,
+      "tick": 171145,
+      "skill": 0,
+      "block": 0,
+      "clock": 43,
+      "activeWeapon": -1,
+      "heatRaw": 1000,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 533,
+      "tick": 171218,
+      "skill": 0,
+      "block": 0,
+      "clock": 116,
+      "activeWeapon": -1,
+      "heatRaw": 0,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    },
+    {
+      "counter": 720,
+      "tick": 171404,
+      "skill": 0,
+      "block": 0,
+      "clock": 302,
+      "activeWeapon": -1,
+      "heatRaw": 0,
+      "tama": 0,
+      "script": 0,
+      "tamaGroups": {},
+      "normalGate": 1,
+      "sdGate": 0,
+      "gravityRaw": 51200,
+      "armorWazaRaw": 0
+    }
+  ],
+  "tail101": {
+    "rows": 101,
+    "player": {
+      "hp": [
+        2000
+      ],
+      "heatRaw": [
+        0
+      ],
+      "control": [
+        0
+      ],
+      "z": [
+        0
+      ],
+      "vzRaw": [
+        0
+      ],
+      "gravityRaw": [
+        51200
+      ],
+      "fallModifier": [
+        100
+      ],
+      "jumpModifier": [
+        100
+      ],
+      "armorWazaRaw": [
+        0
+      ],
+      "tama": [
+        0
+      ],
+      "script": [
+        0
+      ]
+    },
+    "target": {
+      "heatRaw": [
+        0
+      ],
+      "control": [
+        0
+      ],
+      "z": [
+        0
+      ],
+      "vzRaw": [
+        0
+      ],
+      "gravityRaw": [
+        51200
+      ],
+      "fallModifier": [
+        100
+      ],
+      "jumpModifier": [
+        100
+      ],
+      "armorWazaRaw": [
+        0
+      ]
+    }
+  },
+  "nativeConditionInterpretation": {
+    "name": "TAMAENDCHECK2",
+    "argumentDecimal": 18,
+    "meaning": "self durability, selected collision bits and active Hit count; not parent action or frame18",
+    "source": "src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/66EB40.c:72"
+  },
+  "caseExit": {
+    "status": "exited",
+    "exit_code": 0,
+    "failure": null,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "cleanup_pending": false,
+    "exception_count": 57,
+    "external_write_count": 0,
+    "guard_violations": [],
+    "input_copy_cleanup": {
+      "removed": [
+        "AutoUpdate.exe",
+        "BaldrSky.exe",
+        "BaldrSky.ico",
+        "Bgm.pac",
+        "Bmp.pac",
+        "Config.pac",
+        "Dat.pac",
+        "Face.pac",
+        "Filechk.exe",
+        "Launcher.dat",
+        "Launcher.exe",
+        "Script.pac",
+        "Se.pac",
+        "Setup.exe",
+        "Setupinf.dat",
+        "Stand.pac",
+        "StartUpTool.exe",
+        "System.pac",
+        "Thumbnail.pac",
+        "Uninstall.exe",
+        "Update.exe",
+        "Update.pac",
+        "Update2.pac",
+        "UpdateInf.dat",
+        "Visual.pac",
+        "Voice.pac",
+        "autorun.inf",
+        "Update3.pac"
+      ],
+      "removed_bytes": 5805717598,
+      "retained_changed_or_unique": [],
+      "errors": []
+    },
+    "original_save_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "original_base_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "source_files_check": {
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261113_150527_272_d82b745a\\sou\\BaldrSky_20261113_150754_340.exe": true,
+      "D:\\Code\\NeXAS_DX\\target\\bhe-combat-builds\\run_20261113_150527_272_d82b745a\\sou\\Update3.pac": true
+    },
+    "original_setupapi_cache_runtime_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "attribution": "not_determined_external_writers_possible"
+    },
+    "original_driver_state_runtime_check": {
+      "unchanged": false,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "nvAppTimestamps"
+      ],
+      "attribution": "not_determined_external_writers_possible"
+    }
+  },
+  "limits": [
+    "group-count increases support at least five projectiles per use; no complete per-actor spawn inventory",
+    "second start distance about878.84 versus100 for first; damage difference cannot be attributed to END55",
+    "no old END77 same-input comparison; no claim of identical total hit count/lifetime",
+    "ordinary active cancel, incoming hit and other targets/heights remain open",
+    "current output70/29 is low; further practical strength adjustment needed"
+  ],
+  "runtimeValidated": false,
+  "terminalAcceptance": false,
+  "noBinaryCommitted": true
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "nexas.sou-victim-template/v1",
+  "case": 50,
+  "date": "2026-11-14",
+  "build": "run_20261114_121809_614_39dba998",
+  "templateReadback": {
+    "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-50\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay029.dat",
+    "replay_slot": 29,
+    "player_meka": 113,
+    "enemy_meka": 0,
+    "map": 68,
+    "enemy_cpu": 0,
+    "equipment_ids": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      133,
+      0,
+      2,
+      -1,
+      -1
+    ],
+    "frames": 31,
+    "replay_sha256": "72eabee6b3bcaa4bbb6e4e5fbb53e883c90be2fe0bde0512d7b54fe447b1d665",
+    "input_sha256": "b3ab6982980fddf460a2f47adb428475ce9afa89092fd034499d017a35993f05",
+    "block_sha256": [
+      "636ae86e442435761a0d29f2454968d3e4c9af2eb8db0626a7870d9c42790e34",
+      "982977bdf7e94ea977d03316ddd833b84bdb47b4456e01d73550da2019b01ed8",
+      "31ce044d4f2ee6a9e28681cf7ebe0dea9492b8633eea1d81b17e305588d9703b"
+    ]
+  },
+  "stats": {
+    "plays": 183,
+    "mutedPlays": 183,
+    "successfulPlays": 183,
+    "foregroundSamples": 791,
+    "ownForegroundSamples": 0
+  },
+  "observedExceptions": {
+    "system": 21
+  },
+  "previewObserverGaps": [
+    {
+      "type": "gameplay_observer_error",
+      "hook": "request",
+      "invalidatedRequestSeq": null,
+      "error": "Error: Null gameplay observation pointer"
+    },
+    {
+      "type": "gameplay_observer_error",
+      "hook": "request",
+      "invalidatedRequestSeq": 4,
+      "error": "Error: Null gameplay observation pointer"
+    },
+    {
+      "type": "gameplay_observer_error",
+      "hook": "request",
+      "invalidatedRequestSeq": 5,
+      "error": "Error: Null gameplay observation pointer"
+    },
+    {
+      "type": "gameplay_observer_error",
+      "hook": "request",
+      "invalidatedRequestSeq": 7,
+      "error": "Error: Null gameplay observation pointer"
+    }
+  ],
+  "status": "exited",
+  "exitCode": 0,
+  "ownedExit": true,
+  "guardEnded": true,
+  "externalWriteCount": 0,
+  "inputCopyBytesRecycled": 5805718253,
+  "originalsUnchanged": true,
+  "rawEvidence": {
+    "state.json": "a0b89f38cec883c472dee568e231cfb536d06d6151e8b262303103429e5a7394",
+    "events.jsonl": "c3b97eb6d6d62db4393d89853749b0e59ae99f221c1ac00fff947c64ca7aeb92"
+  },
+  "limits": [
+    "Four preview request observations were invalidated by null pointers; do not claim complete preview acceptance",
+    "Normal UI loadout/save/readback success is separate from weapon gameplay acceptance",
+    "Template binary and all raw records remain only in repository target"
+  ],
+  "wholePackageRuntimeValidated": false
+}

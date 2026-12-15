@@ -1,0 +1,242 @@
+{
+  "schema": "nexas.naoto-original-straight-source/v1",
+  "date": "2026-11-14",
+  "sourceInputs": {
+    "src\\main\\resources\\game\\bhe\\mek\\naoto\\naoto.mek": {
+      "size": 60911,
+      "sha256": "037b24451b721e772b2d881670763d8a87ac574170993e4977eeb940859e1f01"
+    },
+    "src\\main\\resources\\game\\bhe\\waz\\naoto\\naoto.waz": {
+      "size": 140694,
+      "sha256": "87081055e86baf27064156c1607c37c777eea28fe6bef2ebea6a87d83b44da33"
+    }
+  },
+  "scope": "Existing Naoto Straight editing, source/reference isolation and binary round-trip. Frozen material signatures and literal rejection tests removed under revised requirement13.",
+  "timeline": {
+    "hit": {
+      "before": [
+        17,
+        30,
+        30
+      ],
+      "after": [
+        8,
+        21,
+        60
+      ],
+      "innerPayload": "unchanged except direct power; native reaction and selfStunFrame1 preserved"
+    },
+    "forward": {
+      "windowBefore": [
+        17,
+        22
+      ],
+      "windowAfter": [
+        8,
+        13
+      ],
+      "valuesBefore": [
+        0,
+        20,
+        0,
+        0,
+        8,
+        0
+      ],
+      "valuesAfter": [
+        0,
+        28,
+        0,
+        0,
+        12,
+        0
+      ]
+    },
+    "brake": {
+      "windowBefore": [
+        23,
+        37
+      ],
+      "windowAfter": [
+        14,
+        28
+      ],
+      "unchangedValues": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "spritesAfter": [
+      [
+        0,
+        3
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        7,
+        7
+      ],
+      [
+        8,
+        10
+      ],
+      [
+        11,
+        13
+      ],
+      [
+        14,
+        38
+      ],
+      [
+        39,
+        48
+      ]
+    ],
+    "endBefore": 57,
+    "endAfter": 48,
+    "seAfter": [
+      0,
+      7,
+      38
+    ],
+    "voiceAfter": 6,
+    "cpuEscapeAfter": [
+      4,
+      21
+    ],
+    "effectOuterAfter": [
+      8,
+      21
+    ],
+    "effectAllEightRelativeWindows": [
+      0,
+      13
+    ],
+    "entryModifiers": {
+      "movement": 100,
+      "fall": 100,
+      "jump": 100,
+      "gravity": 50
+    },
+    "armor": {
+      "value": 4,
+      "clearAt": 8,
+      "runtimeMeaning": "Short armor pool; native actual absorption still unverified for this new Straight."
+    },
+    "cancel": {
+      "ordinaryAt": 0,
+      "dedicatedSD": [
+        1,
+        47
+      ],
+      "ordinaryDSearch": "Already permitted by normal gate; do not claimD0prohibited"
+    },
+    "heatBefore": [
+      0,
+      15
+    ],
+    "heatAfter": [
+      0,
+      10
+    ]
+  },
+  "identityAndPublish": "Prepare validation/deep copy before append; publish phases/cost only after existing variants succeed, preserving original skill/weapon object and moved index.",
+  "runtimeValidated": false,
+  "limits": [
+    "Full-package acceptance remains open; case40/41 prove only the scoped originalStraight/OneTwo combos, reuse and natural closure",
+    "Startup D cancel, armor under incoming attack, miss-only routing, air and other target contexts still require native tests",
+    "Source/reference/round-trip checks do not establish all54 gameplay or Sou153 fidelity",
+    "No game/PAC/Save/Replay/screenshot/dump included"
+  ],
+  "validationBeforeRequirement13": {
+    "initialTimelineRed": {
+      "tests": 6,
+      "failures": 4,
+      "errors": 0
+    },
+    "payloadDriftRed": {
+      "tests": 18,
+      "failures": 12,
+      "errors": 0
+    },
+    "naotoIntegrationGreen": {
+      "classes": 3,
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "broadGreen": {
+      "classes": 20,
+      "tests": 188,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "logs": [
+      "target/bhe-tmp/naoto-straight-red-20261113.log",
+      "target/bhe-tmp/naoto-payload-red-20261114.log",
+      "target/bhe-tmp/naoto-payload-rebinding-green-20261114.log",
+      "target/bhe-tmp/naoto-straight-broad-green-20261114.log"
+    ],
+    "positiveCases": [
+      "All7 sprite resource groups and both publicWAZ references moved; SEgroup/item and Voicegroup moved, kept through edit/reapply",
+      "Real generate/parse/regenerate binary identical; parsed targetaccepted by prepare",
+      "OriginalSkill object/index and unrelated originals/Material/source DTOs preserved",
+      "Late variant failure does not publish prepared originalStraight/cost"
+    ],
+    "negativeCases": [
+      "Original/target effect amount or interval changed",
+      "Original/target Hit charge correction changed",
+      "Original/target Nokezori scalar changed",
+      "Original/target inertia double changed",
+      "Original/target Voice gain suffix changed",
+      "Partial target armor/power/heat rejected"
+    ]
+  },
+  "requirement13": {
+    "frozenChecksRemoved": true,
+    "keptChecks": [
+      "Data objects and writable expression structure",
+      "Phase/slot/index access and valid references",
+      "Player equipment capacity and Material structure"
+    ],
+    "currentValidation": "See revised13-cleanup-20261114.md; historical counts above belong to the retired signature implementation.",
+    "behaviorTests": {
+      "classes": 28,
+      "tests": 99,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "outputComparison": {
+      "resourceFiles": 147,
+      "changed": 0,
+      "added": 0,
+      "missing": 0,
+      "exeAndPacUnchanged": true,
+      "build": "run_20261114_052601_388_15e8e63b",
+      "runtimeValidated": false
+    }
+  },
+  "runtimeValidation": {
+    "status": "partial",
+    "evidence": "naoto-straight-runtime.json",
+    "cases": [
+      40,
+      41
+    ],
+    "singleComboDamage": 219,
+    "sameReplayTwoComboDamage": 438,
+    "finalHeatTamaScript": 0,
+    "wholePackageRuntimeValidated": false
+  }
+}

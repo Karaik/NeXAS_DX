@@ -1,0 +1,172 @@
+# BALDR FORCE EXE 原始输入和格式对照
+
+在仓库根目录运行。需要 Python 3.10 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
+
+```powershell
+python -B tools/bfe_source/test_prepare.py
+python -B tools/bfe_source/prepare.py
+python -B tools/bfe_source/prepare.py --check
+tools/Invoke-BheChecks.ps1 -Test "BfeRoundTripTest,BfeMediaTest,BfeEngineTest"
+```
+
+- 默认从 `D:\BDY\[PS2] BALDR FORCE EXE\[SLPM-65904] BALDR FORCE EXE` 读取唯一的 2048 字节扇区 MDF 或 ISO。`--disc` 可传镜像或所在目录。PC 输入默认在 `D:\Code\BALDRFORCEReforge\source\BaldrForceCN_Runtime\src\assets`，可用 `--pc` 指定。脚本仅读这两处。
+- 结构样本保存在 Git 忽略的 `src/main/resources/game/bfe/{pc,ps2}`。本地 `source-index.json` 保存原名、成员序号、字节偏移、长度与 SHA-256。PS2 偏移相对镜像起点，PC 补丁偏移相对 Update.pac 起点，独立文件序号为 −1。ALLPAC 的 NAM 只覆盖 HED 的具名部分，脚本保留同名记录的物理顺序。
+- 持久媒体只放在 `D:\BDY\NeXAS_Resources\bfe_resources`。准备时先对两处输出作完整冲突检查。已有同内容文件复用，异内容同名文件会报错并保留。写入使用排他新建。`--check` 重新提取、编码和比较，不写文件。缺失或冲突时返回非零。不同 FFmpeg 或 Pillow 版本可能生成不同字节。
+- GUI 选择 **BALDR FORCE EXE**，按单层目录扫描，例如 `ps2/dat`。默认编码 `windows-31j` 适合 PS2 日文样本。PC 中文补丁需要 GBK 时，通过传入字符集的编解码接口处理。当前主窗口未启用字符集设置菜单，详见[工作区说明](../../docs/workspace.md)。导出文件保留全名并加 `.json`。回写时使用相同编码并保留文件名及扩展名。建议独立指定输出目录。在 JSON 所在目录生成且已存在同名二进制时，适配器使用该目录下的 `generated` 子目录。
+
+## 透的 DX 发行包
+
+在 Windows 仓库根目录运行 `python -B tools/bfe_source/prepare_dx.py`。此入口独立使用 Python 标准库和仓库内的 `src/main/resources/exe/NexasPack.exe`，无需 Java 构建结果、Pillow、FFmpeg 或网络。
+
+默认来源是 `D:\Code\BsdxMechMods\release\v1.1.0\Update3.pac`，可通过 `--pac` 指定同一发行版原包。SHA-256 为 `a552f25283e01a6a29a94a2e5702555966268d63a9cc845777602797b9ecd729`。与试玩目录的同名包分开。
+
+目标为 `D:\BDY\NeXAS_Resources\bfe_resources\dx`，只放 182 个按原名解出的文件。对照 [逐项清单](dx-v1.1.0.sha256) 校验名称和 SHA-256。完整目录无需再次解包。缺文件时仅在仓库 `target/bfe-tmp/source` 下解包原件副本，整体验证后排他新建缺失项。同名异内容、额外文件和子目录会阻止写入。
+
+`python -B tools/bfe_source/prepare_dx.py --check` 仅检查持久目录。`python -B tools/bfe_source/test_prepare_dx.py` 在仓库临时目录内测试真实提取、补缺、复用和冲突保护。
+
+## 已验证的输入
+
+| 样本 | 读写和可编辑范围 | 验证 |
+| --- | --- | --- |
+| PC、PS2 的 TOORU.WAZ，PS2 的 Tama.dat | 名称、热量、经验、循环、阶段跳转、伤害、弹体引用、动画事件、语音类别、指定号、概率和保留字段。事件中类别和指定号同为 −1 时保留未启用概率。 | 213、213、453 条，逐字节回环。改动概率后仅目标字节变化。 |
+| 两平台 EquipmentInfo.DAT | 每行 240 字节的说明，保留终止符后的尾部数据。中文来自 PC Update.pac 的第 7 项。 | 每侧 85 行，逐字节回环。超出字段宽度或无法编码的编辑被拒绝。 |
+| PS2 的 TOORU.DAT、TOORU2.DAT | 12 类各 4 个别名槽，每槽 32 字节。空槽保留位置。 | 每表 48 格，20 和 9 个非空，逐字节回环。 |
+| PS2 的 TOORU.CPU、PC 的 genha.cpu | 基本数值、移动、连段、技能、条件和反击。 | 移动／连段／反击分别为 13／86／3 和 10／28／5，逐字节回环。 |
+| PS2 的 TOORU.SPR | 图名、帧数和各动画槽记录数。 | 80 个图名，3960 帧，512 槽，逐字节回环。 |
+| PS2 的 TOORU.MZX | 对应 SPR 的 ACT 动画、CHP 图块引用和矩形、DAT 帧、HIT 矩形与 LST 原名。压缩和分段由 BfeArchive 处理。 | 848 条动画记录、8856 图块、3960 帧和 10201 个矩形。校验 SPR 对应关系及重新封装后的全部字段。 |
+| PC 的 hell_Menu03.grp、Font.grp | GR2 的宽、高、8 位索引与 RGB 调色板或 24 位像素。 | 两个实际样本使用全字面量控制流，逐字节回环。 |
+| PS2 的两份 TOORU001.GRP | ALLPAC 第 4336、4337 项。MRG 头、128×128 分块网格、标志位和解压后的每块 6144 字节。 | 640×2400 和 320×2400，95 和 57 块。验证重新封装后元数据和每块解码数据。 |
+
+计数和序号以 0 为首个下标。压缩媒体回写用确定性的字面量指令，文件大小与压缩字节可变。测试验证 Java 重新解码后的结果，未在 PS2 上验证重新封装文件。PS2 图块内部像素排列尚未完整还原。当前 PC 输入没有透的 SPR、CPU、专用图集、Tama 或战斗语音表。PC 压缩 SPR、GR1、GR3 和任意 MZX 归档均未开放。缺少业务语义的字段按原顺序保留。
+
+## 媒体
+
+`ps2/voice-index.json` 将 TOORU 两张表的别名与 SE_NAM.MRG 第 2 项的名称、VSE.AFS 第 435～463 项的 ADX 物理序号关联。保留素材原名、表格槽位、时长、原始和编码后 SHA-256。生成的 `voice/*.ogg` 均为 24 kHz 单声道 Vorbis。每条核验 ADX 帧数与结束标记、OGG 元数据和解码时长。此项检查不证明游戏内触发或听感。WAZ 事件由 Java 从原始文件读取，不依赖历史试听索引。
+
+`ps2/portrait-index.json` 对应 ALLPAC 第 2201 项 ST_TORU100.BMP。其 MRG 存放调色板和一个 MZX 索引块。按 PS2 CSM1 顺序还原调色板，取 48×128 内容顶部的 48×48 静态脸部，略去下方口型差分，清除与左右边缘相连的纯黑背景。输出 `image/ST_TORU100.png`。这是一张小头像，原样本不含完整身体。
+
+## 选人图与战斗界面
+
+在 Windows 仓库根目录执行以下命令。准备脚本从同一 PS2 镜像提取，已有同名异内容文件保留。日常打包只读取持久目录里的成品，清空 `target` 不需要重新处理图片。
+
+```powershell
+python -B tools/bfe_source/prepare_art.py --publish
+python -B tools/bfe_source/story_voice.py --install
+```
+
+选择页用 `BALD_HKK.PSS` 第 898 帧的半身图 `TOORU_STAND.png`。人物介绍随后写出相馬透的名字。剧情事件 `VISUAL_119.BMP` 中刘海遮眼的侧身图保留为备选。机体用 `MEKACG001.BMP` 中的俯冲姿势，沿轮廓分出 594×410 的透明源图。首次制作高清机体图还需要 NumPy、SciPy 和 PyTorch，使用 [waifu2x 插画模型](https://github.com/nagadomi/waifu2x/tree/master/models/upconv_7/art) 在 CPU 上放大两倍。
+
+```powershell
+curl.exe -fsSL "https://raw.githubusercontent.com/nagadomi/waifu2x/master/models/upconv_7/art/scale2.0x_model.json" -o target/bfe-tmp/art/scale2.0x_model.json
+python -B tools/bfe_source/upscale_meka.py --publish
+```
+
+| 位置 | 使用的图 |
+| --- | --- |
+| `MekaPilot.spm` 第 26 行 | 透的半身图和 1188×820 的机体图。按眼睛和面罩取景，手臂可超出画面。 |
+| `SelectMekaMenuMeka.spm` | 选机格用 DX 移植包的 `s_tooru_1.png` 和 `s_tooru_2.png`。 |
+| `C_Tooru.spm` | PS2 `MEKAPNL.GRP` 首格，制作两帧小机体。 |
+| `G_Tooru.spm`、`M_Tooru.spm` | 从同一半身图裁出大小眼部头像和暗色脸图，复用 DX 甲的页和裁切矩形。 |
+
+原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，4 条供第 41 组选机、初始器、锁定和增援使用，另有 4 条只在第 50 组登记。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
+
+## 透以后的八台机体
+
+游戏素材留在 `D:\BDY\NeXAS_Resources\bfe_resources`。首次转换需要本机的 SLPM-65904 原盘、`D:\Code\BsdxModKit\tools`、仓库编译好的 Java 编解码器、FFmpeg 和上述放大模型。原盘和工具库只读。三个阶段各自使用 `sprites`、`media`、`actions` 子目录。
+
+| 阶段 | 角色及占用的旧编号 | 武装数，不含初始化器 | 动作组 | 图组 | 语音组 |
+| --- | --- | --- | --- | --- | --- |
+| `trio` | ゲンハ 77、八木澤 76、バチェラ 65 | 24、32、29 | 122～124 | 152～154 | 42～44 |
+| `second` | クーウォン 56、彩音 33、月菜 39 | 14、24、40 | 125～127 | 156～158 | 45～47 |
+| `leviathan` | 玲佳 53、憐 35 | 16、18 | 128～129 | 159～160 | 48～49 |
+
+图组 155 是三批共用的 `TrioEft.spm`。战斗图从原盘 SPR、MZX、GRP 和 WAZ 生成，按八个朝向保留原始帧、裁片、判定和发射点。月菜四套动作按 10、11、3、16 招合并，首领形态保留原始比例。两台リバイアサン单独把战斗裁片、判定和发射点按 3/8 缩放，选机图仍取原始大图。最终打包时从选人表定位两种状态，在透和八台机体的 18 张缩略图外围补白边。
+
+### ゲンハ的 v2.0.0 供体
+
+八机版在最后一次封包前接入 [BsdxMechMods v2.0.0](https://github.com/johalon/BsdxMechMods/releases/tag/v2.0.0) 的ゲンハ。准备脚本从 `D:\Code\BsdxMechMods\release\v2.0.0\Update3.pac` 读取 63 个文件，核对整包 SHA-256 `6197c78df546dd55a2fc39b186438c98125546afaeb420a88ae672dcbcd689ef`。透仍使用原来经过验证的 v1.1.0 输入和本项目的语音配置。
+
+```powershell
+python -B tools/bfe_source/prepare_genha.py
+python -B tools/bfe_source/prepare_genha.py --check
+```
+
+首批的旧版ゲンハ仍用来确定存档装备编号和既有资源表尾。最终 `GenhaV2` 把供体第 17 件「ワイヤーマイン」放回本项目已有的 22 号，第 18～22 件 FC 回到 17～21 号，AI、武装挂接和预载一起重排。第 24 件继续是初始化器。移动、伤害、热耗、取消时机、战斗图与音频来自供体，选人立绘、头像、白边和位置沿用本项目。
+
+| 项目 | 供体 | 八机成品 |
+| --- | --- | --- |
+| 主动作 | 110 | 122，原来的 110 仍是赤緒 |
+| 特效、本体 | 133、134 | 复用空位 133 和已有本体 152 |
+| 弹体及激光 | Tama02 115～123、Tama04 192～203、Laser 205～207 | 依次接在本地三张表尾，按实际长度重绑 |
+| 语音 | SORA 组 6 末尾 109～129 | 独立 42 组的 0～20，保留连段结束静音项 |
+| 两条新增音效 | 第 37 组 168、169 | 接在第 37 组已有音效之后 |
+
+打包后运行 `python -B tools/bfe_source/test_genha_v2.py`。测试从最终文件反查全部 37 个本体动作和 24 个递归关联动作，将编号还原到供体后逐字段比较，并比对原有公共动作前缀和真实音视频文件。
+
+### 准备原盘素材
+
+已有完整素材时跳过这一步。下列三个 `*_sprite.py` 不带参数时生成图集，增加 `--check` 可在仓库临时目录重建并对照。媒体与剧情短句的 `--publish` 仅新增缺失文件，`--check` 只读核对。
+
+```powershell
+python -B tools/bfe_source/trio_sprite.py
+python -B tools/bfe_source/trio_media.py --publish
+python -B tools/bfe_source/second_sprite.py
+python -B tools/bfe_source/second_media.py --publish
+python -B tools/bfe_source/leviathan_sprite.py
+python -B tools/bfe_source/leviathan_media.py --publish
+python -B tools/bfe_source/renn_story.py --publish
+```
+
+憐的原生战斗语音表没有普通攻击喊声。DX 的 `COMBOEND` 是固定下标，预览「永遠の世界」收招后仍会查第 10 行第 3 档。三个情绪栏都要有 4 档，交替使用她自己的剧情应答 108472、109682。109196 用于锁定，108491 用于回避。说话人的锚点是 `REN01A.BIN` 第 108230 号语音中的自我介绍。原 FC 和普通招式的直接语音事件不变。
+
+### 构建顺序
+
+已有本机动作和媒体输入时，直接运行 `./tools/Invoke-ModPipeline.ps1` 即可在一次 Maven 调用内完成所有角色。修改单个角色或从中间批次继续时，参见[运行范围与单资源试改](../bfe_delivery/README.md#选择运行范围)。
+
+从空 `target` 开始时，先备好上文所述的透资源与本地游戏输入。源码及依赖缓存由仓库脚本管理。下列每一批均从上一批已发布的回执读取确切路径。首次转换或修改动作时执行对应的 `*_actions.py`，它会更新该批的动作目录。增加 `--preview` 只输出到 `target`。
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py --standalone
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeByBheRunner#testRunBfeByBhe'
+python -B tools/bfe_source/trio_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildBfeTrio'
+python -B tools/bfe_source/second_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildSecond'
+python -B tools/bfe_source/leviathan_actions.py
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildEight'
+./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest'
+python -B tools/bfe_source/test_genha_v2.py
+```
+
+只调整最后两机时，从 `leviathan_actions.py` 开始即可。只调整赤緒强化差分、白边或语音装配时，可直接运行 `testBuildEight`。前一批改动了公共动作时，要顺序更新所有下游动作与封包。每次对照 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀，避免新弹体引用到旧编号。
+
+动作脚本依赖 `target/classes` 中的 Java 编解码器。等 Maven 结束再运行脚本，避免重新编译期间读到不完整的类。每次转换的中间 JSON 与二进制都在独立临时目录里处理，正常或异常返回时自动清理。显式请求 `--preview` 时保留本次预览成品。
+
+四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，并在 `BatVoice.grp` 的第 50 组单独登记 `TOORU2`。第 41 组 `TOORU` 的 24 条录音仍在 03 中，预留组的 9 条机械声与 4 条剧情短句放在 05 中。后续见[本地交付与回退](../bfe_delivery/README.md)。
+
+## 格式参考
+
+结构字段对照 [johalon/BsdxModKit](https://github.com/johalon/BsdxModKit/tree/a7132c3f6548e2497d0219de5fc2c845d0e3fe3c/tools) 的 BFE WAZ、SPR 及 GR2 工具。MZX 指令对照本地 CARbro-Mod 的 `ArcFormats/HuneX/Decoder.cs`。两者不参与构建和运行。游戏及媒体权利归原权利人。两项参考实现的 MIT 许可声明如下。
+
+```text
+Copyright (c) 2026 BsdxModKit contributors
+Copyright (C) 2026 by morkt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

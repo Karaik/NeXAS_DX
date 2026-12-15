@@ -1,5 +1,7 @@
 # 00. JINKI 流水线 V2 总执行清单
 
+> **重构阶段记录**　此清单保留初期 V2 的任务与勾选状态。BHE、BFE 后续已接入。现行入口见[组合移植](../../../../../../../../test/java/com/giga/nexas/bhe2bsdx/README.md)，赤緒强化和初始器集中线的允许差异以[最终对照测试](../../../../../../../../test/java/com/giga/nexas/jinki/TestJinki2BsdxPipelineV2FinalParity.java)为准。
+
 ## 1. 整体目标与最终验收标准
 
 当前要重构的是已经跑通的 `JINKI -> BSDX` 流水线。

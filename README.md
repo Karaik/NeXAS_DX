@@ -1,133 +1,140 @@
-<div align="center">
-  <img src="src/main/resources/images/head.png" width="400" alt="NeXAS_DX Preview">
-  <h1>NeXAS_DX</h1>
-  <p>
-    <strong>JavaFX desktop tool for NeXAS engine (GIGA/戯画/Entergram) resource conversion and BHE → BSDX character porting</strong>
-  </p>
+<p align="center">
+  <a href="docimages/readme/amber-visor.svg"><img src="docimages/readme/dive-x.webp" width="100%" alt="NeXAS_DX — amber visor between Schwertiger and Moribito II"></a>
+</p>
 
+<p align="center"><strong>English</strong> &nbsp;·&nbsp; <a href="README_zh.md">简体中文</a> &nbsp;·&nbsp; <a href="README_ja.md">日本語</a></p>
 
-  <p>
-    <img src="https://img.shields.io/badge/Language-Java_17-ed8b00?style=flat-square&logo=openjdk" alt="Java">
-    <img src="https://img.shields.io/badge/GUI-JavaFX_21-blue?style=flat-square" alt="JavaFX">
-    <img src="https://img.shields.io/badge/Engine-NeXAS-purple?style=flat-square" alt="Engine">
-    <img src="https://img.shields.io/badge/Status-Active-success?style=flat-square" alt="Status">
-  </p>
-</div>
+<p align="center">
+  <strong>Convert NeXAS game data, edit BSDX stages and bring new machines into DiveX.</strong>
+</p>
 
----
+<p align="center">
+  <a href="https://github.com/Karaik/NeXAS_DX/releases"><img alt="Windows releases" src="https://img.shields.io/badge/Windows-Download-e86422?style=flat-square"></a>
+  <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
+  <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
+</p>
 
-> Huge thanks to [kdw-code](https://github.com/kdw-code) for leading me into reverse engineering and for his massive contributions. This project wouldn't exist without him.
+<p align="center">
+  <a href="docs/workspace.md">Desktop guide</a> &nbsp;·&nbsp;
+  <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">Player guide</a> &nbsp;·&nbsp;
+  <a href="tools/bfe_delivery/README.md">Build a MOD</a> &nbsp;·&nbsp;
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-[中文说明](README_zh.md)
+## Inside the Hell Script editor
 
----
+Open an extracted **BALDR SKY DiveX** resource folder in NeXAS_DX. Pick a stage on the left to inspect its map, enemy slots and BIN script together. Stage 071 below loads four variants of Kagerou.
 
-## 📖 Overview
+<p align="center">
+  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script editor showing stage 071, the arena preview, four enemy assignments and the embedded script" width="100%"></a>
+</p>
 
-A JavaFX desktop application for converting **NeXAS engine** game resources between binary and JSON formats. Designed for modding, format research, and an experimental BHE → BSDX character transplant project.
+**Save Metadata** writes stage settings to `mod/HellConfig.dat`. **Compile Back** writes the selected script to the `mod/` overlay. Package the changes with **Package Update4.pac**. [Open a stage →](docs/workspace.md#hell-script)
 
-**End goal**: Port BHE (Baldr Heart EXE) characters into BSDX (Baldr Sky DiveX). File structures are reverse-engineered, but missing symbols mean many fields remain unknown and require extensive testing.
+<details>
+<summary><strong>Compare ASM and Pseudo for the same script</strong></summary>
 
-If you're interested—even without coding experience—feel free to reach out.
+In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears as `LoadMek` in Pseudo. Select either image to read it at full resolution.
 
----
+<p align="center">
+  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="ASM view with the LoadMek call at instruction 0015" width="49%"></a>
+  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo view of the same four LoadMek calls" width="49%"></a>
+</p>
 
-## ⚙️ Features
+Use **ASM** for instruction-level edits and **Pseudo** to follow the calls. Preserve the metadata used to reconstruct unchanged lines. [BIN editor reference](docs/bin-pseudo-editor.md)
 
-- **GUI-based conversion**: Select files/folders, run single or batch conversions
-- **Round-trip testing**: Ensures binary ↔ JSON consistency for each format
-- **Cross-platform JAR** + optional Windows bundle with embedded JRE
-- **Real game assets included** for research (under `src/main/resources/game`)
+</details>
 
----
+## 20 machines in one DiveX roster
 
-## 🎮 Supported Engines & Formats
+The porting pipeline combines **1 JINKI**, **10 BALDR HEART EXE** and **9 BALDR FORCE EXE** machines. Nine BHE pilots have six additional moves each. Tooru uses the expressive PS2 recordings for both character selection and combat.
 
-| Engine/Game | Parse | Generate | Notes |
-|-------------|-------|----------|-------|
-| **BSDX** (Baldr Sky DiveX) | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` `.map` | Same | Most complete coverage |
-| **BHE** (Baldr Heart EXE) | `.waz` `.mek` `.spm` `.grp` `.map` | `.spm` `.grp` `.map` | Used for comparison/transfer |
-| **CLARIAS** | `.dat` `.mek` `.grp` | `.dat` `.mek` `.grp` | `mek/grp` currently follow the available CLARIAS pseudocode/decompile evidence; real samples are still needed for calibration |
+<p align="center">
+  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="Twenty selection sprites from the installed MOD, in menu order from Akao through Ren" width="100%"></a>
+</p>
 
----
+These are the MOD’s selection sprites in menu order. [Find a pilot and try a combo](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [Browse test records](docs/project-deep-dive/bhe-playable-rework/README.md)
 
-## 🔧 Requirements
+## Your first conversion
 
-- Windows 10+ (JavaFX uses `javafx-*-win` classifiers)
-- JDK 17 (BellSoft Full JDK recommended)
-- Maven 3.9+
+1. Open a [Windows release](https://github.com/Karaik/NeXAS_DX/releases) or run the desktop app from source.
+2. In **Workspace**, choose **BALDR SKY DIVEX**. Set **Input** to the folder containing your files, for example [the BSDX WAZ samples](src/main/resources/game/bsdx/waz). Scanning covers one directory level.
+3. Clear **Lock output path** and choose a separate **Output** directory. Select `Kou.waz` and click **Parse selected**.
+4. To rebuild, point **Input** at the exported JSON folder, choose a fresh output directory and use **Generate selected**. Keep the name `Kou.waz.json` and the `extensionName` field.
 
----
+<p align="center">
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace with binary and JSON files for MEK, SPM and WAZ and the Kou files selected" width="100%"></a>
+</p>
 
-## 🚀 Quick Start
+<details>
+<summary><strong>Workspace support and filename rules</strong></summary>
 
-> Recommended: Open in IntelliJ IDEA as a Maven project, then run `NeXASConverter` -> `Lifecycle` -> `package` to build. Default output is a self-contained Windows package; edit `pom.xml` if needed.
+| Engine | Parse | Generate |
+| --- | --- | --- |
+| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | Same formats |
+| **BHE** · BALDR HEART EXE | `.waz` `.mek` `.spm` `.grp` | `.spm` `.grp` |
+| **BFE** · BALDR FORCE EXE | `.waz` `.cpu` `.grp` and named DAT, SPR and MZX files | Same formats |
+| **CLARIAS** | `.dat` `.mek` `.grp` | Same formats |
+| **KINGDOM** | `.tfn` parser with a directory-scanning limitation | Unavailable |
 
-### Build
+BFE matches `Tama.dat`, `EquipmentInfo.dat`, `Tooru.dat`, `Tooru2.dat`, `Tooru.spr` and `Tooru.mzx` by name. Some codecs, including BSDX and BHE maps, are only exposed through the service layer. **BSDX Resources** is a placeholder. [Format notes and character encodings](docs/workspace.md)
 
-```bash
-git clone <repo-url>
+</details>
+
+## Build from source
+
+The [Maven project](pom.xml) targets Windows with JDK 17, JavaFX 21 and Maven 3.9+. Run these commands in PowerShell.
+
+```powershell
+git clone --branch develop https://github.com/Karaik/NeXAS_DX.git
 cd NeXAS_DX
-mvn clean package -DskipTests
+mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 ```
 
-**Outputs**:
-- Shaded JAR: `target/NeXAS_DX-x.x.x-FULL.jar`
-- Windows bundle (optional):
-  ```bash
-  mvn clean package -DskipTests -Dpackager.jdk="C:\Program Files\BellSoft\jdk-17"
-  ```
+Open the project in your IDE and run `com.giga.nexas.MainApplication` for the desktop tools.
 
-### Run
+<details>
+<summary><strong>Package the JAR and Windows distribution</strong></summary>
 
-1. **Recommended**: Download prebuilt Windows package from [Releases](../../releases)
-2. **Self-built bundle**: Run `target/javapackager/NeXASConverter.exe`
-3. **Shaded JAR**:
+Set `JAVA_HOME` to a JDK containing the JavaFX modules required by JavaPackager.
 
-   ```powershell
-   set PATH_TO_FX=C:\path\to\javafx-sdk-21\lib
-   java --module-path "%PATH_TO_FX%" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.base -jar target/NeXAS_DX-x.x.x-FULL.jar
-   ```
-
----
-
-## 📂 Project Structure
-
-```
-├── controller/          # GUI controllers
-├── service/             # Format registration & engine dispatch
-├── dto/<engine>/        # DTOs per engine/format (key code - check parsers here if you only care about file formats)
-├── io/                  # BinaryReader/Writer
-├── util/                # Helpers & PAC utilities
-├── src/test/.../bhe2bsdx/  # BHE→BSDX transplant tooling
-└── src/main/resources/game/  # Real game assets (handle with care)
+```powershell
+mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
----
+The shaded JAR is `target/NeXAS_DX-1.3.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
 
-## 🔬 BHE → BSDX Transplant
+</details>
 
-Experimental pipeline to port BHE characters into BSDX.
+<details>
+<summary><strong>Build or resume the character MOD</strong></summary>
 
-```bash
-mvn "-Dtest=com.giga.nexas.bhe2bsdx.TransferTest#testPipeline" test
+Prepare the [local source data](tools/bfe_source/README.md) first. The PowerShell entry runs the JUnit pipeline from this checkout. The desktop JAR does not include that runner.
+
+```powershell
+./tools/Invoke-ModPipeline.ps1
 ```
 
-**Output**: `src/main/resources/testBhe/` → `Update3.pac`
+Use `-From Sou` or `-From Eight` to resume. To edit an existing installation, export one actor with `-Actor Tsukuyomi`, then add `-PackEdited` after editing. [Build inputs, output paths and voice groups](tools/bfe_delivery/README.md)
 
-For detailed documentation, see [`src/test/java/com/giga/nexas/bhe2bsdx/README.md`](src/test/java/com/giga/nexas/bhe2bsdx/README.md)
+Add `-VerifyInstalled` to compare a rebuild with an existing release. The command leaves the installed game untouched. [Performance and verification results](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 
----
+</details>
 
-## ⚠️ Notes
+> **Keep your work.** `mvn clean` deletes `target/`, which may contain the playable build, local edits and the only copy of your MOD ZIP.
 
-- Default charset: `windows-31j` (Japanese Shift-JIS)
-- JSON/DTOs must include `extensionName` for adapter dispatch
-- Tests assume path `D:\Code\NeXAS_DX`; adjust or create symlink if different
-- `develop` branch has latest code; releases are from `main` only
+### Source map
 
----
+| Area | Entry points |
+| --- | --- |
+| Desktop | [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) · [MainView.fxml](src/main/resources/fxml/MainView.fxml) |
+| Formats | [DTO](src/main/java/com/giga/nexas/dto/AGENT.md) · [BinService](src/main/java/com/giga/nexas/service) · [Index relationships](docs/protocol-notes/index.md) |
+| Porting | [JINKI V2](src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE](src/main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [BFE](src/main/java/com/giga/nexas/transfer/bfe2bsdx) |
+| Orchestration | [PowerShell](tools/Invoke-ModPipeline.ps1) · [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) · [Delivery tools](tools/bfe_delivery) |
 
-## 📝 License
+## Acknowledgements and license
 
-MIT License. See [LICENSE](LICENSE).
+Special thanks to [kdw-code](https://github.com/kdw-code) for introducing me to reverse engineering and for the work that made this project possible.
+
+The code is available under the [MIT License](LICENSE). Game artwork, data and third-party material remain subject to their respective rights and licenses.

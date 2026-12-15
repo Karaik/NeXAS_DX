@@ -1,0 +1,11 @@
+{
+  "case": "frida-background-20261203-sou134-native-template",
+  "result": "原生装备菜单保存录像后，测试进程显式关闭其设备管理器。",
+  "caseTempFilesAtStart": 0,
+  "helperFilesBeforeManagerClosed": 12,
+  "helperBytesBeforeManagerClosed": 55002600,
+  "filesAfterManagerClosed": 0,
+  "bytesAfterCliExit": 0,
+  "gameExit": 0,
+  "guardCleanupComplete": true
+}

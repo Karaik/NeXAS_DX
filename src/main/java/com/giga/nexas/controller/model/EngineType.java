@@ -2,6 +2,8 @@ package com.giga.nexas.controller.model;
 
 import java.util.Set;
 
+import static com.giga.nexas.controller.consts.MainConst.*;
+
 /**
  * 引擎类型及其支持的扩展名定义。
  */
@@ -16,6 +18,11 @@ public enum EngineType {
             "windows-31j",
             Set.of("waz", "mek", "spm", "grp"),
             Set.of("spm", "grp")),
+
+    BFE("BALDR FORCE EXE",
+            "windows-31j",
+            Set.of(WAZ_EXT, DAT_EXT, SPR_EXT, CPU_EXT, GRP_EXT, MZX_EXT),
+            Set.of(WAZ_EXT, DAT_EXT, SPR_EXT, CPU_EXT, GRP_EXT, MZX_EXT)),
 
     CLARIAS("CLARIAS",
             "windows-31j",

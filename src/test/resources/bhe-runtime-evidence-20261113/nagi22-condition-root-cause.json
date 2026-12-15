@@ -1,0 +1,5290 @@
+{
+  "schema": "nexas.nagi22-condition-root-cause/v1",
+  "sourceCommitBeforeFix": "01dd6742d",
+  "case": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22",
+  "process": {
+    "pid": 56596,
+    "thread_id": 54392,
+    "creation_filetime": 134390033919732614,
+    "image": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\game\\BaldrSky.exe"
+  },
+  "buildIdentity": {
+    "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\BaldrSky_20261112_235359_587.exe": {
+      "size": 4793856,
+      "sha256": "1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae"
+    },
+    "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\Update3.pac": {
+      "size": 1460559841,
+      "sha256": "3d1651054985a1244eedaecf71e96def1df970ad7a5ec3d07c99208fc01c0cd2"
+    }
+  },
+  "template": {
+    "source": {
+      "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\docs\\GIGA\\BALDRSKY_DIVEX\\Save\\Replay001.dat",
+      "bytes": 935,
+      "sha256": "20e0dc765e1952350b8fb5f8382ca67617c3fe6b29d90ae761947a1611ecc3a7"
+    },
+    "savedThroughNormalGameUi": true,
+    "seed9": [
+      2397876,
+      107,
+      0,
+      68,
+      0,
+      1,
+      0,
+      100,
+      786442
+    ],
+    "equipment14": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      22,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "originalFrames": 5095,
+    "originalInputAllZero": true
+  },
+  "fixtureSources": [
+    {
+      "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-ground-hit-condition-fixture.json",
+      "bytes": 7723,
+      "sha256": "ed7b26f684c3c041a7bcdebf65cbfb539bb29691736dcc3173758269f0155488"
+    },
+    {
+      "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-ground-whiff-condition-fixture.json",
+      "bytes": 7725,
+      "sha256": "098a95ccb18e74b6f302511cc48992fba066138cf252ff146e0eb2c2e7ff6c84"
+    }
+  ],
+  "nativeLogSource": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\events.jsonl",
+    "bytes": 394026,
+    "sha256": "9043bd10bd157b60c086eea9fe8c32bcba9d07d3805aa3df5296f43e2c97d0ca"
+  },
+  "near": {
+    "source": {
+      "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-hit-condition-attempt2.json",
+      "bytes": 120588,
+      "sha256": "0b0a1e2d2e01e58d4ca2072cf128381fa3bd484de62c0e58e572d9b71b0372a6"
+    },
+    "epoch": {
+      "id": 1,
+      "startTick": 55070,
+      "startCounter": 0,
+      "player": "0x25ac8020"
+    },
+    "lastObservation": {
+      "tick": 55670,
+      "counter": 600,
+      "player": "0x25ac8020",
+      "replayActive": 0
+    },
+    "observerStats": {
+      "emittedEvents": 11,
+      "droppedEvents": 0,
+      "truncatedHistoryRecords": 2168,
+      "observationErrors": 0,
+      "historyFlushed": true,
+      "epoch": {
+        "id": 1,
+        "startTick": 55070,
+        "startCounter": 0,
+        "player": "0x25ac8020"
+      },
+      "epochValid": true,
+      "epochFailure": null,
+      "lastMarker": {
+        "tick": 55662,
+        "counter": 593,
+        "player": "0x25ac8020",
+        "active": 1
+      },
+      "epochSealed": true,
+      "sealedMarker": {
+        "tick": 55670,
+        "counter": 600,
+        "player": "0x25ac8020",
+        "replayActive": 0
+      },
+      "pairedCallsByHook": {
+        "evaluate": 1,
+        "current_hit": 1,
+        "compare": 1
+      },
+      "pendingCalls": 0
+    },
+    "rawCalls": [
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "evaluate",
+        "stage": "enter",
+        "callId": 220,
+        "threadId": 54392,
+        "depth": 1,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x36bf7c90",
+          "object1": "0x36bf7c90",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": true,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          }
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "current_hit",
+        "stage": "enter",
+        "callId": 221,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "native_query_slot"
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "current_hit",
+        "stage": "leave",
+        "callId": 221,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "native_query_slot"
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "compare",
+        "stage": "enter",
+        "callId": 222,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "diagnostic_slot41_only"
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "compare",
+        "stage": "leave",
+        "callId": 222,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "diagnostic_slot41_only"
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "evaluate",
+        "stage": "leave",
+        "callId": 220,
+        "threadId": 54392,
+        "depth": 1,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 55130,
+          "counter": 61,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          }
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      }
+    ],
+    "nativeObjectsInSameEpoch": [
+      {
+        "type": "combat_replay_input",
+        "tick": 55100,
+        "lastReplayFrame": 30,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55100,
+        "frame": 30,
+        "edge": 256,
+        "held": 256
+      },
+      {
+        "type": "gameplay_start",
+        "tick": 55100,
+        "lastReplayFrame": 30,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55100,
+        "startSeq": 14,
+        "weapon": 22,
+        "previewMode": 0,
+        "requestSeq": null,
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 29,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "tama": 0,
+        "script": 0
+      },
+      {
+        "type": "combat_use",
+        "tick": 55100,
+        "lastReplayFrame": 30,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55100,
+        "manager": "0x36af3a08",
+        "usedBefore": 0,
+        "chainBefore": 0,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 29,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "slotRaw": 3
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 55101,
+        "lastReplayFrame": 31,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55101,
+        "frame": 31,
+        "edge": 0,
+        "held": 256
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 55104,
+        "lastReplayFrame": 34,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55104,
+        "frame": 34,
+        "edge": 0,
+        "held": 0
+      },
+      {
+        "type": "combat_damage",
+        "tick": 55120,
+        "lastReplayFrame": 50,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55120,
+        "damage": 300,
+        "hpAfter": 5700,
+        "controlBeforeReaction": 0,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 50,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 5700,
+        "maxHp": 6000,
+        "control": 0,
+        "nextState": -999,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_reaction_applied",
+        "tick": 55120,
+        "lastReplayFrame": 50,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55120,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 50,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 5700,
+        "maxHp": 6000,
+        "control": 30,
+        "nextState": -999,
+        "pendingReaction": 2,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 55123,
+        "lastReplayFrame": 53,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55123,
+        "fromState": 0,
+        "toState": 8,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 50,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 5700,
+        "maxHp": 6000,
+        "control": 30,
+        "nextState": -999,
+        "pendingReaction": 2,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 55136,
+        "lastReplayFrame": 66,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55136,
+        "fromState": 10,
+        "toState": 8,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 56,
+        "state": 10,
+        "zRaw": 0,
+        "hp": 5700,
+        "maxHp": 6000,
+        "control": 50,
+        "nextState": 8,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 12,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_damage",
+        "tick": 55138,
+        "lastReplayFrame": 68,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55138,
+        "damage": 90,
+        "hpAfter": 5610,
+        "controlBeforeReaction": 48,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 58,
+        "state": 8,
+        "zRaw": 9,
+        "hp": 5610,
+        "maxHp": 6000,
+        "control": 48,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 36,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_reaction_applied",
+        "tick": 55138,
+        "lastReplayFrame": 68,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55138,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 58,
+        "state": 8,
+        "zRaw": 9,
+        "hp": 5610,
+        "maxHp": 6000,
+        "control": 48,
+        "nextState": -1,
+        "pendingReaction": 2,
+        "reaction": 0,
+        "heatRaw": 36,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "gameplay_release_or_cancel",
+        "tick": 55174,
+        "lastReplayFrame": 104,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55174,
+        "previewMode": 0,
+        "requestSeq": null,
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 30,
+        "entry": 1,
+        "block": 1,
+        "slot71Clock": 32,
+        "state": 0,
+        "zRaw": 102,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 2800,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "tama": 0,
+        "script": 0
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 55229,
+        "lastReplayFrame": 159,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55229,
+        "fromState": 6,
+        "toState": 0,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": -1,
+        "group": 114,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 53,
+        "state": 6,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": 0,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 2800,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 55279,
+        "lastReplayFrame": 209,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55279,
+        "fromState": 10,
+        "toState": 11,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 187,
+        "state": 10,
+        "zRaw": 0,
+        "hp": 5610,
+        "maxHp": 6000,
+        "control": 0,
+        "nextState": 11,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_recovery_entry",
+        "tick": 55299,
+        "lastReplayFrame": 229,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55299,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 9,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 19,
+        "state": 11,
+        "zRaw": 0,
+        "hp": 5610,
+        "maxHp": 6000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 55299,
+        "lastReplayFrame": 229,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55299,
+        "fromState": 11,
+        "toState": 0,
+        "role": "enemy",
+        "actor": "0x2584bff8",
+        "meka": 0,
+        "active": -1,
+        "group": 9,
+        "skill": 9,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 19,
+        "state": 11,
+        "zRaw": 0,
+        "hp": 5610,
+        "maxHp": 6000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_reset",
+        "tick": 55300,
+        "lastReplayFrame": 230,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 55300,
+        "manager": "0x36af3a08",
+        "usedBefore": 1,
+        "chainBefore": 1,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": -1,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 71,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 2800,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      }
+    ],
+    "historyBoundaries": [
+      {
+        "records": 64,
+        "truncatedRecords": 374,
+        "firstCallId": 188,
+        "lastCallId": 218
+      },
+      {
+        "records": 64,
+        "truncatedRecords": 375,
+        "firstCallId": 189,
+        "lastCallId": 220
+      }
+    ],
+    "historyScope": "Only bounded recent history; no claim to enumerate all prior cache writers",
+    "rpmScope": "Earlier near RPM epoch45937..46537 is separate; not merged into this condition capture"
+  },
+  "far": {
+    "source": {
+      "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-whiff-condition-attempt2.json",
+      "bytes": 120734,
+      "sha256": "a1c205e07fc31b35919a3750cea1cf86fa5ef54adf8749a52285e40147937673"
+    },
+    "epoch": {
+      "id": 1,
+      "startTick": 77850,
+      "startCounter": 0,
+      "player": "0x25ac8020"
+    },
+    "lastObservation": {
+      "tick": 78650,
+      "counter": 800,
+      "player": "0x25ac8020",
+      "replayActive": 0
+    },
+    "observerStats": {
+      "emittedEvents": 11,
+      "droppedEvents": 0,
+      "truncatedHistoryRecords": 1616,
+      "observationErrors": 0,
+      "historyFlushed": true,
+      "epoch": {
+        "id": 1,
+        "startTick": 77850,
+        "startCounter": 0,
+        "player": "0x25ac8020"
+      },
+      "epochValid": true,
+      "epochFailure": null,
+      "lastMarker": {
+        "tick": 78596,
+        "counter": 747,
+        "player": "0x25ac8020",
+        "active": 1
+      },
+      "epochSealed": true,
+      "sealedMarker": {
+        "tick": 78650,
+        "counter": 800,
+        "player": "0x25ac8020",
+        "replayActive": 0
+      },
+      "pairedCallsByHook": {
+        "evaluate": 1,
+        "current_hit": 1,
+        "compare": 1
+      },
+      "pendingCalls": 0
+    },
+    "rawCalls": [
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "evaluate",
+        "stage": "enter",
+        "callId": 462,
+        "threadId": 54392,
+        "depth": 1,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x36bf1870",
+          "object1": "0x36bf1870",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": true,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          }
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "current_hit",
+        "stage": "enter",
+        "callId": 463,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "native_query_slot"
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "current_hit",
+        "stage": "leave",
+        "callId": 463,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "native_query_slot"
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "compare",
+        "stage": "enter",
+        "callId": 464,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "diagnostic_slot41_only"
+        }
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "compare",
+        "stage": "leave",
+        "callId": 464,
+        "threadId": 54392,
+        "depth": 2,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          },
+          "hit": {
+            "slotNumber": 41,
+            "skill": 33,
+            "index": -1,
+            "localClock": 8,
+            "status": "no_current"
+          },
+          "hitPurpose": "diagnostic_slot41_only"
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      },
+      {
+        "type": "condition_call",
+        "epochId": 1,
+        "hook": "evaluate",
+        "stage": "leave",
+        "callId": 462,
+        "threadId": 54392,
+        "depth": 1,
+        "argument": 0,
+        "snapshot": {
+          "evaluator": "0x113210d8",
+          "term": "0x255f80c0",
+          "owner": "0x25ac8020",
+          "object0": "0x25ac8020",
+          "object1": "0x25ac8020",
+          "cacheValue": 0,
+          "cacheMaximum": 0,
+          "tick": 78125,
+          "counter": 276,
+          "replayActive": 1,
+          "objectsArePreResolved": false,
+          "nonAtomic": true,
+          "ownerState": {
+            "actor": "0x25ac8020",
+            "meka": 107,
+            "active": 22,
+            "group": 114,
+            "skill": 33,
+            "entry": 3,
+            "block": 3,
+            "clock": 8
+          },
+          "termData": {
+            "root": 0,
+            "types": [
+              2,
+              6,
+              0,
+              0
+            ],
+            "operands": [
+              0
+            ],
+            "notRaw": 0
+          }
+        },
+        "result": 2,
+        "contextIdentityStable": true
+      }
+    ],
+    "nativeObjectsInSameEpoch": [
+      {
+        "type": "combat_replay_input",
+        "tick": 77850,
+        "lastReplayFrame": 0,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 77850,
+        "frame": 0,
+        "edge": 64,
+        "held": 64
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 77850,
+        "lastReplayFrame": 0,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 77850,
+        "fromState": 0,
+        "toState": 2,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": -1,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 0,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": 2,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 77851,
+        "lastReplayFrame": 1,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 77851,
+        "frame": 1,
+        "edge": 0,
+        "held": 64
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 78050,
+        "lastReplayFrame": 200,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78050,
+        "frame": 200,
+        "edge": 0,
+        "held": 0
+      },
+      {
+        "type": "combat_motion_transition",
+        "tick": 78062,
+        "lastReplayFrame": 212,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78062,
+        "fromState": 2,
+        "toState": 0,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": -1,
+        "group": 114,
+        "skill": 4294967295,
+        "entry": 4294967295,
+        "block": 4294967295,
+        "slot71Clock": 209,
+        "state": 2,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": 0,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 78100,
+        "lastReplayFrame": 250,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78100,
+        "frame": 250,
+        "edge": 256,
+        "held": 256
+      },
+      {
+        "type": "gameplay_start",
+        "tick": 78100,
+        "lastReplayFrame": 250,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78100,
+        "startSeq": 16,
+        "weapon": 22,
+        "previewMode": 0,
+        "requestSeq": null,
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 37,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "tama": 0,
+        "script": 0
+      },
+      {
+        "type": "combat_use",
+        "tick": 78100,
+        "lastReplayFrame": 250,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78100,
+        "manager": "0x36af3318",
+        "usedBefore": 0,
+        "chainBefore": 0,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 37,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 0,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "slotRaw": 3
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 78101,
+        "lastReplayFrame": 251,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78101,
+        "frame": 251,
+        "edge": 0,
+        "held": 256
+      },
+      {
+        "type": "combat_replay_input",
+        "tick": 78104,
+        "lastReplayFrame": 254,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78104,
+        "frame": 254,
+        "edge": 0,
+        "held": 0
+      },
+      {
+        "type": "gameplay_release_or_cancel",
+        "tick": 78150,
+        "lastReplayFrame": 300,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78150,
+        "previewMode": 0,
+        "requestSeq": null,
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": 22,
+        "group": 114,
+        "skill": 30,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 24,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 2800,
+        "normalGate": 0,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "tama": 0,
+        "script": 0
+      },
+      {
+        "type": "combat_reset",
+        "tick": 78180,
+        "lastReplayFrame": 330,
+        "lastReplayConsumer": "0x86f700",
+        "replayReadTick": 78180,
+        "manager": "0x36af3318",
+        "usedBefore": 1,
+        "chainBefore": 1,
+        "role": "player",
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "active": -1,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "slot71Clock": 30,
+        "state": 0,
+        "zRaw": 0,
+        "hp": 2000,
+        "maxHp": 2000,
+        "control": 0,
+        "nextState": -1,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "heatRaw": 2800,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4
+      }
+    ],
+    "historyBoundaries": [
+      {
+        "records": 64,
+        "truncatedRecords": 858,
+        "firstCallId": 430,
+        "lastCallId": 461
+      },
+      {
+        "records": 64,
+        "truncatedRecords": 859,
+        "firstCallId": 430,
+        "lastCallId": 462
+      }
+    ],
+    "historyScope": "Only bounded recent history; no claim to enumerate all prior cache writers",
+    "rpmSameEpoch": {
+      "source": {
+        "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-whiff-rpm-attempt2.json",
+        "bytes": 1851539,
+        "sha256": "864da148fdd02bda0b0584f2660aed687c6b534293a98ff4c7320e5bddc21f55"
+      },
+      "status": "complete",
+      "acceptedRows": 769,
+      "expectedCounterCount": 801,
+      "missingCounters": [
+        3,
+        4,
+        6,
+        10,
+        12,
+        17,
+        20,
+        23,
+        25,
+        28,
+        31,
+        37,
+        40,
+        204,
+        253,
+        260,
+        268,
+        332,
+        333,
+        334,
+        335,
+        341,
+        342,
+        343,
+        351,
+        352,
+        353,
+        442,
+        584,
+        722,
+        723,
+        724
+      ],
+      "readErrors": [
+        {
+          "counter": 0,
+          "error": "Invalid 32-bit pointer: 0"
+        },
+        {
+          "counter": 90,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 94,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 104,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 129,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 133,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 181,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 187,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 188,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 189,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 191,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 193,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 280,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 320,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 361,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 382,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 384,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 430,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 436,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 448,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 455,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 494,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 504,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 539,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 562,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 590,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 648,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 661,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 668,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 690,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 695,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 701,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 745,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 750,
+          "error": "tick/counter/player/replayActive changed during sample"
+        },
+        {
+          "counter": 798,
+          "error": "tick/counter/player/replayActive changed during sample"
+        }
+      ],
+      "allAcceptedEnemyHpValues": [
+        6000
+      ],
+      "criticalRows": [
+        {
+          "counter": 265,
+          "tick": 78114,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 1,
+          "block": 1,
+          "clock": 13,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1480,
+          "y": 1878,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 266,
+          "tick": 78116,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 1,
+          "block": 1,
+          "clock": 14,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1480,
+          "y": 1878,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 267,
+          "tick": 78116,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 1,
+          "block": 1,
+          "clock": 14,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1480,
+          "y": 1878,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 269,
+          "tick": 78118,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 2,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1480,
+          "y": 1878,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 270,
+          "tick": 78119,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 3,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1480,
+          "y": 1878,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 271,
+          "tick": 78120,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 4,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1496,
+          "y": 1877,
+          "z": 0,
+          "tama": 0,
+          "script": 2,
+          "targetHp": 6000
+        },
+        {
+          "counter": 272,
+          "tick": 78121,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 5,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1506,
+          "y": 1876,
+          "z": 0,
+          "tama": 0,
+          "script": 2,
+          "targetHp": 6000
+        },
+        {
+          "counter": 273,
+          "tick": 78122,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 6,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 2,
+          "targetHp": 6000
+        },
+        {
+          "counter": 274,
+          "tick": 78123,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 7,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 275,
+          "tick": 78124,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 33,
+          "entry": 3,
+          "block": 3,
+          "clock": 8,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 276,
+          "tick": 78125,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 0,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 277,
+          "tick": 78126,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 1,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 278,
+          "tick": 78127,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 2,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 0,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 279,
+          "tick": 78128,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 3,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 1,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 280,
+          "tick": 78129,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 4,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 1,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        },
+        {
+          "counter": 281,
+          "tick": 78130,
+          "activeWeapon": 22,
+          "group": 114,
+          "skill": 30,
+          "entry": 0,
+          "block": 0,
+          "clock": 5,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "hp": 2000,
+          "heatRaw": 2800,
+          "heatState": 0,
+          "normalGate": 0,
+          "sdGate": 1,
+          "x": 1512,
+          "y": 1875,
+          "z": 0,
+          "tama": 0,
+          "script": 0,
+          "targetHp": 6000
+        }
+      ],
+      "lastRow": {
+        "activeWeapon": -1,
+        "group": 114,
+        "skill": 0,
+        "entry": 0,
+        "block": 0,
+        "clock": 79,
+        "state": 0,
+        "control": 0,
+        "pendingReaction": 0,
+        "reaction": 0,
+        "nextState": -1,
+        "hp": 2000,
+        "maxHp": 2000,
+        "heatRaw": 0,
+        "capacityRaw": 8000,
+        "heatState": 0,
+        "hitstop": 0,
+        "actualEdge": 0,
+        "actualHeld": 0,
+        "normalGate": 1,
+        "sdGate": 0,
+        "sdBudgetRaw": 4,
+        "x": 1751,
+        "y": 1858,
+        "z": 0,
+        "fallModifier": 100,
+        "jumpModifier": 100,
+        "skillSpeedRaw": 0,
+        "skillDirectionRaw": 272117,
+        "armorWazaRaw": 0,
+        "armorContributionCacheRaw": 0,
+        "protectionFlags": 0,
+        "actor": "0x25ac8020",
+        "meka": 107,
+        "positionXRaw": 1792937,
+        "positionYRaw": 1902268,
+        "vzRaw": 0,
+        "gravityRaw": 51200,
+        "downTime": 0,
+        "bounceLevel": 0,
+        "bounceSpeed": 0,
+        "tick": 78650,
+        "counter": 800,
+        "replayActive": 0,
+        "player": "0x25ac8020",
+        "target": {
+          "activeWeapon": -1,
+          "group": 9,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "clock": 53,
+          "state": 0,
+          "control": 0,
+          "pendingReaction": 0,
+          "reaction": 0,
+          "nextState": -999,
+          "hp": 6000,
+          "maxHp": 6000,
+          "heatRaw": 0,
+          "capacityRaw": 8000,
+          "heatState": 0,
+          "hitstop": 0,
+          "actualEdge": 0,
+          "actualHeld": 0,
+          "normalGate": 1,
+          "sdGate": 0,
+          "sdBudgetRaw": 4,
+          "x": 2402,
+          "y": 1808,
+          "z": 0,
+          "fallModifier": 100,
+          "jumpModifier": 100,
+          "skillSpeedRaw": 0,
+          "skillDirectionRaw": 0,
+          "armorWazaRaw": 0,
+          "armorContributionCacheRaw": 0,
+          "protectionFlags": 0,
+          "actor": "0x2584bff8",
+          "meka": 0,
+          "positionXRaw": 2459648,
+          "positionYRaw": 1851392,
+          "vzRaw": 0,
+          "gravityRaw": 51200,
+          "downTime": 0,
+          "bounceLevel": 0,
+          "bounceSpeed": 0
+        },
+        "tama": 0,
+        "script": 0,
+        "tamaGroups": {},
+        "watchedTama": [],
+        "globalFlagsRaw": {
+          "0x8750e8": 38,
+          "0x8750f4": 38,
+          "0x8750f8": 38
+        }
+      },
+      "acceptedTailRows700to800": 98
+    }
+  },
+  "rejectedCaptures": [
+    {
+      "source": {
+        "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-hit-condition.json",
+        "bytes": 2707,
+        "sha256": "cb41b2c30bf0b750d5b6d5ff19a3b43cecefe1e2e7c2b847672833240a3b68e6"
+      },
+      "status": "observer_error",
+      "started": false,
+      "complete": false,
+      "failure": "RPCException('Fresh replay start changed before arm', 'Error', 'Error: Fresh replay start changed before arm\\n    at arm (/bhe-nagi-condition-observer.js:170)\\n    at call (native)\\n    at handleRpcMessage (/frida/runtime/message-dispatcher.js:39)\\n    at handleMessage (/frida/runtime/message-dispatcher.js:25)')"
+    },
+    {
+      "source": {
+        "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-22\\nagi22-whiff-condition.json",
+        "bytes": 3113,
+        "sha256": "fbb0f1c22549ff72c25f61f828f8566beae5c110ab919023e06dd37edc195ec3"
+      },
+      "status": "observer_error",
+      "started": false,
+      "complete": false,
+      "failure": "RPCException('Fresh replay start changed before arm: {\"requestedTick\":64754,\"requestedCounter\":0,\"observed\":{\"tick\":64754,\"counter\":0,\"player\":\"0x0\",\"active\":1},\"rechecked\":{\"tick\":64754,\"counter\":0,\"player\":\"0x0\",\"active\":1}}', 'Error', 'Error: Fresh replay start changed before arm: {\"requestedTick\":64754,\"requestedCounter\":0,\"observed\":{\"tick\":64754,\"counter\":0,\"player\":\"0x0\",\"active\":1},\"rechecked\":{\"tick\":64754,\"counter\":0,\"player\":\"0x0\",\"active\":1}}\\n    at arm (/bhe-nagi-condition-observer.js:171)\\n    at call (native)\\n    at handleRpcMessage (/frida/runtime/message-dispatcher.js:39)\\n    at handleMessage (/frida/runtime/message-dispatcher.js:25)')"
+    }
+  ],
+  "nativeExceptions": {
+    "count": 85,
+    "rawObjects": [
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1acd30",
+          "eax": "0x1acd30",
+          "ecx": "0x2",
+          "edx": "0x0",
+          "ebx": "0x0",
+          "esp": "0x1acd30",
+          "ebp": "0x1acd8c",
+          "esi": "0x1ad018",
+          "edi": "0x1ad0a6",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de730",
+          "eax": "0x1c4de730",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de730",
+          "ebp": "0x1c4de788",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6d0",
+          "eax": "0x1c4dc6d0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6d0",
+          "ebp": "0x1c4dc72c",
+          "esi": "0x1c4dc8c8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de7a8",
+          "eax": "0x1c4de7a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de7a8",
+          "ebp": "0x1c4de800",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc748",
+          "eax": "0x1c4dc748",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc748",
+          "ebp": "0x1c4dc7a4",
+          "esi": "0x1c4dc940",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de7f8",
+          "eax": "0x1c4de7f8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de7f8",
+          "ebp": "0x1c4de850",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc798",
+          "eax": "0x1c4dc798",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc798",
+          "ebp": "0x1c4dc7f4",
+          "esi": "0x1c4dc990",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de690",
+          "eax": "0x1c4de690",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de690",
+          "ebp": "0x1c4de6e8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc630",
+          "eax": "0x1c4dc630",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc630",
+          "ebp": "0x1c4dc68c",
+          "esi": "0x1c4dc828",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de690",
+          "eax": "0x1c4de690",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de690",
+          "ebp": "0x1c4de6e8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc630",
+          "eax": "0x1c4dc630",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc630",
+          "ebp": "0x1c4dc68c",
+          "esi": "0x1c4dc828",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de6d8",
+          "eax": "0x1c4de6d8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de6d8",
+          "ebp": "0x1c4de730",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc678",
+          "eax": "0x1c4dc678",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc678",
+          "ebp": "0x1c4dc6d4",
+          "esi": "0x1c4dc870",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de710",
+          "eax": "0x1c4de710",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de710",
+          "ebp": "0x1c4de768",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6b0",
+          "eax": "0x1c4dc6b0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6b0",
+          "ebp": "0x1c4dc70c",
+          "esi": "0x1c4dc8a8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e5a8",
+          "eax": "0x711e5a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e5a8",
+          "ebp": "0x711e600",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c548",
+          "eax": "0x711c548",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c548",
+          "ebp": "0x711c5a4",
+          "esi": "0x711c740",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e690",
+          "eax": "0x711e690",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e690",
+          "ebp": "0x711e6e8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c630",
+          "eax": "0x711c630",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c630",
+          "ebp": "0x711c68c",
+          "esi": "0x711c828",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de6d8",
+          "eax": "0x1c4de6d8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de6d8",
+          "ebp": "0x1c4de730",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc678",
+          "eax": "0x1c4dc678",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc678",
+          "ebp": "0x1c4dc6d4",
+          "esi": "0x1c4dc870",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de710",
+          "eax": "0x1c4de710",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de710",
+          "ebp": "0x1c4de768",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6b0",
+          "eax": "0x1c4dc6b0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6b0",
+          "ebp": "0x1c4dc70c",
+          "esi": "0x1c4dc8a8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de7a8",
+          "eax": "0x1c4de7a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de7a8",
+          "ebp": "0x1c4de800",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc748",
+          "eax": "0x1c4dc748",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc748",
+          "ebp": "0x1c4dc7a4",
+          "esi": "0x1c4dc940",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de7f8",
+          "eax": "0x1c4de7f8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de7f8",
+          "ebp": "0x1c4de850",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc798",
+          "eax": "0x1c4dc798",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc798",
+          "ebp": "0x1c4dc7f4",
+          "esi": "0x1c4dc990",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e5a8",
+          "eax": "0x711e5a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e5a8",
+          "ebp": "0x711e600",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c548",
+          "eax": "0x711c548",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c548",
+          "ebp": "0x711c5a4",
+          "esi": "0x711c740",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e690",
+          "eax": "0x711e690",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e690",
+          "ebp": "0x711e6e8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c630",
+          "eax": "0x711c630",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c630",
+          "ebp": "0x711c68c",
+          "esi": "0x711c828",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dd550",
+          "eax": "0x1c4dd550",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dd550",
+          "ebp": "0x1c4dd5a8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4db4f0",
+          "eax": "0x1c4db4f0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4db4f0",
+          "ebp": "0x1c4db54c",
+          "esi": "0x1c4db6e8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de708",
+          "eax": "0x1c4de708",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de708",
+          "ebp": "0x1c4de760",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6a8",
+          "eax": "0x1c4dc6a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6a8",
+          "ebp": "0x1c4dc704",
+          "esi": "0x1c4dc8a0",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4de740",
+          "eax": "0x1c4de740",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4de740",
+          "ebp": "0x1c4de798",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x1c4dc6e0",
+          "eax": "0x1c4dc6e0",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x1c4dc6e0",
+          "ebp": "0x1c4dc73c",
+          "esi": "0x1c4dc8d8",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e5a8",
+          "eax": "0x711e5a8",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e5a8",
+          "ebp": "0x711e600",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c548",
+          "eax": "0x711c548",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c548",
+          "ebp": "0x711c5a4",
+          "esi": "0x711c740",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711e690",
+          "eax": "0x711e690",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711e690",
+          "ebp": "0x711e6e8",
+          "esi": "0x0",
+          "edi": "0x592d631c",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      },
+      {
+        "type": "exception",
+        "classification": "unclassified_observed_exception",
+        "diagnostic_errors": [],
+        "backtrace": {
+          "status": "unavailable",
+          "reason": "no_symbol_resolution"
+        },
+        "exceptionType": "system",
+        "address": "0x7594d444",
+        "memory": null,
+        "context": {
+          "pc": "0x7594d444",
+          "sp": "0x711c630",
+          "eax": "0x711c630",
+          "ecx": "0x3",
+          "edx": "0x0",
+          "ebx": "0x19930520",
+          "esp": "0x711c630",
+          "ebp": "0x711c68c",
+          "esi": "0x711c828",
+          "edi": "0x0",
+          "eip": "0x7594d444"
+        },
+        "location": {
+          "address": "0x7594d444",
+          "module": {
+            "name": "KERNELBASE.dll",
+            "path": "C:\\WINDOWS\\System32\\KERNELBASE.dll",
+            "base": "0x757e0000",
+            "offset": "0x16d444"
+          }
+        }
+      }
+    ],
+    "meaning": "Unclassified observed exceptions retained; exit0 does not prove zero exceptions or harmlessness"
+  },
+  "exit": {
+    "status": "exited",
+    "failure": null,
+    "exit_code": 0,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "cleanup_pending": false,
+    "external_write_count": 0,
+    "guard_violations": [],
+    "original_save_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "original_base_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "source_files_check": {
+      "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\BaldrSky_20261112_235359_587.exe": true,
+      "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\Update3.pac": true
+    },
+    "original_setupapi_cache_runtime_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "attribution": "not_determined_external_writers_possible"
+    },
+    "original_driver_state_runtime_check": {
+      "unchanged": true,
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "attribution": "not_determined_external_writers_possible"
+    },
+    "input_copy_cleanup": {
+      "removed": [
+        "AutoUpdate.exe",
+        "BaldrSky.exe",
+        "BaldrSky.ico",
+        "Bgm.pac",
+        "Bmp.pac",
+        "Config.pac",
+        "Dat.pac",
+        "Face.pac",
+        "Filechk.exe",
+        "Launcher.dat",
+        "Launcher.exe",
+        "Script.pac",
+        "Se.pac",
+        "Setup.exe",
+        "Setupinf.dat",
+        "Stand.pac",
+        "StartUpTool.exe",
+        "System.pac",
+        "Thumbnail.pac",
+        "Uninstall.exe",
+        "Update.exe",
+        "Update.pac",
+        "Update2.pac",
+        "UpdateInf.dat",
+        "Visual.pac",
+        "Voice.pac",
+        "autorun.inf",
+        "Update3.pac"
+      ],
+      "removed_bytes": 5805717326,
+      "retained_changed_or_unique": [],
+      "errors": []
+    }
+  },
+  "fix": {
+    "fromConfirmWindow": [
+      8,
+      9
+    ],
+    "toConfirmWindow": [
+      7,
+      7
+    ],
+    "hitWindow": [
+      4,
+      7
+    ],
+    "meaning": "Query current Hit remaining count before expiry; retain clock24 W18 miss route",
+    "runtimeNewPackageValidated": false,
+    "lastHitFrameRuntimeVerified": false
+  },
+  "offlineTests": {
+    "nagiRed": "newVariantsHaveLiteralTimingConditionalFollowupsAndFiniteRecovery failed expected7..7 count1 actual0",
+    "nagiGreen": {
+      "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiSixVariantsTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    "conditionAndLegacyObserverGreen": 65,
+    "nullPlayerRegressionObservedRed": true
+  },
+  "sourceFiles": [
+    {
+      "path": "tools\\bhe_condition_observer.py",
+      "bytes": 21893,
+      "sha256": "b6e9673a89bda6947935d912ce746577afe6660b45f2afc30e6485756b290aeb"
+    },
+    {
+      "path": "tools\\test_bhe_condition_observer.py",
+      "bytes": 20568,
+      "sha256": "82ac29532518cac3c02ece50724e9ff4e21f452d75b7146b329c039950857567"
+    },
+    {
+      "path": "src\\main\\java\\com\\giga\\nexas\\transfer\\bhe2bsdx\\meka\\nagi\\NagiAdditionalVariants.java",
+      "bytes": 32276,
+      "sha256": "4464e7acf10db7574b1264219b82c6ad361cce392dca116ebb387fc39c1a9619"
+    },
+    {
+      "path": "src\\test\\java\\com\\giga\\nexas\\transfer\\bhe2bsdx\\meka\\nagi\\NagiSixVariantsTest.java",
+      "bytes": 32732,
+      "sha256": "518d2bfa3797f55453fb4e77534adebc4ff09b17daa9a142a8e7e4d6cc54ea4f"
+    }
+  ],
+  "collectorVersionNote": "Near successful capture preceded nonnull-player wait fix; its exact source-file hash was not frozen. Far used the current observer source. Both original target profiles and immutable raw calls remain recorded.",
+  "review": {
+    "conditionEvidence": "condition_epoch_review_20261113 read-only confirmed scoped root cause",
+    "nativeScheduleAndCode": "astra_nagi22_native_schedule_20261113 read-only no code blocker; new runtime still required"
+  },
+  "nagi22Passed": false,
+  "runtimeValidated": false,
+  "terminalAcceptance": false,
+  "noBinaryCommitted": true
+}

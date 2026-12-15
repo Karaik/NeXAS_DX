@@ -1,5 +1,9 @@
 # 03. BSDX 真正追加一个新机体时必须改哪些东西
 
+[文件和索引](04-add-new-meka-required-files-and-links.md) · [当前 BHE 实现](../../java/com/giga/nexas/transfer/bhe2bsdx/README.md)
+
+> 引用的反编译文件仅保留文件名和原行号。本机证据位于 `src/main/resources/ida-reverse/`，没有随仓库发布。
+
 ## 目标
 
 本文只讨论一种前提：
@@ -114,7 +118,7 @@
 - 新机体的主数据
 - 包含基础属性、武装表、AI、素材块、语音块
 
-在 [Mek.java](d:/Code/NeXAS_DX/src/main/java/com/giga/nexas/dto/bsdx/mek/Mek.java) 里，最关键的跨文件字段有两个：
+在 [Mek.java](../../java/com/giga/nexas/dto/bsdx/mek/Mek.java) 里，最关键的跨文件字段有两个：
 
 - `mekBasicInfo.wazFileSequence`
 - `mekBasicInfo.spmFileSequence`
@@ -164,10 +168,10 @@
 
 反汇编证据：
 
-- [65B040.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/65B040.c)
+- `65B040.c`
   - `CMekaGroupManager` 读取 `MekaGroup.grp`
   - 先读 count，再动态加载
-- [655730.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/655730.c)
+- `655730.c`
   - 单个 `CMekaGroup` 的读取
 
 这说明：
@@ -187,9 +191,9 @@
 
 反汇编证据：
 
-- [639270.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/639270.c)
+- `639270.c`
   - `CWazaGroupManager` 读取 `WazaGroup.grp`
-- [637670.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/637670.c)
+- `637670.c`
   - 单个 `CWazaGroup` 读取
 
 新增机体时必须做：
@@ -276,7 +280,7 @@
 
 项目代码：
 
-- [TransferDependencyCollector.java](d:/Code/NeXAS_DX/src/main/java/com/giga/nexas/transfer/bhe2bsdx/converter/TransferDependencyCollector.java)
+- [TransferDependencyCollector.java](../../java/com/giga/nexas/transfer/bhe2bsdx/converter/TransferDependencyCollector.java)
 
 规则：
 
@@ -331,7 +335,7 @@
 
 项目代码：
 
-- [StaticAssetCopier.java](d:/Code/NeXAS_DX/src/main/java/com/giga/nexas/transfer/bhe2bsdx/converter/StaticAssetCopier.java)
+- [StaticAssetCopier.java](../../java/com/giga/nexas/transfer/bhe2bsdx/converter/StaticAssetCopier.java)
 
 它会从下面这些字段抽出外部文件名：
 
@@ -447,9 +451,9 @@
 
 反汇编：
 
-- [54F570.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/54F570.c)
+- `54F570.c`
   - `CSelectMekaMenu`
-- [53D0C0.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/53D0C0.c)
+- `53D0C0.c`
 
 可以直接看到它们会加载：
 

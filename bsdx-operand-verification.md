@@ -1,10 +1,12 @@
 # BSDX Operand（立即数）反编译校验指南
 
+操作数说明与当前 [BIN 编辑器](docs/bin-pseudo-editor.md) 互相参照。以下是逆向证据和置信度记录，未标记确认的字段仍需独立验证。
+
 本文件作为 BSDX 虚拟机操作数（Operand）的反编译校验表与逆向开发指南。
 
 ## 1. 代码关联与设计背景
 
-*   **Java 枚举类**：所有通过验证并命名的操作数函数均在枚举类 [Operand.java](file:///D:/Code/NeXAS_DX/src/main/java/com/giga/nexas/dto/bsdx/bin/consts/Operand.java) 中进行注册。
+*   **Java 枚举类**：所有通过验证并命名的操作数函数均在枚举类 [Operand.java](src/main/java/com/giga/nexas/dto/bsdx/bin/consts/Operand.java) 中进行注册。
 *   **数据描述源**：底层的中文描述和校验逻辑来自 CSV 数据表 `/research/bin立即数.csv`，由 `OperandDocRegistry.java` 动态加载。
 *   **分发器逻辑**：
     *   **一级分发器（Tier 1）**：位于虚拟地址 `sub_7806F0`，以 `a3` 寄存器作为 opcode。未命中的项会落入二级分发器。

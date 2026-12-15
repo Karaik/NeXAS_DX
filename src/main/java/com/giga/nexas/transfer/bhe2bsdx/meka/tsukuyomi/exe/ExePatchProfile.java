@@ -1,5 +1,7 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.exe;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.MekaLoaderLayoutPatches;
+import com.giga.nexas.transfer.util.BattleVoiceEligibilityPatches;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -75,27 +77,32 @@ public class ExePatchProfile {
         profile.addImm8(0x30390A, sourceMekaCapacity, targetMekaCapacity, capacityLabel("meka cap standalone prealloc path", sourceMekaCapacity, targetMekaCapacity));
         profile.addImm32(0x05498B, sourceWeaponEquipRows * 56, targetWeaponEquipRows * 56, capacityLabel("weapon-equip fill hard cap: sub_454E60 cmp eax", sourceWeaponEquipRows, targetWeaponEquipRows));
 
-        // ── 2. 战斗语音门禁旁路（支持移植机体战斗与 FC 发声）─────────────
+        // 保留的JINKI V2把roster/scan扩至104，但loader对象仍是原版103项布局。
+        int sourceLoaderCapacity = sourceMekaCapacity == 104 ? 103 : sourceMekaCapacity;
+        for (var site : MekaLoaderLayoutPatches.forCapacities(sourceLoaderCapacity, targetMekaCapacity)) {
+            profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
+        }
+
+        // ── 2. 直接战斗语音兼容与本地语音表保护 ───────────────────────
         profile.addBytes(
                 0x20C1FD,
                 new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
                 "battle voice gate bypass: sub_60CDF0 ignores sub_60CC20 zero-return for direct AT/FC requests"
         );
+        // 修复旧版全局旁路；原生基线已经匹配安全目标字节。
         profile.addBytes(
                 0x20C2CD,
-                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
                 new byte[]{(byte) 0x90, (byte) 0x90, (byte) 0xEB, (byte) 0x06},
-                "battle voice gate bypass: sub_60CEC0 ignores sub_60CC20 zero-return for table-driven combat voice requests"
+                new byte[]{(byte) 0x84, (byte) 0xC0, (byte) 0x75, (byte) 0x06},
+                "battle voice gate bypass repair: sub_60CEC0 preserves native table eligibility for voiceless NPCs"
         );
 
-        // ── 3. CRT 非法参数 Watson 弹窗旁路─────────────────────────────
-        profile.addBytes(
-                0x2789F8,
-                new byte[]{(byte) 0x8B, (byte) 0xFF},
-                new byte[]{(byte) 0xC3, (byte) 0x90},
-                "CRT invalid parameter Watson bypass: _invalid_parameter_noinfo returns safely instead of aborting"
-        );
+        for (var site : BattleVoiceEligibilityPatches.sites()) {
+            profile.addBytes(site.offset(), site.expectedBytes(), site.targetBytes(), site.label());
+        }
+
+        // 保留原生CRT错误处理入口；非法参数必须修复输入，不能用RET掩盖。
 
         return profile;
     }

@@ -3,24 +3,51 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.shared;
 import com.giga.nexas.util.PacUtil;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** 真正解包后验收路径集合和内容；验证工作目录永远位于本次输出的父目录。 */
+/** 模式 4 逐项解压比对，其他模式仍通过原生工具解包验证。 */
 public final class PacDeliveryVerifier {
     private PacDeliveryVerifier() { }
 
+    @FunctionalInterface
+    interface Producer { String run() throws IOException; }
+
+    public static String pack(Path source, String mode) throws IOException {
+        return pack(source, () -> PacUtil.pack(source.toString(), mode, source.getParent()));
+    }
+
+    static String pack(Path source, Producer producer) throws IOException {
+        Path fresh = source.resolveSibling(source.getFileName() + ".pacNew");
+        for (int attempt = 1; ; attempt++) {
+            if (Files.exists(fresh, LinkOption.NOFOLLOW_LINKS)) throw new IOException("拒绝复用旧 pacNew: " + fresh);
+            String log = producer.run();
+            if (!Files.isRegularFile(fresh, LinkOption.NOFOLLOW_LINKS)) throw new IOException("未生成 pacNew: " + fresh);
+            try {
+                verify(source, fresh);
+                return log;
+            } catch (Mode4Archive.TruncatedDirectory truncated) {
+                // 同一批文件重复调用 NexasPack 时偶发目录位流提前结束。只重做本次新产生的临时包。
+                // 名称、成员长度、解压内容或来源文件不同均直接失败。
+                if (attempt >= 3) throw truncated;
+                System.err.println("NexasPack 目录截断，重新封包并完整验证: " + fresh);
+                Files.delete(fresh);
+            }
+        }
+    }
+
     public static void verify(Path source, Path pac) throws IOException {
+        if (Mode4Archive.verifyIfSupported(source, pac)) return;
         Path workspace = Files.createTempDirectory(source.toAbsolutePath().normalize().getParent(), ".pac-verification-");
         try {
             Path copy = workspace.resolve("delivery.pac");
             Files.copy(pac, copy);
-            PacUtil.unpack(copy.toString());
+            PacUtil.unpack(copy.toString(), workspace.getParent());
             Path unpacked = workspace.resolve("delivery");
             if (!Files.isDirectory(unpacked)) throw new IllegalStateException("PAC 解包未生成目录: " + unpacked);
             Map<String, String> expected = manifest(source), actual = manifest(unpacked);

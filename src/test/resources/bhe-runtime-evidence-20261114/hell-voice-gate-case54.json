@@ -1,0 +1,634 @@
+{
+  "schema": "nexas.hell-voice-gate-observation/v1",
+  "date": "2026-11-14",
+  "case": 54,
+  "status": "FAILED_CONTROLLER_LIFECYCLE",
+  "reason": {
+    "type": "background_error",
+    "message": "Hell recording input: Hell player pointer changed during recording",
+    "stats": {
+      "stage": "hell_recording",
+      "foregroundSamples": 3571,
+      "ownForegroundSamples": 0,
+      "blockedWindowCalls": 2,
+      "buffers": 2432,
+      "plays": 1570,
+      "mutedPlays": 1570,
+      "volumeWrites": 35016,
+      "successfulPlays": 1570
+    }
+  },
+  "existingBuild": "run_20261114_121809_614_39dba998",
+  "probeReady": {
+    "type": "background_voice_probe_ready",
+    "hooks": [
+      "voice_request",
+      "voice_gate",
+      "voice_dispatch",
+      "voice_lookup"
+    ],
+    "focusMeka": [
+      27,
+      29,
+      4,
+      113
+    ],
+    "policy": "passive observations only; original calls and results unchanged"
+  },
+  "rejectedGateStillQueuedCount": 27,
+  "examples": [
+    {
+      "gate": {
+        "type": "background_voice_gate",
+        "tick": 673,
+        "recordCounter": 181,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_wait_battle",
+        "voiceSeq": 2,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x60cecd",
+        "receiver": "0x337ca178",
+        "ownerPointer": "0x337ca178",
+        "owner": {
+          "actor": "0x337ca178",
+          "unit": "0x335bfae0",
+          "meka": 27,
+          "slot": 1,
+          "team": 1,
+          "group": 51,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "before": {
+          "resource": "0x68d9628",
+          "voiceTable": "0x5b66028",
+          "defaultGroup": -1,
+          "voiceChoice": 0,
+          "state18a4": 27
+        },
+        "argsRaw": [
+          1767552
+        ],
+        "requestSeq": 1,
+        "ownerAfter": {
+          "actor": "0x337ca178",
+          "unit": "0x335bfae0",
+          "meka": 27,
+          "slot": 1,
+          "team": 1,
+          "group": 51,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "after": {
+          "resource": "0x68d9628",
+          "voiceTable": "0x5b66028",
+          "defaultGroup": -1,
+          "voiceChoice": 0,
+          "state18a4": 27
+        },
+        "originalAL": 0
+      },
+      "requestAfter": {
+        "type": "background_voice_request",
+        "tick": 673,
+        "recordCounter": 181,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_wait_battle",
+        "voiceSeq": 1,
+        "requestSeq": 1,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x5fcddf",
+        "receiver": "0x337ca178",
+        "ownerPointer": "0x337ca178",
+        "actor": {
+          "actor": "0x337ca178",
+          "unit": "0x335bfae0",
+          "meka": 27,
+          "slot": 1,
+          "team": 1,
+          "group": 51,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "argsRaw": [
+          3,
+          39,
+          6,
+          0,
+          4294967295,
+          0,
+          0
+        ],
+        "argsSigned": [
+          3,
+          39,
+          6,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "actorAfter": {
+          "actor": "0x337ca178",
+          "unit": "0x335bfae0",
+          "meka": 27,
+          "slot": 1,
+          "team": 1,
+          "group": 51,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "request": {
+          "pointer": "0x32c7dd10",
+          "wordsRaw": [
+            3,
+            39,
+            6,
+            0,
+            4294967295,
+            0
+          ]
+        },
+        "returnedPointer": "0x32c7dd10"
+      }
+    },
+    {
+      "gate": {
+        "type": "background_voice_gate",
+        "tick": 673,
+        "recordCounter": 181,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_wait_battle",
+        "voiceSeq": 4,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x60cecd",
+        "receiver": "0x337cbb00",
+        "ownerPointer": "0x337cbb00",
+        "owner": {
+          "actor": "0x337cbb00",
+          "unit": "0x335bffa0",
+          "meka": 29,
+          "slot": 2,
+          "team": 1,
+          "group": 54,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "before": {
+          "resource": "0x68db4a0",
+          "voiceTable": "0x5b65e70",
+          "defaultGroup": -1,
+          "voiceChoice": 0,
+          "state18a4": 29
+        },
+        "argsRaw": [
+          1767552
+        ],
+        "requestSeq": 3,
+        "ownerAfter": {
+          "actor": "0x337cbb00",
+          "unit": "0x335bffa0",
+          "meka": 29,
+          "slot": 2,
+          "team": 1,
+          "group": 54,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "after": {
+          "resource": "0x68db4a0",
+          "voiceTable": "0x5b65e70",
+          "defaultGroup": -1,
+          "voiceChoice": 0,
+          "state18a4": 29
+        },
+        "originalAL": 0
+      },
+      "requestAfter": {
+        "type": "background_voice_request",
+        "tick": 673,
+        "recordCounter": 181,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_wait_battle",
+        "voiceSeq": 3,
+        "requestSeq": 3,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x5fcddf",
+        "receiver": "0x337cbb00",
+        "ownerPointer": "0x337cbb00",
+        "actor": {
+          "actor": "0x337cbb00",
+          "unit": "0x335bffa0",
+          "meka": 29,
+          "slot": 2,
+          "team": 1,
+          "group": 54,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "argsRaw": [
+          3,
+          38,
+          6,
+          0,
+          4294967295,
+          0,
+          0
+        ],
+        "argsSigned": [
+          3,
+          38,
+          6,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "actorAfter": {
+          "actor": "0x337cbb00",
+          "unit": "0x335bffa0",
+          "meka": 29,
+          "slot": 2,
+          "team": 1,
+          "group": 54,
+          "skill": 0,
+          "entry": 0,
+          "block": 0,
+          "active": -1
+        },
+        "request": {
+          "pointer": "0x32c7dfb0",
+          "wordsRaw": [
+            3,
+            38,
+            6,
+            0,
+            4294967295,
+            0
+          ]
+        },
+        "returnedPointer": "0x32c7dfb0"
+      }
+    },
+    {
+      "gate": {
+        "type": "background_voice_gate",
+        "tick": 914,
+        "recordCounter": 422,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_recording",
+        "voiceSeq": 27,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x60cecd",
+        "receiver": "0x336c0cb0",
+        "ownerPointer": "0x336c0cb0",
+        "owner": {
+          "actor": "0x336c0cb0",
+          "unit": "0x335bf880",
+          "meka": 113,
+          "slot": 0,
+          "team": 1,
+          "group": 120,
+          "skill": 4294967295,
+          "entry": 4294967295,
+          "block": 4294967295,
+          "active": -1
+        },
+        "before": {
+          "resource": "0x13599e10",
+          "voiceTable": "0x5be1218",
+          "defaultGroup": 40,
+          "voiceChoice": 0,
+          "state18a4": 113
+        },
+        "argsRaw": [
+          1768540
+        ],
+        "requestSeq": 26,
+        "ownerAfter": {
+          "actor": "0x336c0cb0",
+          "unit": "0x335bf880",
+          "meka": 113,
+          "slot": 0,
+          "team": 1,
+          "group": 120,
+          "skill": 4294967295,
+          "entry": 4294967295,
+          "block": 4294967295,
+          "active": -1
+        },
+        "after": {
+          "resource": "0x13599e10",
+          "voiceTable": "0x5be1218",
+          "defaultGroup": 40,
+          "voiceChoice": 0,
+          "state18a4": 113
+        },
+        "originalAL": 0
+      },
+      "requestAfter": {
+        "type": "background_voice_request",
+        "tick": 914,
+        "recordCounter": 422,
+        "stageRow": 6,
+        "stageRank": 16,
+        "gameMode": 6,
+        "outerMode": 4,
+        "replayMode": 1,
+        "recordFlag": 1,
+        "playFlag": 0,
+        "controllerStage": "hell_recording",
+        "voiceSeq": 26,
+        "requestSeq": 26,
+        "phase": "leave",
+        "threadId": 707220,
+        "returnAddress": "0x5ef275",
+        "receiver": "0x336c0cb0",
+        "ownerPointer": "0x336c0cb0",
+        "actor": {
+          "actor": "0x336c0cb0",
+          "unit": "0x335bf880",
+          "meka": 113,
+          "slot": 0,
+          "team": 1,
+          "group": 120,
+          "skill": 4294967295,
+          "entry": 4294967295,
+          "block": 4294967295,
+          "active": -1
+        },
+        "argsRaw": [
+          6,
+          20,
+          12,
+          0,
+          4294967295,
+          0,
+          0
+        ],
+        "argsSigned": [
+          6,
+          20,
+          12,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "actorAfter": {
+          "actor": "0x336c0cb0",
+          "unit": "0x335bf880",
+          "meka": 113,
+          "slot": 0,
+          "team": 1,
+          "group": 120,
+          "skill": 4294967295,
+          "entry": 4294967295,
+          "block": 4294967295,
+          "active": -1
+        },
+        "request": {
+          "pointer": "0x32c76fd0",
+          "wordsRaw": [
+            6,
+            20,
+            12,
+            0,
+            4294967295,
+            0
+          ]
+        },
+        "returnedPointer": "0x32c76fd0"
+      }
+    }
+  ],
+  "souValidDispatch": {
+    "type": "background_voice_dispatch",
+    "tick": 945,
+    "recordCounter": 453,
+    "stageRow": 6,
+    "stageRank": 16,
+    "gameMode": 6,
+    "outerMode": 4,
+    "replayMode": 1,
+    "recordFlag": 1,
+    "playFlag": 0,
+    "controllerStage": "hell_recording",
+    "voiceSeq": 31,
+    "threadId": 707220,
+    "returnAddress": "0x6109ff",
+    "dispatchSeq": 31,
+    "phase": "enter",
+    "tablePointer": "0x5be1218",
+    "argsRaw": [
+      862719152,
+      6,
+      12,
+      0,
+      4294967295,
+      0,
+      0
+    ],
+    "argsSigned": [
+      862719152,
+      6,
+      12,
+      0,
+      -1,
+      0,
+      0
+    ],
+    "row": 12,
+    "category": 0,
+    "ordinal": -1,
+    "ordinalIsRandom": true,
+    "esiRaw": "0x336c0cb0",
+    "esiActorCandidate": {
+      "actor": "0x336c0cb0",
+      "unit": "0x335bf880",
+      "meka": 113,
+      "slot": 0,
+      "team": 1,
+      "group": 120,
+      "skill": 4294967295,
+      "entry": 4294967295,
+      "block": 4294967295,
+      "active": -1
+    },
+    "arg0ActorCandidate": {
+      "actor": "0x336c0cb0",
+      "unit": "0x335bf880",
+      "meka": 113,
+      "slot": 0,
+      "team": 1,
+      "group": 120,
+      "skill": 4294967295,
+      "entry": 4294967295,
+      "block": 4294967295,
+      "active": -1
+    },
+    "actorAssociation": "candidates_only",
+    "table": {
+      "pointer": "0x5be1218",
+      "rows": {
+        "begin": "0x23305958",
+        "end": "0x23305990",
+        "cap": "0x233059a4",
+        "count": 14,
+        "valid": true
+      },
+      "defaultGroup": 40,
+      "rowValid": true,
+      "categoryValid": true,
+      "ordinalValid": false,
+      "rowPointer": "0x258bf8e0",
+      "categories": {
+        "begin": "0x246bed98",
+        "end": "0x246bedb0",
+        "cap": "0x246bedb0",
+        "count": 1,
+        "valid": true
+      },
+      "categoryRecord": "0x246bed98",
+      "choices": {
+        "begin": "0x247fb500",
+        "end": "0x247fb50c",
+        "cap": "0x247fb50c",
+        "count": 3,
+        "valid": true
+      }
+    }
+  },
+  "playerDeathSamples": [
+    {
+      "counter": 2760,
+      "actor": {
+        "actor": "0x336c0cb0",
+        "slot": 0,
+        "team": 1,
+        "meka": 113,
+        "hp": 0,
+        "xRaw": 638,
+        "yRaw": 870,
+        "zRaw": 73,
+        "heatRaw": 0,
+        "active": -1
+      }
+    },
+    {
+      "counter": 2880,
+      "actor": {
+        "actor": "0x336c0cb0",
+        "slot": 0,
+        "team": 1,
+        "meka": 113,
+        "hp": 0,
+        "xRaw": 595,
+        "yRaw": 904,
+        "zRaw": 53,
+        "heatRaw": 0,
+        "active": -1
+      }
+    },
+    {
+      "counter": 3000,
+      "actor": {
+        "actor": "0x336c0cb0",
+        "slot": 0,
+        "team": 1,
+        "meka": 113,
+        "hp": 0,
+        "xRaw": 383,
+        "yRaw": 1019,
+        "zRaw": 140,
+        "heatRaw": 0,
+        "active": -1
+      }
+    }
+  ],
+  "recordedInputSpan": {
+    "count": 3077,
+    "first": 0,
+    "last": 3076
+  },
+  "observerErrors": [
+    {
+      "type": "gameplay_observer_error",
+      "hook": "record.enter",
+      "invalidatedRequestSeq": null,
+      "inputSource": "hell_recording",
+      "recordingEpoch": 1,
+      "error": "Error: Hell recording lost its saved player"
+    }
+  ],
+  "exceptionTypes": {
+    "system": 21
+  },
+  "nativeNullLookups": 0,
+  "ownedExit": true,
+  "guardEnded": true,
+  "cleanupPending": false,
+  "externalWriteCount": 0,
+  "inputCopyBytesRecycled": 5805718253,
+  "rawEvidence": {
+    "state.json": "96bbae6946b79543e91dae05840a97b2676c4d062a107b76f304e7840e6ce4bf",
+    "events.jsonl": "74b925f24c1cab2a3deb3a465656ac8f4863eabbc8b9939733958010d8ab8232"
+  },
+  "limits": [
+    "The NPC gate refusal followed by a queue write is observed directly",
+    "This run did not capture the fixed-ordinal NULL lookup or repeat the prior AV",
+    "Sou gate0 with populated table shows that restoring only the queue gate also needs bounded appended-Meka compatibility",
+    "The controller incorrectly treated normal death/despawn as an identity error; no mission save or clear is accepted"
+  ],
+  "wholePackageRuntimeValidated": false
+}

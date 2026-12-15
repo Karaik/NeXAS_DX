@@ -1,5 +1,7 @@
 package com.giga.nexas.transfer.jinki2bsdx.v2;
 
+import com.giga.nexas.transfer.util.InitializerRadialLines;
+
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftRequest;
@@ -171,6 +173,7 @@ public class JinkiGraftPipelineV2 {
         // 这样每个外部引用点都能明确说明消费的是哪张映射表。
         result.setReboundAkaoMek(rebindMekStepV2.rebindAkaoMek(request, jinkiPackage, grpAppendPlan));
         result.setReboundAkaoWaz(rebindWazStepV2.rebindAkaoWaz(request, jinkiPackage, importPlan, grpAppendPlan));
+        InitializerRadialLines.addMissing(request.getWazFileName(), result.getReboundAkaoWaz());
 
         // 7. 主线输出沉淀。
         // 这里写出的目录是最终打包输入；后续所有后置覆盖都必须写回同一目录，

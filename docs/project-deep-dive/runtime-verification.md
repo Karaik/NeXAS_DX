@@ -1,9 +1,9 @@
-# 动态验证工作流
+# 早期动态验证工作流
 
 > **日期**: 2026-04-06
 > **目标**: 在不干扰 Thinktech packer 的前提下，对 BaldrSky.exe patch 后的运行时行为进行验证
 > **前置文档**: [exe-grp-capacity-scan.md](exe-grp-capacity-scan.md)
-> **脚本**: [`runtime_verify.py`](runtime_verify.py)（完整验证脚本）、[`debug_test.py`](debug_test.py)（最小化 Debug API 测试）
+> 当时使用的 `runtime_verify.py` 与 `debug_test.py` 没有随此页提交。当前受管入口见[隔离会话](bhe-playable-rework/runtime-harness.md)及[后台测试](../../tools/bhe_background_test/README.md)。
 
 ---
 

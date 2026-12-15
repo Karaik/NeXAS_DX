@@ -1,5 +1,7 @@
 # BHE → BSDX SPM HitBox 映射依据
 
+[判定框伪代码](hitbox/hitbox_pseudo.md) · [BSDX 对照](../../bsdx/spm/README.md) · [素材预载](../../../../../../../../../docs/protocol-notes/index.md)
+
 为了在转换过程中尽量贴近 BSDX 原始命中体的分类，我们对 `src/main/resources/spmJson` 中 34 组与 BHE 同名的 SPM 进行统计（共 226k+ 条 `hitRect`），验证以下经验映射：
 
     shapeType=0 (旧格式默认矩形) → BSDX unk0=1

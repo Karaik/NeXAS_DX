@@ -1,0 +1,101 @@
+{
+  "scope": "对早期静止甲训练中零伤的27件武装，以相同的原生装备和场地重新出招。95号另有蓄力对照。",
+  "gameFiles": {
+    "BaldrSky.exe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+    "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "Update4.pac": "ba3420294df6e4e734c867cb6e0ac597206aaefd5ba492c8743567f94818c236"
+  },
+  "inputs": [
+    "槽1至27在8至19计数向右走近，40至96按住该武装键。",
+    "槽28至30在8至44计数向左拉开距离，66至122按住该武装键。区间右端均为松键计数。"
+  ],
+  "cases": [
+    {
+      "case": "frida-background-20261203-sou-close-1-9",
+      "rawEventsSha256": "cc951034d1246898c1eeec73359824981d5c7166372ccb60dd320b8e17405ce9",
+      "rounds": 9,
+      "exitCode": 0,
+      "allReturnedToTraining": true
+    },
+    {
+      "case": "frida-background-20261203-sou-close-10-30",
+      "rawEventsSha256": "72cfe0973bd64e8ec2b247bc3ffa18d84902a91fb077ae6a860df0ab161a8f60",
+      "rounds": 21,
+      "exitCode": 0,
+      "allReturnedToTraining": true
+    }
+  ],
+  "positiveWeaponIds": [
+    10,
+    17,
+    29,
+    30,
+    33,
+    42,
+    45,
+    52,
+    82,
+    85,
+    87,
+    92,
+    101,
+    103,
+    108,
+    111,
+    150
+  ],
+  "zeroInTheseInputs": [
+    21,
+    27,
+    37,
+    38,
+    57,
+    64,
+    83,
+    121,
+    142,
+    151
+  ],
+  "notes": "30轮均以正确武装启动、使用并返回训练。121号在录像结束时留下6个弹体，退出录像后归零。",
+  "columns": [
+    "slot",
+    "weapon",
+    "enemyHits",
+    "enemyHpLoss",
+    "remainingProjectiles",
+    "remainingScripts",
+    "naturalClosure"
+  ],
+  "rounds": [
+    [1, 82, 0, 0, 0, 0, true],
+    [2, 83, 0, 0, 0, 0, true],
+    [3, 85, 2, 525, 0, 0, true],
+    [4, 87, 2, 637, 0, 0, true],
+    [5, 92, 23, 543, 0, 0, true],
+    [6, 101, 3, 163, 0, 0, true],
+    [7, 103, 2, 180, 0, 0, true],
+    [8, 108, 0, 0, 0, 0, true],
+    [9, 111, 2, 74, 0, 0, true],
+    [10, 10, 1, 375, 0, 0, true],
+    [11, 17, 1, 330, 0, 0, true],
+    [12, 21, 0, 0, 0, 0, true],
+    [13, 27, 0, 0, 0, 0, true],
+    [14, 29, 1, 120, 0, 0, true],
+    [15, 30, 1, 300, 0, 0, true],
+    [16, 33, 2, 306, 0, 0, true],
+    [17, 37, 0, 0, 0, 0, true],
+    [18, 38, 0, 0, 0, 0, true],
+    [19, 42, 1, 255, 0, 0, true],
+    [20, 45, 6, 450, 0, 0, true],
+    [21, 52, 7, 165, 0, 0, true],
+    [22, 57, 0, 0, 0, 0, true],
+    [23, 64, 0, 0, 0, 0, true],
+    [24, 121, 0, 0, 6, 0, false],
+    [25, 142, 0, 0, 0, 0, true],
+    [26, 150, 30, 1144, 0, 0, true],
+    [27, 151, 0, 0, 0, 0, true],
+    [28, 82, 5, 219, 0, 0, true],
+    [29, 83, 0, 0, 0, 0, true],
+    [30, 108, 15, 159, 0, 0, true]
+  ]
+}

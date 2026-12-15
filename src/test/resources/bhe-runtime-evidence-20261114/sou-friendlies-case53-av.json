@@ -1,0 +1,348 @@
+{
+  "schema": "nexas.sou-friendlies-failed-av/v1",
+  "date": "2026-11-14",
+  "case": 53,
+  "status": "FAILED",
+  "reason": "abnormal_exit_3221225477",
+  "exception": {
+    "type": "exception",
+    "classification": "unclassified_observed_exception",
+    "diagnostic_errors": [],
+    "backtrace": {
+      "status": "unavailable",
+      "reason": "no_symbol_resolution"
+    },
+    "exceptionType": "access-violation",
+    "address": "0x65c03e",
+    "memory": {
+      "operation": "read",
+      "address": "0x4"
+    },
+    "context": {
+      "pc": "0x65c03e",
+      "sp": "0x1afbc8",
+      "eax": "0x0",
+      "ecx": "0x0",
+      "edx": "0x0",
+      "ebx": "0x68a78a8",
+      "esp": "0x1afbc8",
+      "ebp": "0x1",
+      "esi": "0x334445d0",
+      "edi": "0xffffffff",
+      "eip": "0x65c03e"
+    },
+    "location": {
+      "address": "0x65c03e",
+      "module": {
+        "name": "BaldrSky.exe",
+        "path": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\frida-background-20261114-53\\game\\BaldrSky.exe",
+        "base": "0x400000",
+        "offset": "0x25c03e"
+      }
+    }
+  },
+  "initial": {
+    "type": "background_hell_initial",
+    "stageRow": 6,
+    "stageRank": 16,
+    "map": 39,
+    "player": "0x25a348f8",
+    "equipment": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      133,
+      0,
+      2,
+      -1,
+      -1
+    ],
+    "actors": [
+      {
+        "actor": "0x25a348f8",
+        "slot": 0,
+        "team": 1,
+        "meka": 113,
+        "hp": 2000,
+        "xRaw": 840,
+        "yRaw": 1530,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x25a36280",
+        "slot": 1,
+        "team": 1,
+        "meka": 27,
+        "hp": 150,
+        "xRaw": 740,
+        "yRaw": 1380,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x334bf028",
+        "slot": 2,
+        "team": 1,
+        "meka": 29,
+        "hp": 150,
+        "xRaw": 790,
+        "yRaw": 1430,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x334ca008",
+        "slot": 3,
+        "team": 1,
+        "meka": 4,
+        "hp": 150,
+        "xRaw": 840,
+        "yRaw": 1380,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x33442c48",
+        "slot": 4,
+        "team": 1,
+        "meka": 29,
+        "hp": 150,
+        "xRaw": 890,
+        "yRaw": 1430,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x334445d0",
+        "slot": 5,
+        "team": 1,
+        "meka": 27,
+        "hp": 150,
+        "xRaw": 940,
+        "yRaw": 1380,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      },
+      {
+        "actor": "0x329d9ec8",
+        "slot": 6,
+        "team": 2,
+        "meka": 0,
+        "hp": 2500,
+        "xRaw": 840,
+        "yRaw": 1138,
+        "zRaw": 0,
+        "heatRaw": 0,
+        "active": -1
+      }
+    ],
+    "counter": 181,
+    "inputStartCounter": 181
+  },
+  "nativeRecordSpan": {
+    "frames": 2579,
+    "firstCounter": 0,
+    "lastCounterBefore": 2578,
+    "lastEvent": {
+      "type": "combat_record_input",
+      "tick": 3071,
+      "lastReplayFrame": null,
+      "lastReplayConsumer": null,
+      "replayReadTick": null,
+      "inputSource": "hell_recording",
+      "inputCoverage": "observed_span",
+      "recordingEpoch": 1,
+      "startCounter": 0,
+      "counterBefore": 2578,
+      "counterAfter": 2579,
+      "recordingFrame": 2578,
+      "player": "0x25a348f8",
+      "consumer": "0x86f700",
+      "stageRow": 6,
+      "stageRank": 16,
+      "edge": 0,
+      "held": 0
+    }
+  },
+  "coolingCallCount": 704,
+  "coolingVictimsByPointerUnitAndMeka": [
+    {
+      "actor": "0x25a348f8",
+      "unit": "0x33284278",
+      "meka": 113,
+      "team": 1,
+      "calls": 106
+    },
+    {
+      "actor": "0x25a36280",
+      "unit": "0x33284440",
+      "meka": 27,
+      "team": 1,
+      "calls": 106
+    },
+    {
+      "actor": "0x334bf028",
+      "unit": "0x33284608",
+      "meka": 29,
+      "team": 1,
+      "calls": 15
+    },
+    {
+      "actor": "0x334ca008",
+      "unit": "0x332843a8",
+      "meka": 4,
+      "team": 1,
+      "calls": 47
+    },
+    {
+      "actor": "0x33442c48",
+      "unit": "0x33284b60",
+      "meka": 29,
+      "team": 1,
+      "calls": 53
+    },
+    {
+      "actor": "0x334445d0",
+      "unit": "0x33284bf8",
+      "meka": 27,
+      "team": 1,
+      "calls": 86
+    },
+    {
+      "actor": "0x334bf028",
+      "unit": "0x33291ec0",
+      "meka": 27,
+      "team": 1,
+      "calls": 79
+    },
+    {
+      "actor": "0x33557dd0",
+      "unit": "0x33287ca8",
+      "meka": 29,
+      "team": 1,
+      "calls": 53
+    },
+    {
+      "actor": "0x33555ed8",
+      "unit": "0x33296b58",
+      "meka": 29,
+      "team": 1,
+      "calls": 53
+    },
+    {
+      "actor": "0x3354fec8",
+      "unit": "0x33294130",
+      "meka": 27,
+      "team": 1,
+      "calls": 53
+    },
+    {
+      "actor": "0x33737008",
+      "unit": "0x33294850",
+      "meka": 4,
+      "team": 1,
+      "calls": 53
+    }
+  ],
+  "notAccepted": [
+    "The process raised an AV; no full mission or save acceptance",
+    "Pointers can be reused across native MidDeploy lifetimes; pointer alone is not an entity ID",
+    "Earlier friendly cooling callbacks do not make this failed run pass"
+  ],
+  "lastHeatPair": [
+    {
+      "type": "combat_heat",
+      "tick": 3071,
+      "lastReplayFrame": null,
+      "lastReplayConsumer": null,
+      "replayReadTick": null,
+      "stage": "enter",
+      "heatSeq": 1218,
+      "delta": -400,
+      "returnAddress": "0x621a47",
+      "callerRva": 2234951,
+      "ebxRaw": "0x0",
+      "threadId": 689588,
+      "actor": "0x334445d0",
+      "unit": "0x33284bf8",
+      "meka": 27,
+      "role": "other_meka",
+      "teamRaw": 1,
+      "heatRaw": 4000,
+      "reserveRaw": 0,
+      "heatState": 3,
+      "capacityRaw": 8000,
+      "inputSource": "hell_recording",
+      "inputCoverage": "observed_span",
+      "recordingEpoch": 1,
+      "startCounter": 0,
+      "counterBefore": 2578,
+      "counterAfter": 2579,
+      "recordingFrame": 2578,
+      "player": "0x25a348f8",
+      "consumer": "0x86f700",
+      "stageRow": 6,
+      "stageRank": 16,
+      "recordReadTick": 3071
+    },
+    {
+      "type": "combat_heat",
+      "tick": 3071,
+      "lastReplayFrame": null,
+      "lastReplayConsumer": null,
+      "replayReadTick": null,
+      "stage": "leave",
+      "heatSeq": 1218,
+      "delta": -400,
+      "returnAddress": "0x621a47",
+      "callerRva": 2234951,
+      "ebxRaw": "0x0",
+      "threadId": 689588,
+      "actor": "0x334445d0",
+      "unit": "0x33284bf8",
+      "meka": 27,
+      "role": "other_meka",
+      "teamRaw": 1,
+      "heatRaw": 3600,
+      "reserveRaw": 0,
+      "heatState": 3,
+      "capacityRaw": 8000,
+      "inputSource": "hell_recording",
+      "inputCoverage": "observed_span",
+      "recordingEpoch": 1,
+      "startCounter": 0,
+      "counterBefore": 2578,
+      "counterAfter": 2579,
+      "recordingFrame": 2578,
+      "player": "0x25a348f8",
+      "consumer": "0x86f700",
+      "stageRow": 6,
+      "stageRank": 16,
+      "recordReadTick": 3071
+    }
+  ],
+  "ownedExit": true,
+  "guardEnded": true,
+  "cleanupPending": false,
+  "inputCopyBytesRecycled": 5805718253,
+  "externalWriteCount": 0,
+  "originalsUnchanged": true,
+  "rawEvidence": {
+    "state.json": "e6aefbbc496c93666533cc49355b2dc2c50227c05d2e97cfafc9010c0ee9a2b7",
+    "events.jsonl": "5c4556927120b1475049fb07f62b21aaf049babeaefe318584e9c7b17a9490de"
+  },
+  "wholePackageRuntimeValidated": false
+}

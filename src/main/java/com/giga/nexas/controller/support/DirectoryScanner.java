@@ -2,6 +2,7 @@ package com.giga.nexas.controller.support;
 
 import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.WorkspaceCategory;
+import com.giga.nexas.service.BfeBinService;
 
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
@@ -28,6 +29,9 @@ public class DirectoryScanner {
             stream.filter(Files::isRegularFile).forEach(file -> {
                 String name = file.getFileName().toString();
                 String lower = name.toLowerCase(Locale.ROOT);
+                if (engineType == EngineType.BFE && !BfeBinService.supportsName(lower)) {
+                    return;
+                }
 
                 Optional<String> matchedBinary = parseExts.stream()
                         .filter(ext -> lower.endsWith("." + ext))

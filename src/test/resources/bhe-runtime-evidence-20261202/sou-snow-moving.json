@@ -1,0 +1,466 @@
+{
+  "case": "frida-background-20261202-snow-one-moving",
+  "assets": {
+    "BaldrSky.exe": "d4175fd2c0a8dcab5b4ebf0c3b4234c898f80b7f1e3ac8c1e02a9fdcd76f476b",
+    "Update3.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045"
+  },
+  "rawEventsSHA256": "ccf4dbaebce88b4ca73fbf90f63461145624812b9aee9e233235eede48eda1cd",
+  "originalStage": {
+    "row": 1,
+    "map": 27,
+    "actor": 113,
+    "enemies": 8,
+    "enemyMeka": 63
+  },
+  "sampleColumns": [
+    "recordingCounter",
+    "x",
+    "y",
+    "z",
+    "hp",
+    "skill",
+    "entry",
+    "skillClock",
+    "control"
+  ],
+  "cast1": {
+    "buttonAnd135Start": 1289,
+    "active135": 1290,
+    "movingEnemyAtInput": {
+      "slot": 1,
+      "counter": 1289,
+      "horizontalDistanceToSou": 165.082,
+      "fromCounter": 1274,
+      "fromXYZ": [
+        547,
+        826,
+        0
+      ],
+      "priorCounterXYZ": [
+        587,
+        813,
+        0
+      ],
+      "currentXYZ": [
+        590,
+        810,
+        0
+      ],
+      "ownNetDisplacement": 45.88,
+      "ownLastStep": 4.243
+    },
+    "initialDamage": {
+      "window": [
+        1365,
+        1380
+      ],
+      "targetHP": [
+        200,
+        80
+      ],
+      "otherSlotsUnchanged": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "minimumOtherXYDistanceToSouAtTwoSamples": [
+        576.39,
+        549.58
+      ]
+    },
+    "targetSamples": [
+      [
+        1365,
+        782,
+        674,
+        0,
+        200,
+        14,
+        0,
+        3,
+        0
+      ],
+      [
+        1380,
+        808,
+        660,
+        0,
+        80,
+        14,
+        0,
+        12,
+        0
+      ],
+      [
+        1395,
+        827,
+        651,
+        0,
+        80,
+        14,
+        1,
+        4,
+        0
+      ],
+      [
+        1410,
+        851,
+        644,
+        0,
+        80,
+        14,
+        1,
+        12,
+        0
+      ],
+      [
+        1425,
+        872,
+        636,
+        0,
+        80,
+        14,
+        1,
+        19,
+        0
+      ],
+      [
+        1440,
+        896,
+        627,
+        0,
+        80,
+        14,
+        2,
+        4,
+        0
+      ],
+      [
+        1485,
+        1055,
+        587,
+        0,
+        80,
+        -1,
+        -1,
+        46,
+        0
+      ],
+      [
+        1500,
+        1115,
+        578,
+        0,
+        80,
+        -1,
+        -1,
+        61,
+        0
+      ]
+    ],
+    "souAtInitialDamageWindow": [
+      [
+        756,
+        870,
+        0
+      ],
+      [
+        761,
+        873,
+        0
+      ]
+    ],
+    "outcome": "Slot 1 continued moving after losing 120 HP. From 1395 to 1425 the same skill and entry advanced 15 clock units over 30 recording counters. It remained at 80 HP after moving out."
+  },
+  "cast2": {
+    "buttonAnd135Start": 1930,
+    "active135": 1931,
+    "movingEnemyAtInput": {
+      "slot": 6,
+      "counter": 1930,
+      "horizontalDistanceToSou": 166.883,
+      "fromCounter": 1915,
+      "fromXYZ": [
+        955,
+        1356,
+        0
+      ],
+      "priorCounterXYZ": [
+        916,
+        1317,
+        0
+      ],
+      "currentXYZ": [
+        913,
+        1314,
+        0
+      ],
+      "ownNetDisplacement": 59.397,
+      "ownLastStep": 4.243
+    },
+    "initialDamage": {
+      "window": [
+        1980,
+        1995
+      ],
+      "targetHP": [
+        200,
+        92
+      ],
+      "otherSlotsUnchanged": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8
+      ],
+      "minimumOtherXYDistanceToSouAtTwoSamples": [
+        544.47,
+        540.15
+      ]
+    },
+    "terminalDamage": {
+      "window": [
+        2115,
+        2130
+      ],
+      "targetHP": [
+        92,
+        0
+      ],
+      "otherSlotsUnchanged": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8
+      ],
+      "minimumOtherXYDistanceToSouAtTwoSamples": [
+        403.14,
+        400.94
+      ]
+    },
+    "targetSamples": [
+      [
+        1965,
+        845,
+        1246,
+        0,
+        200,
+        13,
+        0,
+        0,
+        0
+      ],
+      [
+        1980,
+        845,
+        1246,
+        0,
+        200,
+        13,
+        0,
+        7,
+        0
+      ],
+      [
+        1995,
+        851,
+        1294,
+        0,
+        92,
+        13,
+        0,
+        16,
+        0
+      ],
+      [
+        2010,
+        851,
+        1294,
+        0,
+        92,
+        13,
+        0,
+        24,
+        0
+      ],
+      [
+        2025,
+        846,
+        1254,
+        0,
+        92,
+        13,
+        0,
+        30,
+        0
+      ],
+      [
+        2040,
+        846,
+        1254,
+        0,
+        92,
+        13,
+        0,
+        30,
+        0
+      ],
+      [
+        2055,
+        843,
+        1246,
+        0,
+        92,
+        13,
+        0,
+        31,
+        0
+      ],
+      [
+        2070,
+        831,
+        1242,
+        0,
+        92,
+        13,
+        0,
+        39,
+        0
+      ],
+      [
+        2100,
+        831,
+        1242,
+        0,
+        92,
+        13,
+        0,
+        54,
+        0
+      ],
+      [
+        2115,
+        831,
+        1242,
+        0,
+        92,
+        13,
+        0,
+        61,
+        0
+      ],
+      [
+        2130,
+        831,
+        1242,
+        0,
+        0,
+        -1,
+        -1,
+        64,
+        0
+      ]
+    ],
+    "souAtInitialDamageWindow": [
+      [
+        834,
+        1167,
+        0
+      ],
+      [
+        833,
+        1168,
+        0
+      ]
+    ],
+    "outcome": "Slot 6 lost 108 HP on the initial strike and the observed remaining 92 HP on the terminal strike. The latter is HP loss to zero, not uncapped damage."
+  },
+  "sampling": "Native A and 135 START were checked per input counter. World coordinates and HP for the eight enemies were separately sampled every 15 counters. Exact field-object coordinates and individual collision instants are absent from this trace. The other seven enemies kept their observed HP through each listed strike window.",
+  "originalDefinition": {
+    "mekaDescription": "The original sou.mek entry SETUGEKKA has an empty weaponDescription. The original source damage fields in Tama05 0340 are 50 on initial hit, 0 during the repeated hold, and 60 for the last hit.",
+    "sourceTama05SHA256": "b5bbdaf449d8c3e51863b7f6945f3c5f3eb65076dd8da4c60f039c1c0421b4cf",
+    "sourceSouWazSHA256": "4a06693a9bb33127aa60aa04f2460fd44beadc08a7725876793820f5a23bfc43",
+    "sourceThreshold": "At budget <= 150 the original change selects P1, otherwise P2. These phases have distinct repeat intervals and victim reactions.",
+    "repeatedHitBranches": {
+      "P1": {
+        "frames": [
+          2,
+          139
+        ],
+        "hitCount": -1,
+        "hitInterval": 2,
+        "groundAndAirReactionFieldInt2": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "P2": {
+        "frames": [
+          2,
+          139
+        ],
+        "hitCount": -1,
+        "hitInterval": 0,
+        "groundAndAirReactionFieldInt2": [
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    "originalTarget": "At release the Sou caller selects the current multi-lock list by lock order at each victim center. The 0340 helper keeps its previous position specification and checks its bound position object for disappearance or the special contact flag.",
+    "deliveredTarget": "One bounded centered area applies the initial, repeated and final hits by current collision. The first moving enemy exited before the final strike.",
+    "deliveredResource": {
+      "compiledTama05SHA256": "6345f8fea4e3bd3a5b2b7b49d43fdf802461fd879c15c02b55051d9189c0ba30",
+      "compiledMarkSPMSHA256": "ff1da40fb9cdd6e090db7648094d59e4902168b3c4a4342cbdf27274f36d34fb",
+      "shortBranchTimingMatchesSource": true,
+      "longBranchTimingMatchesSource": true,
+      "level3ReleaseRadiusByBudget": {
+        "80": 266,
+        "90": 296,
+        "160": 506
+      }
+    },
+    "interpretation": "For the short branch the original requests repeated zero-damage hit reactions at interval 2. A blanket, continuously immobile enemy for every charge level is unsupported by these data. Original BHE battle playback was not run. The high-budget branch, victim-following final hit and vertical edges need separate gameplay validation."
+  },
+  "runEnd": {
+    "lastObservedInputCounter": 7200,
+    "lastActorSampleCounter": 7185,
+    "playerHPAtLastActorSample": 945,
+    "lastGlobalObjects": {
+      "meka": 8,
+      "tama": 12,
+      "script": 0
+    },
+    "reason": "Hell recording input: Hell recording reached its finite frame budget without normal completion",
+    "nativeStageResult": false,
+    "savedHellReplay": false,
+    "verifiedSnowOwnedObjectCountAtEnd": null
+  },
+  "isolation": {
+    "exit_code": 0,
+    "owned_process_exit_confirmed": true,
+    "guard_cleanup_complete": true,
+    "cleanup_pending": false,
+    "external_write_count": 0
+  },
+  "presentation": {
+    "foregroundSamples": 7695,
+    "ownForegroundSamples": 0,
+    "successfulPlays": 13825,
+    "mutedPlays": 13825
+  }
+}

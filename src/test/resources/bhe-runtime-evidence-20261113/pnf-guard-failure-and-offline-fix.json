@@ -1,0 +1,180 @@
+{
+  "schema": "nexas.runtime-pnf-guard-failure/v1",
+  "at": "2026-11-13T00:22:21.115596+00:00",
+  "case": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20",
+  "process": {
+    "pid": 45468,
+    "thread_id": 45416,
+    "creation_filetime": 134390023540585423,
+    "image": "D:\\Code\\NeXAS_DX\\target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20\\game\\BaldrSky.exe"
+  },
+  "status": "failed",
+  "failure": "guard_violation",
+  "exitCode": 3758096385,
+  "ownedProcessExitConfirmed": true,
+  "guardCleanupComplete": true,
+  "cleanupPending": false,
+  "gameWindowObserved": false,
+  "conditionObserverAttached": false,
+  "weaponReplayTested": false,
+  "runtimeValidated": false,
+  "eventsSource": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20\\events.jsonl",
+    "bytes": 21381,
+    "sha256": "de5aa93396ac548f98fd43dccd794b198e714cbb553a563d18178ac2dd953fb0"
+  },
+  "stateSource": {
+    "path": "target\\bhe-playable-runtime\\nine-nagi-condition-20261113-20\\state.json",
+    "bytes": 20265,
+    "sha256": "6ccf49390f3ece7b84a3e42c60b2ec6eebd25150b9b9ca8465a8b1d6ef4e130b"
+  },
+  "externalWriteCount": 6,
+  "guardViolations": [
+    {
+      "type": "guard_violation",
+      "api": "NtCreateFile",
+      "path": "\\??\\C:\\WINDOWS\\INF\\input.PNF",
+      "reason": "write rejected: external",
+      "access": "0x40100080",
+      "options": "0x60",
+      "disposition": 5,
+      "caller": "0x7592fecf"
+    },
+    {
+      "type": "guard_violation",
+      "api": "NtCreateFile",
+      "path": "\\??\\C:\\WINDOWS\\INF\\input.PNF",
+      "reason": "write rejected: external",
+      "access": "0x40100080",
+      "options": "0x60",
+      "disposition": 5,
+      "caller": "0x7592fecf"
+    },
+    {
+      "type": "guard_violation",
+      "api": "NtCreateFile",
+      "path": "\\??\\C:\\WINDOWS\\INF\\keyboard.PNF",
+      "reason": "write rejected: external",
+      "access": "0x40100080",
+      "options": "0x60",
+      "disposition": 5,
+      "caller": "0x7592fecf"
+    },
+    {
+      "type": "guard_violation",
+      "api": "NtCreateFile",
+      "path": "\\??\\C:\\WINDOWS\\INF\\msmouse.PNF",
+      "reason": "write rejected: external",
+      "access": "0x40100080",
+      "options": "0x60",
+      "disposition": 5,
+      "caller": "0x7592fecf"
+    },
+    {
+      "type": "guard_violation",
+      "api": "NtCreateFile",
+      "path": "\\??\\C:\\WINDOWS\\INF\\input.PNF",
+      "reason": "write rejected: external",
+      "access": "0x40100080",
+      "options": "0x60",
+      "disposition": 5,
+      "caller": "0x7592fecf"
+    }
+  ],
+  "originalPnfContentUnchanged": null,
+  "originalPnfContentEvidence": "No prelaunch PNF hash baseline in case20; cannot assert unchanged",
+  "originalSaveCheck": {
+    "unchanged": true,
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "originalBaseCheck": {
+    "unchanged": true,
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "sourceFilesCheck": {
+    "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\BaldrSky_20261112_235359_587.exe": true,
+    "D:\\Code\\NeXAS_DX\\target\\bhe-playable-builds\\run_20261112_235107_815_6d1b9ec5\\sou\\Update3.pac": true
+  },
+  "inputCopyCleanup": {
+    "removed": [
+      "AutoUpdate.exe",
+      "BaldrSky.exe",
+      "BaldrSky.ico",
+      "Bgm.pac",
+      "Bmp.pac",
+      "Config.pac",
+      "Dat.pac",
+      "Face.pac",
+      "Filechk.exe",
+      "Launcher.dat",
+      "Launcher.exe",
+      "Script.pac",
+      "Se.pac",
+      "Setup.exe",
+      "Setupinf.dat",
+      "Stand.pac",
+      "StartUpTool.exe",
+      "System.pac",
+      "Thumbnail.pac",
+      "Uninstall.exe",
+      "Update.exe",
+      "Update.pac",
+      "Update2.pac",
+      "UpdateInf.dat",
+      "Visual.pac",
+      "Voice.pac",
+      "autorun.inf",
+      "Update3.pac"
+    ],
+    "removed_bytes": 5805717326,
+    "retained_changed_or_unique": [],
+    "errors": []
+  },
+  "originalDriverStateRuntimeCheck": {
+    "unchanged": true,
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "attribution": "not_determined_external_writers_possible"
+  },
+  "repair": {
+    "files": [
+      "input.PNF",
+      "keyboard.PNF",
+      "msmouse.PNF"
+    ],
+    "privateRoot": "case/driver-cache/SetupAPI",
+    "originalInfDirectoryWritePermissionExpanded": false,
+    "fullSourcePnfPathsOnly": true,
+    "copyBeforeAfterByteVerification": true,
+    "oldManifestRejected": true,
+    "copySourceDriftRejected": true,
+    "copiesNotCommitted": true,
+    "codeReview": "cpu_test_audit_20261113 read-only: no remaining blocker"
+  },
+  "offlineTests": {
+    "command": "python -B -m unittest discover -s tools -p test_bhe_runtime_session.py",
+    "exitCode": 0,
+    "testsRun": 75,
+    "failures": 0,
+    "errors": 0
+  },
+  "sourceFiles": [
+    {
+      "path": "tools\\bhe_runtime_session.py",
+      "bytes": 90942,
+      "sha256": "6870c2b6fdf704a8f7ca971e906cbe7f645dde4082bf7088057132fabc1cd8ba"
+    },
+    {
+      "path": "tools\\test_bhe_runtime_session.py",
+      "bytes": 96617,
+      "sha256": "c87c5fd53995d47183b625ec76b0ccfb43d60b04339a1ab600a58a884df6a23c"
+    }
+  ],
+  "goalComplete": false,
+  "noPush": true
+}

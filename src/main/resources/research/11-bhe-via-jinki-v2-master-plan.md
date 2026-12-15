@@ -1,5 +1,7 @@
 # 11. BHE via JINKI V2 总设计与实施计划
 
+> **设计记录**　当时的阶段划分、待办及示例路径保留在下文。已落地的角色顺序见[组合调度](../../../test/java/com/giga/nexas/bhe2bsdx/README.md)，新构建路径和续跑规则见[交付说明](../../../../tools/bfe_delivery/README.md)。
+
 > 编号说明：原需求指定 `01-bhe-via-jinki-v2-master-plan.md`，但 `src/main/resources/research/` 下已经存在 `01-*` 到 `10-*` 文档，因此本文件按顺序顺延为 `11-bhe-via-jinki-v2-master-plan.md`。
 
 ## 一、路线先写死

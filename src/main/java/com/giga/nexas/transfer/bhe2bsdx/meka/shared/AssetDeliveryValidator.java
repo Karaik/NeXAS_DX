@@ -26,6 +26,8 @@ public final class AssetDeliveryValidator {
     private final LayeredAssetResolver resolver;
     private final Map<String, Object> cache = new HashMap<>();
     private final Set<String> visited = new HashSet<>();
+    // 同一图片可出现在大量帧和方向图块中。仅本轮验收复用查找结果，下一轮重新读取落盘文件。
+    private final Set<String> auditedImages = new HashSet<>();
     private SpriteGroupGrp sprites;
     private WazaGroupGrp wazas;
     private SeGroupGrp sounds;
@@ -67,13 +69,13 @@ public final class AssetDeliveryValidator {
                 if (parsed instanceof Spm spm) validateSpmStructure(spm, name);
             }
         }
-        sprites = binary("SpriteGroup.grp", SpriteGroupGrp.class, baseline == null ? null : baseline.getSpriteGroupGrp(), request.getBsdxGrpDir());
-        wazas = binary("WazaGroup.grp", WazaGroupGrp.class, baseline == null ? null : baseline.getWazaGroupGrp(), request.getBsdxGrpDir());
-        sounds = binary("SeGroup.grp", SeGroupGrp.class, baseline == null ? null : baseline.getSeGroupGrp(), request.getBsdxGrpDir());
-        voices = binary("BatVoice.grp", BatVoiceGrp.class, baseline == null ? null : baseline.getBatVoiceGrp(), request.getBsdxGrpDir());
+        sprites = binary("SpriteGroup.grp", SpriteGroupGrp.class, request.getBsdxGrpDir());
+        wazas = binary("WazaGroup.grp", WazaGroupGrp.class, request.getBsdxGrpDir());
+        sounds = binary("SeGroup.grp", SeGroupGrp.class, request.getBsdxGrpDir());
+        voices = binary("BatVoice.grp", BatVoiceGrp.class, request.getBsdxGrpDir());
         if (baseline != null) {
             require(sprites != null && wazas != null && sounds != null && voices != null, "缺少有效 GRP 索引表");
-            ProgramMaterialGrp program = binary("ProgramMaterial.grp", ProgramMaterialGrp.class, baseline.getProgramMaterialGrp(), request.getBsdxGrpDir());
+            ProgramMaterialGrp program = binary("ProgramMaterial.grp", ProgramMaterialGrp.class, request.getBsdxGrpDir());
             require(program != null, "缺少 ProgramMaterial.grp");
             require(program.getArray1().size() == sprites.getSpriteList().size()
                     && program.getArray2().size() == sounds.getSeList().size()
@@ -164,7 +166,7 @@ public final class AssetDeliveryValidator {
     }
 
     private boolean isKou(String name) throws IOException {
-        MekaGroupGrp group = binary("MekaGroup.grp", MekaGroupGrp.class, baseline == null ? null : baseline.getMekaGroupGrp(), request.getBsdxGrpDir());
+        MekaGroupGrp group = binary("MekaGroup.grp", MekaGroupGrp.class, request.getBsdxGrpDir());
         if (group == null) return false;
         String wanted = LayeredAssetResolver.normalize(name);
         return group.getMekaList().stream().anyMatch(entry -> entry != null && enabled(entry.getExistFlag())
@@ -173,8 +175,8 @@ public final class AssetDeliveryValidator {
     }
 
     private void validatePlayerEquipment(Mek mek, String name) throws IOException {
-        MekaGroupGrp mekas = binary("MekaGroup.grp", MekaGroupGrp.class, baseline == null ? null : baseline.getMekaGroupGrp(), request.getBsdxGrpDir());
-        Dat equip = binary("WeaponEquip.dat", Dat.class, null, request.getBsdxDatDir());
+        MekaGroupGrp mekas = binary("MekaGroup.grp", MekaGroupGrp.class, request.getBsdxGrpDir());
+        Dat equip = binary("WeaponEquip.dat", Dat.class, request.getBsdxDatDir());
         if (mekas == null || equip == null) return;
         int mekaIndex = -1;
         for (int i = 0; i < mekas.getMekaList().size(); i++) {
@@ -196,7 +198,7 @@ public final class AssetDeliveryValidator {
     }
 
     private void validateWeaponCandidates() throws IOException {
-        Dat weapon = binary("Weapon.dat", Dat.class, null, request.getBsdxDatDir());
+        Dat weapon = binary("Weapon.dat", Dat.class, request.getBsdxDatDir());
         if (weapon == null) return;
         for (int row = 0; row < weapon.getData().size(); row++) {
             List<Object> values = weapon.getData().get(row);
@@ -343,7 +345,7 @@ public final class AssetDeliveryValidator {
         require(sprites != null && validIndex(group, sprites.getSpriteList().size()), chain + " -> SpriteGroup[" + group + "] 越界");
         var entry = sprites.getSpriteList().get(group);
         require(entry != null && enabled(entry.getExistFlag()) && entry.getSpriteFileName() != null, chain + " -> 禁用 SpriteGroup[" + group + "]");
-        Spm spm = binary(entry.getSpriteFileName(), Spm.class, fromMap(baseline == null ? null : baseline.getSpmByFileName(), entry.getSpriteFileName()), request.getBsdxSpmDir());
+        Spm spm = binary(entry.getSpriteFileName(), Spm.class, request.getBsdxSpmDir());
         require(spm != null, chain + " -> SPM 载荷缺失: " + entry.getSpriteFileName()); return spm;
     }
 
@@ -352,13 +354,12 @@ public final class AssetDeliveryValidator {
         var data = spm.getAnimData().get(animation);
         require(pattern == null || pattern == -1 || validIndex(pattern, data.getPatData().size()), chain + " -> action[" + pattern + "] 越界, size=" + data.getPatData().size());
         // 动画会自行播放后续 patterns，因此验收整组真正使用的 page/chip 媒体。
-        for (var pat : data.getPatData()) for (Integer page : pat.getPageNo()) {
-            if (page != null && page == -1) continue;
+        for (Integer page : SpmAnimationPages.reachablePages(spm, data)) {
             require(validIndex(page, spm.getPageData().size()), chain + " -> page[" + page + "] 越界");
             for (var chip : spm.getPageData().get(page).getChipData()) {
                 require(validIndex(chip.getImageNo(), spm.getImageData().size()), chain + " -> imageNo[" + chip.getImageNo() + "] 越界");
                 String image = spm.getImageData().get(chip.getImageNo()).getImageName();
-                resolver.auditImageReference(image, chain + " -> image " + image);
+                if (auditedImages.add(image)) resolver.auditImageReference(image, chain + " -> image " + image);
             }
         }
     }
@@ -376,12 +377,12 @@ public final class AssetDeliveryValidator {
         for (var page : spm.getPageData()) for (var chip : page.getChipData()) require(validIndex(chip.getImageNo(), spm.getImageData().size()), chain + " -> imageNo[" + chip.getImageNo() + "] 越界");
     }
 
-    private Mek mek(String name) throws IOException { return binary(name, Mek.class, fromMap(baseline == null ? null : baseline.getMekByFileName(), name), request.getBsdxMekDir()); }
+    private Mek mek(String name) throws IOException { return binary(name, Mek.class, request.getBsdxMekDir()); }
     private Waz waz(String name, String chain) throws IOException {
-        Waz waz = binary(name, Waz.class, fromMap(baseline == null ? null : baseline.getWazByFileName(), name), request.getBsdxWazDir());
+        Waz waz = binary(name, Waz.class, request.getBsdxWazDir());
         require(waz != null, chain + " -> WAZ 载荷缺失: " + name); return waz;
     }
-    private <T> T binary(String name, Class<T> type, T fallback, Path original) throws IOException {
+    private <T> T binary(String name, Class<T> type, Path original) throws IOException {
         String key = LayeredAssetResolver.normalize(name);
         if (cache.containsKey(key)) return type.cast(cache.get(key));
         Path path = resolver.resolveFile(assets.getOutputRootDir(), name);
@@ -394,10 +395,6 @@ public final class AssetDeliveryValidator {
     private Object parse(Path path, String chain) throws IOException {
         try { return service.parse(path.toString(), "windows-31j").getData(); }
         catch (RuntimeException e) { throw new IllegalStateException(chain + " -> 重解析失败: " + path, e); }
-    }
-    private <T> T fromMap(Map<String, T> values, String name) {
-        if (values != null) for (var entry : values.entrySet()) if (LayeredAssetResolver.normalize(entry.getKey()).equals(LayeredAssetResolver.normalize(name))) return entry.getValue();
-        return null;
     }
     private static boolean validIndex(Integer index, int size) { return index != null && index >= 0 && index < size; }
     private static boolean enabled(Integer flag) { return flag != null && flag != 0; }

@@ -1,0 +1,202 @@
+# BSDX后台静音测试
+
+从[本地交付说明](../bfe_delivery/README.md)确定本次验收的候选包，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+
+用户授权Frida后台实操后新增的专用测试工具。专用控制器与测试源码在此目录，`tools/bhe_runtime_session.py`仅增加显式opt-in接入；运行实例使用`target/bhe-playable-runtime/frida-background-*`，继续接受现有输入保护、使用锁、生命周期及退出回收。小报告独立写入`target/bhe-background-tests`。不复制或修改仓库外内容，不提交游戏/PAC/存档/Replay。
+
+默认对测试进程静音，创建窗口时加NOACTIVATE；不发送系统鼠标或键盘输入，不更改OBS或系统音量，不抢前台、不限制或隐藏用户光标。Frida在主线程恢复前安装。所有次级音频Play必须先SetVolume(-10000)且GetVolume核实，否则不播放并报告失败。专用测试进程的窗口激活与光标修改调用被隔离。
+
+三种后台模式均在728290普通轮询后中性化游戏私有的edge／held、原始键盘、鼠标按键／滚轮，虚拟鼠标坐标放在画布之外；不改系统鼠标或原生鼠标模式。合法标题和模板按键随后由正常输入边界消费。Replay播放时也隔离物理轮询，5FA990稍后调用4C2600原生写入录像edge／held，6221E0再交给角色；不在消费后清录像输入。case49通过正常选机配装保存，case51完整消费600／1200帧并按计划出招，旧47失败／48暂停不追认成功。
+
+静音覆盖引擎BGM／SE／Voice；训练专用模式若走到CMCI或DirectShow电影Play，会在播放入口拒绝并中止测试，不播放未覆盖音轨。原生错误框请求也会记录失败并中止。前台采样只能证明采样点未激活，不能冒充连续系统事件监测。
+
+游戏必须由私有配置允许窗口后台更新；工具只读核验，不伪造active，不改原frame代码或后台更新门。主消息泵初始化后，验证App虚表frame入口，再以该表的私有副本接入帧后调度；原frame返回后才执行排队的正常命令，保留原返回值、寄存器和标志。通过原生命令进入训练、开启录像生命周期，按原生加载函数读取正常UI种子及普通输入；不会直接改角色坐标、热量、伤害、取消门或战斗返回值。载入返回值不是通过证据，仍看真实输入消费、START、命中、控制与回收。
+
+标题先在正常选择器选中对象80且可见／启用时，在游戏输入轮询后投一帧普通确认0x100；系统鼠标和键盘不动。等模式按钮789真实可用且未锁定后进入Hell，再走训练14/43。这一输入只作用于游戏全局普通输入边界，不修改脚本返回、模式锁或训练就绪门。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare --case frida-background-check-01 --from-case nine-mobile-beam-20261113-27 --replay 22
+python -B tools/bhe_background_test/run.py run --case frida-background-check-01
+```
+
+武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 10、33、35、39、53、56、65、76、77 和 103 至 113。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2
+python -B tools/bhe_background_test/run.py run --case frida-background-sou-preview-01
+```
+
+`--item-timeout` 以秒计，默认240秒。正常菜单仍响应时，超时项会记为失败并继续。运行中可使用现有 case/STOP。按实际已发生的事件，单项状态记录在 state.json 和最终小报告的 `menu_previews`，完整五段原生记录位于通过项的 `chain`。装备、训练出招与连段仍须分别验证。
+
+启动一次即结束；不得删除launch.lock重用。正常退出由主线程PostQuitMessage走原生清理、保存私有配置；异常/超时仍由原guard终止仅自有进程并回收一致输入副本。用户旧手验case24不使用本工具启动。
+
+离线测试：`python -B -m unittest discover -s tools/bhe_background_test -p 'test_*.py'`。JavaScript语法检查可用`node --check tools/bhe_background_test/native.js`。离线检查不等于失焦实机通过；初次全程后台启动、静音与前台记录必须实际验证。
+
+2026-11-14 case31已完成一次全程后台回放：720帧、两轮各五击452，正常退出录像并exit0。113次Play预检均为−10000且113次原生成功返回；详细逐条Play日志仅记前12次。1088个前台采样点own0，不能宣称连续事件监测或所有场景永不激活。441为buffer登记次数（含别名和重用），不是441个唯一对象。21条未分类system异常保留，无访问违例。最后的安装失败重试登记顺序修正由离线反例验证，未为此重复复制完整游戏。
+
+`probe_traps.py`只启动一个自有无窗口Python子进程，证明JS回调内NativeFunction文件调用的观测缺口，与native wrapper调用能够到达NT钩子的差异。所有临时文件仍在仓库target；不启动游戏、不操作桌面。该探针的64位宿主结果不能代替32位游戏ABI验证，case31实际加载私有Replay与完整回放才是集成证据。
+
+单份Replay测试在退出167之前保存实际末态：角色/敌人HP、位置、active/state/control、热量与门、弹体及脚本数；另每60个Replay counter作稀疏只读采样。它用于区分技能自然收尾与退出场景后的清理，不作为连续热峰或每帧轨迹证明。`prepare`和`prepare-template`都可显式覆盖新EXE/PAC，私有Save仍继承指定源case。
+
+## 初始化器语音、姿势与放射线
+
+`initializer.py` 沿用后台静音与私有存档保护。以下例子用当前安装包验证 104 和 108。模板在游戏内生成，104～112 使用录像槽 41～49，赤緒、透和其余八名 BFE 角色使用 50～59。生成前检查原存档对应槽位为空。每次启动都要使用新标签。
+
+```powershell
+python -B tools/bhe_background_test/initializer.py templates --label init-ui --actors 104 108
+python -B tools/bhe_background_test/initializer.py preview --label init-menu104 --source init-ui --actors 104
+python -B tools/bhe_background_test/initializer.py batch --label init-pair --source init-ui --actors 104 108
+python -B tools/bhe_background_test/initializer.py report --label init-pair
+```
+
+可用 `--pac` 指定构建目录的 `05ModBfe.pac`。不指定时使用 `game` 下的 05。透只使用第 41 组，后台运行拒绝挂载旧 04。批量录像保留游戏原生前两块，只替换普通按键输入。104～112 每人先单发 B+C，再对 A、B、C 各做一次插入 B+C 和省略 B+C 的同键对照。其余角色只做单发。加 `--solo` 可对两名以上角色只跑单发。
+
+完整事件保存在 `target/bhe-playable-runtime/frida-background-init-<标签>`，摘要在 `target/bhe-init-runtime/<标签>.json`。语音按同一机体的直接请求、样本加载和静音 Play 成功关联。放射线记录原生管理器参数和计数归零。姿势记录原生解算后的动作组、子帧和方向图块变化，不能据此判断最终画面的美观程度。已有案例可单独用 `report` 复查，无需启动游戏。
+
+## 正常 UI 创建角色与14槽模板
+
+追加的 BFE 角色须使用对应构建。下表均为从零开始的装备编号，每位角色的普通槽可填其范围内除 FC 和初始化器以外的编号。与透一样，预览和配装按计划机体限定语音组，选机时无机体指针的登场台词要求派发与播放使用同一组。
+
+| 角色 | 机体 | 全部装备 | FC | 初始化器 | 语音组 |
+|---|---:|---|---|---:|---:|
+| ゲンハ | 77 | 0～24 | 17～21、23 | 24 | 42 |
+| 八木澤 宗次 | 76 | 0～32 | 19、22、23、31 | 32 | 43 |
+| バチェラ | 65 | 0～29 | 17、25 | 29 | 44 |
+| クーウォン | 56 | 0～14 | 5、13 | 14 | 45 |
+| 紫藤彩音 | 33 | 0～24 | 9、22、23 | 24 | 46 |
+| 笹桐月菜 | 39 | 0～40 | 8、22、23、37～39 | 40 | 47 |
+| 橘 玲佳 | 53 | 0～16 | 12、13 | 16 | 48 |
+| 水坂 憐 | 35 | 0～18 | 12～14 | 18 | 49 |
+
+玲佳的 4、10、11、15 与憐的 4、10、11、17 是位移技能。验收时按实际坐标变化、后续武装能否取消接入和自然收尾记录结果。
+
+进入预览菜单时，`background_menu_loadout` 记录当前机体和 14 槽实值。验证持久化时，从正常菜单已保存配装的受管目录创建新预览场次，用该记录与上一份原生录像的配装逐槽比对。
+
+柊赤緒的机体 ID 是 103，普通槽可填 0～16，FC 槽可填 17～20，初始化器槽可填 21。
+
+相馬透的机体 ID 是 10，须使用含透的构建。普通槽可填 0～62、65，FC 槽可填 66～86，初始化器槽可填 87。63、64 是隐藏等级。普通武装与 FC 共有 85 项，初始化器另列预览，训练时按 B+C 验证。`tools/bfe_background_test/tooru-templates.json` 使用空录像槽 41～66，前 22 套覆盖全部可见武装，后 4 套用于连段。批量模板要求敌方 CPU 停止。下面每次 prepare 后均需用独立的 `run --case` 实际执行，已有同名 case 不可重用。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-tooru-menu-01 --from-case <含透的受管case> --actor 10 --weapons (0..62 + 65..87)
+python -B tools/bhe_background_test/run.py prepare-templates --case frida-background-tooru-gear-01 --from-case <含透的受管case> --plan tools/bfe_background_test/tooru-templates.json
+```
+
+`prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。`--replay`指定1～100的空训练录像槽，默认23，文件名唯一决定plan中的槽号；准备复制之前和启动之前都会拒绝覆盖已有目标Replay。
+
+新版 MOD 的每份输入都要显式传入一次 `--pac`，包括配套的 `Config.pac`。迁移自旧版的八机试玩目录使用 01、02、03、05。独立新构建可用透的全量 03 加 05，或完整 BHE 01 加透增量 03 和 05。单独验证 BHE 可以使用 01，历史差分另加 02。完整文件名和构建来源见[交付说明](../bfe_delivery/README.md)。
+
+工具检查配置包中的包名表和文件名组合。03 是全量还是增量、05 是否属于同一构建链仍要按构建回执核对。私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
+
+`--actor`支持Tooru10、Ayane33、Leviathan2 (35)、Tukina39、Leviathan (53)、Quwon56、Bachelor65、Yagisawa76、Genha77、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-template --case frida-background-naoto-template-01 --from-case <已验证的受管case> --exe <新构建EXE> --pac <新构建PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-naoto-template-01
+
+# Nagi：仅普通冲刺A装备22；使用源Save中的空024槽。
+python -B tools/bhe_background_test/run.py prepare-template --case frida-background-nagi-template-01 --from-case <已验证的受管case> --actor 107 --replay 24 --equipment -1 -1 -1 -1 -1 -1 -1 -1 -1 22 -1 -1 -1 -1 --exe <新构建EXE> --pac <新构建PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-nagi-template-01
+```
+
+流程沿用正常标题、Hell、训练入口及74系统菜单。选机由697..766按钮的实际actor字段寻找请求角色；装备以目标前12槽中的首个非空普通槽作为保护锚，先正常装备并回读该锚，再以普通C输入逐槽卸下其它装备，最后按武装按钮确认→槽按钮确认安装剩余目标。原Naoto布局仍先确保A0，再安装20/1。命令及focus只排入既有帧后原生队列；模板步骤及普通按键在原生7207F0返回到7AAB80且AL表示不忙之后执行，每真实帧最多推进一步。原生命令内部重入与UI32过渡期间等待，不改原生忙碌门或返回值，不发送OS输入。当前actor `86CD54`与14槽 `8757C4`仅读取，武装record/pending只用于观察正常UI执行结果。
+
+武装列表按实际record-index向量定位；当前窗口只有20行及1～3列，目标不在窗口时走正常上下滚动。Replay列表按实际起点计算十个可见槽，允许12这样的非整十起点。保存确认框区分动画状态与逻辑种类：等state2/kind0，再以普通方向选择Yes、普通A确认；不直接调用665或写确认标志。
+
+录制155后等待至少30个实际原生帧，输入保持中性，再走165保存。以当前`877500`页首计算请求Replay的行，普通确认后检查sys的绝对索引等于`plan.replay_slot-1`、相对索引等于实际行；确认框必须是保存类型kind0、动画state2且已选中Yes才发普通确认。若游戏设置`87954C=0`自动确认，则只等待文件，不调用665命令、不写确认结果。保存路径由Python限制到当前case私有Save；两次相同文件内容读值仅用于等待写入结束，不作为素材版本锁。随后正常167退出，三项Replay标志归零后退出进程。
+
+运行结束后Python只读解析游戏实际写出的计划文件，核对文件名槽号、请求角色、完整14槽、至少30帧和全零普通输入，并报告实际敌机、地图和CPU值。默认校验`seed[6]`为0（停止）。工具不生成或改写Replay前三块中的任何数据，也不直接写actor、装备数组、pending、取消门、热量、伤害或当前游戏场景状态。离线测试中的合成Replay仅验证解析拒绝边界，不能作为合法实机模板。
+
+反击、反射及受击中断专项可在单套 `prepare-template` 加 `--enemy 27 --enemy-cpu 3`。例如下列计划要求凪107对アイランナー27、敌行动CPU，普通冲刺A/B分别装备18和23。`--enemy` 省略时沿用训练场当前敌机，只指定敌机时选停止。菜单的四个动作值为0～3，其中3启用攻击AI。模板回读会将实际敌机和CPU与训练时读到的设置及请求对照，报告在 `template_opponent`。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-template --case frida-background-nagi-defense-01 --from-case <已结束的源case> --actor 107 --enemy 27 --enemy-cpu 3 --replay 77 --equipment -1 -1 -1 -1 -1 -1 -1 -1 -1 18 23 -1 -1 -1
+```
+
+专项通过正常敌机选择153和敌行动156及其175～178选项完成配设。列表项缺失或私有存档锁定会在报告中记录。生成的主动敌模板可通过单录像 `prepare` 播放，`prepare-templates` 和 `prepare-batch` 继续使用停止靶。
+
+`prepare-template`每次生成一个正常UI模板。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
+
+case39已完整通过：游戏正常写出937B的Replay023，实际回读31中性帧、109/敌0/map68/CPU0及目标14槽，随后167退出、三Replay标志归零、game与guard正常退出。61次Play静音预检/成功、558个前台采样own0；21条未分类system异常、无访问违例。28份5805718259B运行副本已回收，原Save/base/源文件未变；此case不可重启。小证据`src/test/resources/bhe-background-evidence-20261114/normal-ui-template.json`约4.5KB；失败case32..38另有清楚记录，不计通过。8项离线通过。模板通过不代表战斗或完整目标验收通过。
+
+case49亦已完整通过非Naoto、非slot0锚及FC／初始化器安装：107／Replay028／14槽`[-1,-1,-1,-1,-1,-1,-1,-1,-1,22,20,19,16,17]`，942B、31中性帧、敌0/map68/CPU0。84次Play静音成功、580个前台采样own0，21system未分类无AV，正常退出与输入回收确认。小文本`multiactor-template.json`为6039B，详`docs/project-deep-dive/bhe-playable-rework/background-multiactor-template-20261114.md`。这些是实际普通UI配装保存证据，FC／初始化器和三件普通武装的出招／效果仍独立验收。
+
+## 一次启动保存多套正常 UI 模板
+
+`prepare-templates`接受仓库内的 JSON 文件。数组按保存顺序列出角色、完整14槽和一个尚未占用的录像槽号，允许同一角色连续换装。槽号可选1～100，每个槽只能出现一次。以下示例将两套 Yuri 装备依次保存到两个空槽。
+
+```json
+[
+  {"actor": 105, "equipment": [-1,-1,-1,-1,-1,-1,-1,-1,-1,15,16,17,-1,-1], "replay": 53},
+  {"actor": 105, "equipment": [-1,-1,-1,-1,-1,-1,-1,-1,-1,18,19,20,-1,-1], "replay": 54}
+]
+```
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-templates --case frida-background-templates-01 --from-case <已结束的源case> --plan target/bhe-tmp/templates.json
+python -B tools/bhe_background_test/run.py run --case frida-background-templates-01
+```
+
+一份游戏副本依次执行每项的正常选机、配装、录制、保存和167退出。每次等录像标志归零、训练菜单恢复，宿主再读取实际文件，核对稳定文件哈希、角色、14槽、CPU0和中性输入。收到回读结果后才开始下一项。终态报告的 `template_readbacks` 按顺序保留通过的模板，失败原因记入 `template_error` 或 `background_error`。录像保存在该 case 的私有 Save 中。
+
+## 同一进程按顺序验收多份已有 Replay
+
+`prepare-batch`按命令行顺序播放同一私有Save中2～100个不同槽位的已有Replay。一个新case只准备一份游戏副本，每份录像独立执行`155 → load → 播放 → seal → 167`，最后一轮退出录像后才退出游戏并回收副本。各轮可以使用不同的角色、敌机、地图和14槽装备，每份录像都必须使用停止的敌方CPU（0）。已有两槽命令仍可使用。已终态case仍不可重启或删锁复用。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-batch --case frida-background-multi-01 --from-case <含所列录像的已结束case> --replay 24 25 21 22 --exe <新构建EXE> --pac <新构建PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-multi-01
+```
+
+每轮分别固定该录像实际文件、输入和seed身份。每次明确计划的原生load入口先只读核对私有文件并登记本轮slot/文件身份；实际加载输入/seed、角色/敌机/地图/装备/CPU则在原生`4492D0`完整初始化返回后核对，确认counter0且active1才arm新round。同图初始化可能在load仍开着文件时同步完成，因此初始化处不重开文件；异图load只启动切图，等待之后正常初始化回调，不要求此时NativeRunning为1。未计划、重复或旧轮初始化不能arm，也不由JS主动调用初始化。`874EFC`必须为默认1x的1，`874F04`及`870C9E`必须无自动循环或待重播；不符合时明确报错，不改设置。1x不保证墙钟每秒60帧：case45持续约18帧／秒而被旧25秒预算误终止。每轮现按10帧／秒加30秒安排有限墙钟预算，仍须消费全部真实帧并封存自然末态；训练、录制、载入和退出阶段也有独立有限超时，总预算及宿主等待覆盖全部计划轮次。旧失败case不重启或修改计划追认通过。
+
+batch observer按round绑定player、consumer及固定tick−counter锚，并逐个核验真实输入消费counter。旧输入缓存不能归入新轮；计数回退、追平旧锚、actor/consumer替换、身份变化或观察缺口都会永久使本批失效。所有轮内事件带roundId及递增roundEventSeq，宿主核对完整序列和seal计数。普通单Replay及原Nagi条件观察器保持原流程，不能给旧条件epoch重新arm。
+
+最后输入消费清active时尚不seal。只读NativeCallback由注入script内命名全局`__nexasBheBackgroundNativeCallbacks`强引用保活，随script卸载释放；仅IIFE局部数组不足以保活手工机器码调用的回调。该回调位于私有wrapper的原frame返回后、寄存器/flags已保存处；只有global tick确认末帧模拟已完成、原生命令与UI重入均结束时才seal，每frame最多一次。封存立即读取自然末态，然后才允许167；下一轮必须等三项Replay标志归零、训练就绪、原生任务队列空及对象清理完成。轮次之间保持此测试进程普通输入中性，active Replay时不覆盖输入；不发送系统按键。
+
+`prepare-batch --compact` 用于减轻后台回放卡顿。每轮开始时完整核验玩家和机体，每帧核对已绑定的玩家、单位指针和实时机体编号，跳过未用于事件的完整角色快照和空连段读取。原生输入逐帧消费、发动、受击、热量、取消、语音、自然末态与退出检查仍然有效。每轮的计划中记为 `compact_observation: true`。省略开关时保留旧观测流程。
+
+自然闭合要求双方active=-1、control=0、tama/script=0，heat仅记录，不以heat==0强迫通过。自然末态含位置、HP、热量、group/skill/block、slot71Clock、nextState及SD门/预算。默认严格模式在自然末态未闭合时保留该轮快照，正常167退出并清理后停止本批。每轮均发round_complete，严格模式在全部计划轮次有效封存、自然闭合并退出后才发全局complete。小报告包含独立background_rounds及事件/epoch核对信息；生命周期完成不自动证明目标连段或技能效果通过。
+
+要收集部署类武装的驻留结果，可在 `prepare-batch` 命令上加 `--collect-all`。每轮完整播放并封存后，`naturalEnd` 保留退出前的真实末态。若该轮仍有对象或角色未恢复，`naturallyClosed` 为 false。167 正常退出、录像标志清零、训练恢复且角色和对象清理完成后，控制器才允许下一轮，`exitState` 记录这次清理读数。访问违例、异常退出、录像身份错误、观测缺口或清理失败会终止采集。
+
+收集模式的 `run` 在所有录像采集完成且自然闭合时返回0，全部采集完成但有未闭合项时返回2，运行或证据失败时返回1。报告包含 `collection_complete`、`all_rounds_naturally_closed` 和 `unclosed_replay_slots`。若提前终止，则已完成轮次仍可查，整批自然闭合字段为 null。
+
+历史case43已在同一进程完成两份直人录像，详见[双录像实测](../../docs/project-deep-dive/bhe-playable-rework/background-batch-replay-20261114.md)。多轮离线测试覆盖跨配装及角色、逐轮事件与最后一轮完成判定。
+
+`probe_callback_lifetime.py`为独立无窗口GC对照，不启动游戏：两组先实际原生调用，移除临时root并显式GC，再用`Script.bindWeak`观察局部数组持有的回调已回收；该地址不再调用。命名全局root对照仍未回收，GC后原生调用再次成功并保留返回值。所有自有子进程确认退出，仅在`target/bhe-background-tests`留小JSON；64位宿主结果证明GC保活边界，不代替32位游戏ABI或batch实机验收。case42的裸`Map object expected`错误发生于boot，尚未通过调用已释放地址去复现其具体表现；本次修复的是已由对照证实的生命周期缺陷。
+
+## 原生Hell共斗录制
+
+`prepare-hell`用于原版Hell554（选关row6／rank16／map39）。它从已结束的受管case继承私有Save，使用显式指定的新构建EXE／PAC创建新case；空的`HellReplay003.dat`为默认保存槽。正常菜单选择3／32出击，经真实关卡脚本部署玩家蒼与友军，不通过训练模式或写入team／位置制造共斗。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-hell --case <新frida-background-case> --from-case <已结束case> --exe <新构建EXE> --pac <新构建PAC> --replay 3
+python -B tools/bhe_background_test/run.py run --case <同一新case>
+```
+
+`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
+
+BFE 的双敌实战使用 `prepare-hell --scenario snow-pair --actor 10 --equipment <完整14槽>`，机体编号可换成 33、35、39、53、56、65、76、77。先以正常菜单保存配装，再从该场次的私有存档重启。入口核对请求机体、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
+
+BFE 双敌场景允许接近其中一台移动中的敌机。实际关卡和三台机体核验通过后，观察器按双方对象和机体编号记录伤害、原生录制输入和计数变化。与保存后的 HellReplay 逐帧比对时，只计 `combat_record_input` 给出的观测区间。出击动画期间未观测到的开头不计入输入覆盖。蒼的双敌场景仍按两名敌人的位置判断距离。
+
+```powershell
+python -B tools/bhe_background_test/run.py prepare-hell --case frida-background-snow-pair-01 --from-case <已结束且Hell配装已核的case> --scenario snow-pair --replay 3 --exe <候选EXE> --pac <候选PAC>
+python -B tools/bhe_background_test/run.py run --case frida-background-snow-pair-01
+```
+
+同一row2可用`prepare-hell --scenario snow-pair --equipment <14个槽>`明确指定其它正常配装，观察武装从Dash A槽（索引9）读取；省略时旧135计划字节与行为不变。此选项暂不改变554或row1配置。134双敌计划的14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,134,63,1,-1,-1]`，仍走相同接近、A输入、逐敌HP／位置采样和原生退出，新增通用`background_hell_weapon_activation`／`observedWeaponActivations`记录实际134；135旧事件与报告字段保留。配装必须先由普通训练菜单保存，再以该私有Save进入Hell；Hell菜单仍实读核对完整14槽，不写存档字段。Dash B63只是配装项，134与63的独立候选资源包不得据此叠加。
+
+`snow-pair`保留双敌入口：方向键接近最近两名异队活体，两者均在170内、高差不超过80且玩家空闲时，稳定6个counter后短按A；首次至少经过30个录制counter。每轮接近／就绪最多等待180，第二次尝试在第一次之后至少420个counter进行，随后保持中性等待原生结算。
+
+`snow-group`用于观察一名明确移动中的近敌及范围外对照。它优先接近最近一名有位移见证且高差不超过80的敌人；没有移动见证时接近最近敌人并继续等待。只需该敌人在170内，不追踪双敌中点，也不以当时是否存在范围外敌人决定能否按A。远处可发送18个counter的普通D搜索冲刺，松开后至少60个counter才可再次搜索冲刺；近距时提前松D，再独立短按A。A要求玩家活着、无active武装且control为0，但不等待固定state0，也不因仍处于搜索冲刺恢复状态而永远不提供正常输入。D与A不会同时按下。
+
+`snow-group`的移动见证要求同一敌人在最近15个counter内平面位移至少8单位，且当前与上一counter坐标不同；`movementWitness`保留对象身份、counter和坐标，玩家走近本身不算敌人移动。首次A至少经过30个counter；发送后4个counter松开。若未观察到135，原生state改变或control恢复可用后可重试；持续可用且state不变时至少间隔30个counter；未接受的A不消耗两次实际出招机会。观察到135后至少420个counter再寻找下一次机会，实见两次135后保持中性。每180个counter记录尚未满足条件，仍受原有总录制／运行预算约束。
+
+每15个counter记录所有机体的实际HP、世界坐标、state/control及对象数量，并单独记录`active`进入计划武装（默认135，显式row2配装可为134）。报告保留输入请求、实际激活及尚未对应激活的请求数；发送A不算出招成功。输入时的320范围外计数仅供参考，真正范围内外对照、移动中断及伤害必须按实际命中时的敌人状态和释放场位置核查。录制、保存及退出成功但未观察到两次计划武装激活或group没有移动见证时，`run`返回2；入口条件通过仍不等于冻结验收。全场对象数包含敌方弹幕，不能直接当作雪月花残留。`snow-pair`和默认554策略不受group单敌及重试规则影响。
+
+模式使用普通游戏输入，让原生录制器记录实际32位edge／held；工具只读解析游戏保存的100／3852头HellReplay，保留其高字节标志，不用训练录像生成器改写。观察器的`combat_record_input`与减热事件按实际counter关联；最终保存后还须逐帧比较观察span与文件，不能以计划输入代替游戏实际记录。
+
+只在确实观察玩家HP0后允许globalPlayer变NULL。此后停止攻击，继续追踪原生录制counter及结算保存，不解引用离场玩家，也不绑定其它机体。正常死亡、保存与退出是生命周期验证，不表示关卡胜利；只有原生record标志归零后才封存最终counter。非死亡NULL、换玩家或场景身份变化仍报告失败。
+
+case53有真实语音访问冲突；case54因工具的死亡处理失败，均保留失败记录，不可重开或追认为通过。语音补丁须经新构建和新case复验，旧41fb包不因源码修改自动变安全。被动`voice.js`仅记录原请求、门禁返回、表查询及NULL结果，不篡改返回或吞掉原生错误。完整范围仍包括54件新增、蒼153件及164个原有入口，单场共斗不能替代其验收。

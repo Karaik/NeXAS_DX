@@ -1,0 +1,190 @@
+# BFE 本地试玩交付
+
+[文档索引](../../docs/README.md) · [代码与测试分工](../../src/test/java/com/giga/nexas/bhe2bsdx/README.md) · [玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)
+
+从源码重建需要 PowerShell、Maven、JDK 17 和本地素材。交付脚本使用 Python，本文以 PowerShell 7 与 Python 3.13 的命令为例。导出后运行单机体验收时脚本会调用 `pwsh`，PNG 检查还使用 Pillow，OGG／WAV 检查使用 FFmpeg。
+
+## 选择运行范围
+
+在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[耗时和成品对照记录](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
+
+| 修改范围 | 命令 |
+| --- | --- |
+| 首次构建、修改公共代码或更换原版素材 | `./tools/Invoke-ModPipeline.ps1` |
+| 验证本次重构能否重现已安装版本 | `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled` |
+| 修改 BHE 角色的定制代码，例如蒼 | `./tools/Invoke-ModPipeline.ps1 -From Sou` |
+| 从上次蒼的成品接入透 | `./tools/Invoke-ModPipeline.ps1 -From Tooru` |
+| 从 BFE 第一批、第二批或最终整合开始 | `./tools/Invoke-ModPipeline.ps1 -From Trio`、`-From Second` 或 `-From Eight` |
+| 仅核对已有完整构建 | `python -B tools/bfe_delivery/verify_assembly.py` |
+
+选择起点时，以最早受影响的角色或公共表为准。JINKI V2 后依次为 Tsukuyomi、Yuri、Freja、Nagi、Misaki、Naoto、Katou、Wilhelm、Motoki、Sou，再接 Tooru、Trio、Second、Eight。每步都记录执行时间。同一次构建的 BHE 角色在新建的资源目录内按顺序叠加，保留两次资源验收。独立移植仍使用独立输出目录。
+
+指定 BHE 角色时仍会运行 JINKI V2。首次指定 Yuri 至 Sou 中的一名角色会在进入该角色前建立一份 `resume.zip`，下次选择同一起点即可复用。续接点保存前序资源、EXE、语音和公共动作索引、菜单与验收范围。它只存在于受管批次内，下一次成功构建会回收上次批次。切换角色、代码或仓库内上游输入不匹配时会重建前缀。更换外部媒体库或公共输入后用默认入口完整构建。指定后段 BFE 批次时复用之前的构建回执，缺少前序批次会自动补齐。已有但损坏的回执会报错。
+
+BFE 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source/README.md#构建顺序)重新生成涉及的动作表。当前入口直接消费已准备好的动作和音视频。
+
+`-VerifyInstalled` 按实际加载顺序，对照新构建的全量 03、累计 05 与已安装分层包的全部有效成员，逐个核对名称和解压后的字节。它同时核对 EXE、已安装配置、透的两个独立声组及现有六件 ZIP。需要改变游戏内容时可省去这个开关。封包本身始终要通过逐项解压比对。
+
+## 单机体和单资源试改
+
+在已有命名试玩版的基础上，先导出准备修改的资源。下面两组命令分别演示月詠和单张图片。
+
+```powershell
+./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi
+# 用项目的 DX 编解码工具修改输出的 edit 目录里的一个或多个二进制文件。
+./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi -PackEdited
+
+./tools/Invoke-ModPipeline.ps1 -Asset ayane_000_0001.png
+# 在 edit 目录内替换同名、同尺寸的 PNG。
+./tools/Invoke-ModPipeline.ps1 -Asset ayane_000_0001.png -PackEdited
+```
+
+- `-Actor` 指定机体资源的英文文件名，省略扩展名。可编辑当前已重绑的 MEK、WAZ、SPM。赤緒复用原版 SPM，改动 `akao.waz` 时自动同步 `赤緒.waz`。
+- `-Asset` 指定已挂载 MOD 中现有的单个 PNG、OGG 或 WAV。PNG 尺寸检查使用 Pillow，音频解码检查使用 FFmpeg。涉及声组表、公共资源、改变索引或依赖关系的修改应走完整流程。
+- `target/bhe-init-build/local/<名称>/original` 是对照输入。只改同级 `edit` 中的原名资源。不要把中间 JSON 放在这里。重复导出会保留编辑内容，来源已变时应先另存修改并重新导出。
+- 没有改动时不生成新 PAC。存在改动时，命令输出一份候选 05 的 `build.json` 路径，可交给下文的 `named.py inspect`。只有变化的成员会重压，其他 05 成员保留原压缩数据。局部检查覆盖表规模、主要绑定和读写完整性，发布前仍需针对修改进行实机验收。
+- 局部试改不会自动写回移植源码。需要长期保留的效果要落实到相应的角色定制或原始资源，然后重新完整构建。清理 `target` 前务必保存要保留的编辑内容。
+
+## 当前八机版
+
+在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 114 台机体使用。
+
+| 文件 | 来源和用途 |
+| --- | --- |
+| `Config.pac` | 重新封装原版配置，67 个成员中只改包名表。 |
+| `01ModBhe.pac` | 现有试玩目录的旧 BHE 基础包，或新生成的 BHE 完整版。 |
+| `02ModBhe.pac` | 旧 BHE 的 22 项差分。使用新完整 BHE 时省略。 |
+| `03ModBfe.pac` | 透的增量包依赖同一版 BHE。透的全量包已含 BHE，可独立使用。两种构建选其一。 |
+| `04ModBfe` | 两轮包名表都保留这个空位。无需生成或加载对应的 PAC。 |
+| `05ModBfe.pac` | 最后一层累计资源。只放最后一批，包含最终 `BatVoice.grp` 和 `TOORU2` 的 13 个预留音频。 |
+
+### 透的声组
+
+透固定使用第 41 组 `TOORU` 的 0～23 号，20 条战斗录音和 4 条剧情短句放在 03。八机合包完成 42～49 组后，单独登记第 50 组 `TOORU2`。预留组内 0～8 是机械声，9～12 是原先配套的剧情短句。预载和招式都不引用第 50 组。详见[声组与场景编号](../../docs/project-deep-dive/bhe-playable-rework/相馬透移植.md#语音)。
+
+### 从本地原版构建
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py --standalone
+python -B tools/bfe_delivery/prepare_named.py --standalone --check
+```
+
+使用本机 `src/main/resources/bsdx_game/Config.pac` 生成 `target/bfe-named/Config.pac`，无需旧试玩目录。其余输入可从各层 `latest.json` 的 `exe`、`pac` 取出。新建八机版组合为原版 1.08 资源、此配置、透的全量 03、累计 05 和最后一层的程序。若使用分层组合，改用完整 01 加对应增量 03。不要加载旧基础包的差分覆盖新完整包。
+
+### 核实菜单与训练的覆盖范围
+
+`python -B tools/bfe_delivery/runtime_report.py --roster eight <用例目录名> ...` 统计新增八台的 205 项，含 8 个初始化器。省略 `--roster` 只统计透、赤緒和 BHE 的 479 项。`--roster all` 统计合计 684 项。程序、配置或任一包的哈希不同会拒绝合并。多招回放不能直接用来判断单招伤害，位移、护盾和初始化器也需要另外验证。
+
+### 迁移已安装的三机版或更新已命名版
+
+下列命令使用 `target/bhe-user-playable`。首次迁移会改名三个旧包。暂存的 01～03 是硬链接，请勿原地改写。更新已命名版时保留 EXE 和基础包。旧版无论启用哪个语音包，安装器都会先验证原回执，再把切换脚本、04 和备用 05 移至回退目录。安装完成后只使用 `game` 下的一份 05。
+
+```powershell
+python -B tools/bfe_delivery/prepare_named.py
+python -B tools/bfe_delivery/prepare_named.py --check
+$run = (Get-Content 'target/bfe-eight-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot
+$build = Join-Path $run 'build.json'
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+`inspect` 输出实测应挂载的 05 路径。如果旧版 05 还有新全量 03 已包含的覆盖，脚本先核对内容相同，再生成 `cumulative/05ModBfe.pac` 供旧基础包使用。当前分层版保留 11 个动作覆盖。用输出路径做[后台测试](../bhe_background_test/README.md)，把 `$caseName` 设为 `target/bhe-playable-runtime` 下已正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
+
+```powershell
+$guide = 'docs/project-deep-dive/bhe-playable-rework/玩家指南.md'
+$proof = 'src/test/resources/bhe-runtime-evidence-20261215/tooru-groups.json'  # 以透的声组验收为例
+python -B tools/bfe_delivery/named.py generate --build $build --guide $guide --evidence $proof --case $caseName
+$candidate = Join-Path 'target/bfe-second-tmp/named-delivery' (Join-Path (Split-Path $run -Leaf) 'candidate.json')
+python -B tools/bfe_delivery/named.py verify --candidate $candidate
+python -B tools/bfe_delivery/named.py install --candidate $candidate
+python -B tools/bfe_delivery/named.py verify --installed
+```
+
+回退时需保留每次交付的 `candidate.json` 和相邻的 `rollback` 目录，按安装顺序从新到旧执行 `python -B tools/bfe_delivery/named.py rollback --candidate $candidate`。清空 `target` 会同时删除试玩目录和回退数据。
+
+### 从已安装八机版更新九台 BHE 初始化器
+
+只需当前已命名的试玩目录和安装收据。脚本从实际生效的 01、02、03、05 中取出九组 MEK、WAZ、SPM 及四张共用表。已有输入须与安装一致。Java 只向 `target/bhe-init-build/patched` 写入九组 MEK 和 WAZ。
+
+```powershell
+python -B tools/bfe_delivery/bhe_init.py prepare
+./tools/Invoke-BheChecks.ps1 -Test 'TestBheInitializerOverlay#writeOverlay'
+$build = python -B tools/bfe_delivery/bhe_init.py pack
+$run = Split-Path $build -Parent
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+`$run` 下的 `05ModBfe.pac` 只更换或追加上述 18 个成员，其余压缩数据保持原样。相同输入复用已核验的输出目录。用这份 05 完成实测，随后沿用上节的 `generate`、`verify`、`install` 和 `rollback` 命令。
+
+### 同时补齐新增机体的初始器集中线
+
+集中线版本包含九人的动作和短句，可从旧版直接生成。执行这一组命令即可。
+
+```powershell
+python -B tools/bfe_delivery/bhe_init.py prepare --lines
+./tools/Invoke-BheChecks.ps1 -Test 'InitializerRadialLinesTest,TestBheInitializerOverlay#writeLinesOverlay'
+$build = python -B tools/bfe_delivery/bhe_init.py pack --lines
+$run = Split-Path $build -Parent
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+脚本提取 54 个文件到 `target/bhe-init-build/lines-inputs`。Java 将九份 MEK、二十份 WAZ 和 `赤緒.waz` 别名写到同级 `lines-patched`。任一阶段已有集中线的初始器沿用原效果。普通 FC 和蒼的隐藏配置保持原样。输出目录以 `run_b2_` 开头，保留原 `run_b1_` 目录。脚本要求 `Akao.waz` 和 `赤緒.waz` 内容相同，拒绝蒼等额外十一台的 MEK。后续校验和交付步骤相同，12 月 14 日的历史记录见 `src/test/resources/bhe-runtime-evidence-20261214/initializers.json`。
+
+已有六件 ZIP 时，生成候选会核对旧 ZIP 与安装清单。安装后按下列命令更新 ZIP。原 ZIP 和旧包保留在本轮候选旁的 `rollback` 目录，回退前请保留该目录和候选。
+
+```powershell
+python -B tools/bfe_delivery/mod_zip.py --replace-verified
+python -B tools/bfe_delivery/mod_zip.py --check
+```
+
+需要同时恢复试玩目录和旧 ZIP 时，关闭游戏，先执行 `named.py rollback --candidate $candidate`，再执行 `python -B tools/bfe_delivery/mod_zip.py --restore-verified $candidate`。
+
+### 导出独立 MOD 包
+
+在已安装的八机目录通过校验后，可运行以下命令生成并逐项核对 `target/BHE_BFE_Mod.zip`。
+
+```powershell
+python -B tools/bfe_delivery/mod_zip.py
+python -B tools/bfe_delivery/mod_zip.py --check
+```
+
+ZIP 只含 `game` 下的程序、配置、01、02、03 和 05。解压后将这六个文件放入独立的原版 DiveX 1.08 游戏目录。保留官方两个更新包，备份原程序和配置。试玩说明、存档、录像和本地构建收据都留在 ZIP 外。重复运行时先验证已有 ZIP。`--replace-verified` 只替换有配套回执且内容核验一致的上一份六件 ZIP。
+
+## 历史透单机版
+
+下列入口供旧名 `Update3`～`Update5` 目录使用，生成单份候选。新包名表和已命名的试玩目录使用上面的 `named.py` 流程。
+
+在仓库根目录使用 Windows 和 Python 3.11 以上运行。只读 PAC 校验使用 Python 标准库，直接按成员读取 mode 4 包，不调用解包程序，不产生完整包副本。
+
+```powershell
+$build = Join-Path (Get-Content 'target/bfe-playable-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot 'build.json'
+$trial = Join-Path (Get-Content 'target/bfe-overlay-builds/latest.json' -Raw | ConvertFrom-Json).buildRoot 'tooru'
+python -B tools/bfe_delivery/publish.py compare --build $build --trial $trial
+python -B tools/bfe_delivery/publish.py generate --build $build --trial $trial --guide <新版说明.md> --evidence <验收记录.json> --case <用例名> --case <另一用例名>
+$candidate = "target/bfe-tmp/delivery/<run>/candidate.json"
+python -B tools/bfe_delivery/publish.py verify --candidate $candidate
+```
+
+- `compare` 检查 `target/bhe-user-playable` 的既有清单、说明和所有游戏文件，验证受管构建完成标记、完整包与源目录、EXE。按 `Update5.pac` 优先、再 `Update4.pac`、最后 `Update3.pac` 计算有效资源。成员集合和每项解压后内容必须与完整构建相同。试包目录包含 `assets`、`BaldrSky.exe`、`Update5.pac`。
+- `generate` 还需要仓库内的 Markdown 说明和非空 JSON 证据。每个 `--case` 对应 `target/bhe-playable-runtime` 下的用例目录名。至少提供一个当前候选用例。核对退出、隔离、清单与游戏文件哈希。早期不同 EXE 或补丁的案例只适合作为历史证据。工具核实记录来源，具体验收结论由证据编写者负责。
+- `verify --candidate` 重新构建候选并验证输入没有变化。上述步骤均不改动现有试玩目录。候选文件只存来源、哈希和元数据。
+
+### 实机记录
+
+`python -B tools/bfe_delivery/runtime_report.py <预览用例名> <单招用例名> --out target/bfe-tmp/coverage.json` 接受同一版程序和补丁的已退出用例，可连续列出多个角色。预览按机体、武装、原生预览标记和退出核对。实际发动还需录制输入、玩家身份、已装备槽和消费记录相符。单招报告只计恰好一次实际发动的轮次，多招连段单独查验。自然收招再检查场景清理前的状态，未命中和仅完成退出均如实保留。
+
+## 发布与恢复
+
+实际安装前关闭游戏。在候选确认后显式执行。
+
+```powershell
+python -B tools/bfe_delivery/publish.py install --candidate $candidate
+python -B tools/bfe_delivery/publish.py verify --installed
+```
+
+只替换 `game/BaldrSky.exe`、`使用说明.md`、`build.json`，新增 `game/Update5.pac`。保留 `Update3.pac` 和 `Update4.pac`。三机和第二批旧名交付分别由 `trio.py` 和 `second.py` 维护一份累计 `Update7.pac`。
+
+安装逐文件原子替换，写入失败时逆序恢复本次已变更文件。旧 EXE、说明和清单保存在候选同级的 `rollback` 目录，确认不再需要回退前保留该目录及候选。若要恢复安装前版本，在游戏关闭后执行 `python -B tools/bfe_delivery/publish.py rollback --candidate $candidate`。已有文件、清单、备份或候选发生意外改变时拒绝覆盖。多文件操作不保证断电时整体原子性。
+
+### 交付回归
+
+在 `tools/bfe_delivery` 下运行 `python -B -m unittest discover`。测试用独立临时目录验证成员对照、单包更新、旧语音布局迁移、六件 ZIP、冲突拒绝和恢复。若仍有 `trial01`，也会使用它的真实 PAC 作散文件回读。

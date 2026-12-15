@@ -1,0 +1,32 @@
+{
+  "case": "frida-background-20261125-87",
+  "exeSha256": "bc7e33c962a697c30d4c6f2684350c8a9a0a6fac16066a55dd1a1e1b2bc24ce9",
+  "pacSha256": "33ab3071d4d50adc60a5fcceaacbdc93b81eab2c54cec8b71610ab4f86b4132e",
+  "sourceEventsSha256": "2a61e16f3ff0d28f348dcc43956a9d7090cf889f7ba733c59a7f33711932aed9",
+  "sourceStateSha256": "0eb517246b83fc4e9bbdfe2ca03bb7f51737c65fbebcd64ac99d604bd200558c",
+  "firstRound": {
+    "meka": 111,
+    "weapon": 15,
+    "tamaAtNaturalEnd": 1,
+    "recordingExited": true,
+    "tamaAfterExit": 0,
+    "trainingReady": true
+  },
+  "secondRound": {
+    "meka": 112,
+    "enemy": 0,
+    "firstStartFrame": 30,
+    "weapon": 14,
+    "fcAtStart": 20000,
+    "tamaAtStart": 0,
+    "scriptAtStart": 0,
+    "nativeUseObserved": false
+  },
+  "exitCode": 3221225477,
+  "exceptions": {
+    "system": 1,
+    "access-violation": 1
+  },
+  "externalWrites": 0,
+  "runtimeCopyReclaimedBytes": 5805718260
+}

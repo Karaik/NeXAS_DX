@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.BheAssetWorkspace;
 import com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.menu.MenuOverrideSpec;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftResult;
 import lombok.Data;
@@ -22,6 +23,9 @@ public class TsukuyomiGraftRequest {
      * JINKI V2 输出的平铺 asset 目录，相对项目根目录记录。
      */
     private Path jinkiGeneratedAssetDir;
+
+    /** 仅限同一次受管串行构建。独立移植保留默认的逐角色输出。 */
+    private BheAssetWorkspace workspace;
 
     /**
      * 通过 request 入口携带 JINKI 结果，避免新增重载入口。
@@ -68,6 +72,8 @@ public class TsukuyomiGraftRequest {
     private boolean patchMenuData = true;
     private boolean planExeCapacityPatch = true;
     private boolean packUpdatePac = true;
+    /** 受管多角色链配合改名后的 Config.pac，独立旧版移植接口仍保留原始包名。 */
+    private boolean namedModPack;
     /**
      * 菜单覆盖输入由调用方提供。
      *

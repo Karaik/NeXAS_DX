@@ -1,5 +1,7 @@
 # BHE -> BSDX WAZ transBhe 对比报告（Makoto 基准）
 
+[WAZ 笔记](../../../针对逆向waz的思路.md) · [BHE 主线](../../../../../../transfer/bhe2bsdx/README.md) · [表达式消费者](../../../../../../../../../../../../docs/project-deep-dive/pipeline-fixes/03-aux-consumers.md)
+
 本文以 **makoto.waz** 为基准，对照 BHE/BSDX 的实际数据与 `transBhe` 转换逻辑，
 逐一检查转换是否一致、是否存在潜在错误，并记录未验证/需补齐的部分。
 
@@ -137,4 +139,3 @@ Makoto 无该事件，无法校验 `short1` 是否应来自 `int9`。
 - 选取一个包含 **CEventBlink/CEventRadialLine/CEventStatus** 的角色，补齐校验。
 - 针对 CEventHit 做“字段级”对比（可用 BHE/BSDX 同角色逐帧比对）。
 - 如果发现某槽位在 BHE 中出现而映射为 -1，需要补充降级逻辑。
-

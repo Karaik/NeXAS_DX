@@ -1,0 +1,489 @@
+{
+  "weapon": "蒼 63 呪装刀",
+  "scope": "菜单通常装备的 Lv3。地面单敌近距的采样、有限消费和自然结束。",
+  "limits": "真正无敌机、空中高差、途中换目标及逐敌的历史名单仍需单独核对。",
+  "slots": {
+    "21": "单次近距",
+    "22": "同场两次短按",
+    "23": "长按、松键后再次使用",
+    "24": "向远处移动后挥空",
+    "25": "边缘站位挥空"
+  },
+  "damageColumns": [
+    "replayFrame",
+    "hpLost"
+  ],
+  "beforeRecoveryFix": {
+    "case": "frida-background-20261127-combined-sou-freja",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "packages": {
+      "Update3.pac": "1f5c398dba8e17683eeac5250474732e23937a339f25b8982101a9d82ffbd53c"
+    },
+    "stateSha256": "8758bb4b178fcf30e1810c9eab882ca55708f5f85625980bca005604469e579f",
+    "eventsSha256": "bbd0d935ca47fe8e917e83b6d41a399a241093363fe6ab5a630d2b82c46ada9b",
+    "rounds": {
+      "21": {
+        "replaySha256": "276a75bdef596c000fbe15b13140fa574cf374c86933ea5393c52165e17b5c0d",
+        "starts": [
+          30
+        ],
+        "releases": [],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ],
+          [
+            220,
+            31
+          ],
+          [
+            334,
+            29
+          ],
+          [
+            434,
+            27
+          ],
+          [
+            548,
+            24
+          ],
+          [
+            648,
+            22
+          ]
+        ],
+        "endedNaturally": false,
+        "activeAtEnd": 63,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 2
+      },
+      "22": {
+        "replaySha256": "98f5bb620d535a571a02314daa1baef77f2a7d39e99e731dbb0e43f0bf3e9319",
+        "starts": [
+          30
+        ],
+        "releases": [],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ],
+          [
+            220,
+            31
+          ],
+          [
+            334,
+            29
+          ],
+          [
+            434,
+            27
+          ],
+          [
+            548,
+            24
+          ],
+          [
+            648,
+            22
+          ],
+          [
+            762,
+            20
+          ],
+          [
+            862,
+            18
+          ],
+          [
+            976,
+            15
+          ],
+          [
+            1076,
+            13
+          ],
+          [
+            1190,
+            11
+          ],
+          [
+            1290,
+            10
+          ]
+        ],
+        "endedNaturally": false,
+        "activeAtEnd": 63,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "23": {
+        "replaySha256": "10660a1f22bf694bd99a3f34eccc087f38b244fcba662b24a4495d5d31a5d5d3",
+        "starts": [
+          30
+        ],
+        "releases": [],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ],
+          [
+            220,
+            31
+          ],
+          [
+            334,
+            29
+          ],
+          [
+            434,
+            27
+          ],
+          [
+            548,
+            24
+          ],
+          [
+            648,
+            22
+          ],
+          [
+            762,
+            20
+          ],
+          [
+            862,
+            18
+          ],
+          [
+            976,
+            15
+          ],
+          [
+            1076,
+            13
+          ],
+          [
+            1190,
+            11
+          ],
+          [
+            1290,
+            10
+          ]
+        ],
+        "endedNaturally": false,
+        "activeAtEnd": 63,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "24": {
+        "replaySha256": "28f8eec1dabc43cafe877693c916afc8a7069aa880beb2f99de29e0e5b2881f2",
+        "starts": [
+          270
+        ],
+        "releases": [
+          354
+        ],
+        "damage": [],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "25": {
+        "replaySha256": "5a466472eea549421f41329c2b49a566024b3fbe510a4a0432d3f7bb7b579a26",
+        "starts": [
+          55
+        ],
+        "releases": [
+          139
+        ],
+        "damage": [],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      }
+    },
+    "exitCode": 0,
+    "externalWrites": 0,
+    "guardCleanup": true
+  },
+  "afterRecoveryFix": {
+    "case": "frida-background-20261127-kick-blade-b",
+    "exeSha256": "f7130e5c625319f6c091fb588e8b00ebffb0b6a742de3306f50a06c300988d90",
+    "packages": {
+      "Update3.pac": "1f5c398dba8e17683eeac5250474732e23937a339f25b8982101a9d82ffbd53c",
+      "Update4.pac": "f02ce6db11373a489de35f57f114f46b6a2b89e67f1826ee6100841b2379a59d"
+    },
+    "stateSha256": "6cba35770e0c44b1a2dd72ced81f3418d265babc28b56237c2485302467217bd",
+    "eventsSha256": "866c0de916f4c96cc7cc2d605b0d4cf2a9b07c2f39adbb26790068e95d1b66f1",
+    "rounds": {
+      "21": {
+        "replaySha256": "276a75bdef596c000fbe15b13140fa574cf374c86933ea5393c52165e17b5c0d",
+        "starts": [
+          30
+        ],
+        "releases": [
+          218
+        ],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ]
+        ],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "22": {
+        "replaySha256": "98f5bb620d535a571a02314daa1baef77f2a7d39e99e731dbb0e43f0bf3e9319",
+        "starts": [
+          30,
+          660
+        ],
+        "releases": [
+          218,
+          848
+        ],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ],
+          [
+            713,
+            45
+          ],
+          [
+            723,
+            42
+          ],
+          [
+            729,
+            40
+          ],
+          [
+            739,
+            38
+          ],
+          [
+            745,
+            36
+          ],
+          [
+            755,
+            33
+          ]
+        ],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "23": {
+        "replaySha256": "10660a1f22bf694bd99a3f34eccc087f38b244fcba662b24a4495d5d31a5d5d3",
+        "starts": [
+          30,
+          660
+        ],
+        "releases": [
+          218,
+          848
+        ],
+        "damage": [
+          [
+            84,
+            45
+          ],
+          [
+            92,
+            42
+          ],
+          [
+            100,
+            40
+          ],
+          [
+            108,
+            38
+          ],
+          [
+            116,
+            36
+          ],
+          [
+            124,
+            33
+          ],
+          [
+            713,
+            45
+          ],
+          [
+            723,
+            42
+          ],
+          [
+            729,
+            40
+          ],
+          [
+            739,
+            38
+          ],
+          [
+            745,
+            36
+          ],
+          [
+            755,
+            33
+          ]
+        ],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "24": {
+        "replaySha256": "28f8eec1dabc43cafe877693c916afc8a7069aa880beb2f99de29e0e5b2881f2",
+        "starts": [
+          270
+        ],
+        "releases": [
+          354
+        ],
+        "damage": [],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      },
+      "25": {
+        "replaySha256": "5a466472eea549421f41329c2b49a566024b3fbe510a4a0432d3f7bb7b579a26",
+        "starts": [
+          55
+        ],
+        "releases": [
+          139
+        ],
+        "damage": [],
+        "endedNaturally": true,
+        "activeAtEnd": -1,
+        "tamaAtEnd": 0,
+        "scriptAtEnd": 0
+      }
+    },
+    "exitCode": 0,
+    "externalWrites": 0,
+    "guardCleanup": true
+  }
+}

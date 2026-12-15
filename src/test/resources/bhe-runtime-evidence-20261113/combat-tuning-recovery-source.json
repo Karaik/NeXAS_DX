@@ -1,0 +1,313 @@
+{
+  "schema": "nexas.character-recovery-cancel-tuning/v1",
+  "baseCommit": "33ddc4c9b",
+  "nagi": {
+    "threeThrustRecoveryJump": [
+      18,
+      10
+    ],
+    "transferNormalCancel": [
+      32,
+      16
+    ],
+    "transferNaturalExitPreserved": [
+      39,
+      16
+    ],
+    "bashNormalCancel": [
+      10,
+      8
+    ],
+    "bashConfirmPreserved": [
+      7,
+      7
+    ],
+    "bashMissExitPreserved": 24,
+    "reflectIdleExit": [
+      32,
+      24
+    ],
+    "reflectIdleArmorOffPreserved": 18,
+    "reflectSuccessfulExit": [
+      30,
+      22
+    ],
+    "reflectSuccessfulArmorOffPreserved": 14
+  },
+  "motoki": {
+    "punchNaturalEnd": [
+      64,
+      54
+    ],
+    "punchLastHitPreserved": [
+      42,
+      46
+    ],
+    "drillPureRecovery": [
+      20,
+      12
+    ],
+    "exhaustPureRecovery": [
+      18,
+      10
+    ],
+    "podPureRecovery": [
+      16,
+      10
+    ],
+    "beamEnd": [
+      77,
+      55
+    ],
+    "beamEmissionPreserved": [
+      18,
+      47
+    ],
+    "beamPhysicsAndMovementUnlockPreserved": 48,
+    "boundedFlightModified": false
+  },
+  "wilhelm": {
+    "alternateCannonStartup": [
+      43,
+      20
+    ],
+    "leftAndRightEmissionPreserved": [
+      0,
+      8
+    ],
+    "firingPhaseNaturalExitPreserved": 50
+  },
+  "red": {
+    "selectedTests": 23,
+    "failures": 6,
+    "errors": 0
+  },
+  "attempts": [
+    {
+      "edit": "First in-memory source-edit plan refused mismatched pod text; no source writes occurred",
+      "subsequentOldImplementationTests": {
+        "tests": 162,
+        "failures": 6,
+        "errors": 0
+      }
+    },
+    {
+      "edit": "Production recovery changes applied",
+      "tests": 162,
+      "failures": 2,
+      "errors": 0,
+      "cause": "Beam test still expected obsolete56..77 fifth recovery pose and old SD end76"
+    },
+    {
+      "edit": "Beam contract explicitly expects four complete poses ending55 and SD49..54",
+      "tests": 162,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "green": {
+    "command": "tools/Invoke-BheChecks.ps1 -Test *SixVariantsTest,*VariantTest,NineCharacterMobilityTest,*CustomizerTest",
+    "exitCode": 0,
+    "classes": 19,
+    "tests": 162,
+    "failures": 0,
+    "errors": 0,
+    "reports": [
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.NineCharacterMobilityTest",
+        "tests": "18",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaCustomizerTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaSixVariantsTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouSixVariantsTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouVariantTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiCustomizerTest",
+        "tests": "16",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiSixVariantsTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.misaki.MisakiVariantTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiFlightBombVariantTest",
+        "tests": "16",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.motoki.MotokiSixVariantsTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiSixVariantsTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.nagi.NagiVariantTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoSixVariantsTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.naoto.NaotoVariantTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouCustomizerTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.TsukuyomiSixVariantsTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.wilhelm.WilhelmSixVariantsTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriCustomizerTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.giga.nexas.transfer.bhe2bsdx.meka.yuri.YuriSixVariantsTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ]
+  },
+  "review": {
+    "agent": "astra_nagi22_native_schedule_20261113",
+    "mode": "read-only",
+    "remainingStaticBlockers": 0,
+    "runtimeLimitations": [
+      "Nagi transfer child has parent-change condition; earlier cancel may truncate child hit",
+      "Motoki beam child has TAMAENDCHECK2; unchanged parent emission does not prove unchanged total hits",
+      "Nagi bash cancel8 and shorter recoveries need new runtime combo/reuse/cleanup",
+      "Wilhelm startup20 needs actual left/right firing and natural four-leg return"
+    ]
+  },
+  "buildWrapper": {
+    "newOptionalArgument": "BuildRoot",
+    "existingJavaProperty": "bhe.playableBuildRoot",
+    "allowed": "strict child of this repository target; no reparse ancestors",
+    "syntaxChecked": true,
+    "threeInvalidBoundariesRejectedWithoutMaven": true,
+    "reason": "Keep user case24 and its old build untouched while using a separate managed combat-build root"
+  },
+  "sources": [
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiAdditionalVariants.java",
+      "bytes": 33343,
+      "sha256": "fa62636f79063f40c69c8bdc70ac154589e91ce1e710e14d10c3f92722cf8e40"
+    },
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiAdditionalVariants.java",
+      "bytes": 32444,
+      "sha256": "ed67f57b6716622a15f18c49306a7932b0863ee8ea838106472168304e26f824"
+    },
+    {
+      "path": "src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/wilhelm/WilhelmAdditionalVariants.java",
+      "bytes": 30533,
+      "sha256": "c441ef3b1c363adde256ded8c9e66ccb551eb608ba79b3d60d3c2686b0858737"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/motoki/MotokiSixVariantsTest.java",
+      "bytes": 36317,
+      "sha256": "0f0185eeaf1543ea7dc47b8bcec129e355f6e614cc93806bd68f215f49c93295"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/nagi/NagiSixVariantsTest.java",
+      "bytes": 33412,
+      "sha256": "c500b4576220e0984516240862eed0bc6643635a12efb18871b701657c538ce3"
+    },
+    {
+      "path": "src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/wilhelm/WilhelmSixVariantsTest.java",
+      "bytes": 32355,
+      "sha256": "07c2aa7ed32ca6eb9385aef10e882878fbe1a09e0fc7054d7766b088e6306c88"
+    },
+    {
+      "path": "tools/Invoke-BheChecks.ps1",
+      "bytes": 2919,
+      "sha256": "c7c3f2377f8efcfef9c16d5cbd2683c0bbbe247573fad1f6a3aff066e72384c6"
+    }
+  ],
+  "newPackageBuilt": false,
+  "userCase24Untouched": true,
+  "runtimeValidated": false,
+  "terminalAcceptance": false,
+  "noBinaryCommitted": true,
+  "noPush": true
+}

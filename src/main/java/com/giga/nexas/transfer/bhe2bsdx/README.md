@@ -1,44 +1,27 @@
-# BHE → BSDX 批量移植工具
+# BHE 角色转换与 BSDX 组合移植
 
-## 1. 概述
+[移植入口对照](../../../../../../../test/java/com/giga/nexas/bhe2bsdx/README.md) · [构建与交付](../../../../../../../../tools/bfe_delivery/README.md) · [测试手册](../../../../../../../test/java/AGENT.md)
 
-将 Baldr Heart EXE (BHE) 角色资源批量移植到 Baldr Sky DiveX (BSDX)。自动嗅探 `mekBheJson/` 目录下所有有效源机体，逐个转换并打包为独立 PAC 文件。
+## 1. 组合版从哪里开始
 
-核心流程：读取 BHE 侧的 MEK / WAZ / SPM / GRP 资源，经过索引重映射与格式转换后，写入 BSDX 侧对应结构，最终打包为可直接加载的 PAC 补丁包。
+从项目根目录执行 `./tools/Invoke-ModPipeline.ps1`。需要对照已有命名版时，加 `-VerifyInstalled`。完整流程由 [TestModPipeline](../../../../../../../test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 组织，JavaFX 和独立 JAR 负责各自的桌面功能。角色数、装备编号和操作见[玩家指南](../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
----
+| 顺序 | 实现 | 交接内容 |
+| --- | --- | --- |
+| 1 | [JINKI V2](../jinki2bsdx/v2/structure-overview.md) | 赤緒的索引、基线和修补后的 EXE |
+| 2 | [月詠](meka/tsukuyomi/TsukuyomiGraftPipeline.java) | 第一台 BHE 机体、公共资源和菜单 |
+| 3 | [Followup](meka/followup/FollowupGraftPipeline.java) | ユーリ至礎，再接蒼。依次继承组号、公共动作、语音、菜单和配装 |
+| 4 | [透](../bfe2bsdx/TooruBuild.java) 和 [BFE 三批](../bfe2bsdx/trio/TrioBuild.java) | 透、三人、三人、最后两人及累计差分 |
 
-## 2. 快速开始
+受管批次内的 [BheAssetWorkspace](meka/shared/BheAssetWorkspace.java) 只复制一次起始资源，后续角色使用同一份可写资源。运行独立角色入口时仍有独立目录。原始 WAZ／SPM 的解析缓存只在本次构建有效，内容改变时重新解析。静态输出和菜单处理后保留分阶段校验。详见[索引与素材预载](../../../../../../../../docs/protocol-notes/index.md)。
 
-### 通过 main() 直接运行
+`-From Sou` 可以在重复修改蒼时复用前九人的交接点。`-Actor Tsukuyomi` 从已安装版本导出已重绑资源。两者需要的输入和操作顺序见[单机体工作流](../../../../../../../../tools/bfe_delivery/README.md)。
 
-```java
-Bhe2BsdxBatchRunner.main();
-```
+## 2. 独立批量实验
 
-### 通过 Maven 运行
+下文的 `Bhe2BsdxBatchRunner` 与目标槽位映射属于早期批量路径。它按机体生成独立包，使用自己的 [Bhe2BsdxConfig](Bhe2BsdxConfig.java)。组合版不依赖这条命令。
 
-```bash
-mvn exec:java -Dexec.mainClass="com.giga.nexas.transfer.bhe2bsdx.Bhe2BsdxBatchRunner"
-```
-
-### 过滤指定源机体
-
-```bash
-mvn exec:java \
-  -Dexec.mainClass="com.giga.nexas.transfer.bhe2bsdx.Bhe2BsdxBatchRunner" \
-  -Dtransfer.sources=misaki,sora
-```
-
-### 限制转换数量
-
-```bash
-mvn exec:java \
-  -Dexec.mainClass="com.giga.nexas.transfer.bhe2bsdx.Bhe2BsdxBatchRunner" \
-  -Dtransfer.limit=3
-```
-
----
+直接调用 [Bhe2BsdxBatchRunner](Bhe2BsdxBatchRunner.java) 时使用 `main(String[] args)`。例如从 IDE 设置 `-Dtransfer.sources=misaki`、`-Dtransfer.limit=1` 和 `-Dtransfer.outputBaseDir=target/bhe-legacy`。先核对 `mekBheJson`、外部媒体与路径，再启动该实验。未指定输出时默认写入 `src/main/resources/testBhe`，独立包名遵循 `Update3_<baseKey>.pac`。
 
 ## 3. 项目结构
 

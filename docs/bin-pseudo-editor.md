@@ -1,5 +1,7 @@
 # BIN Pseudo Editor
 
+Open **Hell Script** in the [desktop workspace](workspace.md) and choose a BSDX stage. Its embedded editor uses the same [BinPseudoEditorController](../src/main/java/com/giga/nexas/controller/BinPseudoEditorController.java) as the standalone editor. Stage metadata and BIN script edits are separate operations. **Save Metadata** updates the stage record. **Compile Back** writes the current script through its configured output path. Use the logged path to confirm the destination before loading another stage.
+
 ## Goal
 
 This editor is for BSDX `.bin` stage / level scripts.
@@ -98,4 +100,3 @@ The following tests must pass:
 Current regression test class:
 
 - `com.giga.nexas.bsdx.BsdxBinRendererTest`
-

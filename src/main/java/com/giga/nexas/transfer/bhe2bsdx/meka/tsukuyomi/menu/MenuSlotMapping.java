@@ -19,7 +19,7 @@ public class MenuSlotMapping {
      * `SelectMekaMenu.dat` 中被覆写的行号。
      *
      * <p>它来自 `MenuOverrideSpec.visibleSlotIndex`，后续 PatchMenuDatStep 会在这一行写入
-     * 新追加的 target meka index，并保留/回写 anim 和 state。</p>
+     * 新追加的 target meka index，并保留/回写anim和解锁item ID。</p>
      */
     private final int selectMenuRowIndex;
 
@@ -40,10 +40,10 @@ public class MenuSlotMapping {
     private final int selectMenuAnimIndex;
 
     /**
-     * `SelectMekaMenu.dat` 第 2 列的状态值。
+     * `SelectMekaMenu.dat` 第2列的解锁/购买item ID，-1表示无需item；字段名沿用旧接口。
      *
      * <p>可能来自 donor row，也可能来自目标可见行自身。PatchMenuDatStep 会把它写回目标菜单行，
-     * 保持旧 pipeline 的菜单状态行为。</p>
+     * 继承该item的解锁要求，不修改存档解锁标志。</p>
      */
     private final int selectMenuState;
 

@@ -131,7 +131,7 @@ public class PatchMenuDatStep {
             throw new IllegalStateException("SelectMekaMenu.dat row 越界: " + rowIndex);
         }
         List<Object> row = new ArrayList<>(rows.get(rowIndex));
-        // SelectMekaMenu.dat 第 0 列指向机体 id，第 1/2 列指向菜单 SPM anim/state。
+        // SelectMekaMenu.dat 三列依次为机体ID、菜单SPM动画、解锁/购买item ID；-1表示无需item。
         row.set(0, targetMekaIndex);
         if (row.size() > 1) {
             row.set(1, mapping.getSelectMenuAnimIndex());
