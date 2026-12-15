@@ -335,7 +335,7 @@ public class ImportStaticAssetsStep {
             return;
         }
 
-        BaselineAssetComparison comparison = new BaselineAssetComparison(bsdxBinService);
+        BaselineAssetComparison comparison = BheAssetWorkspace.originals(request, bsdxBinService);
         for (Map.Entry<String, Waz> entry : bsdxBaseline.getWazByFileName().entrySet()) {
             String fileName = entry.getKey();
             Waz waz = entry.getValue();
@@ -366,7 +366,7 @@ public class ImportStaticAssetsStep {
             return;
         }
 
-        BaselineAssetComparison comparison = new BaselineAssetComparison(bsdxBinService);
+        BaselineAssetComparison comparison = BheAssetWorkspace.originals(request, bsdxBinService);
         for (Map.Entry<String, Spm> entry : bsdxBaseline.getSpmByFileName().entrySet()) {
             String fileName = entry.getKey();
             Spm spm = entry.getValue();

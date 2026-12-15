@@ -534,6 +534,31 @@ class LayeredAssetDeliveryTest {
         assertDoesNotThrow(() -> AssetDeliveryValidator.validate(fixture.request(), fixture.assets()));
     }
 
+    @Test void cachesOnlyTheOriginalAndRechecksBytesEvenWithIdenticalTimestamps() throws Exception {
+        var vanilla = temp.resolve("actor.spm");
+        var original = spm("a.png");
+        generate(vanilla, original);
+        var stamp = Files.getLastModifiedTime(vanilla);
+        class Reader extends BsdxBinService {
+            int calls;
+            @Override public com.giga.nexas.dto.ResponseDTO<?> parse(String path, String charset)
+                    throws java.io.IOException {
+                calls++;
+                return super.parse(path, charset);
+            }
+        }
+        var reader = new Reader();
+        var comparison = new BaselineAssetComparison(reader);
+        assertTrue(comparison.unchanged(temp, "actor.spm", original));
+        original.getImageData().get(0).setImageName("b.png");
+        assertFalse(comparison.unchanged(temp, "ACTOR.SPM", original));
+        assertEquals(1, reader.calls);
+        generate(vanilla, original);
+        Files.setLastModifiedTime(vanilla, stamp);
+        assertTrue(comparison.unchanged(temp, "actor.spm", original));
+        assertEquals(2, reader.calls);
+    }
+
     @Test void unchangedVanillaResourcesStayOutsideIncrementalOutputButChangesAndInheritedFilesRemain() throws Exception {
         for (String branch : List.of("tsukuyomi", "followup")) {
             Path vanilla = Files.createDirectories(temp.resolve(branch + "-original"));

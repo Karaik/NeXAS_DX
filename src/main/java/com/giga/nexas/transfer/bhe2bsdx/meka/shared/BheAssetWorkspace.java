@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.shared;
 
+import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiImportedAssetSet;
 
@@ -15,6 +16,7 @@ import java.util.Locale;
  */
 public final class BheAssetWorkspace {
     private final Path directory;
+    private final BaselineAssetComparison originals = new BaselineAssetComparison(new BsdxBinService());
     private boolean started;
 
     private BheAssetWorkspace(Path directory) {
@@ -23,6 +25,11 @@ public final class BheAssetWorkspace {
 
     public static BheAssetWorkspace create(Path directory) throws IOException {
         return new BheAssetWorkspace(Files.createDirectory(directory).toAbsolutePath().normalize());
+    }
+
+    public static BaselineAssetComparison originals(TsukuyomiGraftRequest request, BsdxBinService service) {
+        return request != null && request.getWorkspace() != null
+                ? request.getWorkspace().originals : new BaselineAssetComparison(service);
     }
 
     public static Path prepare(TsukuyomiGraftRequest request, TsukuyomiImportedAssetSet assets,

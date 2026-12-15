@@ -7,6 +7,7 @@ import com.giga.nexas.service.BsdxBinService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +18,8 @@ public final class BaselineAssetComparison {
     private final BsdxBinService service;
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<Path, Map<String, Path>> indices = new HashMap<>();
+    private final Map<Path, Original> originals = new HashMap<>();
+    private record Original(byte[] bytes, JsonNode content) {}
 
     public BaselineAssetComparison(BsdxBinService service) { this.service = service; }
 
@@ -33,8 +36,15 @@ public final class BaselineAssetComparison {
         }
         Path original = index.get(LayeredAssetResolver.normalize(filename));
         if (original == null) return false;
-        Object parsed = service.parse(original.toString(), "windows-31j").getData();
-        return content(mapper.valueToTree(parsed)).equals(content(mapper.valueToTree(candidate)));
+        // 只复用本轮构建的原版解析结果。候选 DTO 会被下一名角色原地修改，必须重新比较。
+        byte[] bytes = Files.readAllBytes(original);
+        Original cached = originals.get(original);
+        if (cached == null || !Arrays.equals(cached.bytes(), bytes)) {
+            Object parsed = service.parse(original.toString(), "windows-31j").getData();
+            cached = new Original(bytes, content(mapper.valueToTree(parsed)));
+            originals.put(original, cached);
+        }
+        return cached.content().equals(content(mapper.valueToTree(candidate)));
     }
 
     private JsonNode content(JsonNode node) {
