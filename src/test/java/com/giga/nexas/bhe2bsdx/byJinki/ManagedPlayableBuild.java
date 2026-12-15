@@ -386,37 +386,41 @@ final class ManagedPlayableBuild implements AutoCloseable {
     private Tree snapshot(Path directory) throws IOException {
         noAliases(directory);
         Tree tree = new Tree();
-        Files.walkFileTree(directory, new SimpleFileVisitor<>() {
-            private void check(Path path, BasicFileAttributes attrs) throws IOException {
-                if (!path.normalize().startsWith(directory) || Files.isSymbolicLink(path) || attrs.isOther())
-                    throw new IOException("Alias or special output retained: " + path);
-                noAliases(path);
-                String name = path.getFileName().toString();
-                if (name.equalsIgnoreCase(".git") || attrs.isDirectory() && Set.of("save", "saves", "replay").contains(name.toLowerCase(java.util.Locale.ROOT)))
-                    throw new IOException("Protected data retained: " + path);
-            }
-            @Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                check(dir, attrs);
-                if (!dir.equals(directory)) { tree.directories.add(dir); add(dir, attrs, "directory"); }
-                return FileVisitResult.CONTINUE;
-            }
-            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                check(file, attrs);
-                if (!attrs.isRegularFile()) throw new IOException("Not a regular output: " + file);
-                if (!file.getParent().equals(directory) || !CONTROL.contains(file.getFileName().toString())) {
-                    tree.files.add(file); add(file, attrs, "file");
+        try (var digests = new InventoryDigests()) {
+            Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+                private void check(Path path, BasicFileAttributes attrs) throws IOException {
+                    if (!path.normalize().startsWith(directory) || Files.isSymbolicLink(path) || attrs.isOther())
+                        throw new IOException("Alias or special output retained: " + path);
+                    // 普通文件在清单工作线程中逐一校验父路径和文件本身。
+                    if (attrs.isDirectory() || path.getParent().equals(directory)) noAliases(path);
+                    String name = path.getFileName().toString();
+                    if (name.equalsIgnoreCase(".git") || attrs.isDirectory() && Set.of("save", "saves", "replay").contains(name.toLowerCase(java.util.Locale.ROOT)))
+                        throw new IOException("Protected data retained: " + path);
                 }
-                return FileVisitResult.CONTINUE;
-            }
-            private void add(Path path, BasicFileAttributes attrs, String kind) throws IOException {
-                Map<String, String> row = new LinkedHashMap<>();
-                row.put("path", directory.relativize(path).toString()); row.put("kind", kind);
-                row.put("size", kind.equals("file") ? Long.toString(attrs.size()) : "0");
-                row.put("modified", attrs.lastModifiedTime().toString()); row.put("fileKey", String.valueOf(attrs.fileKey()));
-                row.put("sha256", kind.equals("file") ? sha256(path) : "");
-                tree.rows.add(row);
-            }
-        });
+                @Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                    check(dir, attrs);
+                    if (!dir.equals(directory)) { tree.directories.add(dir); add(dir, attrs, "directory"); }
+                    return FileVisitResult.CONTINUE;
+                }
+                @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    check(file, attrs);
+                    if (!attrs.isRegularFile()) throw new IOException("Not a regular output: " + file);
+                    if (!file.getParent().equals(directory) || !CONTROL.contains(file.getFileName().toString())) {
+                        tree.files.add(file); add(file, attrs, "file");
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+                private void add(Path path, BasicFileAttributes attrs, String kind) throws IOException {
+                    Map<String, String> row = new LinkedHashMap<>();
+                    row.put("path", directory.relativize(path).toString()); row.put("kind", kind);
+                    row.put("size", kind.equals("file") ? Long.toString(attrs.size()) : "0");
+                    row.put("modified", attrs.lastModifiedTime().toString()); row.put("fileKey", String.valueOf(attrs.fileKey()));
+                    if (attrs.isRegularFile()) digests.add(path, row);
+                    else row.put("sha256", "");
+                    tree.rows.add(row);
+                }
+            });
+        }
         tree.rows.sort(Comparator.comparing(r -> r.get("path")));
         tree.files.sort(Comparator.comparing(Path::toString));
         tree.directories.sort(Comparator.comparingInt(Path::getNameCount).reversed());
@@ -509,7 +513,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
         } catch (RuntimeException bad) { throw new IOException("Invalid path", bad); }
     }
 
-    private static void noAliases(Path path) throws IOException {
+    static void noAliases(Path path) throws IOException {
         Path normalized = path.toAbsolutePath().normalize();
         Path current = normalized.getRoot();
         for (Path part : normalized) {
@@ -558,10 +562,14 @@ final class ManagedPlayableBuild implements AutoCloseable {
     }
 
     static String sha256(Path file) throws IOException {
+        return sha256(file, new byte[1024 * 1024]);
+    }
+
+    static String sha256(Path file, byte[] block) throws IOException {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (var input = Files.newInputStream(file)) {
-                byte[] block = new byte[1024 * 1024]; int size;
+            try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+                int size;
                 while ((size = input.read(block)) != -1) digest.update(block, 0, size);
             }
             return HexFormat.of().formatHex(digest.digest());
