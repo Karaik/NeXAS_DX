@@ -1,0 +1,253 @@
+package com.giga.nexas.stage.compiler;
+
+import com.giga.nexas.dto.bsdx.bin.Bin;
+import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
+import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
+import com.giga.nexas.dto.bsdx.dat.Dat;
+import com.giga.nexas.dto.bsdx.dat.generator.DatGenerator;
+import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static com.giga.nexas.stage.compiler.HellDispatch.FIRST_SCRIPT;
+import static com.giga.nexas.stage.compiler.HellStageRules.*;
+import static com.giga.nexas.util.ParserUtil.*;
+
+/**
+ * 原版索引由 HellConfig 第 n 行、Hell.bin 第 9 入口及相应的子脚本共同构成。
+ * 编译时只重定向项目中列出的槽位，保留原分支、其它关卡及菜单资源。
+ * 读取和写入只使用 BSDX 底层编解码器，不需要 JavaFX 或旧编辑器会话。
+ */
+public final class HellStageCompiler {
+    // 原生 6FF150/6FF190 和 6FF1E0/6FF220 只在零基行号减 79 不超过 0x3B 时
+    // 才会同步两组全局成绩。每台机体虽有 256 个位置，保全这两组成绩只能到第 139 关。
+    public static final int MAX_APPENDED_STAGES = 80 + 0x3B - SLOT_COUNT;
+    private static final String MENU = "HellConfig.dat";
+    private static final String DISPATCH = "Hell.bin";
+    private static final int TITLE = 0;
+    private static final int LEVEL = 1;
+    private static final int MAP = 2;
+    private static final int TYPES = 3;
+    private static final int COUNTS = TYPES + SUMMARY_SIZE;
+    private static final int SHOP = COUNTS + SUMMARY_SIZE;
+    private static final int DESCRIPTION = 22;
+
+    /** 收集所有可以在编辑期发现的问题。空列表表示通过。 */
+    public List<String> validate(List<HellStage> stages) {
+        return HellStageRules.validate(stages);
+    }
+
+    /** 追加到原版末尾时使用连续项目编号，保证每个新增行号都能保存两组全局成绩。 */
+    public List<String> validateAppended(List<HellStage> stages) {
+        List<String> errors = new ArrayList<>(validate(stages));
+        if (stages != null && !stages.isEmpty()) {
+            if (stages.size() > MAX_APPENDED_STAGES) {
+                errors.add("原版全局成绩表最多支持追加 " + MAX_APPENDED_STAGES + " 个关卡");
+            }
+            if (stages.stream().anyMatch(stage -> stage != null && stage.slot() > stages.size())) {
+                errors.add("追加模式需要从 1 开始连续编号，请补齐缺少的关卡");
+            }
+        }
+        return List.copyOf(errors);
+    }
+
+    /**
+     * 从 bsdxRoot/bin/Hell.bin 和 bsdxRoot/dat/HellConfig.dat 读入原版基线。
+     * 输出平铺在单独的 outputDir，返回封包所需的所有关卡文件，不修改原件。
+     */
+    public List<Path> compile(Path bsdxRoot, Path outputDir, List<HellStage> stages) throws IOException {
+        return build(bsdxRoot, outputDir, stages, false);
+    }
+
+    /**
+     * 将项目第 1～n 关登记为原版第 101～100+n 关，保留原版全部关卡和对应成绩索引。
+     * BSDX 按选关表行数滚动，追加上限取自原版全局成绩记录范围。
+     */
+    public List<Path> compileAppended(Path bsdxRoot, Path outputDir, List<HellStage> stages) throws IOException {
+        return build(bsdxRoot, outputDir, stages, true);
+    }
+
+    private List<Path> build(Path bsdxRoot, Path outputDir, List<HellStage> stages, boolean append) throws IOException {
+        List<String> errors = append ? validateAppended(stages) : validate(stages);
+        if (!errors.isEmpty()) {
+            throw new IllegalArgumentException(String.join(System.lineSeparator(), errors));
+        }
+        Dat menu = loadMenu(bsdxRoot.resolve("dat").resolve(MENU), false);
+        Bin dispatch = loadScript(bsdxRoot.resolve("bin").resolve(DISPATCH));
+        if (append) {
+            HellDispatch.extend(dispatch, stages.size());
+            for (int i = 0; i < stages.size(); i++) {
+                menu.getData().add(null);
+                dispatch.getStringTable().add(null);
+            }
+        } else {
+            HellDispatch.verify(dispatch, SLOT_COUNT);
+        }
+        List<Path> output = new ArrayList<>();
+        output.add(outputDir.resolve(MENU));
+        output.add(outputDir.resolve(DISPATCH));
+        for (HellStage stage : stages) {
+            int row = stage.slot() - 1;
+            int targetRow = append ? SLOT_COUNT + row : row;
+            menu.getData().set(targetRow, rowFor(stage, menu.getData().get(row)));
+            dispatch.getStringTable().set(FIRST_SCRIPT + targetRow, scriptName(stage.slot()));
+            output.add(outputDir.resolve(scriptName(stage.slot()) + ".bin"));
+        }
+        for (Path destination : output) {
+            if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("关卡输出已存在，请使用新目录 " + destination);
+            }
+        }
+        Files.createDirectories(outputDir);
+        // 全部文件通过回读后才交给调用方封包。每次编译使用独立临时目录。
+        Path work = Files.createTempDirectory(outputDir, ".hell-");
+        try {
+            new DatGenerator().generate(work.resolve(MENU).toString(), menu, CHARSET.name());
+            BinGenerator generator = new BinGenerator();
+            generator.generate(work.resolve(DISPATCH).toString(), dispatch, CHARSET.name());
+            for (HellStage stage : stages) {
+                Path target = work.resolve(scriptName(stage.slot()) + ".bin");
+                generator.generate(target.toString(), new HellScriptEmitter().emit(stage), CHARSET.name());
+            }
+            List<Integer> slots = stages.stream().map(HellStage::slot).toList();
+            if (!stages.equals(read(bsdxRoot, work, slots, append))) {
+                throw new IOException("关卡编译结果与项目不一致");
+            }
+            for (Path destination : output) {
+                Files.move(work.resolve(destination.getFileName()), destination);
+            }
+        } finally {
+            for (Path destination : output) {
+                Files.deleteIfExists(work.resolve(destination.getFileName()));
+            }
+            Files.deleteIfExists(work);
+        }
+        return List.copyOf(output);
+    }
+
+    /** 从编译后的原生 DAT 和 BIN 重建指定关卡，按传入的槽位顺序返回。 */
+    public List<HellStage> readBack(Path bsdxRoot, Path outputDir, List<Integer> slots) throws IOException {
+        return read(bsdxRoot, outputDir, slots, false);
+    }
+
+    /** 将追加区的原生行号还原为项目关卡号，传入与返回都使用 1～n。 */
+    public List<HellStage> readBackAppended(Path bsdxRoot, Path outputDir, List<Integer> slots) throws IOException {
+        return read(bsdxRoot, outputDir, slots, true);
+    }
+
+    private List<HellStage> read(Path bsdxRoot, Path outputDir, List<Integer> slots, boolean append) throws IOException {
+        Dat original = loadMenu(bsdxRoot.resolve("dat").resolve(MENU), false);
+        Bin source = loadScript(bsdxRoot.resolve("bin").resolve(DISPATCH));
+        Dat menu = loadMenu(outputDir.resolve(MENU), append);
+        Bin dispatch = loadScript(outputDir.resolve(DISPATCH));
+        int count = menu.getData().size();
+        HellDispatch.verify(dispatch, count);
+        if (append) {
+            HellDispatch.extend(source, count - SLOT_COUNT);
+            for (int n = 1; n <= count - SLOT_COUNT; n++) {
+                if (!dispatch.getStringTable().get(FIRST_SCRIPT + SLOT_COUNT + n - 1).equals(scriptName(n))) {
+                    throw new IOException("第 " + n + " 个追加关卡的脚本注册错误");
+                }
+            }
+        }
+        HellScriptReader.compareCode(dispatch.getInstructions(), source.getInstructions());
+        if (!dispatch.getStringTable().subList(0, FIRST_SCRIPT).equals(source.getStringTable().subList(0, FIRST_SCRIPT))) {
+            throw new IOException("Hell.bin 的公共字符串发生改变");
+        }
+        for (int row = 0; row < SLOT_COUNT; row++) {
+            String name = dispatch.getStringTable().get(FIRST_SCRIPT + row);
+            if ((append || !name.equals(scriptName(row + 1)))
+                    && (!name.equals(source.getStringTable().get(FIRST_SCRIPT + row))
+                    || !menu.getData().get(row).equals(original.getData().get(row)))) {
+                throw new IOException("未编辑的第 " + (row + 1) + " 关被改变");
+            }
+        }
+        List<HellStage> stages = new ArrayList<>();
+        for (Integer slot : slots) {
+            if (slot == null || slot < 1 || slot > (append ? count - SLOT_COUNT : SLOT_COUNT)) {
+                throw new IllegalArgumentException("未知关卡编号 " + slot);
+            }
+            int index = (append ? SLOT_COUNT : 0) + slot - 1;
+            String name = dispatch.getStringTable().get(FIRST_SCRIPT + index);
+            // CallScript 与原版保持一致，使用不含 .bin 的名称，不接受外部路径。
+            if (!name.equals(scriptName(slot))) {
+                throw new IOException("第 " + slot + " 关未注册 " + scriptName(slot));
+            }
+            List<Object> row = menu.getData().get(index);
+            Bin script = loadScript(outputDir.resolve(name + ".bin"));
+            HellStage stage;
+            try {
+                stage = HellScriptReader.read(script, slot, (String) row.get(TITLE),
+                        (String) row.get(DESCRIPTION), (Integer) row.get(LEVEL));
+            } catch (IOException e) {
+                throw new IOException(name + ".bin " + e.getMessage(), e);
+            }
+            if (!row.equals(rowFor(stage, original.getData().get(slot - 1)))) {
+                throw new IOException("第 " + slot + " 关选关信息与实际部署不一致");
+            }
+            stages.add(stage);
+        }
+        return List.copyOf(stages);
+    }
+
+    private static List<Object> rowFor(HellStage stage, List<Object> original) {
+        List<Object> row = new ArrayList<>(original);
+        row.set(TITLE, stage.title());
+        row.set(LEVEL, stage.level());
+        row.set(MAP, stage.mapId());
+        // 与原版 1～4 关相同，不引用亚季商店商品。保留现有头像和气泡样式。
+        row.set(SHOP, -1);
+        row.set(DESCRIPTION, stage.description());
+        for (int i = 0; i < SUMMARY_SIZE; i++) {
+            row.set(TYPES + i, HellScriptEmitter.UNSPECIFIED);
+            row.set(COUNTS + i, 0);
+        }
+        int i = 0;
+        for (Map.Entry<Integer, Integer> entry : HellScriptEmitter.roster(stage).entrySet()) {
+            row.set(TYPES + i, entry.getKey());
+            row.set(COUNTS + i, entry.getValue());
+            i++;
+        }
+        return row;
+    }
+
+    private static String scriptName(int slot) {
+        return String.format(Locale.ROOT, "HellEX%03d", slot);
+    }
+
+    private static Dat loadMenu(Path path, boolean append) throws IOException {
+        // 通用 DAT 解码器按列定义循环到 EOF，空列或错误的列类型无法推进读取位置。
+        byte[] bytes = Files.readAllBytes(path);
+        ByteBuffer header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int columns = DESCRIPTION + 1;
+        if (bytes.length < Integer.BYTES * (columns + 1) || header.getInt() != columns) {
+            throw new IOException("地狱选关表须包含 23 列 " + path);
+        }
+        for (int i = 0; i < columns; i++) {
+            int type = header.getInt();
+            boolean text = i == TITLE || i == DESCRIPTION;
+            if (text ? type != DAT_COLUMN_TYPE_STRING : type != DAT_COLUMN_TYPE_INT_NEW && type != DAT_COLUMN_TYPE_DATA) {
+                throw new IOException("地狱选关表第 " + (i + 1) + " 列类型错误 " + path);
+            }
+        }
+        Dat menu = new DatParser().parse(bytes, MENU, CHARSET.name());
+        int rows = menu.getData().size();
+        if (append ? rows <= SLOT_COUNT || rows > SLOT_COUNT + MAX_APPENDED_STAGES : rows != SLOT_COUNT) {
+            throw new IOException("BSDX 地狱选关表的行数与编译模式不符 " + path);
+        }
+        return menu;
+    }
+
+    private static Bin loadScript(Path path) throws IOException {
+        return new BinParser().parse(Files.readAllBytes(path), path.getFileName().toString(), CHARSET.name());
+    }
+}

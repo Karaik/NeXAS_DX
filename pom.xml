@@ -149,6 +149,7 @@
                     <include>exe/**</include>
                     <include>fxml/**</include>
                     <include>images/**</include>
+                    <include>stage/**</include>
                     <include>research/bin立即数.csv</include>
                 </includes>
             </resource>
