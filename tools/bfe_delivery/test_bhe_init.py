@@ -14,6 +14,42 @@ from test_trio import archive
 
 
 class InitializerTest(unittest.TestCase):
+    def test_local_edit_reuses_both_banks_and_changes_one_member(self):
+        edits = init.prepare_actor("yuri")
+        self.assertEqual({"yuri.waz", "yuri.mek", "yuri.spm"}, {p.name.lower() for p in edits.iterdir()})
+        self.assertIsNone(init.pack_actor("yuri", validate=lambda _: None))
+        self.assertFalse((self.work / "runs").exists())
+        edited = edits / "yuri.waz"
+        edited.write_bytes(b"edited skill")
+        self.assertEqual(edits, init.prepare_actor("yuri"))
+        self.assertEqual(b"edited skill", edited.read_bytes())
+        build = init.pack_actor("yuri", validate=lambda _: None)
+        self.assertEqual({"yuri.waz"}, set(base.load(build)["identity"]["patched"]))
+        self.assertEqual(build, init.pack_actor("yuri", validate=lambda _: None))
+        _, src, _, _ = named.inspect(build)
+        with ExitStack() as stack:
+            for key in ("pac", "alternateVoicePac"):
+                self.assertEqual(Archive(src[key], stack).read("yuri.waz"), b"edited skill")
+        self.assertEqual(self.initial, self.fixture.inventory())
+        with self.assertRaisesRegex(ValueError, "during validation"):
+            init.pack_actor("yuri", validate=lambda _: edited.write_bytes(b"changed again"))
+        (edits.parent / "original" / "yuri.waz").write_bytes(b"stale source")
+        with self.assertRaisesRegex(ValueError, "Installed"):
+            init.prepare_actor("yuri")
+
+    def test_local_akao_mirrors_aliases_and_rejects_unrelated_or_stale_edits(self):
+        edits = init.prepare_actor("akao")
+        (edits / "akao.waz").write_bytes(b"local")
+        build = init.pack_actor("akao", validate=lambda _: None)
+        self.assertEqual({"akao.waz", "赤緒.waz"}, set(base.load(build)["identity"]["patched"]))
+        named.inspect(build)
+        (edits / "Tama02.waz").write_bytes(b"unrelated")
+        with self.assertRaises(ValueError):
+            init.pack_actor("akao", validate=lambda _: None)
+        with self.assertRaises(ValueError):
+            init.prepare_actor("../game")
+        self.assertEqual(self.initial, self.fixture.inventory())
+
     def setUp(self):
         fixture = self.fixture = test_named.NamedDeliveryTest()
         self.addCleanup(fixture.doCleanups)
