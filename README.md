@@ -31,6 +31,8 @@ Open **Stage Studio** on `develop` to drag units onto a map or edit the same sta
   <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio with four different enemies in the original DX 72 formation on an offshore BHE map" width="100%"></a>
 </p>
 
+[Numbered walkthrough](docs/stage-studio.md#主界面) · **01** Project and save · **02** EN / JP names · **03** Game folder · **04** Stage list · **05** Difficulty and map · **06** Enemies · **07** Player spawn · **08** Waves · **09** Script · **10** Export Pack
+
 Stage Studio was added after the v1.3.0 release. Map artwork and game data come from your local DiveX installation with the character MOD. [Editor guide and stage list](docs/stage-studio.md) · [Editable project](src/main/resources/stage/overdrive.json)
 
 ## Inside the Hell Script editor

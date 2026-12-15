@@ -31,6 +31,8 @@
   <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="BHE の海上通路に原作ステージ 72 の左右対称の配置を適用したステージ 110" width="100%"></a>
 </p>
 
+[番号付き操作ガイド（中国語）](docs/stage-studio.md#主界面) · **01** プロジェクトと保存 · **02** 英語名と日本語名 · **03** ゲームフォルダー · **04** ステージ選択 · **05** 難易度とマップ · **06** 敵機 · **07** 自機の出現位置 · **08** 増援 · **09** スクリプト · **10** 書き出し
+
 Stage Studio は v1.3.0 のリリース後に開発版に追加されました。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
 
 ## バルド地獄のステージを編集する

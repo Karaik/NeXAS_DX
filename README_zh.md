@@ -31,6 +31,8 @@
   <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="第 110 关，四种敌机在 BHE 海上通路按原版第 72 关的镜像阵形出击" width="100%"></a>
 </p>
 
+[看图操作，按编号查看 39 处说明](docs/stage-studio.md#主界面) · **01** 工程与保存 · **02** 英日名称 · **03** 连接游戏 · **04** 选关 · **05** 地图与难度 · **06** 敌方布阵 · **07** 玩家出生点 · **08** 波次 · **09** 脚本 · **10** 导出
+
 Stage Studio 在 v1.3.0 发布后加入开发版。地图图像和游戏数据从本机已安装角色 MOD 的 DiveX 目录读取。 [编辑方法及关卡列表](docs/stage-studio.md) · [可编辑的工程文件](src/main/resources/stage/overdrive.json)
 
 ## 打开地狱关卡，对照地图和脚本

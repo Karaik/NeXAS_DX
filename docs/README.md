@@ -4,6 +4,8 @@
 
 ## 先选一件要做的事
 
+**按图找控件**　[01–10 主界面](stage-studio.md#主界面) · [11–22 编队与数值](stage-studio.md#编队与数值) · [23–25 选图](stage-studio.md#选择地图) · [26–36 伪代码](stage-studio.md#两种伪代码) · [37–39 导出](stage-studio.md#导出与安装) · [游戏内选机位置](project-deep-dive/bhe-playable-rework/玩家指南.md#选机位置图)
+
 | 目标 | 从这里开始 | 接着看 |
 | --- | --- | --- |
 | 导出一个文件，编辑后回写 | [Workspace 操作](workspace.md) | [引擎与 DTO](../src/main/java/com/giga/nexas/dto/AGENT.md) |

@@ -47,6 +47,8 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\your-output\Kou.waz'
 
 ## Stage Studio
 
+[查看带编号的主界面](stage-studio.md#主界面)。第一次改关可以从 04 选中关卡，在 12 套用镜像阵形，在 18 调整敌方攻击力，最后按 37–39 导出。
+
 顶部 **Stage Studio** 在独立窗口中打开[可视化关卡编辑器](stage-studio.md)。选择已安装角色 MOD 的游戏目录后，可以在真实地图上拖动开场位置、设置增援条件、保存 JSON，并导出或重新读取一份关卡版 05。默认的 OVERDRIVE 工程用 BHE 地图在原版之后追加 20 关。**Names** 在 EN 和 JP 之间切换，界面保持英文。**Script** 或 Ctrl+E 打开高级和低级两种伪代码视图。
 
 ## Hell Script
