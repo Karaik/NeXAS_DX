@@ -6,7 +6,7 @@
     -fx-accent: #50cbb9;
     -fx-focus-color: #50cbb9;
     -fx-faint-focus-color: transparent;
-    -fx-font-family: "Microsoft YaHei UI";
+    -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
     -fx-background-color: #10161f;
 }
@@ -26,7 +26,7 @@
 .note { -fx-line-spacing: 3px; -fx-font-size: 12.5px; }
 .subtle { -fx-text-fill: #91a4b9; }
 .error { -fx-text-fill: #ff9a86; }
-.scene-title { -fx-font-family: "Yu Gothic UI"; -fx-font-size: 21px; -fx-font-weight: bold; }
+.scene-title { -fx-font-family: "Segoe UI"; -fx-font-size: 19px; -fx-font-weight: bold; }
 .section-title { -fx-font-size: 15px; -fx-font-weight: bold; }
 .stage-no { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #65dec7; }
 .small-tag, .rank {
@@ -70,7 +70,7 @@
 .menu-item, .list-cell { -fx-background-color: transparent; -fx-padding: 7 12; -fx-text-fill: #d5e0ee; }
 .menu-item:focused, .combo-box-popup .list-cell:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: #305450; }
 .combo-box, .menu-button { -fx-padding: 3 5; }
-.combo-box .list-cell { -fx-font-family: "Yu Gothic UI"; -fx-padding: 4 5; }
+.combo-box .list-cell { -fx-font-family: "Segoe UI"; -fx-padding: 4 5; }
 .combo-box .arrow, .menu-button .arrow { -fx-background-color: #a9bdcc; }
 .separator *.line { -fx-border-color: #2a3949; -fx-border-width: 1 0 0 0; }
 .scroll-pane, .scroll-pane > .viewport, .scroll-pane .corner {
@@ -99,6 +99,7 @@
 }
 .text-area .content { -fx-background-color: #101924; -fx-padding: 1; }
 .text-field:focused, .text-area:focused { -fx-border-color: #59bbaa; }
+.sidebar .button { -fx-padding: 6 8; }
 .sidebar, .inspector {
     -fx-background-color: #151f2b;
     -fx-border-color: #2a3849;
@@ -114,12 +115,12 @@
     -fx-border-radius: 4;
     -fx-padding: 9 10 9 7;
 }
-.entry-name { -fx-font-family: "Yu Gothic UI"; -fx-font-size: 14px; -fx-text-fill: #e3eaf3; -fx-font-weight: bold; }
+.entry-name { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-text-fill: #e3eaf3; -fx-font-weight: bold; }
 .entry-id { -fx-text-fill: #7d93ad; -fx-font-weight: bold; }
-.entry-map { -fx-font-family: "Yu Gothic UI"; -fx-text-fill: #99aec3; -fx-font-size: 12px; }
+.entry-map { -fx-font-family: "Segoe UI"; -fx-text-fill: #99aec3; -fx-font-size: 12px; }
 .current .entry-id, .current .entry-name { -fx-text-fill: #7cebd3; }
 .stage-bar { -fx-padding: 14 18 10 18; -fx-background-color: #192431; }
-.button.map-button { -fx-background-color: #263648; -fx-font-family: "Yu Gothic UI"; -fx-font-size: 13px; }
+.button.map-button { -fx-background-color: #263648; -fx-font-family: "Segoe UI"; -fx-font-size: 13px; }
 .map-tools { -fx-background-color: #192431; -fx-padding: 1 17 12 17; }
 .toggle-button:selected, .button.active {
     -fx-background-color: #244343;
@@ -140,13 +141,13 @@
 .unit-row:hover, .wave:hover { -fx-background-color: #26394d; }
 .unit-row.selected { -fx-background-color: #3a312b; -fx-border-color: #a0794b; }
 .unit-row.selected .unit-name, .unit-row.selected .subtle { -fx-text-fill: #ffd177; }
-.unit-name { -fx-font-family: "Yu Gothic UI"; -fx-font-size: 14px; -fx-font-weight: bold; }
+.unit-name { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-font-weight: bold; }
 .wave-box { -fx-background-color: #151f2b; -fx-padding: 10 18 14 18; -fx-border-color: #2b394a; -fx-border-width: 1 0 0 0; }
-.wave { -fx-min-width: 136; -fx-padding: 10 13; }
+.wave { -fx-min-width: 140; -fx-padding: 10 13; }
 .wave.selected { -fx-background-color: #1e393e; -fx-border-color: #50b5a4; }
 .wave-title { -fx-font-size: 13px; -fx-font-weight: bold; }
 .wave.selected .wave-title { -fx-text-fill: #79e3d0; }
 .wave-rule { -fx-font-size: 12px; -fx-text-fill: #a9bbcc; }
 .divider-arrow { -fx-text-fill: #6a839c; -fx-font-size: 20px; }
 .status-bar { -fx-background-color: #101821; -fx-border-color: #2a3849; -fx-border-width: 1 0 0 0; -fx-padding: 8 18; }
-.tooltip { -fx-font-family: "Microsoft YaHei UI"; -fx-font-size: 13px; -fx-background-color: #293a4c; -fx-text-fill: #ebf1f8; }
+.tooltip { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; -fx-background-color: #293a4c; -fx-text-fill: #ebf1f8; }

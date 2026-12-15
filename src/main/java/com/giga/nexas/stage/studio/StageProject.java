@@ -20,19 +20,19 @@ public record StageProject(String name, List<HellStage> stages) {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     public StageProject {
-        if (name == null || name.isBlank()) throw new IllegalArgumentException("请输入工程名称");
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Enter a project name.");
         stages = List.copyOf(stages);
     }
 
     public static StageProject example() throws IOException {
         try (var in = StageProject.class.getResourceAsStream("/stage/overdrive.json")) {
-            if (in == null) throw new IOException("找不到示例工程 overdrive.json");
+            if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
             return JSON.readValue(in, StageProject.class).checked();
         }
     }
 
     public static StageProject read(Path path) throws IOException {
-        if (Files.size(path) > 4 * 1024 * 1024) throw new IOException("关卡工程过大，请选择 JSON 工程");
+        if (Files.size(path) > 4 * 1024 * 1024) throw new IOException("This file is too large. Choose a JSON stage project.");
         return JSON.readValue(path.toFile(), StageProject.class).checked();
     }
 
@@ -48,7 +48,7 @@ public record StageProject(String name, List<HellStage> stages) {
         Path temp = Files.createTempFile(target.getParent(), ".stage-", ".json");
         try {
             Files.writeString(temp, text.replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n");
-            if (!equals(read(temp))) throw new IOException("工程写回核对失败");
+            if (!equals(read(temp))) throw new IOException("The saved project did not match the original.");
             try {
                 Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException ignored) {

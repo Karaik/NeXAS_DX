@@ -43,7 +43,7 @@ final class TerrainImage {
     private static BufferedImage decode(byte[] data, int sample) throws IOException {
         try (var stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
             var codecs = ImageIO.getImageReaders(stream);
-            if (!codecs.hasNext()) throw new IOException("当前地图的地表图片无法解码");
+            if (!codecs.hasNext()) throw new IOException("Could not decode the map texture.");
             var decoder = codecs.next();
             try {
                 decoder.setInput(stream);

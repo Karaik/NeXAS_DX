@@ -39,22 +39,23 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         t.setDaemon(true);
         return t;
     });
-    private final Label status = label("载入工程", "status");
+    private final Label status = label("Loading project…", "status");
     private final Label pointer = label("", "mono", "subtle");
     private final Label projectName = label("", "project-name");
     private final Label projectCount = label("", "small-tag");
     private final Label sceneTitle = label("", "scene-title");
     private final Label slotLabel = label("", "mono", "stage-no");
     private final Label rank = label("", "rank");
-    private final Button mapButton = button("", "浏览 70 张游戏地图", this::chooseMap, "map-button");
+    private final Button mapButton = button("", "Browse all 70 maps", this::chooseMap, "map-button");
     private final Button connect;
     private final Button export;
-    private final Button undo = button("↶", "撤销  Ctrl+Z", () -> history(false), "arrow");
-    private final Button redo = button("↷", "重做  Ctrl+Y", () -> history(true), "arrow");
+    private final Button undo = button("↶", "Undo  Ctrl+Z", () -> history(false), "arrow");
+    private final Button redo = button("↷", "Redo  Ctrl+Y", () -> history(true), "arrow");
     private final TextField search = new TextField();
     private final VBox entries = new VBox(4);
     private final ScrollPane entryScroll = scroll(entries);
     private final HBox steps = row(10);
+    private final ScrollPane timeline = new ScrollPane(steps);
     private final Label enemyCount = label("", "subtle");
     private final DeploymentCanvas canvas;
     private final StageInspector inspector;
@@ -72,8 +73,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         files = new StudioFiles(window, this);
         canvas = new DeploymentCanvas(this, this::portrait);
         inspector = new StageInspector(this);
-        connect = button("连接游戏", "选择角色 MOD 所在的 game 目录", files::connect, "connect");
-        export = button("导出关卡包", "创建可独立替换的 05ModBfe.pac", files::export, "primary");
+        connect = button("Connect Game", "Choose the game folder containing the character mod", files::connect, "connect");
+        export = button("Export Pack", "Build a complete 05ModBfe.pac", files::export, "primary");
         setId("stage-editor");
         style(this, "studio");
         setFocusTraversable(true);
@@ -99,22 +100,22 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         });
         addEventFilter(KeyEvent.KEY_PRESSED, this::shortcut);
         refresh(true);
-        message("拖入游戏目录查看地图，或直接编辑关卡工程", false);
+        message("Drop your game folder here to load maps, or start editing the project.", false);
     }
 
     private HBox toolbar() {
         var logo = new ImageView(new Image(getClass().getResourceAsStream("/images/head.png"), 36, 36, true, true));
         var branding = row(9, logo, new VBox(0, label("NeXAS", "brand"), label("STAGE STUDIO", "brand-small")));
-        branding.setMinWidth(164);
-        var menu = new MenuButton("工程");
-        menu.getItems().addAll(item("新建空白工程", files::create), item("打开 JSON…", files::open),
-                item("从 05 导入关卡…", () -> files.importPac(null)), item("载入 OVERDRIVE 示例", files::example), item("重命名工程…", files::rename),
-                new SeparatorMenuItem(), item("另存为…", () -> files.save(true)),
-                item("按列表顺序重新编号", () -> modify(() -> history.renumber(), false)),
-                new SeparatorMenuItem(), item("操作说明", files::help));
-        var save = button("保存", "保存 JSON  Ctrl+S", () -> files.save(false));
-        var box = style(row(8, branding, menu, button("打开", "打开工程  Ctrl+O", files::open), save,
-                undo, redo, spacer(), button("帮助", "操作说明", files::help, "quiet"), connect, export), "top-bar");
+        branding.setMinWidth(146);
+        var menu = new MenuButton("Project");
+        menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
+                item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
+                new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
+                item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
+                new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
+        var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
+        var box = style(row(7, branding, menu, button("Open", "Open project  Ctrl+O", files::open), save,
+                undo, redo, spacer(), button("Help", "How to use Stage Studio", files::help, "quiet"), connect, export), "top-bar");
         export.setId("export");
         return box;
     }
@@ -127,11 +128,11 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     private VBox sidebar() {
         var head = row(8, stretch(projectName), projectCount);
-        search.setPromptText("查找关卡或地图");
+        search.setPromptText("Find a stage or map");
         search.textProperty().addListener((o, a, b) -> list());
-        var add = stretch(button("＋  新关", "在所选关卡后创建新关", () -> insert(false), "outline"));
-        var copy = button("复制", "复制这关到空闲位置", () -> insert(true), "compact");
-        var del = button("移除", "移除当前关，可撤销", this::delete, "compact", "danger");
+        var add = stretch(button("+ New", "Add a stage after the selected stage", () -> insert(false), "outline"));
+        var copy = button("Copy", "Duplicate this stage in a free slot", () -> insert(true), "compact");
+        var del = button("Delete", "Remove this stage. Undo restores it.", this::delete, "compact", "danger");
         var footer = row(6, add, copy, del);
         footer.setPadding(new Insets(10, 12, 12, 12));
         var title = new VBox(13, head, search);
@@ -139,7 +140,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         entries.setPadding(new Insets(0, 9, 0, 9));
         var pane = style(new VBox(title, entryScroll, footer), "sidebar");
         pane.setMinWidth(204);
-        pane.setPrefWidth(237);
+        pane.setPrefWidth(246);
         return pane;
     }
 
@@ -147,23 +148,22 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         var header = style(row(12, slotLabel, stretch(sceneTitle), rank, mapButton), "stage-bar");
         sceneTitle.setMinWidth(70);
         mapButton.setMinWidth(112);
-        mapButton.setMaxWidth(230);
-        var toggle = new ToggleButton("网格");
+        mapButton.setMaxWidth(201);
+        var toggle = new ToggleButton("Grid");
         toggle.setSelected(true);
         toggle.setOnAction(e -> canvas.toggleGrid());
-        var flags = new ToggleButton("地形标志");
-        flags.setTooltip(new Tooltip("高亮地图中标志非零的格子。具体效果以游戏为准。"));
+        var flags = new ToggleButton("Tile Flags");
+        flags.setTooltip(new Tooltip("Highlight tiles with nonzero flags. Check their effects in the game."));
         flags.setOnAction(e -> canvas.toggleFlags());
         var pan = style(row(5,
-                button("阵型", "缩放到全部开场机体", () -> canvas.fit(false), "compact"),
-                button("全图", "显示地图与边界", () -> canvas.fit(true), "compact"),
-                toggle, flags, spacer(), button("−", "缩小", () -> canvas.zoom(.8), "compact"),
-                button("＋", "放大", () -> canvas.zoom(1.25), "compact")), "map-tools");
+                button("Fit Units", "Fit all starting units in the view", () -> canvas.fit(false), "compact"),
+                button("Fit Map", "Show the full map and its bounds", () -> canvas.fit(true), "compact"),
+                toggle, flags, spacer(), button("−", "Zoom out", () -> canvas.zoom(.8), "compact"),
+                button("＋", "Zoom in", () -> canvas.zoom(1.25), "compact")), "map-tools");
         var canvasPane = new StackPane(canvas);
         VBox.setVgrow(canvasPane, Priority.ALWAYS);
-        var help = style(row(12, stretch(label("拖动机体布阵    ·    滚轮缩放    ·    双击空白加敌机", "hint")),
-                label("Shift   吸附", "mono", "subtle")), "map-foot");
-        var timeline = new ScrollPane(steps);
+        var help = style(row(12, stretch(label("Drag to move   ·   Scroll to zoom   ·   Double-click to add", "hint")),
+                label("Shift   Snap", "mono", "subtle")), "map-foot");
         timeline.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         timeline.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         timeline.setFitToHeight(true);
@@ -171,8 +171,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         timeline.setPrefViewportHeight(80);
         timeline.setMinHeight(80);
         timeline.setId("waves");
-        var waveHeader = row(10, label("登场顺序", "section-title"), enemyCount, spacer(),
-                button("＋  增援", "在最后一批之后加入援军", this::addWave, "compact", "outline"));
+        var waveHeader = row(10, label("Waves", "section-title"), enemyCount, spacer(),
+                button("+ Wave", "Add a reinforcement wave", this::addWave, "compact", "outline"));
         var bottom = style(new VBox(9, waveHeader, timeline), "wave-box");
         var workspace = new VBox(header, pan, canvasPane, help, bottom);
         workspace.setMinWidth(360);
@@ -221,16 +221,16 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     void attach(Path game) {
-        submit("正在连接游戏目录…", () -> GameLibrary.open(game), data -> {
+        submit("Loading game resources…", () -> GameLibrary.open(game), data -> {
             library = data;
             currentMap = -1;
             portraits.clear();
             previews.clear();
-            connect.setText("●  已连接游戏");
+            connect.setText("●  Connected");
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
             connect.setTooltip(new Tooltip(game.toString()));
             refresh(true);
-            message("已连接 " + data.game().getFileName() + "    ·    70 张地图    ·    " + data.units().size() + " 台机体", false);
+            message("Game connected    ·    70 maps    ·    " + data.units().size() + " units", false);
         });
     }
 
@@ -275,7 +275,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     private String mapName(int id) {
-        return library == null ? "地图 " + id : library.map(id).label();
+        return StageLabels.map(id);
     }
 
     private void list() {
@@ -287,11 +287,11 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             var row = levels.get(i);
             String location = mapName(row.mapId());
             String code = "%03d".formatted(row.slot() + (append ? 100 : 0));
-            if (!(row.title() + " " + location + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
+            if (!(StageLabels.title(row) + " " + row.title() + " " + location + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
             var numeric = label(code, "mono", "entry-id");
             numeric.setMinWidth(30);
-            var name = label(row.title(), "entry-name");
-            name.setTooltip(new Tooltip(row.description().replace("@n", "\n")));
+            var name = label(StageLabels.title(row), "entry-name");
+            name.setTooltip(new Tooltip(StageLabels.briefing(row).replace("@n", "\n")));
             var place = label(location, "entry-map");
             var text = stretch(new VBox(4, name, place));
             text.setMinWidth(40);
@@ -301,12 +301,13 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             entry.setOnMouseClicked(e -> navigate(index));
             entries.getChildren().add(entry);
         }
-        if (entries.getChildren().isEmpty()) entries.getChildren().add(note("没有匹配的关卡"));
+        if (entries.getChildren().isEmpty()) entries.getChildren().add(note("No matching stages"));
         entryScroll.setVvalue(old);
     }
 
     private void timeline() {
         steps.getChildren().clear();
+        if (wave == 0) timeline.setHvalue(0);
         var rows = stage().waves();
         int total = stage().opening().size();
         for (int i = 0; i <= rows.size(); i++) {
@@ -314,15 +315,15 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             if (i > 0) steps.getChildren().add(label("›", "divider-arrow"));
             String title, sub;
             if (i == 0) {
-                title = "开场    " + stage().opening().size() + " 机";
-                sub = "即时部署";
+                title = "Start    " + StageLabels.count(stage().opening().size(), "unit");
+                sub = "On entry";
             } else {
                 var group = rows.get(i - 1);
                 int number = group.enemies().size();
                 total += number;
-                title = "增援 " + i + "    " + number + " 机";
-                String trigger = group.remaining() == 99 ? "计时" :
-                        group.remaining() == 0 ? "清场后" : "剩余 ≤ " + group.remaining();
+                title = "Wave " + i + "    " + StageLabels.count(number, "unit");
+                String trigger = group.remaining() == 99 ? "Timer" :
+                        group.remaining() == 0 ? "On clear" : "Left ≤ " + group.remaining();
                 sub = trigger + "    " + group.delay() + " f";
             }
             var item = style(new VBox(5, label(title, "wave-title"), label(sub, "wave-rule")), "wave");
@@ -331,7 +332,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             item.setOnMouseClicked(e -> pickWave(index));
             steps.getChildren().add(item);
         }
-        enemyCount.setText("共 " + total + " 台敌机");
+        enemyCount.setText(total == 1 ? "1 enemy" : total + " enemies");
     }
 
     private void navigate(int index) {
@@ -352,7 +353,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         unit = 0;
         inspector.choose(false);
         refresh(false);
-        message(wave == 0 ? "拖动敌机调整位置，拖动玩家平移整个阵型" : "增援位置由游戏分配，地图仍展示开场阵型", false);
+        message(wave == 0 ? "Drag an enemy to move it. Drag the player to move the formation." : "The game places reinforcements. The map shows the starting formation.", false);
     }
 
     private void addWave() {
@@ -360,7 +361,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         change(StageEdit::addWave);
         if (stage().waves().size() > count) {
             pickWave(count + 1);
-            Platform.runLater(() -> ((ScrollPane) lookup("#waves")).setHvalue(1));
+            Platform.runLater(() -> { if (wave == count + 1) timeline.setHvalue(1); });
         }
     }
 
@@ -412,7 +413,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     private void delete() {
         if (project().stages().size() < 2) {
-            message("工程中至少保留一关", true);
+            message("Keep at least one stage in the project.", true);
             return;
         }
         modify(() -> history.remove(rowIndex), true);
@@ -445,7 +446,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             apply.run();
             refresh(refit);
         } catch (IllegalArgumentException ex) {
-            message(ex.getMessage(), true);
+            message(errorText(ex), true);
             inspector.refresh();
         }
     }
@@ -462,18 +463,19 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         String name = project().name() + (history.dirty() ? "  •" : "");
         window.setTitle(name + "   —   NeXAS Stage Studio");
         projectName.setText(name);
-        projectCount.setText(project().stages().size() + " 关");
+        projectCount.setText(StageLabels.count(project().stages().size(), "stage"));
     }
 
     private void updateOuter(boolean fit) {
         title();
         undo.setDisable(!history.canUndo());
         redo.setDisable(!history.canRedo());
-        sceneTitle.setText(stage().title());
-        sceneTitle.setTooltip(new Tooltip(stage().description().replace("@n", "\n")));
+        sceneTitle.setText(StageLabels.title(stage()));
+        sceneTitle.setTooltip(new Tooltip(StageLabels.briefing(stage()).replace("@n", "\n")));
         slotLabel.setText("%03d".formatted(stage().slot() + (append ? 100 : 0)));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
-        rank.setText("地狱度  " + stage().level());
+        mapButton.setTooltip(new Tooltip("Choose map · " + mapName(stage().mapId())));
+        rank.setText("Hell  " + stage().level());
         list();
         timeline();
         canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
@@ -493,7 +495,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
-                        if (generation == loadId) message("无法读取地图 · " + ex.getMessage(), true);
+                        if (generation == loadId) message("Could not load map · " + errorText(ex), true);
                     });
                 }
             });
@@ -534,7 +536,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     @Override public void status(String text) { pointer.setText(text); }
 
     void message(String text, boolean error) {
-        status.setText(text == null ? "操作失败" : text.replace("\n", "   "));
+        status.setText(text == null ? "Operation failed" : text.replace("\n", "   "));
         status.setTooltip(new Tooltip(status.getText()));
         status.getStyleClass().remove("error");
         if (error) style(status, "error");
@@ -551,7 +553,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 T value = action.call();
                 Platform.runLater(() -> { idle(); done.accept(value); });
             } catch (Exception ex) {
-                Platform.runLater(() -> { idle(); message(ex.getMessage(), true); });
+                Platform.runLater(() -> { idle(); message(errorText(ex), true); });
             }
         });
     }
@@ -564,7 +566,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     boolean requestClose() {
         if (busy) {
-            message("正在处理文件，请稍候", true);
+            message("Please wait for the file operation to finish.", true);
             return false;
         }
         return files.mayDiscard();

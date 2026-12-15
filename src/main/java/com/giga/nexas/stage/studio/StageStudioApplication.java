@@ -10,11 +10,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Locale;
 
 /** 独立的原生关卡编辑器，也可以从转换器启动。 */
 public final class StageStudioApplication extends Application {
     static String stylesheet() {
         return StageStudioApplication.class.getResource("/stage/studio.css").toExternalForm();
+    }
+
+    @Override public void init() {
+        // Standalone JavaFX controls (including the standard edit menu) use the JVM locale.
+        Locale.setDefault(Locale.ENGLISH);
     }
 
     @Override public void start(Stage window) throws Exception {

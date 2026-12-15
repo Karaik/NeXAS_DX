@@ -163,11 +163,11 @@ final class HellCpuEvents {
             if (action == null || !name.equals(action.getWeaponName())) continue;
             if (row != null || action.getWeaponCategory() != category || (action.getWeaponIdentifier() & 2) != 0
                     || action.getWazSequence() < 0) {
-                throw new IllegalArgumentException(mek.getFileName() + " 的 AI 动作重复、隐藏或类型不符 " + name);
+                throw new IllegalArgumentException(mek.getFileName() + " · Duplicate, hidden or incompatible AI action " + name);
             }
             row = entry.getKey();
         }
-        if (row == null) throw new IllegalArgumentException(mek.getFileName() + " 缺少 AI 动作 " + name);
+        if (row == null) throw new IllegalArgumentException(mek.getFileName() + " · Missing AI action " + name);
         var event = new CCpuEventAttack();
         common(event, ATTACK, min, max, chance);
         // 660D70 分别检测接近路线和弹道。追击、对空、反击和 FC 可同时包含两种攻击。

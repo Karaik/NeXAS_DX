@@ -32,6 +32,21 @@ final class StudioControls {
         return style(new Label(text), classes);
     }
 
+    // The shared codecs and the operating system may supply localized text.
+    // Keep diagnostics readable in the English UI without translating user data.
+    static String errorText(Throwable failure) {
+        if (failure instanceof java.nio.file.NoSuchFileException e) return "File not found · " + e.getFile();
+        if (failure instanceof java.nio.file.AccessDeniedException e) return "Access denied · " + e.getFile();
+        if (failure instanceof java.nio.file.FileAlreadyExistsException e) return "File already exists · " + e.getFile();
+        String text = failure.getMessage();
+        if (text == null || text.isBlank()) return "Operation failed · " + failure.getClass().getSimpleName();
+        if (text.codePoints().anyMatch(c -> c >= 0x3000 && c <= 0x9fff)) {
+            return "Check the selected files and game version. The operation failed (" +
+                    failure.getClass().getSimpleName() + ").";
+        }
+        return text;
+    }
+
     static Label note(String text) {
         var info = label(text, "muted", "note");
         info.setWrapText(true);

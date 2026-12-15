@@ -54,13 +54,13 @@ final class HellScriptReader {
                     case SetMekEnergy -> energy.put(args[0], args[1]);
                     case CreateMekWithoutDeploy -> reserves.put(args[0], args[2]);
                     case MidDeployPreparedMek -> queue.add(args);
-                    default -> throw new IOException("未知关卡参数 " + field);
+                    default -> throw new IOException("Unknown stage parameter " + field);
                 }
                 break;
             }
         }
         if (deployed.isEmpty() || deployed.get(0)[0] != 0 || !energy.containsKey(0)) {
-            throw new IOException("关卡缺少玩家部署或初始能量");
+            throw new IOException("Missing player spawn or starting energy.");
         }
         int x = deployed.get(0)[4];
         int y = deployed.get(0)[5] - PLAYER_OFFSET_Y;
@@ -76,7 +76,7 @@ final class HellScriptReader {
             do {
                 int unit = queue.get(i++)[2];
                 if (!reserves.containsKey(unit)) {
-                    throw new IOException("增援引用了未创建的机体槽位 " + unit);
+                    throw new IOException("Wave refers to an undefined unit slot " + unit);
                 }
                 units.add(enemy(unit, reserves.get(unit), 0, 0, hp, energy));
             } while (i < queue.size() && queue.get(i)[0] == TIMED && queue.get(i)[1] == 0);
@@ -96,7 +96,7 @@ final class HellScriptReader {
     private static Enemy enemy(int unit, int id, int x, int y, Map<Integer, Integer> hp,
                                Map<Integer, Integer> energy) throws IOException {
         if (!hp.containsKey(unit) || !energy.containsKey(unit)) {
-            throw new IOException("机体槽位 " + unit + " 缺少生命或能量配置");
+            throw new IOException("Unit slot " + unit + " is missing durability or energy settings.");
         }
         return new Enemy(id, x, y, hp.get(unit), energy.get(unit));
     }
@@ -112,14 +112,14 @@ final class HellScriptReader {
         };
         int start = pc - 2 * arity;
         if (start < 0 || (code.get(pc).getOperandNum() >>> 16) != arity) {
-            throw new IOException(field + " 参数数量不符，指令 " + pc);
+            throw new IOException(field + " has the wrong argument count at instruction " + pc);
         }
         int[] args = new int[arity];
         for (int i = 0; i < arity; i++) {
             Instruction val = code.get(start + 2 * i);
             Instruction param = code.get(start + 2 * i + 1);
             if (val.getOpcodeNum() != VAL.code || param.getOpcodeNum() != PARAM.code || param.getOperandNum() != 0) {
-                throw new IOException(field + " 应使用整数参数，指令 " + pc);
+                throw new IOException(field + " expects an integer at instruction " + pc);
             }
             args[i] = val.getOperandNum();
         }
@@ -132,20 +132,20 @@ final class HellScriptReader {
                 || !actual.getProperties().equals(expected.getProperties())
                 || !actual.getProperties2().equals(expected.getProperties2())
                 || !Arrays.deepEquals(actual.getTable().toArray(), expected.getTable().toArray())) {
-            throw new IOException("脚本常量或入口表异常");
+            throw new IOException("Invalid script constants or entry points.");
         }
         compareCode(actual.getInstructions(), expected.getInstructions());
     }
 
     static void compareCode(List<Instruction> actual, List<Instruction> expected) throws IOException {
         if (actual.size() != expected.size()) {
-            throw new IOException("脚本指令总数不符");
+            throw new IOException("The script instruction count does not match.");
         }
         for (int i = 0; i < actual.size(); i++) {
             Instruction a = actual.get(i);
             Instruction b = expected.get(i);
             if (a.getOpcodeNum() != b.getOpcodeNum() || a.getOperandNum() != b.getOperandNum()) {
-                throw new IOException("脚本指令 " + i + " 不符，实际为 " + a.getOpcodeNum() + "/" + a.getOperandNum());
+                throw new IOException("Unexpected script instruction " + i + " · actual value " + a.getOpcodeNum() + "/" + a.getOperandNum());
             }
         }
     }

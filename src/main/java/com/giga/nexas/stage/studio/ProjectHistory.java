@@ -53,7 +53,7 @@ final class ProjectHistory {
     void add(int after, boolean duplicate) {
         var stages = new ArrayList<>(current.stages());
         int slot = IntStream.rangeClosed(1, 100).filter(id -> stages.stream().noneMatch(s -> s.slot() == id))
-                .findFirst().orElseThrow(() -> new IllegalArgumentException("没有空闲关卡位"));
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("No free stage slots remain."));
         var edit = new StageEdit(duplicate ? stages.get(after) : StageEdit.empty(slot));
         edit.slot = slot;
         stages.add(after + 1, edit.freeze());

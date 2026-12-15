@@ -66,7 +66,7 @@ public final class HellPilotAi {
 
     private static Pilot pilot(int id) {
         var pilot = PILOTS.get(id);
-        if (pilot == null) throw new IllegalArgumentException("没有地獄 AI 的机体编号 " + id);
+        if (pilot == null) throw new IllegalArgumentException("No Hell AI profile for unit ID " + id);
         return pilot;
     }
 
@@ -78,7 +78,7 @@ public final class HellPilotAi {
             tables.remove(pilot.index);
         }
         if (tables.size() != pilot.index || tables.stream().anyMatch(t -> PROFILE.equals(t.getAiTypeEnglish()))) {
-            throw new IllegalArgumentException(fileName(mekaId) + " 的 AI 表与关卡指定槽位不匹配，预期追加到 " + pilot.index);
+            throw new IllegalArgumentException(fileName(mekaId) + " · AI table does not match the required profile slot " + pilot.index);
         }
         var profile = new Mek.MekAiInfo();
         profile.setAiTypeJapanese("地獄");

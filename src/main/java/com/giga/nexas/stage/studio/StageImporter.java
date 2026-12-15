@@ -26,7 +26,7 @@ public final class StageImporter {
             if (match.matches()) slots.add(Integer.valueOf(match.group(1)));
         }
         if (slots.isEmpty() || !index.contains("Hell.bin") || !index.contains("HellConfig.dat")) {
-            throw new IOException("找不到本编辑器导出的 HellEX 关卡，请选择关卡版 05ModBfe.pac");
+            throw new IOException("No HellEX stages found. Choose a 05ModBfe.pac exported by Stage Studio.");
         }
         slots.sort(Integer::compare);
         Path work = Files.createTempDirectory(scratch, ".stage-import-");
@@ -43,8 +43,8 @@ public final class StageImporter {
             var compiler = new HellStageCompiler();
             boolean append = compiler.isAppended(loose);
             var rows = append ? compiler.readBackAppended(base, loose, slots) : compiler.readBack(base, loose, slots);
-            if (append && !compiler.validateAppended(rows).isEmpty()) throw new IOException("追加关卡编号不连续");
-            return new Result(new StageProject("导入的关卡", rows).checked(), append);
+            if (append && !compiler.validateAppended(rows).isEmpty()) throw new IOException("Appended stage slots must be consecutive.");
+            return new Result(new StageProject("Imported Stages", rows).checked(), append);
         } finally {
             StageExporter.release(work);
         }

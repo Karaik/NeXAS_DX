@@ -29,10 +29,10 @@ final class StageInspector extends VBox {
     StageInspector(StudioView editor) {
         this.editor = editor;
         style(this, "inspector");
-        setPrefWidth(300);
+        setPrefWidth(306);
         setMinWidth(267);
-        units = stretch(button("敌方编队", "编辑机体与增援规则", () -> choose(false), "tab-choice"));
-        level = stretch(button("关卡设置", "修改标题、地图和地狱度", () -> choose(true), "tab-choice"));
+        units = stretch(button("Enemies", "Edit units and wave triggers", () -> choose(false), "tab-choice"));
+        level = stretch(button("Stage", "Edit the title, map and difficulty", () -> choose(true), "tab-choice"));
         var tabs = style(row(4, units, level), "tabs");
         body.setPadding(new Insets(14, 17, 18, 17));
         getChildren().addAll(tabs, scroll);
@@ -65,19 +65,33 @@ final class StageInspector extends VBox {
     }
 
     private void stageFields(HellStage row) {
-        add(title("关卡信息", "STAGE"),
-                string("标题", row.title(), 30, value -> editor.field(e -> e.title = value)),
-                string("任务说明", row.description(), 210, value -> editor.field(e -> e.description = value)),
-                note("游戏使用日文编码。说明里的 @n 表示换行。"),
-                pair(number("关卡序号", row.slot(), v -> editor.field(e -> e.slot = v)),
-                        number("地狱度  0–101", row.level(), v -> editor.field(e -> e.level = v))),
+        add(title("Stage details", "STAGE"));
+        var title = StageLabels.title(row);
+        var briefing = StageLabels.briefing(row);
+        var preview = new VBox(7, label(title, "section-title"), note(briefing.replace("@n", "\n")));
+        var original = new VBox(9, string("In-game title", row.title(), 30, value -> editor.field(e -> e.title = value)),
+                string("In-game briefing", row.description(), 210, value -> editor.field(e -> e.description = value)),
+                note("Use @n for a line break. The game uses Windows-31J."));
+        if (!row.title().equals(title) || !row.description().equals(briefing)) {
+            var edit = button("Edit in-game text", "Edit the original title and briefing stored in the game", () -> {
+                body.getChildren().set(body.getChildren().indexOf(preview), original);
+            }, "outline");
+            edit.setMaxWidth(Double.MAX_VALUE);
+            preview.getChildren().add(edit);
+            add(preview);
+        } else {
+            add(original);
+        }
+        add(
+                pair(number("Stage slot", row.slot(), v -> editor.field(e -> e.slot = v)),
+                        number("Hell level  0–101", row.level(), v -> editor.field(e -> e.level = v))),
                 pair(number("BGM  0–91", row.bgm(), v -> editor.field(e -> e.bgm = v)),
-                        number("玩家能量  0–200", row.playerEnergy(), v -> editor.field(e -> e.playerEnergy = v))),
-                new Separator(), title("部署中心", "WORLD"),
-                pair(number("中心 X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
-                        number("中心 Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
-                note("玩家使用选人界面选定的机体，出生点在中心正下方 400。拖动玩家标记可整体平移开场阵容。"));
-        var choose = button("选择地图", "显示地图目录", editor::chooseMap);
+                        number("Player EN  0–200", row.playerEnergy(), v -> editor.field(e -> e.playerEnergy = v))),
+                new Separator(), title("Formation center", "MAP"),
+                pair(number("Center X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
+                        number("Center Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
+                note("The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
+        var choose = button("Choose Map", "Browse maps", editor::chooseMap);
         choose.setMaxWidth(Double.MAX_VALUE);
         add(choose);
     }
@@ -86,15 +100,15 @@ final class StageInspector extends VBox {
         int wave = editor.wave();
         if (wave > 0) {
             var rule = stage.waves().get(wave - 1);
-            var left = button("‹", "提前这一批", () -> editor.moveWave(-1), "compact");
-            var right = button("›", "推迟这一批", () -> editor.moveWave(1), "compact");
+            var left = button("‹", "Move wave earlier", () -> editor.moveWave(-1), "compact");
+            var right = button("›", "Move wave later", () -> editor.moveWave(1), "compact");
             left.setDisable(wave == 1);
             right.setDisable(wave == stage.waves().size());
-            add(row(7, label("增援条件", "section-title"), spacer(), left, right,
-                    button("删除波次", "删除本批全部增援", editor::removeWave, "compact", "danger")));
+            add(row(7, label("Wave rules", "section-title"), spacer(), left, right,
+                    button("Delete Wave", "Remove this wave and all its units", editor::removeWave, "compact", "danger")));
             var mode = new ComboBox<String>();
-            mode.getItems().addAll("清场后", "仅计时");
-            for (int i = 1; i <= 8; i++) mode.getItems().add("剩余 ≤ " + i);
+            mode.getItems().addAll("On clear", "Timer");
+            for (int i = 1; i <= 8; i++) mode.getItems().add("Left ≤ " + i);
             mode.getSelectionModel().select(rule.remaining() == 99 ? 1 :
                     rule.remaining() == 0 ? 0 : rule.remaining() + 1);
             mode.setMaxWidth(Double.MAX_VALUE);
@@ -103,27 +117,27 @@ final class StageInspector extends VBox {
                 int remaining = n == 1 ? 99 : Math.max(0, n - 1);
                 editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, rule.delay())));
             });
-            add(pair(new VBox(4, label("触发时机", "hint"), mode),
-                    number("等待帧数", rule.delay(),
+            add(pair(new VBox(4, label("Trigger", "hint"), mode),
+                    number("Delay (frames)", rule.delay(),
                             v -> editor.field(e -> e.condition(wave, e.waves.get(wave - 1).remaining(), v)))),
-                    note("增援按顺序排队。满足条件后开始计时，同批同时到场，出生点由游戏分配。"),
+                    note("Waves run in order. The delay starts when the trigger fires. The game places the entire wave at once."),
                     new Separator());
         }
         var members = editor.members();
-        add(title(wave == 0 ? "开场敌机" : "增援 " + wave, members.size() + " / 8"));
+        add(title(wave == 0 ? "Starting enemies" : "Wave " + wave, members.size() + " / 8"));
         var list = new VBox(4);
         for (int i = 0; i < members.size(); i++) list.getChildren().add(unitRow(i, members.get(i)));
         add(list);
-        var plus = button("＋  添加敌机", "开场也可双击地图空白处添加", editor::addUnit, "outline");
+        var plus = button("+ Add Enemy", "Double-click empty space to add a starting enemy", editor::addUnit, "outline");
         plus.setMaxWidth(Double.MAX_VALUE);
         plus.setDisable(members.size() == 8);
         add(plus, new Separator());
         if (editor.unit() < 0) return;
         int index = editor.unit();
         var current = members.get(index);
-        var del = button("移除", "移除所选敌机", editor::removeUnit, "danger", "compact");
+        var del = button("Remove", "Remove the selected enemy", editor::removeUnit, "danger", "compact");
         del.setDisable(members.size() == 1);
-        add(row(6, label("机体 " + (index + 1), "section-title"), spacer(), del));
+        add(row(6, label("Unit " + (index + 1), "section-title"), spacer(), del));
         var combo = new ComboBox<Integer>();
         combo.getItems().setAll(PilotCatalog.ids(editor.library()));
         if (!combo.getItems().contains(current.mekaId())) combo.getItems().add(current.mekaId());
@@ -143,18 +157,18 @@ final class StageInspector extends VBox {
                 draft.enemy(wave, index, new Enemy(id, old.x(), old.y(), old.health(), old.energy()));
             });
         });
-        add(combo, pair(number("耐久参数", current.health(), value -> updateUnit(old ->
+        add(combo, pair(number("Durability", current.health(), value -> updateUnit(old ->
                         new Enemy(old.mekaId(), old.x(), old.y(), value, old.energy()))),
-                number("初始能量", current.energy(), value -> updateUnit(old ->
+                number("Initial EN", current.energy(), value -> updateUnit(old ->
                         new Enemy(old.mekaId(), old.x(), old.y(), old.health(), value)))));
         if (wave == 0) {
-            add(pair(number("相对 X", current.x(), v -> updateUnit(old ->
+            add(pair(number("X offset", current.x(), v -> updateUnit(old ->
                             new Enemy(old.mekaId(), v, old.y(), old.health(), old.energy()))),
-                    number("相对 Y", current.y(), v -> updateUnit(old ->
+                    number("Y offset", current.y(), v -> updateUnit(old ->
                             new Enemy(old.mekaId(), old.x(), v, old.health(), old.energy())))));
         }
         add(row(8, label("CPU   10", "small-tag"),
-                label(HellPilotAi.supports(current.mekaId()) ? "HELL_EX  ·  专用 AI" : "原生 AI", "hint")));
+                label(HellPilotAi.supports(current.mekaId()) ? "HELL_EX  ·  Custom AI" : "Default AI", "hint")));
     }
 
     private void updateUnit(UnaryOperator<Enemy> op) {
@@ -220,7 +234,7 @@ final class StageInspector extends VBox {
                 last[0] = input.getText();
             } catch (IllegalArgumentException ex) {
                 input.setText(last[0]);
-                editor.message(ex instanceof NumberFormatException ? "请输入整数" : ex.getMessage(), true);
+                editor.message(ex instanceof NumberFormatException ? "Enter a whole number." : errorText(ex), true);
             }
         };
         input.focusedProperty().addListener((obs, a, focused) -> { if (!focused) submit.run(); });

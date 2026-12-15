@@ -26,11 +26,11 @@ public final class StageExporter {
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
         while (!Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) parent = parent.getParent();
-        if (parent.toRealPath().startsWith(game.game())) throw new IOException("请导出到游戏目录之外");
+        if (parent.toRealPath().startsWith(game.game())) throw new IOException("Choose a folder outside the game directory.");
         Path output = Files.createDirectories(requested).toRealPath();
-        if (output.startsWith(game.game())) throw new IOException("请导出到游戏目录之外");
+        if (output.startsWith(game.game())) throw new IOException("Choose a folder outside the game directory.");
         Path destination = output.resolve("05ModBfe.pac");
-        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) throw new IOException("目录中已有 05，请改选新的导出目录");
+        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) throw new IOException("This folder already contains 05ModBfe.pac. Choose a new folder.");
         Path work = Files.createTempDirectory(output, ".nexas-stage-");
         try {
             var base = original(game, work);
@@ -39,13 +39,13 @@ public final class StageExporter {
             else compiler.compile(base, loose, rows);
             var ids = rows.stream().map(HellStage::slot).toList();
             var restored = append ? compiler.readBackAppended(base, loose, ids) : compiler.readBack(base, loose, ids);
-            if (!rows.equals(restored)) throw new IOException("原生关卡回读与工程不一致");
+            if (!rows.equals(restored)) throw new IOException("The compiled stages differ from the project.");
             for (String name : game.mod().names()) {
                 // 不把上一次导出的自定义关卡混进本工程，原版 100 关始终来自 Update.pac。
                 String key = name.toLowerCase(Locale.ROOT);
                 if (key.equals("hell.bin") || key.equals("hellconfig.dat") || key.matches("hellex[0-9]{3}\\.bin")) continue;
                 Path file = loose.resolve(name).normalize();
-                if (!file.getParent().equals(loose)) throw new IOException("05 包含非法文件名");
+                if (!file.getParent().equals(loose)) throw new IOException("The pack contains an invalid filename.");
                 byte[] data = game.mod().read(name);
                 if (key.endsWith(".mek")) {
                     for (int id : HellPilotAi.mekaIds()) {
@@ -80,12 +80,12 @@ public final class StageExporter {
         for (var stage : rows) {
             var t = game.terrain(game.map(stage.mapId()));
             if (!t.contains(stage.centerX(), stage.centerY() + 400)) {
-                throw new IllegalArgumentException("第 " + stage.slot() + " 关玩家出生点超出地图边界");
+                throw new IllegalArgumentException("Stage " + stage.slot() + " · Player spawn lies outside the map.");
             }
             for (int i = 0; i < stage.opening().size(); i++) {
                 var e = stage.opening().get(i);
                 if (!t.contains(stage.centerX() + e.x(), stage.centerY() + e.y())) {
-                    throw new IllegalArgumentException("第 " + stage.slot() + " 关的 " + (i + 1) + " 号敌机超出地图边界");
+                    throw new IllegalArgumentException("Stage " + stage.slot() + " · Enemy " + (i + 1) + " lies outside the map.");
                 }
             }
         }

@@ -39,7 +39,7 @@ final class StageEdit {
     }
 
     static HellStage empty(int slot) {
-        return new HellStage(slot, "新規ステージ", "敵部隊を全滅させろ。", 101, 4, 1744, 1900, 48, 100,
+        return new HellStage(slot, "New Stage", "Defeat all enemies.", 101, 4, 1744, 1900, 48, 100,
                 List.of(new Enemy(10, 0, 0, 600, 200)), List.of());
     }
 
@@ -57,7 +57,7 @@ final class StageEdit {
     }
 
     void removeEnemy(int wave, int index) {
-        if (units(wave).size() == 1) throw new IllegalArgumentException("每批至少留一台机体，或删除整个增援批次");
+        if (units(wave).size() == 1) throw new IllegalArgumentException("Keep at least one enemy or delete the entire wave.");
         units(wave).remove(index);
     }
 

@@ -204,8 +204,8 @@ class HellStageCompilerTest {
                 List.of(new Enemy(114, -1, -1, 0, -1)),
                 List.of(new Wave(99, 0, List.of(new Enemy(1, 20, 0, 1, 0)))));
         String errors = String.join("\n", compiler.validate(List.of(invalid, invalid)));
-        for (String field : List.of("Windows-31J", "控制字符", "地狱度", "地图", "BGM", "阵型中心",
-                "能量", "机体编号", "生命", "延迟", "增援位置", "重复使用")) {
+        for (String field : List.of("Windows-31J", "control characters", "Hell level", "Map ID", "Music ID", "center coordinates",
+                "energy", "Unit ID", "Durability", "delay", "for reinforcements", "already in use")) {
             assertTrue(errors.contains(field), field);
         }
         Path out = temp.resolve("bad");
@@ -223,8 +223,8 @@ class HellStageCompilerTest {
                 List.of(new Enemy(10, 0, 0, 250, 50)),
                 List.of(new Wave(0, 1, many), new Wave(1, 60, Collections.nCopies(4, many.get(0)))));
         String errors = String.join("\n", compiler.validate(List.of(crowded)));
-        assertTrue(errors.contains("9 种"));
-        assertTrue(errors.contains("12 台"));
+        assertTrue(errors.contains("9 enemy types"));
+        assertTrue(errors.contains("12 reinforcements"));
     }
 
     @Test

@@ -34,7 +34,7 @@ final class HellDispatch {
             exit++;
         }
         if (lastCase < afterTests || exit >= old.size() || old.get(exit).getOperandNum() != exit) {
-            throw new IOException("Hell.bin 末项出口不是公共返回块");
+            throw new IOException("The final Hell.bin branch does not return to the shared exit.");
         }
         int afterCases = exit + 1;
         int caseWidth = afterCases - lastCase;
@@ -101,7 +101,7 @@ final class HellDispatch {
      */
     static int verify(Bin dispatch, int count) throws IOException {
         if (dispatch.getStringTable().size() != FIRST_SCRIPT + count) {
-            throw new IOException("Hell.bin 关卡字符串数量不符");
+            throw new IOException("Hell.bin has the wrong number of stage names.");
         }
         List<Instruction> code = dispatch.getInstructions();
         boolean inDispatch = false;
@@ -124,19 +124,19 @@ final class HellDispatch {
             if (pc < 0 || pc >= code.size() - 1 || code.get(pc).getOpcodeNum() != VAL.code
                     || code.get(pc).getOperandNum() != FIRST_SCRIPT + nextSlot - 1
                     || code.get(pc + 1).getOpcodeNum() != PARAM.code || code.get(pc + 1).getOperandNum() != 1) {
-                throw new IOException("Hell.bin 第 " + nextSlot + " 关子脚本索引不符");
+                throw new IOException("Hell.bin stage " + nextSlot + " has the wrong script index.");
             }
             while (pc < code.size() && code.get(pc).getOpcodeNum() != CALL.code) {
                 pc++;
             }
             if (pc == code.size() || (code.get(pc).getOperandNum() & 0xFFFF) != Operand.CallScript.code) {
-                throw new IOException("Hell.bin 第 " + nextSlot + " 关缺少 CallScript");
+                throw new IOException("Hell.bin stage " + nextSlot + " is missing CallScript.");
             }
             lastTest = i;
             nextSlot++;
         }
         if (nextSlot <= count) {
-            throw new IOException("Hell.bin 缺少第 " + nextSlot + " 关的分派分支");
+            throw new IOException("Hell.bin is missing the branch for stage " + nextSlot + ".");
         }
         return lastTest;
     }

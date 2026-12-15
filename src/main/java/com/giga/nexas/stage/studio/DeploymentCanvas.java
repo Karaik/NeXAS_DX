@@ -105,7 +105,7 @@ final class DeploymentCanvas extends Region {
 
     private void coordinates(int x, int y) {
         String flag = terrain == null ? "" : terrain.contains(x, y)
-                ? "    /    格 " + terrain.flag(x, y) : "    /    边界外";
+                ? "    /    Tile flag " + terrain.flag(x, y) : "    /    Out of bounds";
         actions.status("X  " + x + "     Y  " + y + flag);
     }
 
@@ -242,8 +242,10 @@ final class DeploymentCanvas extends Region {
         double x = view.px(wx), y = view.py(wy);
         boolean self = index == SELF;
         boolean focus = index == selected || index == drag;
+        // At low zoom, use the same numbers as the roster rather than overlapping names.
+        boolean compact = view.scale < .48;
         boolean small = view.scale < .26;
-        double r = small ? 10 : focus ? 28 : 23;
+        double r = small ? 10 : compact ? (focus ? 21 : 18) : (focus ? 28 : 23);
         Color accent = self ? PLAYER : focus ? SELECTED : ENEMY;
         if (terrain != null && !terrain.contains(wx, wy)) accent = Color.RED;
         g.setFill(Color.web("#000000", .38));
@@ -279,13 +281,19 @@ final class DeploymentCanvas extends Region {
         double side = self ? -1 : 1;
         g.fillPolygon(new double[]{x - 5, x + 5, x},
                 new double[]{y + side * (r + 4), y + side * (r + 4), y + side * (r + 12)}, 3);
-        String label = self ? "玩家出生点" : "%02d   %s".formatted(index + 1, PilotCatalog.label(library, id));
-        double w = self ? 94 : Math.min(148, 48 + PilotCatalog.label(library, id).length() * 14);
+        String label = self ? "Player spawn" : "%02d   %s".formatted(index + 1, PilotCatalog.label(library, id));
+        double w = self ? 104 : Math.min(146, 44 + PilotCatalog.label(library, id).length() * 7.3);
+        if (compact) {
+            label = self ? "Player" : "%02d".formatted(index + 1);
+            w = self ? 62 : 34;
+        }
         double top = self ? y + r + 8 : y - r - 34;
+        top = Math.max(2, Math.min(view.height - 26, top));
+        if (x + r < 0 || x - r > view.width || y + r < 0 || y - r > view.height) return;
         g.setFill(Color.web("#0d1620", .94));
         g.fillRoundRect(x - w / 2, top, w, 24, 7, 7);
         g.setFill(accent);
-        g.setFont(Font.font("Microsoft YaHei UI", FontWeight.BOLD, 12));
+        g.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
         g.fillText(label, x, top + 12, w - 9);
     }
 

@@ -67,13 +67,13 @@ public final class GameLibrary {
         units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
         for (int id : HellPilotAi.mekaIds()) {
             if (units.size() <= id || !HellPilotAi.fileName(id).equalsIgnoreCase(units.get(id) + ".mek")) {
-                throw new IOException("角色表与当前组合版不匹配，机体编号 " + id);
+                throw new IOException("The character mod does not match the roster at unit ID " + id);
             }
         }
         for (int id = 1; id <= 70; id++) {
             var row = mapGroups.getGroupList().get(id);
-            if (row.getExistFlag() == 0) throw new IOException("缺少地图 " + id);
-            maps.add(new Arena(id, row.getGroupName().strip(), row.getGroupResourceName()));
+            if (row.getExistFlag() == 0) throw new IOException("Missing map " + id);
+            maps.add(new Arena(id, StageLabels.map(id), row.getGroupResourceName()));
         }
     }
 

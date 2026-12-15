@@ -51,10 +51,10 @@ public final class HellStageCompiler {
         List<String> errors = new ArrayList<>(validate(stages));
         if (stages != null && !stages.isEmpty()) {
             if (stages.size() > MAX_APPENDED_STAGES) {
-                errors.add("原版全局成绩表最多支持追加 " + MAX_APPENDED_STAGES + " 个关卡");
+                errors.add("The original score table supports up to " + MAX_APPENDED_STAGES + " additional stages.");
             }
             if (stages.stream().anyMatch(stage -> stage != null && stage.slot() > stages.size())) {
-                errors.add("追加模式需要从 1 开始连续编号，请补齐缺少的关卡");
+                errors.add("Use consecutive slots starting at 1. Choose Project → Renumber in List Order to fix gaps.");
             }
         }
         return List.copyOf(errors);
@@ -104,7 +104,7 @@ public final class HellStageCompiler {
         }
         for (Path destination : output) {
             if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
-                throw new IOException("关卡输出已存在，请使用新目录 " + destination);
+                throw new IOException("Choose a new folder. This file already exists · " + destination);
             }
         }
         Files.createDirectories(outputDir);
@@ -120,7 +120,7 @@ public final class HellStageCompiler {
             }
             List<Integer> slots = stages.stream().map(HellStage::slot).toList();
             if (!stages.equals(read(bsdxRoot, work, slots, append))) {
-                throw new IOException("关卡编译结果与项目不一致");
+                throw new IOException("The compiled stages differ from the project.");
             }
             for (Path destination : output) {
                 Files.move(work.resolve(destination.getFileName()), destination);
@@ -153,37 +153,37 @@ public final class HellStageCompiler {
         HellDispatch.verify(dispatch, count);
         if (append) {
             if (slots.size() != count - SLOT_COUNT || slots.stream().distinct().count() != slots.size()) {
-                throw new IOException("追加脚本数量与选关表不一致");
+                throw new IOException("The number of appended scripts does not match the stage menu.");
             }
             HellDispatch.extend(source, count - SLOT_COUNT);
             for (int n = 1; n <= count - SLOT_COUNT; n++) {
                 if (!dispatch.getStringTable().get(FIRST_SCRIPT + SLOT_COUNT + n - 1).equals(scriptName(n))) {
-                    throw new IOException("第 " + n + " 个追加关卡的脚本注册错误");
+                    throw new IOException("Stage " + n + " has an invalid script entry in the appended section.");
                 }
             }
         }
         HellScriptReader.compareCode(dispatch.getInstructions(), source.getInstructions());
         if (!dispatch.getStringTable().subList(0, FIRST_SCRIPT).equals(source.getStringTable().subList(0, FIRST_SCRIPT))) {
-            throw new IOException("Hell.bin 的公共字符串发生改变");
+            throw new IOException("The shared strings in Hell.bin changed.");
         }
         for (int row = 0; row < SLOT_COUNT; row++) {
             String name = dispatch.getStringTable().get(FIRST_SCRIPT + row);
             if ((append || !name.equals(scriptName(row + 1)))
                     && (!name.equals(source.getStringTable().get(FIRST_SCRIPT + row))
                     || !menu.getData().get(row).equals(original.getData().get(row)))) {
-                throw new IOException("未编辑的第 " + (row + 1) + " 关被改变");
+                throw new IOException("Unedited stage " + (row + 1) + " changed.");
             }
         }
         List<HellStage> stages = new ArrayList<>();
         for (Integer slot : slots) {
             if (slot == null || slot < 1 || slot > (append ? count - SLOT_COUNT : SLOT_COUNT)) {
-                throw new IllegalArgumentException("未知关卡编号 " + slot);
+                throw new IllegalArgumentException("Unknown stage slot " + slot);
             }
             int index = (append ? SLOT_COUNT : 0) + slot - 1;
             String name = dispatch.getStringTable().get(FIRST_SCRIPT + index);
             // CallScript 与原版保持一致，使用不含 .bin 的名称，不接受外部路径。
             if (!name.equals(scriptName(slot))) {
-                throw new IOException("第 " + slot + " 关未注册 " + scriptName(slot));
+                throw new IOException("Stage " + slot + " has no entry for " + scriptName(slot));
             }
             List<Object> row = menu.getData().get(index);
             Bin script = loadScript(outputDir.resolve(name + ".bin"));
@@ -195,7 +195,7 @@ public final class HellStageCompiler {
                 throw new IOException(name + ".bin " + e.getMessage(), e);
             }
             if (!row.equals(rowFor(stage, original.getData().get(slot - 1)))) {
-                throw new IOException("第 " + slot + " 关选关信息与实际部署不一致");
+                throw new IOException("Stage " + slot + " has different menu and deployment data.");
             }
             stages.add(stage);
         }
@@ -238,13 +238,13 @@ public final class HellStageCompiler {
         ByteBuffer header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
         int columns = DESCRIPTION + 1;
         if (bytes.length < Integer.BYTES * (columns + 1) || header.getInt() != columns) {
-            throw new IOException("地狱选关表须包含 23 列 " + path);
+            throw new IOException("Expected 23 columns in the Hell stage menu · " + path);
         }
         for (int i = 0; i < columns; i++) {
             int type = header.getInt();
             boolean text = i == TITLE || i == DESCRIPTION;
             if (text ? type != DAT_COLUMN_TYPE_STRING : type != DAT_COLUMN_TYPE_INT_NEW && type != DAT_COLUMN_TYPE_DATA) {
-                throw new IOException("地狱选关表第 " + (i + 1) + " 列类型错误 " + path);
+                throw new IOException("Stage menu column " + (i + 1) + " has an invalid type · " + path);
             }
         }
         return new DatParser().parse(bytes, MENU, CHARSET.name());
@@ -254,7 +254,7 @@ public final class HellStageCompiler {
         Dat menu = parseMenu(path);
         int rows = menu.getData().size();
         if (append ? rows <= SLOT_COUNT || rows > SLOT_COUNT + MAX_APPENDED_STAGES : rows != SLOT_COUNT) {
-            throw new IOException("BSDX 地狱选关表的行数与编译模式不符 " + path);
+            throw new IOException("The stage count does not match the export mode · " + path);
         }
         return menu;
     }
