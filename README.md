@@ -16,11 +16,22 @@
 </p>
 
 <p align="center">
+  <a href="docs/stage-studio.md">Stage Studio</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">Desktop guide</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">Player guide</a> &nbsp;·&nbsp;
   <a href="tools/bfe_delivery/README.md">Build a MOD</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Documentation</a>
 </p>
+
+## Build a Hell campaign in Stage Studio
+
+Open **Stage Studio** on the development branch to position enemies, edit reinforcements, and export a complete `05ModBfe.pac`. The included **OVERDRIVE** project adds stages 101–120 while keeping all 100 original stages. Each new encounter has a different map and a dedicated enemy lineup at Hell level 101.
+
+<p align="center">
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio showing the four opening units and two reinforcement waves in stage 110" width="100%"></a>
+</p>
+
+Stage Studio was added after the v1.3.0 release. Map artwork and game data come from your local DiveX installation with the character MOD. [Editor guide and stage list](docs/stage-studio.md) · [Editable project](src/main/resources/stage/overdrive.json)
 
 ## Inside the Hell Script editor
 

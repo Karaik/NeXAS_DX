@@ -45,6 +45,10 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\your-output\Kou.waz'
 
 默认编码是 `windows-31j`。BFE PC 汉化样本有使用 GBK 的情况，需要调用相应编解码器时明确指定字符集。源码中的设置菜单当前没有在主窗口启用。BFE 在 JSON 所在目录生成、且原同名二进制已存在时，会将目标放入 `generated/`。其他分支请先单独指定输出位置。
 
+## Stage Studio
+
+顶部 **Stage Studio** 在独立窗口中打开[可视化关卡编辑器](stage-studio.md)。选择已安装角色 MOD 的游戏目录后，可以在真实地图上拖动开场位置、设置增援条件、保存 JSON，并导出或重新读取一份关卡版 05。默认的 OVERDRIVE 工程在原版之后追加 20 关。
+
 ## Hell Script
 
 1. 将 **Input** 指向已解包的 BSDX 资源目录。根目录应能直接找到 `HellConfig.dat`、`Hell.bin` 和所选关卡的子脚本。保留配套的地图、机体和全局脚本数据。

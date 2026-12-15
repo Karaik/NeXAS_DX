@@ -16,11 +16,22 @@
 </p>
 
 <p align="center">
+  <a href="docs/stage-studio.md">关卡工坊</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">桌面操作</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">玩家指南</a> &nbsp;·&nbsp;
   <a href="tools/bfe_delivery/README.md">构建 MOD</a> &nbsp;·&nbsp;
   <a href="docs/README.md">文档索引</a>
 </p>
+
+## 用 Stage Studio 编排地狱关卡
+
+在开发版里打开 **Stage Studio**，直接拖动机体布阵、编排增援并导出完整的 `05ModBfe.pac`。随附的 **OVERDRIVE** 工程保留原版 100 关，另加第 101～120 关。每关使用不同的地图和敌方阵容，地狱度均为 101。
+
+<p align="center">
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="第 110 关「拳闘祭」的四台开场机和两批增援" width="100%"></a>
+</p>
+
+Stage Studio 在 v1.3.0 发布后加入开发版。地图图像和游戏数据从本机已安装角色 MOD 的 DiveX 目录读取。 [编辑方法及关卡列表](docs/stage-studio.md) · [可编辑的工程文件](src/main/resources/stage/overdrive.json)
 
 ## 打开地狱关卡，对照地图和脚本
 

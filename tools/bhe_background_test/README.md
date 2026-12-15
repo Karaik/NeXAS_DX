@@ -1,5 +1,25 @@
 # BSDX后台静音测试
 
+## OVERDRIVE
+
+[逐关记录](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)和[第 100 关切到第 120 关的复测](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive-menu.json)来自实际菜单、角色选择和战斗。第 101～120 关逐关更换玩家。初始器和旧版案例在下文单独说明。
+
+在仓库根目录执行下列命令。游戏须已关闭，存档能在普通菜单选到目标角色，原配置允许窗口化后台运行。每次启动都用新标签。命令复制隔离存档，所有战斗均由原生脚本和游戏 CPU 驱动，测试期间玩家待机。
+
+```powershell
+$label = 'confirm-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+python -B tools/bhe_background_test/stage.py --label $label --row-offset 100 --slots 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 --players 33 39 53 104 105 106 107 108 109 110 111 112 113 10 77 76 65 56 35 103
+if ($LASTEXITCODE -eq 0) {
+    python -B tools/bhe_background_test/stage_report.py --row-offset 100 --labels $label
+}
+```
+
+可分批运行。各次 `--players` 与 `--slots` 一一对应，最终汇总时把所有不同标签依次写在 `--labels` 后面。省略 `--pac` 使用已安装的 05。测试新候选时提供仓库内的独立 `05ModBfe.pac` 路径。每个关卡只计一次，单次限定帧数的诊断场次不作为完整战斗证据。
+
+报告核对原生脚本名、两次加载、初始坐标与战斗修正值、实际 CPU 表号、动作选择和出招。增援队列登记与实际登场分别计数。每场还须检查存档、进程退出、静音、前台采样和受管副本回收。早期观察器因错误拦截函数内部位置导致的退出异常已修复，失败场次不计入报告。
+
+## 通用入口
+
 从[本地交付说明](../bfe_delivery/README.md)确定本次验收的候选包，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
 用户授权Frida后台实操后新增的专用测试工具。专用控制器与测试源码在此目录，`tools/bhe_runtime_session.py`仅增加显式opt-in接入；运行实例使用`target/bhe-playable-runtime/frida-background-*`，继续接受现有输入保护、使用锁、生命周期及退出回收。小报告独立写入`target/bhe-background-tests`。不复制或修改仓库外内容，不提交游戏/PAC/存档/Replay。

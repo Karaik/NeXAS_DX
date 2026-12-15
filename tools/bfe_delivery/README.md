@@ -25,6 +25,21 @@ BFE 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source
 
 `-VerifyInstalled` 按实际加载顺序，对照新构建的全量 03、累计 05 与已安装分层包的全部有效成员，逐个核对名称和解压后的字节。它同时核对 EXE、已安装配置、透的两个独立声组及现有六件 ZIP。需要改变游戏内容时可省去这个开关。封包本身始终要通过逐项解压比对。
 
+## 关卡版交付
+
+[Stage Studio](../../docs/stage-studio.md) 可以从现有角色版或关卡版直接生成一份可试玩的完整 05。开发流程中的 `-VerifyInstalled` 仍会重建角色资源，独立检查已安装的关卡和 20 个 AI 表，并在内存中还原原机体与基线对照。最终版共有 4,729 个有效成员，其中 22 个是关卡入口、选关表和 20 个子脚本。
+
+下列示例只适用于从**未安装关卡的八机版**首次生成受管交付回执。输入需要关卡编译器导出的 22 个文件和 20 份已写入 `HELL_EX` 的 MEK，平铺放入 `$assets`。另将同批次的完整 05 放在 `$pac`。这些是编译期间的中间文件，交付清理后无需保留。
+
+```powershell
+$project = 'src/main/resources/stage/overdrive.json'
+$build = python -B tools/bfe_delivery/hell.py prepare --assets $assets --pac $pac --project $project
+$run = Split-Path $build -Parent
+python -B tools/bfe_delivery/named.py inspect --build $build
+```
+
+先按[实机流程](../bhe_background_test/README.md#overdrive)验证这份 05。然后使用下文的 `named.py generate`、`verify`、`install` 和六件 ZIP 导出步骤。发布时使用本批次真实回执和证据，示例见[二十关报告](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)。分享包中不添加 README、说明、截图或工程文件。
+
 ## 单机体和单资源试改
 
 在已有命名试玩版的基础上，先导出准备修改的资源。下面两组命令分别演示月詠和单张图片。

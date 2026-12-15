@@ -16,11 +16,22 @@
 </p>
 
 <p align="center">
+  <a href="docs/stage-studio.md">ステージ制作</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">デスクトップ版の使い方</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">プレイヤーガイド</a> &nbsp;·&nbsp;
   <a href="tools/bfe_delivery/README.md">MOD のビルド</a> &nbsp;·&nbsp;
   <a href="docs/README.md">資料一覧</a>
 </p>
+
+## Stage Studio で地獄のステージを作る
+
+開発版の **Stage Studio** では、敵機をドラッグして配置し、増援の条件を設定して `05ModBfe.pac` に書き出せます。サンプルの **OVERDRIVE** は原作の全 100 ステージを残したまま、101～120 を追加します。20 ステージすべてで地獄度を 101 に設定し、マップと敵の編成を変えています。
+
+<p align="center">
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="ステージ 110「拳闘祭」の初期配置 4 機と 2 回の増援" width="100%"></a>
+</p>
+
+Stage Studio は v1.3.0 のリリース後に開発版に追加されました。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
 
 ## バルド地獄のステージを編集する
 
