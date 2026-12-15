@@ -1,4 +1,9 @@
-"""Refresh nine BHE initializer pairs from the installed named release.
+"""Build a local resource override or refresh initializer pairs from the installed release.
+
+  python -B tools/bfe_delivery/bhe_init.py prepare --actor tsukuyomi
+  # Edit the exported DX files in the printed edit directory.
+  python -B tools/bfe_delivery/bhe_init.py pack --actor tsukuyomi
+  # For one existing media file, replace --actor tsukuyomi with --asset NAME.png.
 
   python -B tools/bfe_delivery/bhe_init.py prepare
   # Java reads target/bhe-init-build/inputs and writes only the 18 files in patched.
@@ -16,7 +21,7 @@ from contextlib import ExitStack
 from hashlib import sha256
 import heapq
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import struct
 import subprocess
 import sys
@@ -152,64 +157,86 @@ def overlay(source, destination, replacements):
         out.write(struct.pack("<I", len(encoded)))
 
 
-def actor_keys(actor):
-    require(actor in ACTORS + EXTRA, f"Unknown actor {actor}")
-    keys = {actor + ".mek", actor + ".waz"}
+def local_keys(scope):
+    if scope.endswith((".png", ".ogg", ".wav")):
+        reserved = os.path.isreserved(scope) if hasattr(os.path, "isreserved") else PureWindowsPath(scope).is_reserved()
+        require(PureWindowsPath(scope).name == scope and ":" not in scope and not reserved,
+                "Expected one existing media filename")
+        return {scope}
+    require(scope in ACTORS + EXTRA, f"Unknown actor {scope}")
+    keys = {scope + ".mek", scope + ".waz"}
     # 赤緒机体使用原版的 SPM，两个 WAZ 文件名都要覆盖。
-    if actor != "akao":
-        keys.add(actor + ".spm")
+    if scope != "akao":
+        keys.add(scope + ".spm")
     return keys
 
 
-def actor_inputs(actor, *, create):
-    keys = actor_keys(actor)
-    if actor == "akao":
+def local_inputs(scope, *, create):
+    keys = local_keys(scope)
+    if scope == "akao":
         keys.add("赤緒.waz")
     baseline = effective(keys)
-    folder = checked(named.INIT / "local" / actor)
+    folder = checked(named.INIT / "local" / scope)
     original, work = checked(folder / "original"), checked(folder / "edit")
-    visible = actor_keys(actor)
+    visible = local_keys(scope)
     if create and not folder.exists():
         folder.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
-            staged = Path(tmp) / actor
+            staged = Path(tmp) / scope
             for name in ("original", "edit"):
                 (staged / name).mkdir(parents=True)
                 for key in sorted(visible):
                     (staged / name / key).write_bytes(baseline[key][1])
             staged.rename(folder)
     require(flat(original, visible) == {k: baseline[k][1] for k in visible},
-            f"Installed {actor} changed. Preserve your edits before re-exporting.")
+            f"Installed {scope} changed. Preserve your edits before re-exporting.")
     return baseline, work
 
 
-def prepare_actor(actor):
+def prepare_local(scope):
     named.check_installed()
-    return actor_inputs(actor, create=True)[1]
+    return local_inputs(scope, create=True)[1]
 
 
-def check_actor(actor):
-    env = dict(os.environ, NEXAS_LOCAL_ACTOR=actor)
+def check_actor(scope):
+    env = dict(os.environ, NEXAS_LOCAL_ACTOR=scope)
     subprocess.run(["pwsh", "-NoProfile", "-File", str(base.ROOT / "tools/Invoke-BheChecks.ps1"),
                     "-Test", "ActorUpdateTest#validateEdit"], env=env, cwd=base.ROOT,
                    stdout=sys.stderr, check=True)
 
 
-def pack_actor(actor, *, validate=check_actor):
+def validate_media(name, original, edited):
+    if name.endswith(".png"):
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(BytesIO(original), formats=["PNG"]) as source, Image.open(BytesIO(edited), formats=["PNG"]) as image:
+            require(source.size == image.size, "Changing dimensions requires a full build")
+            image.load()
+    else:
+        # Keep the original container and verify the whole audio stream without writing files.
+        fmt = name.rsplit(".", 1)[1]
+        subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-protocol_whitelist", "pipe", "-f", fmt,
+                        "-i", "pipe:0", "-map", "0:a:0", "-f", "null", "-"], input=edited, check=True)
+
+
+def pack_local(scope, *, validate=check_actor):
     previous = named.check_installed()
-    baseline, work = actor_inputs(actor, create=False)
-    content = flat(work, actor_keys(actor))
-    require(content.keys() == actor_keys(actor), "Missing actor files")
+    baseline, work = local_inputs(scope, create=False)
+    content = flat(work, local_keys(scope))
+    require(content.keys() == local_keys(scope), "Missing scope files")
     changes = {key: data for key, data in content.items() if data != baseline[key][1]}
     if not changes:
         return None
-    validate(actor)
-    require(flat(work, actor_keys(actor)) == content, "Files changed during validation")
-    require(flat(work.parent / "original", actor_keys(actor)) == {k: baseline[k][1] for k in content},
+    if scope in ACTORS + EXTRA:
+        validate(scope)
+    else:
+        validate_media(scope, baseline[scope][1], changes[scope])
+    require(flat(work, local_keys(scope)) == content, "Files changed during validation")
+    require(flat(work.parent / "original", local_keys(scope)) == {k: baseline[k][1] for k in content},
             "Source files changed during validation")
     if "akao.waz" in changes:
         changes["赤緒.waz"] = changes["akao.waz"]
-    return write_pair(previous, baseline, changes, actor)
+    return write_pair(previous, baseline, changes, scope)
 
 
 def verify_pair(folder, previous, patches, actor=None):
@@ -217,11 +244,11 @@ def verify_pair(folder, previous, patches, actor=None):
     if actor is None:
         require(patches.keys() in (PATCHES, LINE_PATCHES), "Unexpected initializer update set")
     else:
-        allowed = actor_keys(actor)
+        allowed = local_keys(actor)
         if actor == "akao" and "akao.waz" in patches:
             allowed.add("赤緒.waz")
             require("赤緒.waz" in patches, "Missing Akao alias")
-        require(patches and patches.keys() <= allowed, "Unexpected local actor update set")
+        require(patches and patches.keys() <= allowed, "Unexpected local update set")
     if "赤緒.waz" in patches:
         require(patches["akao.waz"] == patches["赤緒.waz"], "Akao.waz and 赤緒.waz differ")
     update = previous["eightUpdate"]
@@ -254,7 +281,10 @@ def run_name(identity):
 def description(run, folder, identity):
     game = base.RELEASE / "game"
     main, alt = run / named.PATCH, run / "alternate" / named.PATCH
-    return dict(schema=SCHEMA, buildRoot=str(run), packageKind="actor" if "actor" in identity else "bhe-init", identity=identity,
+    kind = "bhe-init"
+    if "actor" in identity:
+        kind = "actor" if identity["actor"] in ACTORS + EXTRA else "media"
+    return dict(schema=SCHEMA, buildRoot=str(run), packageKind=kind, identity=identity,
                 exe=str(game / base.EXE), exeSha256=base.record(game / base.EXE)["sha256"],
                 pac=str(main), pacSha256=base.record(folder / named.PATCH)["sha256"],
                 alternateVoicePac=str(alt), alternateVoiceSha256=base.record(folder / "alternate" / named.PATCH)["sha256"])
@@ -319,9 +349,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--lines", action="store_true", help="Use the separate twenty-actor lines build")
     mode.add_argument("--actor", type=str.lower, choices=ACTORS + EXTRA)
+    mode.add_argument("--asset", type=str.casefold, help="One existing PNG, OGG or WAV filename")
     args = parser.parse_args()
-    if args.actor:
-        value = prepare_actor(args.actor) if args.action == "prepare" else pack_actor(args.actor)
+    if args.actor or args.asset:
+        if args.asset:
+            require(args.asset.endswith((".png", ".ogg", ".wav")), "Expected a PNG, OGG or WAV filename")
+        scope = args.actor or args.asset
+        value = prepare_local(scope) if args.action == "prepare" else pack_local(scope)
         print(value or "No differences. Both installed banks remain unchanged.")
     else:
         print(prepare(lines=args.lines) if args.action == "prepare" else pack(lines=args.lines))

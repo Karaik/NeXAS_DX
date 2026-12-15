@@ -249,7 +249,9 @@ def prepare(build, guide, evidence, cases):
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
-        title = "初始器验收记录" if build.parent.parent == INIT / "runs" else "八机验收记录"
+        title = "八机验收记录"
+        if build.parent.parent == INIT / "runs":
+            title = "局部更新验收记录" if build.parent.name.startswith("run_local_") else "初始器验收记录"
         manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
     switch = switch_script(files, alt4, alt5)
     release = dict(previous)

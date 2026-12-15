@@ -14,40 +14,73 @@ from test_trio import archive
 
 
 class InitializerTest(unittest.TestCase):
+    def test_existing_picture_only_and_original_canvas_size(self):
+        import io
+        from PIL import Image
+        picture = "portrait.png"
+        canvas = io.BytesIO()
+        Image.new("RGBA", (16, 16)).save(canvas, format="PNG")
+        self.add_picture(picture, canvas.getvalue())
+        staged = init.prepare_local(picture) / picture
+        self.assertIsNone(init.pack_local(picture))
+        Image.new("RGBA", (12, 12)).save(staged)
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            init.pack_local(picture)
+        Image.new("RGBA", (16, 16), "white").save(staged)
+        build = init.pack_local(picture)
+        self.assertEqual({picture}, set(base.load(build)["identity"]["patched"]))
+        named.inspect(build)
+        for path in ("../portrait.png", "new.png", "BatVoice.grp", "system.dat"):
+            with self.assertRaises(ValueError):
+                init.prepare_local(path)
+        self.assertEqual(self.initial, self.fixture.inventory())
+
+    def add_picture(self, name, data):
+        receipt = named.check_installed()
+        path = self.game / "02ModBhe.pac"
+        with ExitStack() as stack:
+            old = Archive(path, stack)
+            items = {entry[0]: old.read(key) for key, entry in old.members.items()}
+        path.write_bytes(archive({**items, name: data}))
+        receipt["gameFiles"][path.name] = base.record(path)
+        receipt["bytes"] = sum(f["size"] for f in receipt["gameFiles"].values())
+        (self.root / base.BUILD).write_bytes(base.jsonbytes(receipt))
+        self.initial = self.fixture.inventory()
+
     def test_local_edit_reuses_both_banks_and_changes_one_member(self):
-        edits = init.prepare_actor("yuri")
+        edits = init.prepare_local("yuri")
         self.assertEqual({"yuri.waz", "yuri.mek", "yuri.spm"}, {p.name.lower() for p in edits.iterdir()})
-        self.assertIsNone(init.pack_actor("yuri", validate=lambda _: None))
+        self.assertIsNone(init.pack_local("yuri", validate=lambda _: None))
         self.assertFalse((self.work / "runs").exists())
         edited = edits / "yuri.waz"
         edited.write_bytes(b"edited skill")
-        self.assertEqual(edits, init.prepare_actor("yuri"))
+        self.assertEqual(edits, init.prepare_local("yuri"))
         self.assertEqual(b"edited skill", edited.read_bytes())
-        build = init.pack_actor("yuri", validate=lambda _: None)
+        build = init.pack_local("yuri", validate=lambda _: None)
         self.assertEqual({"yuri.waz"}, set(base.load(build)["identity"]["patched"]))
-        self.assertEqual(build, init.pack_actor("yuri", validate=lambda _: None))
+        self.assertEqual(build, init.pack_local("yuri", validate=lambda _: None))
         _, src, _, _ = named.inspect(build)
         with ExitStack() as stack:
             for key in ("pac", "alternateVoicePac"):
                 self.assertEqual(Archive(src[key], stack).read("yuri.waz"), b"edited skill")
         self.assertEqual(self.initial, self.fixture.inventory())
         with self.assertRaisesRegex(ValueError, "during validation"):
-            init.pack_actor("yuri", validate=lambda _: edited.write_bytes(b"changed again"))
+            init.pack_local("yuri", validate=lambda _: edited.write_bytes(b"changed again"))
         (edits.parent / "original" / "yuri.waz").write_bytes(b"stale source")
         with self.assertRaisesRegex(ValueError, "Installed"):
-            init.prepare_actor("yuri")
+            init.prepare_local("yuri")
 
     def test_local_akao_mirrors_aliases_and_rejects_unrelated_or_stale_edits(self):
-        edits = init.prepare_actor("akao")
+        edits = init.prepare_local("akao")
         (edits / "akao.waz").write_bytes(b"local")
-        build = init.pack_actor("akao", validate=lambda _: None)
+        build = init.pack_local("akao", validate=lambda _: None)
         self.assertEqual({"akao.waz", "赤緒.waz"}, set(base.load(build)["identity"]["patched"]))
         named.inspect(build)
         (edits / "Tama02.waz").write_bytes(b"unrelated")
         with self.assertRaises(ValueError):
-            init.pack_actor("akao", validate=lambda _: None)
+            init.pack_local("akao", validate=lambda _: None)
         with self.assertRaises(ValueError):
-            init.prepare_actor("../game")
+            init.prepare_local("../game")
         self.assertEqual(self.initial, self.fixture.inventory())
 
     def setUp(self):
