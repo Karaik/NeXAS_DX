@@ -111,18 +111,69 @@ class LayeredAssetDeliveryTest {
         }
     }
 
+    @Test void deliveryChecksUseTheWrittenMekWithoutEnumeratingTheSourcePool() throws Exception {
+        var fixture = fixtureWithRealMekAndMaterial();
+        fixture.assets().getValidationContext().baseline().setMekByFileName(new java.util.LinkedHashMap<>() {
+            @Override
+            public java.util.Set<Map.Entry<String, com.giga.nexas.dto.bsdx.mek.Mek>> entrySet() {
+                throw new AssertionError("Validation must not enumerate the mutable source pool");
+            }
+        });
+        AssetDeliveryValidator.validate(fixture.request(), fixture.assets());
+    }
+
+    @Test void duplicateImageChipsAreResolvedOncePerPassAndRecheckedAfterAnEdit() throws Exception {
+        var fixture = fixtureWithRealMekAndMaterial();
+        var assets = fixture.assets();
+        var output = assets.getOutputRootDir();
+        var image = output.resolve("image.png");
+        Files.write(image, new byte[]{1});
+        Spm data = spm("image.png");
+        var page = data.getPageData().get(0);
+        var chip = page.getChipData().get(0);
+        page.setChipData(List.of(chip, chip));
+        page.setNumChipData(2);
+        generate(output.resolve("private.spm"), data);
+        addPrivateSprite(output);
+        var records = new java.util.ArrayList<String>();
+        assets.setResolvedMediaSources(new java.util.LinkedHashMap<>() {
+            @Override public String put(String name, String origin) {
+                records.add(name);
+                return super.put(name, origin);
+            }
+        });
+        var request = fixture.request();
+        request.setBsdxStaticAssetRoot(temp.resolve("no-original-media"));
+        AssetDeliveryValidator.validate(request, assets);
+        assertEquals(1, java.util.Collections.frequency(records, "image.png"));
+        Files.delete(image);
+        AssetDeliveryValidator.validate(request, assets);
+        assertTrue(assets.getUnresolvedImageReferences().containsKey("image.png"));
+    }
+
+    private void addPrivateSprite(Path output) throws Exception {
+        Waz waz = (Waz) service.parse(output.resolve("private.waz").toString(), "windows-31j").getData();
+        var sprite = new CEventSprite(13);
+        sprite.setSpmFileSequence(0);
+        sprite.setActionGroupNumber(0);
+        sprite.setActionNumber(0);
+        sprite.setStartFrame(0);
+        sprite.setEndFrame(0);
+        var unit = new SkillUnit(0, "sprite");
+        unit.getSkillInfoObjectList().add(sprite);
+        var phase = new Waz.Skill.SkillPhase();
+        phase.getSkillUnitCollection().add(unit);
+        waz.getSkillList().get(0).setPhaseQuantity(1);
+        waz.getSkillList().get(0).getPhasesInfo().add(phase);
+        generate(output.resolve("private.waz"), waz);
+    }
+
     @Test void absentImageInReferencedAnimationDoesNotBlockRealPacking() throws Exception {
         var fixture = fixtureWithRealMekAndMaterial();
         var req = fixture.request(); req.setBsdxStaticAssetRoot(temp.resolve("no-original-media"));
         req.setExternalStaticAssetRoot(temp.resolve("no-donor"));
         Path output = fixture.assets().getOutputRootDir();
-        Waz waz = (Waz) service.parse(output.resolve("private.waz").toString(), "windows-31j").getData();
-        var sprite = new CEventSprite(13); sprite.setSpmFileSequence(0); sprite.setActionGroupNumber(0); sprite.setActionNumber(0);
-        sprite.setStartFrame(0); sprite.setEndFrame(0);
-        var unit = new SkillUnit(0, "sprite"); unit.getSkillInfoObjectList().add(sprite);
-        var phase = new Waz.Skill.SkillPhase(); phase.getSkillUnitCollection().add(unit);
-        waz.getSkillList().get(0).setPhaseQuantity(1); waz.getSkillList().get(0).getPhasesInfo().add(phase);
-        generate(output.resolve("private.waz"), waz);
+        addPrivateSprite(output);
         Files.deleteIfExists(output.resolve("image.png"));
         assertDoesNotThrow(() -> AssetDeliveryValidator.validate(req, fixture.assets()));
         assertTrue(fixture.assets().getUnresolvedImageReferences().containsKey("image.png"));
