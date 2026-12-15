@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases"><img alt="Windows releases" src="https://img.shields.io/badge/Windows-Download-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
 </p>
 
 <p align="center">
+  <a href="docs/sfw.md">SFW</a> &nbsp;·&nbsp;
   <a href="docs/stage-studio.md">关卡工坊</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">桌面操作</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">玩家指南</a> &nbsp;·&nbsp;
@@ -23,23 +24,38 @@
   <a href="docs/README.md">文档索引</a>
 </p>
 
-想从启动起就只显示文字和代码，打开 **NeXASStageStudio-SFW.exe** 或 **NeXASConverter-SFW.exe**。按 **F8** 联动切换，直接改脚本、看坐标表、按名称选图。**F5** 检查，**Ctrl+Enter** 应用。[纯文字模式图解 · 40–49](docs/sfw.md)
+## Windows x64 · v1.4.0
 
-## 用 Stage Studio 编排地狱关卡
+**[直接下载 ZIP · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [发布说明](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [纯文字模式](docs/sfw.md)
 
-**NeXASStageStudio.exe** 默认打开可视化布阵，也能用高级伪代码和底层调用编辑同一关。**Names** 切换英日显示名。随附的 **OVERDRIVE** 工程保留原版 100 关，用 20 张不同的 BHE 地图追加第 101～120 关。每关地狱度 101，四台不同敌机以镜像阵形同时开场。
+完整解压 ZIP 后，从下面四个入口中选一个。已内置 Java，请保留程序旁边的 `app` 和 `runtime` 目录。游戏资源和角色 MOD 需另行准备。
+
+| 用途 | 常规启动 | 纯文字启动 |
+| --- | --- | --- |
+| 用关卡工坊编排战斗 | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
+| 转换资源或编辑 BIN 脚本 | `NeXASConverter.exe` | `NeXASConverter-SFW.exe` |
+
+## 同一关，地图和代码两种视图
+
+在关卡工坊按 **F8** 切换视图。下图左右两边都是 **110 · Knuckle Carnival**，四台首发敌机、坐标和撤销记录始终对应同一份工程。
 
 <p align="center">
-  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="第 110 关，四种敌机在 BHE 海上通路按原版第 72 关的镜像阵形出击" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="v1.4.0 的第 110 关，左侧为地图布阵，右侧为 SFW 脚本和坐标表" width="100%"></a>
 </p>
 
-[看图操作，按编号查看 01–39 的说明](docs/stage-studio.md#主界面) · **01** 工程与保存 · **02** 英日名称 · **03** 连接游戏 · **04** 选关 · **05** 地图与难度 · **06** 敌方布阵 · **07** 玩家出生点 · **08** 波次 · **09** 脚本 · **10** 导出
+**地图布阵** · 拖动机体、套用阵形或添加增援。按 Ctrl+E 打开 **Script**，用 **High-level** 编写阵形，或用 **Low-level** 编辑原生调用。
 
-v1.4.0 已包含 Stage Studio。地图图像和游戏数据从本机已安装角色 MOD 的 DiveX 目录读取。 [编辑方法及关卡列表](docs/stage-studio.md) · [可编辑的工程文件](src/main/resources/stage/overdrive.json)
+**纯文字模式** · 直接编辑脚本，按 **F5** 检查，按 **Ctrl+Enter** 应用。保留手写注释用 **Source → Save Source**。两种视图都能通过 **Names** 切换英日显示名。
+
+**OVERDRIVE** 在原版 100 关之后追加第 101～120 关。每关使用不同的 BHE 地图，地狱度 101，四台不同敌机同时开场。连接已安装兼容角色 MOD 的 DiveX 目录后，可显示地图并导出 `05ModBfe.pac`。
+
+[可视化图解 · 01–39](docs/stage-studio.md#主界面) · [纯文字图解 · 40–49](docs/sfw.md) · [可编辑工程](src/main/resources/stage/overdrive.json)
 
 ## 打开地狱关卡，对照地图和脚本
 
 在 NeXAS_DX 中打开已解包的《BALDR SKY DiveX》资源目录，切到 **Hell Script**。从左侧选择关卡，就能同时查看地图、敌方机体和 BIN 脚本。图中的第 071 关加载了四种カゲロウ。
+
+要编辑已有的 **BIN 伪代码和 ASM**，从转换器进入 **Hell Script**，或在 **Workspace** 中右击 BSDX 的 `.bin`，选择 **Open as pseudo code**。独立窗口会直接回写所选文件，建议先复制一份。
 
 <p align="center">
   <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="第 071 关的地图预览、四个敌方机体槽位和内嵌脚本" width="100%"></a>
@@ -57,7 +73,7 @@ v1.4.0 已包含 Stage Studio。地图图像和游戏数据从本机已安装角
   <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo 模式下的四次 LoadMek 调用" width="49%"></a>
 </p>
 
-逐条修改指令时用 **ASM**，梳理函数调用时用 **Pseudo**。回编需要保留用于还原未改行的元数据。[BIN 编辑器说明](docs/bin-pseudo-editor.md)
+**v1.4.0 提醒** · 从 **Pseudo** 切到 **ASM** 或重新加载 BIN 之前，先点 **Compile Back**。否则未回编的修改会丢失。[BIN 编辑器说明](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -73,14 +89,19 @@ v1.4.0 已包含 Stage Studio。地图图像和游戏数据从本机已安装角
 
 ## 从一个 WAZ 文件开始
 
-1. 下载 [Windows 发行包](https://github.com/Karaik/NeXAS_DX/releases)，或从源码运行桌面程序。
-2. 在 **Workspace** 选择 **BALDR SKY DIVEX**。将 **Input** 指向文件所在目录，例如 [BSDX 的 WAZ 样本目录](src/main/resources/game/bsdx/waz)。只扫描当前这一层。
-3. 取消勾选 **Lock output path**，把 **Output** 设为独立目录。选中 `Kou.waz`，点击 **Parse selected**。
-4. 将 **Input** 切换到导出的 JSON 所在目录，再指定一个新的输出目录。保留文件名 `Kou.waz.json` 和字段 `extensionName`，点击 **Generate selected** 回写。
-
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace 同时显示 MEK、SPM、WAZ 的二进制和 JSON 列表，选中甲的相关文件" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.4.0 的 Workspace，01–04 标出引擎、目录、Kou.waz 选择和导出结果" width="100%"></a>
 </p>
+
+**01** · 打开 `NeXASConverter.exe`，进入 **Workspace**，选择 **BALDR SKY DIVEX**。
+
+**02** · 将 **Input** 设为 [WAZ 样本目录](src/main/resources/game/bsdx/waz)，取消勾选 **Lock output path**，把 **Output** 指向另一个目录。
+
+**03** · 在 **Binary files** 选中 `Kou.waz`，点击 **Parse selected**。
+
+**04** · 确认日志显示成功 1、失败 0，在输出目录找到 `Kou.waz.json`。
+
+要回写，把 **Input** 换成 JSON 所在目录，再指定一个新的 **Output** 目录。保留 `Kou.waz.json` 文件名和 `extensionName` 字段，点击 **Generate selected**。
 
 <details>
 <summary><strong>展开查看工作区支持的格式与文件名规则</strong></summary>

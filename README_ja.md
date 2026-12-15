@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases"><img alt="Windows releases" src="https://img.shields.io/badge/Windows-Download-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
 </p>
 
 <p align="center">
+  <a href="docs/sfw.md">SFW</a> &nbsp;·&nbsp;
   <a href="docs/stage-studio.md">ステージ制作</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">デスクトップ版の使い方</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">プレイヤーガイド</a> &nbsp;·&nbsp;
@@ -23,23 +24,38 @@
   <a href="docs/README.md">資料一覧</a>
 </p>
 
-画像を表示せずに作業するには、**NeXASStageStudio-SFW.exe** または **NeXASConverter-SFW.exe** を起動します。**F8** で連動するウィンドウの表示を切り替えられます。座標表やマップ名を確認しながらコードを編集し、**F5** で検証、**Ctrl+Enter** で反映します。[SFW 操作ガイド・40–49（中国語）](docs/sfw.md)
+## Windows x64 · v1.4.0
 
-## Stage Studio で地獄のステージを作る
+**[ZIP をダウンロード · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [リリースノート](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [SFW ガイド](docs/sfw.md)
 
-**NeXASStageStudio.exe** では、マップ上での配置に加えて、高水準の疑似コードと低水準の命令の両方で同じステージを編集できます。**Names** で表示名を英語と日本語に切り替えられます。**OVERDRIVE** は原作の 100 ステージを残し、BHE の異なるマップで 101～120 を追加します。全ステージが地獄度 101 で、4 種類の敵機が左右対称の陣形で同時に出現します。
+ZIP をすべて展開し、用途に合う起動ファイルを選んでください。Java は同梱されています。`app` と `runtime` は実行ファイルと同じ場所に置いてください。ゲームデータと機体 MOD は別途必要です。
+
+| 用途 | 通常起動 | テキスト表示で起動 |
+| --- | --- | --- |
+| Stage Studio でステージを作成 | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
+| ファイル変換・BIN スクリプト編集 | `NeXASConverter.exe` | `NeXASConverter-SFW.exe` |
+
+## 同じステージをマップとコードで編集
+
+Stage Studio で **F8** を押すと、マップとコードの表示が切り替わります。下図はどちらも **110 · Knuckle Carnival** です。開幕時の敵機 4 機の配置や編集履歴はそのまま引き継がれます。
 
 <p align="center">
-  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="BHE の海上通路に原作ステージ 72 の左右対称の配置を適用したステージ 110" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="v1.4.0 のステージ 110。左はマップ上の配置、右は SFW のコードと座標表" width="100%"></a>
 </p>
 
-[番号付き操作ガイド（中国語）](docs/stage-studio.md#主界面) · **01** プロジェクトと保存 · **02** 英語名と日本語名 · **03** ゲームフォルダー · **04** ステージ選択 · **05** 難易度とマップ · **06** 敵機 · **07** 自機の出現位置 · **08** 増援 · **09** スクリプト · **10** 書き出し
+**マップ表示** · 機体をドラッグして配置し、陣形や増援を設定します。Ctrl+E で **Script** を開き、**High-level** で陣形を、**Low-level** でゲームの命令を編集できます。
 
-v1.4.0 には Stage Studio が同梱されています。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
+**SFW 表示** · コードを直接編集し、**F5** で検証、**Ctrl+Enter** で反映します。コメントも残す場合は **Source → Save Source** を使います。どちらの表示でも **Names** で英語名と日本語名を切り替えられます。
+
+**OVERDRIVE** は原作の 100 ステージに 101～120 を追加します。各ステージには異なる BHE マップを使用し、地獄度 101 で 4 種類の敵機が同時に出現します。対応する機体 MOD を導入した DiveX のフォルダーを指定すると、マップの表示と `05ModBfe.pac` の書き出しができます。
+
+[マップ操作 · 01–39](docs/stage-studio.md#主界面) · [SFW 操作 · 40–49](docs/sfw.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
 
 ## バルド地獄のステージを編集する
 
 展開済みの『BALDR SKY DiveX』のリソースフォルダーを NeXAS_DX で開き、**Hell Script** に切り替えます。左側でステージを選ぶと、マップと敵の配置、BIN スクリプトを同じ画面で確認できます。ステージ 071 では 4 種類のカゲロウが登場します。
+
+既存の **BIN の疑似コードや ASM** を編集するには、コンバーターの **Hell Script** を開くか、**Workspace** で BSDX の `.bin` を右クリックして **Open as pseudo code** を選びます。単独の編集ウィンドウでは選択したファイルに直接書き戻すため、コピーを使ってください。
 
 <p align="center">
   <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="ステージ 071 のマップ、敵機の設定、スクリプトを表示した Hell Script 画面" width="100%"></a>
@@ -57,7 +73,7 @@ v1.4.0 には Stage Studio が同梱されています。マップ画像とゲ�
   <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo 表示での 4 回の LoadMek 呼び出し" width="49%"></a>
 </p>
 
-命令単位で編集するには **ASM**、関数の呼び出しを追うには **Pseudo** が便利です。未変更の行を復元するためのメタデータは残してください。[BIN エディターの仕様（英語）](docs/bin-pseudo-editor.md)
+**v1.4.0 の注意点** · **Pseudo** から **ASM** に切り替える前や BIN を再読み込みする前に、**Compile Back** で書き戻してください。未反映の編集内容が失われます。[BIN エディターの仕様（英語）](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -73,14 +89,19 @@ MOD の機体選択用画像をメニューの順に並べています。[機体
 
 ## WAZ ファイルを変換する
 
-1. [Windows 版](https://github.com/Karaik/NeXAS_DX/releases)を入手するか、ソースからデスクトップアプリを起動します。
-2. **Workspace** で **BALDR SKY DIVEX** を選び、**Input** に [WAZ サンプル](src/main/resources/game/bsdx/waz)のあるフォルダーを指定します。検索対象はその直下のファイルです。
-3. **Lock output path** のチェックを外して、**Output** に別のフォルダーを指定します。`Kou.waz` を選び、**Parse selected** を押します。
-4. **Input** を JSON の出力先に切り替え、**Output** に空のフォルダーを指定します。`Kou.waz.json` という名前と `extensionName` を維持し、**Generate selected** でバイナリに戻します。
-
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="MEK、SPM、WAZ のバイナリと JSON を一覧表示した Workspace" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.4.0 の Workspace。01～04 はエンジン、フォルダー、Kou.waz の選択、書き出し結果" width="100%"></a>
 </p>
+
+**01** · `NeXASConverter.exe` の **Workspace** で **BALDR SKY DIVEX** を選択します。
+
+**02** · **Input** に [WAZ サンプルのフォルダー](src/main/resources/game/bsdx/waz)を指定します。**Lock output path** を解除し、**Output** に別のフォルダーを指定します。
+
+**03** · **Binary files** で `Kou.waz` を選び、**Parse selected** を押します。
+
+**04** · ログで成功 1 件、失敗 0 件を確認し、出力先の `Kou.waz.json` を開きます。
+
+書き戻すときは、**Input** に JSON のフォルダーを、**Output** に新しいフォルダーを指定します。ファイル名 `Kou.waz.json` と `extensionName` を維持し、**Generate selected** を押します。
 
 <details>
 <summary><strong>Workspace の対応形式とファイル名の規則</strong></summary>

@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases"><img alt="Windows releases" src="https://img.shields.io/badge/Windows-Download-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
 </p>
 
 <p align="center">
+  <a href="docs/sfw.md">SFW</a> &nbsp;·&nbsp;
   <a href="docs/stage-studio.md">Stage Studio</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">Desktop guide</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">Player guide</a> &nbsp;·&nbsp;
@@ -23,23 +24,38 @@
   <a href="docs/README.md">Documentation</a>
 </p>
 
-For a **text-only workspace**, launch `NeXASStageStudio-SFW.exe` or `NeXASConverter-SFW.exe`. Press **F8** to switch in linked windows. Edit the script, inspect coordinates and search maps without displaying artwork. **F5** checks the draft and **Ctrl+Enter** applies it. [SFW guide · 40–49](docs/sfw.md)
+## Windows x64 · v1.4.0
 
-## Build a Hell campaign in Stage Studio
+**[Download ZIP · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [Release notes](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [SFW guide](docs/sfw.md)
 
-Open **NeXASStageStudio.exe** to drag units onto a map or edit the same stage in high-level pseudocode and low-level native calls. **Names** switches labels between English and Japanese. The included **OVERDRIVE** project adds stages 101–120 on 20 different BALDR HEART EXE maps. Each stage opens with four distinct enemies in a mirrored formation at Hell level 101.
+Extract the entire ZIP and open one of the four launchers. Java is included. Keep `app` and `runtime` beside the executables. Game data and character MODs are separate.
+
+| Choose a tool | Visual startup | Text-only startup |
+| --- | --- | --- |
+| Build a campaign in Stage Studio | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
+| Convert files or edit BIN scripts | `NeXASConverter.exe` | `NeXASConverter-SFW.exe` |
+
+## One stage, two views
+
+Press **F8** in Stage Studio to switch between the map and editable code. Both views below show **110 · Knuckle Carnival**. The four starting enemies, their coordinates and your project history stay in sync.
 
 <p align="center">
-  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio with four different enemies in the original DX 72 formation on an offshore BHE map" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="Stage 110 in v1.4.0 with the visual deployment on the left and SFW code and coordinates on the right" width="100%"></a>
 </p>
 
-[Numbered walkthrough](docs/stage-studio.md#主界面) · **01** Project and save · **02** EN / JP names · **03** Game folder · **04** Stage list · **05** Difficulty and map · **06** Enemies · **07** Player spawn · **08** Waves · **09** Script · **10** Export Pack
+**On the map** · Drag a unit, choose a formation or add a wave. Open **Script** with Ctrl+E to edit formations in **High-level** or native calls in **Low-level**.
 
-Stage Studio ships with v1.4.0. Map artwork and game data come from your local DiveX installation with the character MOD. [Editor guide and stage list](docs/stage-studio.md) · [Editable project](src/main/resources/stage/overdrive.json)
+**In SFW** · Edit the script directly. **F5** checks the draft and **Ctrl+Enter** applies it. Use **Source → Save Source** to keep comments. **Names** switches labels between EN and JP in either view.
+
+**OVERDRIVE** adds stages 101–120 to the original 100 stages. Each uses a different BHE map and starts with four distinct enemies at Hell level 101. Connect a compatible modded DiveX folder for map artwork and `05ModBfe.pac` export.
+
+[Visual guide · 01–39](docs/stage-studio.md#主界面) · [SFW guide · 40–49](docs/sfw.md) · [Editable project](src/main/resources/stage/overdrive.json)
 
 ## Inside the Hell Script editor
 
 Open an extracted **BALDR SKY DiveX** resource folder in NeXAS_DX. Pick a stage on the left to inspect its map, enemy slots and BIN script together. Stage 071 below loads four variants of Kagerou.
+
+For the original **BIN Pseudo / ASM** editor, open **Hell Script** or right-click a BSDX `.bin` in **Workspace** and choose **Open as pseudo code**. The standalone editor writes to the selected file. Work on a copy.
 
 <p align="center">
   <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script editor showing stage 071, the arena preview, four enemy assignments and the embedded script" width="100%"></a>
@@ -57,7 +73,7 @@ In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears a
   <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo view of the same four LoadMek calls" width="49%"></a>
 </p>
 
-Use **ASM** for instruction-level edits and **Pseudo** to follow the calls. Preserve the metadata used to reconstruct unchanged lines. [BIN editor reference](docs/bin-pseudo-editor.md)
+**v1.4.0** · Use **Compile Back** before switching from **Pseudo** to **ASM** or reloading a BIN. Either action can discard uncompiled text. [BIN editor reference](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -73,14 +89,19 @@ These are the MOD’s selection sprites in menu order. [Find a pilot and try a c
 
 ## Your first conversion
 
-1. Open a [Windows release](https://github.com/Karaik/NeXAS_DX/releases) or run the desktop app from source.
-2. In **Workspace**, choose **BALDR SKY DIVEX**. Set **Input** to the folder containing your files, for example [the BSDX WAZ samples](src/main/resources/game/bsdx/waz). Scanning covers one directory level.
-3. Clear **Lock output path** and choose a separate **Output** directory. Select `Kou.waz` and click **Parse selected**.
-4. To rebuild, point **Input** at the exported JSON folder, choose a fresh output directory and use **Generate selected**. Keep the name `Kou.waz.json` and the `extensionName` field.
-
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace with binary and JSON files for MEK, SPM and WAZ and the Kou files selected" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace in v1.4.0 with the engine, folders, Kou.waz selection and successful export log marked 01–04" width="100%"></a>
 </p>
+
+**01** · Open **Workspace** in `NeXASConverter.exe` and select **BALDR SKY DIVEX**.
+
+**02** · Set **Input** to the [WAZ sample folder](src/main/resources/game/bsdx/waz). Clear **Lock output path** and choose a separate **Output** folder.
+
+**03** · Select `Kou.waz` in **Binary files** and click **Parse selected**.
+
+**04** · Check the log for one successful export. Open the output folder to find `Kou.waz.json`.
+
+To rebuild, set **Input** to the JSON folder and choose a fresh **Output** folder. Keep `Kou.waz.json` and `extensionName` intact, then click **Generate selected**.
 
 <details>
 <summary><strong>Workspace support and filename rules</strong></summary>

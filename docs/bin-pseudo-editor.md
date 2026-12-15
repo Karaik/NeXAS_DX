@@ -1,102 +1,35 @@
 # BIN Pseudo Editor
 
-Open **Hell Script** in the [desktop workspace](workspace.md) and choose a BSDX stage. Its embedded editor uses the same [BinPseudoEditorController](../src/main/java/com/giga/nexas/controller/BinPseudoEditorController.java) as the standalone editor. Stage metadata and BIN script edits are separate operations. **Save Metadata** updates the stage record. **Compile Back** writes the current script through its configured output path. Use the logged path to confirm the destination before loading another stage.
+The converter has two entry points for the [BIN editor](../src/main/java/com/giga/nexas/controller/BinPseudoEditorController.java). Both use the same Pseudo and ASM views.
 
-## Goal
+| Entry point | What **Compile Back** writes |
+| --- | --- |
+| [Hell Script](workspace.md#hell-script) → select a stage | The selected script in the `mod/` overlay. **Save Metadata** separately writes `mod/HellConfig.dat`. |
+| Workspace → right-click a BSDX script → **Open as pseudo code** | The selected BIN itself. Work on a copy. |
 
-This editor is for BSDX `.bin` stage / level scripts.
+> **v1.4.0** · Use **Compile Back** before switching from Pseudo to ASM, reloading or closing the standalone window. Uncompiled text can be lost. In [Stage Studio](stage-studio.md), **High-level** and **Low-level** edit the stage project and **Ctrl+Enter** applies a draft to that project.
 
-The core rule is:
+## Editing a script
 
-- `ASM` mode must be strictly reversible.
-- `Pseudo` mode must also compile back to the exact original binary when the displayed lines are not changed.
+1. Open a copy of `Hell359：カゲロウ.bin` and search for `LoadMek` in **Pseudo**. The first call loads index 0. Select its name to see the operand documentation.
+2. Before making changes, switch to **ASM**. Instruction `0015` is the corresponding `CALL` with four arguments. Switch back to **Pseudo**.
+3. Edit a value in your copy and use **Compile Back**. Check the reloaded line and the file location shown in the editor.
 
-## Modes
+![Pseudo view of the four LoadMek calls](../docimages/readme/script-pseudo.png)
 
-### ASM
+## How the two views compile
 
-- Displays strict instruction IR.
-- One line maps to one instruction.
-- `Compile Back` uses `compileStrict(...)`.
-- This is the primary source of truth when exact low-level editing is needed.
+| View | Text in the editor | Compilation |
+| --- | --- | --- |
+| **ASM** | One instruction per line | `compileStrict(...)` reads opcodes and operands directly. |
+| **Pseudo** | Calls, expressions, labels, assignments and jumps | `compile(...)` replays unchanged instruction slices and compiles edited lines from their new text. |
 
-### Pseudo
+A single pseudo line can represent several instructions, including register and stack operations. The renderer keeps the original instruction indices, opcodes, operands and a hash of the visible line in hidden metadata. The editor restores that metadata when compiling. Unchanged supported scripts should round-trip byte for byte.
 
-- Displays single-line pseudo code with no visible IR trailer.
-- Internally every rendered line still carries hidden low-level replay metadata.
-- `Compile Back` uses `compile(...)`.
-- Unchanged lines replay the original instruction slice exactly.
-- Changed lines fall back to semantic compilation.
+## Operand reference
 
-This means `Pseudo` is not just a preview anymore. It is a lossless pseudo representation.
+The [operand registry](../src/main/java/com/giga/nexas/dto/bsdx/bin/consts/OperandDocRegistry.java) reads [the bundled CSV](../src/main/resources/research/bin立即数.csv) identified by `@OperandDocSource`. The selection popup shows the enum name, decimal and hexadecimal codes, description, parameter count and any notes for arguments **a** through **m**.
 
-## Why hidden metadata exists
+## Regression tests
 
-Normal high-level pseudo code is not naturally byte-reversible.
-
-Examples:
-
-- Multiple low-level instructions may collapse into one `syscall ...`.
-- Register / stack traffic may be normalized into one expression.
-- Labels may be re-numbered.
-- Constants / 68-byte table blocks may be normalized.
-
-To preserve exact round-trip behavior, pseudo lines store:
-
-- original instruction indices
-- original opcode / operand slices
-- a hash of the visible content
-
-If the visible line text is unchanged, the compiler replays the original IR directly.
-
-## Tooltip metadata
-
-In `Pseudo` mode, hovering a syscall / operand name shows details loaded from:
-
-- `/research/bin立即数.csv`
-
-The tooltip includes:
-
-- enum name
-- decimal / hex code
-- description
-- parameter count
-- `a ~ m` parameter notes when present
-
-The loading entrypoint is:
-
-- `OperandDocRegistry`
-
-The enum is annotated with:
-
-- `@OperandDocSource`
-
-## Comparison with external Script.cs
-
-Current parity with the external `Script.cs` baseline:
-
-- label rendering
-- entry / jump / direct jump rendering
-- arithmetic / compare / assignment pseudo output
-- syscall rendering
-- recompilation from a text form
-
-Added on top of that:
-
-- strict reversible ASM mode
-- lossless pseudo mode with hidden replay metadata
-- full `Hell*.bin` exact byte round-trip verification
-- tooltip docs from local CSV knowledge
-
-## Verification
-
-The following tests must pass:
-
-- synthetic pseudo round-trip
-- synthetic strict round-trip
-- all `Hell*.bin` strict round-trip
-- all `Hell*.bin` pseudo round-trip
-
-Current regression test class:
-
-- `com.giga.nexas.bsdx.BsdxBinRendererTest`
+The [renderer tests](../src/test/java/com/giga/nexas/bsdx/BsdxBinRendererTest.java) compare the original and regenerated bytes for synthetic scripts and the local `Hell*.bin` samples in both views. The [Hell801 test](../src/test/java/com/giga/nexas/controller/BinPseudoEditorControllerRealHellCompileBackTest.java) checks that changing three unit indices changes exactly three bytes.
