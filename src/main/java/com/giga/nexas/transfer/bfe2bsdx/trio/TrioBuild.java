@@ -16,7 +16,6 @@ import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBun
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
 import com.giga.nexas.transfer.util.NamedModPacks;
 import com.giga.nexas.transfer.util.InitializerRadialLines;
-import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -337,9 +336,8 @@ public final class TrioBuild {
     }
 
     private Path pack(Path directory) throws IOException {
-        PacUtil.pack(assets.toString(), "4", assets.getParent());
+        PacDeliveryVerifier.pack(assets, "4");
         Path produced = assets.resolveSibling("assets.pacNew");
-        PacDeliveryVerifier.verify(assets, produced);
         // 以独立文件名发布，原版 Update.pac、Update2.pac 继续由游戏加载。
         return Files.move(produced, directory.resolve(NamedModPacks.CUMULATIVE));
     }

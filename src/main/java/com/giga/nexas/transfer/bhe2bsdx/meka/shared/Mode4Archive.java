@@ -23,6 +23,10 @@ final class Mode4Archive {
 
     private Mode4Archive() {}
 
+    static final class TruncatedDirectory extends IOException {
+        TruncatedDirectory() { super("PAC 目录被截断"); }
+    }
+
     static boolean verifyIfSupported(Path source, Path pac) throws IOException {
         try (var file = new RandomAccessFile(pac.toFile(), "r")) {
             if (file.readInt() != 0x50414300) throw new IOException("无效的 PAC 文件头: " + pac);
@@ -110,7 +114,7 @@ final class Mode4Archive {
         Directory(byte[] bytes) { this.bytes = bytes; }
 
         private int bit() throws IOException {
-            if (cursor >= bytes.length * 8) throw new IOException("PAC 目录被截断");
+            if (cursor >= bytes.length * 8) throw new TruncatedDirectory();
             int index = cursor++;
             return 1 ^ ((bytes[index / 8] >> (7 - index % 8)) & 1);
         }

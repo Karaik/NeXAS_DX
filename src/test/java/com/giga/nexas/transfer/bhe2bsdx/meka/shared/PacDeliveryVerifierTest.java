@@ -13,6 +13,36 @@ import static org.junit.jupiter.api.Assertions.*;
 class PacDeliveryVerifierTest {
     @TempDir Path temp;
 
+    @Test void onlyTruncatedNativeDirectoriesAreRetried() throws Exception {
+        Path assets = Files.createDirectory(temp.resolve("stage"));
+        Files.writeString(assets.resolve("file.dat"), "test");
+        Path pac = temp.resolve("stage.pacNew");
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        PacDeliveryVerifier.pack(assets, () -> {
+            if (calls.incrementAndGet() == 1) {
+                var invalid = java.nio.ByteBuffer.allocate(18).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                // 反相后的连续分支位在叶节点前结束，模拟目录位流提前耗尽。
+                invalid.putInt(0x00434150).putInt(1).putInt(4).putShort((short) 0).putInt(2);
+                Files.write(pac, invalid.array());
+                return "short";
+            }
+            return PacUtil.pack(assets.toString(), "4", temp);
+        });
+        assertEquals(2, calls.get());
+        var good = Files.readAllBytes(pac);
+        assertThrows(IOException.class, () -> PacDeliveryVerifier.pack(assets, () -> "stale"));
+        assertArrayEquals(good, Files.readAllBytes(pac));
+        Files.delete(pac);
+        Files.writeString(assets.resolve("file.dat"), "oops");
+        calls.set(0);
+        assertThrows(IOException.class, () -> PacDeliveryVerifier.pack(assets, () -> {
+            calls.incrementAndGet();
+            Files.write(pac, good);
+            return "mismatch";
+        }));
+        assertEquals(1, calls.get());
+    }
+
     @Test void verifiesNativeModeFourMembersWhenNoUnpackWorkspaceIsAvailable() throws Exception {
         var parent = Files.createDirectory(temp.resolve("check"));
         var source = Files.createDirectory(parent.resolve("assets"));

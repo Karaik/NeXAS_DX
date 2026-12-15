@@ -8,7 +8,6 @@ import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceEligibility;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
 import com.giga.nexas.transfer.util.NamedModPacks;
-import com.giga.nexas.util.PacUtil;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -85,9 +84,8 @@ public final class TooruBuild {
     }
 
     private static Path pack(Path folder, String name) throws IOException {
-        PacUtil.pack(folder.toString(), "4", folder.getParent());
+        PacDeliveryVerifier.pack(folder, "4");
         Path result = folder.resolveSibling(folder.getFileName() + ".pacNew");
-        PacDeliveryVerifier.verify(folder, result);
         return Files.move(result, folder.resolveSibling(name));
     }
 }
