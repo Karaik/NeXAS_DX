@@ -5,7 +5,9 @@ param(
     [string]$Test,
     [ValidatePattern('^[1-9][0-9]*[mMgG]$')]
     [string]$Heap = '6g',
-    [string]$BuildRoot = ''
+    [string]$BuildRoot = '',
+    [ValidatePattern('^[A-Za-z]+$')]
+    [string]$ModFrom
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,6 +66,7 @@ try {
     $mavenArguments = @('-q', "-Dtest=$Test", "-Dmaven.repo.local=$repository",
         "-DargLine=-Xmx$Heap $tmpOption $encodingOptions", 'test')
     if ($resolvedBuildRoot) { $mavenArguments += "-Dbhe.playableBuildRoot=$resolvedBuildRoot" }
+    if ($ModFrom) { $mavenArguments += "-Dmod.from=$ModFrom" }
     & $maven.Source @mavenArguments
     if ($LASTEXITCODE -ne 0) { throw "Maven exited with code $LASTEXITCODE" }
 }
