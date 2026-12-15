@@ -23,13 +23,13 @@ import java.util.regex.Pattern;
 import static com.giga.nexas.stage.studio.ScriptDraft.Language;
 import static com.giga.nexas.stage.studio.StudioControls.*;
 
-/** Edits a private draft. Applying a script is one undoable visual edit. */
+/** One draft and validation path for the visual editor dialog and the SFW workspace. */
 final class ScriptEditor extends BorderPane {
     private static final Pattern LINE = Pattern.compile("^Line (\\d+)");
-    private final Stage dialog = new Stage();
+    private final Stage dialog;
     private final StudioView editor;
-    private final HellStage original;
-    private final ScriptDraft draft;
+    private HellStage original;
+    private ScriptDraft draft;
     private final TextArea source = new TextArea();
     private final Label result = label("", "hint");
     private final Label location = label("", "mono", "subtle");
@@ -40,10 +40,46 @@ final class ScriptEditor extends BorderPane {
     private final VBox reference = new VBox(10);
 
     ScriptEditor(StudioView editor) {
+        this(editor, false);
+    }
+
+    ScriptEditor(StudioView editor, boolean inline) {
         this.editor = editor;
+        dialog = inline ? null : new Stage();
         original = editor.stage();
         draft = new ScriptDraft(original);
         style(this, "studio", "script-editor");
+        if (inline) {
+            setupInline();
+        } else {
+            setupDialog();
+        }
+        source.setId("script-source");
+        source.setWrapText(false);
+        source.setStyle("-fx-font-family: Consolas; -fx-font-size: 15px;");
+        source.caretPositionProperty().addListener((o, a, b) -> cursor());
+        source.textProperty().addListener((o, a, b) -> {
+            if (inline) editor.editing(draft.hasEdits(b));
+            status("Draft changed. Press F5 to check.", false);
+        });
+        var code = new BorderPane(source);
+        code.setMinSize(0, 0);
+        code.setPadding(new Insets(inline ? 0 : 14));
+        setCenter(code);
+        addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.F5) check();
+            else if (e.isShortcutDown() && e.getCode() == KeyCode.ENTER) apply();
+            else if (inline) return;
+            else if (e.isShortcutDown() && e.getCode() == KeyCode.S) saveSource();
+            else if (e.getCode() == KeyCode.ESCAPE) {
+                if (allowDiscard()) dialog.hide();
+            } else return;
+            e.consume();
+        });
+        render();
+    }
+
+    private void setupDialog() {
         dialog.initOwner(editor.getScene().getWindow());
         dialog.initModality(Modality.WINDOW_MODAL);
         String title = editor.names().title(original);
@@ -53,36 +89,59 @@ final class ScriptEditor extends BorderPane {
                 high, low, button("Load…", "Open a source file in the current language", this::openSource),
                 button("Save Source…", "Keep comments and formatting in a text file", this::saveSource));
         setTop(style(header, "top-bar"));
-        source.setId("script-source");
-        source.setWrapText(false);
-        source.setStyle("-fx-font-family: Consolas; -fx-font-size: 15px;");
-        source.caretPositionProperty().addListener((o, a, b) -> cursor());
-        source.textProperty().addListener((o, a, b) -> status("Draft changed. Press F5 to check.", false));
-        var code = new BorderPane(source);
-        code.setMinWidth(360);
-        code.setPadding(new Insets(14));
-        setCenter(code);
         reference.setPadding(new Insets(17));
         var referenceView = scroll(reference);
         referenceView.setPrefWidth(290);
         referenceView.setMinWidth(255);
         setRight(style(referenceView, "inspector"));
-        var actions = row(10, button("Reset", "Reload this stage from the canvas", this::reset, "quiet"),
-                button("Check", "Check the draft without changing the stage · F5", () -> check()), spacer(),
+        var actions = row(10, button("Reset", "Reload this stage from the project", this::reset, "quiet"),
+                button("Check", "Check the draft without changing the stage · F5", this::check), spacer(),
                 button("Cancel", "Return without applying the draft", () -> {
                     if (allowDiscard()) dialog.hide();
-                }), button("Apply to Stage", "Update the canvas · Ctrl+Enter", this::apply, "primary"));
-        var bottom = style(new VBox(10, row(8, stretch(result), location), actions), "script-footer");
-        setBottom(bottom);
-        addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() == KeyCode.F5) check();
-            else if (e.isShortcutDown() && e.getCode() == KeyCode.ENTER) apply();
-            else if (e.isShortcutDown() && e.getCode() == KeyCode.S) saveSource();
-            else if (e.getCode() == KeyCode.ESCAPE) {
-                if (allowDiscard()) dialog.hide();
-            } else return;
-            e.consume();
-        });
+                }), button("Apply to Stage", "Update the stage · Ctrl+Enter", this::apply, "primary"));
+        setBottom(style(new VBox(10, row(8, stretch(result), location), actions), "script-footer"));
+    }
+
+    private void setupInline() {
+        var menu = new MenuButton("Source");
+        var load = new MenuItem("Load…");
+        var save = new MenuItem("Save Source…");
+        var help = new MenuItem("Script Reference…");
+        load.setOnAction(e -> openSource());
+        save.setOnAction(e -> saveSource());
+        help.setOnAction(e -> showReference());
+        menu.getItems().addAll(load, save, help);
+        setTop(style(row(5, high, low, menu, spacer(),
+                button("Reset", "Reload the current stage", this::reset, "compact"),
+                button("Check", "Validate this draft · F5", this::check, "compact"),
+                button("Apply", "Apply to the project · Ctrl+Enter", this::apply, "primary")), "script-tools"));
+        result.setMinWidth(0);
+        setBottom(style(row(8, stretch(result), location), "script-status"));
+    }
+
+    private void showReference() {
+        var help = new Dialog<Void>();
+        help.initOwner(getScene().getWindow());
+        help.setTitle(draft.language().label + " Script Reference");
+        var pane = help.getDialogPane();
+        pane.getStylesheets().add(StageStudioApplication.stylesheet());
+        pane.getStyleClass().add("studio-dialog");
+        pane.getButtonTypes().add(ButtonType.CLOSE);
+        renderReference();
+        var body = scroll(reference);
+        body.setPrefViewportHeight(510);
+        body.setPrefViewportWidth(390);
+        pane.setContent(body);
+        help.showAndWait();
+        body.setContent(null);
+    }
+
+    void focusSource() { source.requestFocus(); }
+
+    void sync(HellStage stage) {
+        if (original.equals(stage)) return;
+        original = stage;
+        draft = new ScriptDraft(stage, draft.language());
         render();
     }
 
@@ -113,6 +172,18 @@ final class ScriptEditor extends BorderPane {
         high.getStyleClass().remove("active");
         low.getStyleClass().remove("active");
         style(structured ? high : low, "active");
+        if (dialog == null) {
+            editor.editing(draft.hasEdits(source.getText()));
+            status("F5 checks the script. Ctrl+Enter applies it.", false);
+        } else {
+            renderReference();
+            ((ScrollPane) getRight()).setVvalue(0);
+            status("Check with F5. Apply with Ctrl+Enter. Save Source keeps comments and constants.", false);
+        }
+    }
+
+    private void renderReference() {
+        boolean structured = draft.language() == Language.HIGH;
         reference.getChildren().clear();
         if (structured) highHelp();
         else lowHelp();
@@ -138,8 +209,6 @@ final class ScriptEditor extends BorderPane {
             line.setOnMouseClicked(e -> { source.replaceSelection(id); source.requestFocus(); });
             reference.getChildren().add(line);
         }
-        ((ScrollPane) getRight()).setVvalue(0);
-        status("Check with F5. Apply with Ctrl+Enter. Save Source keeps comments and constants.", false);
     }
 
     private void highHelp() {
@@ -220,16 +289,22 @@ final class ScriptEditor extends BorderPane {
     private void apply() {
         var stage = check();
         if (stage == null) return;
+        if (dialog == null) {
+            // Applying canonicalizes source. Save Source preserves comments and formatting separately.
+            original = stage;
+            draft = new ScriptDraft(stage, draft.language());
+            render();
+        }
         editor.applyScript(stage);
-        dialog.hide();
+        if (dialog != null) dialog.hide();
     }
 
-    private boolean allowDiscard() {
+    boolean allowDiscard() {
         if (!draft.hasEdits(source.getText())) return true;
         var discard = new ButtonType("Discard", ButtonBar.ButtonData.YES);
         var stay = new ButtonType("Keep Editing", ButtonBar.ButtonData.CANCEL_CLOSE);
-        var alert = new Alert(Alert.AlertType.CONFIRMATION, "Discard the script edits you have not applied?", discard, stay);
-        alert.initOwner(dialog);
+        var alert = new Alert(Alert.AlertType.NONE, "Discard the script edits you have not applied?", discard, stay);
+        alert.initOwner(getScene().getWindow());
         alert.setHeaderText(null);
         alert.setTitle("Unsaved script");
         return alert.showAndWait().orElse(stay) == discard;
@@ -249,7 +324,7 @@ final class ScriptEditor extends BorderPane {
     }
 
     private void openSource() {
-        var file = chooser().showOpenDialog(dialog);
+        var file = chooser().showOpenDialog(getScene().getWindow());
         if (file == null || !allowDiscard()) return;
         try {
             if (file.length() > 1024 * 1024) throw new IOException("Source exceeds 1 MB.");
@@ -264,7 +339,7 @@ final class ScriptEditor extends BorderPane {
     private void saveSource() {
         var chooser = chooser();
         chooser.setInitialFileName("Stage-%03d-%s.txt".formatted(original.slot(), draft.language().label));
-        var file = chooser.showSaveDialog(dialog);
+        var file = chooser.showSaveDialog(getScene().getWindow());
         if (file == null) return;
         try {
             Files.writeString(file.toPath(), source.getText().replace("\r\n", "\n").replace("\n", "\r\n"));

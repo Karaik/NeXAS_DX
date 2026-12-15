@@ -91,7 +91,8 @@ final class StageInspector extends VBox {
                 new Separator(), title("Formation center", "MAP"),
                 pair(number("Center X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
                         number("Center Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
-                note("The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
+                note(editor.sfw() ? "The player starts 400 units below the center. Edit the center to move the formation."
+                        : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
         var choose = button("Choose Map", "Browse maps", editor::chooseMap);
         choose.setMaxWidth(Double.MAX_VALUE);
         add(choose);
@@ -129,7 +130,7 @@ final class StageInspector extends VBox {
         var list = new VBox(4);
         for (int i = 0; i < members.size(); i++) list.getChildren().add(unitRow(i, members.get(i)));
         add(list);
-        var plus = button("+ Add Enemy", "Double-click empty space to add a starting enemy", editor::addUnit, "outline");
+        var plus = button("+ Add Enemy", "Add an enemy to this group", editor::addUnit, "outline");
         plus.setMaxWidth(Double.MAX_VALUE);
         plus.setDisable(members.size() == 8);
         if (wave == 0 && members.size() == 4) {
@@ -193,16 +194,19 @@ final class StageInspector extends VBox {
     }
 
     private HBox unitRow(int index, Enemy unit) {
-        var icon = new ImageView(editor.portrait(unit.mekaId()));
-        icon.setPreserveRatio(true);
-        icon.setFitHeight(27);
-        icon.setFitWidth(40);
         var key = label("%02d".formatted(index + 1), "mono", "subtle");
         var name = stretch(label(editor.unitName(unit.mekaId()), "unit-name"));
         name.setMinWidth(42);
-        var thumbnail = new StackPane(icon);
-        thumbnail.setMinSize(32, 29);
-        var item = style(row(8, key, thumbnail, name, label("" + unit.health(), "mono", "subtle")), "unit-row");
+        var item = style(row(8, key, name, label("" + unit.health(), "mono", "subtle")), "unit-row");
+        if (!editor.sfw()) {
+            var icon = new ImageView(editor.portrait(unit.mekaId()));
+            icon.setPreserveRatio(true);
+            icon.setFitHeight(27);
+            icon.setFitWidth(40);
+            var thumbnail = new StackPane(icon);
+            thumbnail.setMinSize(32, 29);
+            item.getChildren().add(1, thumbnail);
+        }
         if (index == editor.unit()) style(item, "selected");
         item.setOnMouseClicked(e -> editor.pickUnit(index));
         return item;

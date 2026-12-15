@@ -1,0 +1,170 @@
+package com.giga.nexas.stage.studio;
+
+import com.giga.nexas.SfwMode;
+import com.giga.nexas.controller.MainViewController;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercise the real JavaFX controls without showing a window or requiring any game assets. */
+class SfwModeTest {
+    @BeforeAll
+    static void startToolkit() {
+        try {
+            Platform.startup(() -> {});
+        } catch (IllegalStateException alreadyRunning) {
+            // Other desktop suites may have started JavaFX in this JVM.
+        }
+    }
+
+    @Test
+    void startupAndSwitchesKeepOneProjectAndNoArtwork() throws Exception {
+        onFx(() -> {
+            var mode = new SfwMode(List.of("--game=game", "--sfw"));
+            var window = new Stage();
+            var project = StageProject.example();
+            var view = new StudioView(window, project, mode);
+            try {
+                window.setScene(new Scene(view, 1000, 620));
+                assertTextOnly(view);
+                assertTrue(window.getTitle().contains("SFW"));
+                assertTrue(window.getIcons().isEmpty());
+                assertNotNull(view.lookup("#deployment-table"));
+                assertTrue(source(view).getText().contains("enemy attack "));
+                view.pickUnit(2);
+                f8(view);
+                assertFalse(view.sfw());
+                assertNotNull(view.lookup(".map-tools"));
+                assertFalse(window.getIcons().isEmpty());
+                f8(view);
+                assertTextOnly(view);
+                assertEquals(2, view.unit());
+                assertEquals(project, view.project());
+                assertFalse(view.dirty());
+            } finally {
+                view.close();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void sharedToggleAndInlineDraftGuardBothWindows() throws Exception {
+        onFx(() -> {
+            var loader = new FXMLLoader(getClass().getResource("/fxml/MainView.fxml"));
+            Parent root = loader.load();
+            MainViewController main = loader.getController();
+            new Scene(root);
+            var view = new StudioView(new Stage(), StageProject.example(), main.getSfwMode());
+            try {
+                new Scene(view);
+                assertFalse(view.sfw());
+                f8(root);
+                assertTextOnly(view);
+                assertTextOnly(root);
+                assertTrue(main.getSfwToggle().isSelected());
+                assertNull(main.getHellMapPreviewImageView().getImage());
+                var before = view.project();
+                var code = source(view);
+                String original = code.getText();
+                code.setText("bad code");
+                button(view, "Low-level").fire();
+                button(view, "Apply").fire();
+                f8(root);
+                assertTextOnly(view);
+                assertEquals("bad code", code.getText());
+                assertTrue(view.lookup("#export").isDisabled());
+                assertEquals(before, view.project());
+                code.setText(original.replace("level 101", "level 93"));
+                button(view, "Low-level").fire();
+                assertTrue(code.getText().contains("InitDeployMek("));
+                button(view, "Apply").fire();
+                assertEquals(93, view.stage().level());
+                assertFalse(view.lookup("#export").isDisabled());
+                button(view, "↶").fire();
+                assertEquals(before, view.project());
+                button(view, "High-level").fire();
+                assertEquals(original, code.getText());
+                ((ToggleButton) view.lookup("#sfw-toggle")).fire();
+                assertFalse(main.getSfwToggle().isSelected());
+                assertNotNull(main.getHellMapPreviewImageView().getParent());
+            } finally {
+                view.close();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void tableTracksCoordinatesAndLeavesReinforcementsToTheGame() throws Exception {
+        onFx(() -> {
+            var view = new StudioView(new Stage(), StageProject.example(), new SfwMode(List.of("--sfw")));
+            try {
+                new Scene(view, 1450, 900);
+                view.field(edit -> edit.centerX = 2010);
+                assertTextOnly(view);
+                var table = view.lookup("#deployment-table");
+                var enemy = view.members().get(0);
+                assertTrue(table.lookupAll(".label").stream().anyMatch(node ->
+                        node instanceof Label l && l.getText().equals(String.valueOf(2010 + enemy.x()))));
+                assertTrue(source(view).getText().contains("at (2010,"));
+                button(view, "+ Wave").fire();
+                assertEquals(1, view.wave());
+                assertTextOnly(view);
+                assertEquals(2L * view.members().size(), table.lookupAll(".label").stream()
+                        .filter(n -> n instanceof Label l && "auto".equals(l.getText())).count());
+                var project = view.project();
+                f8(view);
+                f8(view);
+                assertEquals(project, view.project());
+                assertEquals(1, view.wave());
+            } finally {
+                view.close();
+            }
+            return null;
+        });
+    }
+
+    private static void assertTextOnly(Parent root) {
+        root.applyCss();
+        root.layout();
+        assertTrue(root.lookupAll("*").stream().noneMatch(n -> n instanceof Canvas || n instanceof ImageView));
+    }
+
+    private static void f8(Parent root) {
+        root.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F8, false, false, false, false));
+    }
+
+    private static TextArea source(StudioView view) {
+        return (TextArea) view.lookup("#script-source");
+    }
+
+    private static Button button(Parent root, String text) {
+        return root.lookupAll(".button").stream().filter(Button.class::isInstance)
+                .map(Button.class::cast).filter(b -> text.equals(b.getText())).findFirst().orElseThrow();
+    }
+
+    private static void onFx(java.util.concurrent.Callable<Void> test) throws Exception {
+        var task = new FutureTask<>(test);
+        Platform.runLater(task);
+        task.get(30, TimeUnit.SECONDS);
+    }
+}

@@ -233,7 +233,7 @@ final class StudioFiles {
         source.getItems().addAll("All maps", "BHE", "DiveX");
         source.getSelectionModel().select(StageMaps.isBhe(editor.stage().mapId()) ? 1 : 0);
         var choices = new TilePane(10, 10);
-        choices.setPrefColumns(4);
+        choices.setPrefColumns(editor.sfw() ? 1 : 4);
         choices.setPadding(new Insets(4));
         Runnable filter = () -> {
             choices.getChildren().clear();
@@ -244,17 +244,24 @@ final class StudioFiles {
                 if (selected == 1 && !bhe || selected == 2 && bhe) continue;
                 if (!(map + " " + NameMode.JP.map(map.id()) + " " + map.key()).toLowerCase(Locale.ROOT).contains(text)) continue;
                 String caption = "%03d   %s".formatted(map.id(), editor.names().map(map.id()));
-                var icon = new ImageView(editor.preview(map.id()));
-                icon.setPreserveRatio(true);
-                icon.setFitHeight(58);
-                icon.setFitWidth(125);
-                var tile = new Button(caption, icon);
-                tile.setContentDisplay(ContentDisplay.TOP);
-                tile.setAlignment(Pos.CENTER);
-                tile.setGraphicTextGap(9);
-                tile.setPrefSize(159, 108);
-                tile.setWrapText(true);
-                tile.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+                var tile = new Button(caption);
+                if (editor.sfw()) {
+                    tile.setText(caption + "    ·    " + (bhe ? "BHE" : "DiveX") + "    ·    " + map.key());
+                    tile.setAlignment(Pos.CENTER_LEFT);
+                    tile.setPrefWidth(655);
+                } else {
+                    var icon = new ImageView(editor.preview(map.id()));
+                    icon.setPreserveRatio(true);
+                    icon.setFitHeight(58);
+                    icon.setFitWidth(125);
+                    tile.setGraphic(icon);
+                    tile.setContentDisplay(ContentDisplay.TOP);
+                    tile.setAlignment(Pos.CENTER);
+                    tile.setGraphicTextGap(9);
+                    tile.setPrefSize(159, 108);
+                    tile.setWrapText(true);
+                    tile.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+                }
                 tile.setTooltip(new Tooltip((bhe ? "BHE · " : "DiveX · ") + caption));
                 if (editor.stage().mapId() == map.id()) style(tile, "active");
                 tile.setOnAction(e -> { dialog.setResult(map); dialog.close(); });
@@ -267,7 +274,7 @@ final class StudioFiles {
         var scroll = scroll(choices);
         scroll.setPrefViewportHeight(463);
         dialog.getDialogPane().setContent(new VBox(12, row(8, stretch(input), source), scroll,
-                note("Changing maps centers the formation. Drag the player marker to adjust its position.")));
+                note("Changing maps centers the formation. Adjust Center X and Center Y under Stage.")));
         dialog.getDialogPane().getButtonTypes().add(CANCEL);
         dialog.setResultConverter(button -> null);
         dialog.showAndWait().ifPresent(map -> {
@@ -290,14 +297,16 @@ final class StudioFiles {
         var dlg = this.<ButtonType>dialog("Stage Studio Help", 505);
         dlg.getDialogPane().getButtonTypes().add(OK);
         var content = new VBox(11,
+                note("F8 toggles SFW in linked windows. Use a -SFW launcher to start with text and code only."),
                 label("01    Select a stage", "section-title"),
                 note("Pick a stage on the left or create a new one. Use Stage to edit the title, difficulty, music and formation center. Game text must fit Windows-31J."),
                 label("02    Place units", "section-title"),
-                note("Drag an enemy to move it. Hold Shift to snap to 16-unit tiles. Drag P to move the formation. Double-click empty space to add an enemy. Scroll to zoom and drag empty space to pan."),
+                note(editor.sfw() ? "Select a table row and edit its offsets under Enemies. X and Y in the table are world coordinates. Select P to move the formation under Stage."
+                        : "Drag an enemy to move it. Hold Shift to snap to 16-unit tiles. Drag P to move the formation. Double-click empty space to add an enemy. Scroll to zoom and drag empty space to pan."),
                 label("03    Plan reinforcements", "section-title"),
-                note("Select a wave below the map. Edit its trigger, delay and units on the right. Each stage supports up to 8 enemy types and 11 reinforcements. Players choose their own unit."),
+                note("Select a wave at the bottom. Edit its trigger, delay and units on the right. Each stage supports up to 8 enemy types and 11 reinforcements. Players choose their own unit."),
                 label("04    Scripts and names", "section-title"),
-                note("Names switches stage, map and unit labels between EN and JP. Ctrl+E opens the stage script. Use High-level for formations or Low-level for native calls. Check with F5. Ctrl+Enter applies the edit to the canvas."),
+                note("Names switches stage, map and unit labels between EN and JP. Ctrl+E goes to the stage script. Use High-level for formations or Low-level for native calls. Check with F5. Ctrl+Enter applies the edit. Apply or Reset before leaving SFW. Save Source keeps comments."),
                 label("05    Save and export", "section-title"),
                 note("Ctrl+S saves your JSON project. Ctrl+Z undoes a change and Ctrl+Y redoes it. Export Pack builds a new 05ModBfe.pac using your connected game folder."));
         content.setPrefWidth(450);

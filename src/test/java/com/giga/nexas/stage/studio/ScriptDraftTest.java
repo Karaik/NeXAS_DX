@@ -30,6 +30,20 @@ class ScriptDraftTest {
     }
 
     @Test
+    void commentsAloneKeepTheDraftPendingAcrossLanguageSwitches() throws Exception {
+        var stage = StageProject.example().stages().get(0);
+        var draft = new ScriptDraft(stage);
+        var commented = "// keep this note\n" + draft.text();
+        draft.convert(LOW, commented);
+        assertTrue(draft.hasEdits(draft.text()));
+        draft.convert(HIGH, draft.text());
+        assertEquals(commented, draft.text());
+        draft.reset();
+        draft.convert(LOW, draft.text());
+        assertFalse(draft.hasEdits(draft.text()));
+    }
+
+    @Test
     void invalidEditsStayInTheActiveModeAndLeaveOriginalUntouched() throws Exception {
         var stage = StageProject.example().stages().get(0);
         var draft = new ScriptDraft(stage);

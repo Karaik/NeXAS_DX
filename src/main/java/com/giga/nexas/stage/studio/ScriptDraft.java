@@ -27,10 +27,15 @@ final class ScriptDraft {
 
     private final HellStage original;
     private final EnumMap<Language, Source> sources = new EnumMap<>(Language.class);
-    private Language language = Language.HIGH;
+    private Language language;
 
     ScriptDraft(HellStage stage) {
+        this(stage, Language.HIGH);
+    }
+
+    ScriptDraft(HellStage stage, Language initial) {
         original = stage;
+        language = initial;
         reset();
     }
 
@@ -44,7 +49,10 @@ final class ScriptDraft {
 
     boolean hasEdits(String current) {
         var source = sources.get(language);
-        return !text().equals(current) || !original.equals(source.stage());
+        if (!text().equals(current) || !original.equals(source.stage())) return true;
+        // Switching languages can retain a comment-only draft with an identical stage.
+        return sources.entrySet().stream().anyMatch(entry ->
+                !entry.getValue().text().equals(entry.getKey().render(original)));
     }
 
     HellStage check(String current) throws IOException {

@@ -17,6 +17,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
 import java.awt.image.BufferedImage;
@@ -41,6 +42,9 @@ public class HellMapPreviewController {
 
     private final ImageView mapPreviewImageView;
     private final Label mapPreviewStatusLabel;
+    private StackPane previewPane;
+    private boolean sfw;
+    private Integer selectedMap;
     private final TextField stageMapField;
     private final Label mapNameLabel;
     private final Label mapResourceLabel;
@@ -81,6 +85,7 @@ public class HellMapPreviewController {
      * 初始化地图预览区域的显示约束和交互。
      */
     public void setup() {
+        previewPane = (StackPane) mapPreviewImageView.getParent();
         mapPreviewImageView.setPreserveRatio(true);
         mapPreviewImageView.setFitHeight(MAP_PREVIEW_FIXED_HEIGHT);
         mapPreviewImageView.setFitWidth(0);
@@ -104,10 +109,28 @@ public class HellMapPreviewController {
         });
     }
 
+    public void setSfw(boolean enabled) {
+        if (sfw == enabled) return;
+        sfw = enabled;
+        if (sfw) {
+            clearMapPreview("SFW · Choose Map to search by name or ID.");
+            previewPane.getChildren().remove(mapPreviewImageView);
+            previewPane.setMinHeight(36);
+            previewPane.setPrefHeight(36);
+        } else {
+            previewPane.getChildren().add(0, mapPreviewImageView);
+            previewPane.setMinHeight(320);
+            previewPane.setPrefHeight(320);
+            if (selectedMap != null) refreshMapSection(selectedMap);
+            else clearMapPreview("Select a stage to inspect the current map.");
+        }
+    }
+
     /**
      * 把当前地图相关的标签和预览全部重置为占位状态。
      */
     public void resetMapDisplay(String statusText) {
+        selectedMap = null;
         mapNameLabel.setText("-");
         mapResourceLabel.setText("-");
         clearMapPreview(statusText);
@@ -124,6 +147,7 @@ public class HellMapPreviewController {
      * 根据 mapId 刷新地图信息和预览区。
      */
     public void refreshMapSection(Integer mapId) {
+        selectedMap = mapId;
         HellEditorReferenceData refData = referenceDataSupplier.get();
         MapLookupEntry mapEntry = mapId == null || refData == null ? null : refData.getMapById().get(mapId);
         mapNameLabel.setText(mapEntry == null ? "-" : mapEntry.getGroupName());
@@ -134,6 +158,10 @@ public class HellMapPreviewController {
             return;
         }
 
+        if (sfw) {
+            clearMapPreview("SFW · Choose Map to search by name or ID.");
+            return;
+        }
         try {
             BsdxOverlayResourceSession session = sessionSupplier.get();
             MapPreviewDescriptor descriptor = referenceService.resolveMapPreview(session, charsetSupplier.get(), mapEntry);
@@ -187,8 +215,10 @@ public class HellMapPreviewController {
             return;
         }
 
-        mapPreviewChooser.choose(mapPreviewImageView, refData, session, charsetSupplier.get())
-                .ifPresent(this::applySelectedMap);
+        var selection = sfw
+                ? mapPreviewChooser.chooseText(mapPreviewStatusLabel, refData.getMapEntries())
+                : mapPreviewChooser.choose(mapPreviewImageView, refData, session, charsetSupplier.get());
+        selection.ifPresent(this::applySelectedMap);
     }
 
     /**
@@ -225,7 +255,7 @@ public class HellMapPreviewController {
 
     private void showInfo(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        Window owner = mapPreviewImageView.getScene() == null ? null : mapPreviewImageView.getScene().getWindow();
+        Window owner = mapPreviewStatusLabel.getScene() == null ? null : mapPreviewStatusLabel.getScene().getWindow();
         if (owner != null) {
             alert.initOwner(owner);
         }

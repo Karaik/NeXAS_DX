@@ -1,5 +1,6 @@
 package com.giga.nexas.controller;
 
+import com.giga.nexas.SfwMode;
 import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.HellStageDescriptor;
 import com.giga.nexas.controller.model.MekaLookupEntry;
@@ -22,7 +23,24 @@ import lombok.Getter;
 public class MainViewController {
 
     @FXML private BorderPane root;
+    @FXML private ToggleButton sfwToggle;
     private Stage studioWindow;
+    private Stage converterWindow;
+    private final SfwMode sfwMode;
+
+    public MainViewController() {
+        this(new SfwMode(java.util.List.of()));
+    }
+
+    public MainViewController(SfwMode sfwMode) {
+        this.sfwMode = sfwMode;
+    }
+
+    public void configureWindow(Stage window) {
+        converterWindow = window;
+        sfwMode.updateIcon(window);
+        window.setTitle(sfwMode.active() ? "NeXAS DX Converter [SFW]" : "NeXAS DX Converter");
+    }
 
     @FXML
     private void openStageStudio() {
@@ -33,7 +51,7 @@ public class MainViewController {
         }
         try {
             studioWindow = new Stage();
-            StageStudioApplication.open(studioWindow, null);
+            StageStudioApplication.open(studioWindow, null, sfwMode);
         } catch (java.io.IOException e) {
             var alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
             alert.initOwner(root.getScene().getWindow());
@@ -55,7 +73,6 @@ public class MainViewController {
     @FXML private ToggleButton workspaceModeButton;
     @FXML private ToggleButton hellEditorModeButton;
     @FXML private ToggleButton bsdxResourceModeButton;
-    @FXML private Button scriptEditorModeButton;
     @FXML private CheckBox alwaysOnTop;
     @FXML private CheckBox lockOutPutPath;
     @FXML private ProgressBar progressBar;
@@ -166,6 +183,10 @@ public class MainViewController {
 
         hellScriptEditorModeController = new HellScriptEditorModeController(this, state);
         hellScriptEditorModeController.setup();
+        sfwMode.install(root, sfwToggle, sfw -> {
+            if (converterWindow != null) configureWindow(converterWindow);
+            hellScriptEditorModeController.setSfw(sfw);
+        });
 
         bsdxResourceEditorModeController = new BsdxResourceEditorModeController(this, state);
 

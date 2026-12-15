@@ -158,3 +158,30 @@
 .alias { -fx-text-fill: #78ddc6; }
 .script-editor #script-source { -fx-text-fill: #e2e8ef; -fx-padding: 12; }
 .script-editor .viewport { -fx-background-color: transparent; }
+
+/* The SFW workspace uses the same controls with flat surfaces and a single selection color. */
+.sfw .top-bar { -fx-padding: 9 14; }
+.sfw .sidebar { -fx-pref-width: 232; }
+.sfw .inspector { -fx-pref-width: 288; }
+.sfw .brand { -fx-font-size: 16px; }
+.sfw .rank, .sfw .small-tag { -fx-background-color: transparent; -fx-text-fill: #a7b5c5; }
+.sfw .button, .sfw .menu-button, .sfw .toggle-button, .sfw .level-entry,
+.sfw .unit-row, .sfw .wave { -fx-background-radius: 2; -fx-border-radius: 2; }
+.sfw .stage-bar { -fx-padding: 8 14; -fx-background-color: #111a24; }
+.sfw .script-editor { -fx-padding: 0 14; }
+.script-tools { -fx-padding: 4 0 9 0; }
+.script-tools .button { -fx-padding: 5 7; -fx-font-size: 12px; }
+.script-tools .menu-button { -fx-padding: 2 0; -fx-font-size: 12px; -fx-min-width: 76; }
+.script-status { -fx-padding: 6 2; }
+.sfw #script-source { -fx-padding: 8 12; -fx-border-radius: 2; }
+.sfw .wave-box { -fx-padding: 6 14 8 14; }
+.sfw .unit-row { -fx-padding: 5 8; }
+.sfw .unit-row.selected, .deployment-row.selected { -fx-background-color: #203d42; -fx-border-color: transparent; }
+.sfw .unit-row.selected .unit-name, .sfw .unit-row.selected .subtle,
+.deployment-row.selected .label { -fx-text-fill: #8be1ce; }
+#deployment-table { -fx-padding: 0 14 8 14; }
+.deployment-row { -fx-padding: 3 10; -fx-cursor: hand; -fx-pref-height: 26; }
+.deployment-row .label { -fx-font-size: 13px; }
+.deployment-row:hover { -fx-background-color: #26394d; }
+.deployment-row.table-heading { -fx-background-color: #1b2837; -fx-cursor: default; }
+.deployment-row.table-heading .label { -fx-text-fill: #a9bbcc; -fx-font-weight: bold; }
