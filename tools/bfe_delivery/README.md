@@ -1,5 +1,9 @@
 # BFE 本地试玩交付
 
+[文档索引](../../docs/README.md) · [代码与测试分工](../../src/test/java/com/giga/nexas/bhe2bsdx/README.md) · [玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)
+
+从源码重建需要 PowerShell、Maven、JDK 17 和本地素材。交付脚本使用 Python，本文以 PowerShell 7 与 Python 3.13 的命令为例。导出后运行单机体验收时脚本会调用 `pwsh`，PNG 检查还使用 Pillow，OGG／WAV 检查使用 FFmpeg。
+
 ## 选择运行范围
 
 在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[耗时和成品对照记录](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。

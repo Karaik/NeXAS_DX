@@ -1,5 +1,7 @@
 # Sou ブースト・プロクター冲刺持续修复（2026-11-05）
 
+> 蒼的热量与状态回收实验。　[冰片通道复核](cool-gain-ice-channel-review-20261114.md) · [效果复查](sou-fidelity-review-20261113.md) · [现行配装](玩家指南.md)
+
 Sou122对应的三等级私有本体修复已完成，有效RED为8项失败、0错误；实现后8项GREEN通过（88.127秒，进程exit0）。当前尚待六类既有Sou共52项回归、包含本修复的新封包及修后实机验证。本记录不把原包的正常结束或Java通过写成功能验收通过。
 
 旧包实机证据为[sou-boost-procter-premature-end.json](../../../src/test/resources/bhe-runtime-evidence-20261105/sou-boost-procter-premature-end.json)，19498字节，SHA256 `56cdb20f8de089ab76a22ed48205513845f3ac5fe1016dbe41c60546475adc65`。现场为`target/bhe-playable-runtime/sou-direction-fix-20261105-09`，PID811768、创建FILETIME `134383236752109730`；EXE SHA256 `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`，PAC SHA256 `959f3627189039b23686e2306f2b38b50c6c87fb9599b0d5a1548100e2ae42bf`。该包没有本轮源码修复。

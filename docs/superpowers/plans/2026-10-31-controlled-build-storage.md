@@ -1,5 +1,7 @@
 # BHE 构建输出约束与有限保留实施计划
 
+> 历史构建目录方案。旧的本机路径不再作为受管构建入口。　[当前构建与回收](../../../tools/bfe_delivery/README.md) · [新旧流程对照](../../project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** 在保留九角色和Sou改造目标的前提下，限制工作产物只能写在本仓库内，防止整套构建和试跑副本无限累积。

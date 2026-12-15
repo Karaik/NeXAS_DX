@@ -1,5 +1,7 @@
 # 1. Sou武装与Material同步
 
+> 该次修复涉及武装顺序与素材槽位。　[索引与预载](../../protocol-notes/index.md) · [修复汇总](progress.md) · [组合版验收](../bhe-playable-rework/pipeline-performance-20261215.md)
+
 日期：2026-10-08。问题：源226个有效武装的532条Material保留三等级顺序；过滤/升级后武装211条，但对应尾表未重建。
 
 实现：在过滤前按有效武装顺序识别单条或category0三条布局；常规四组升级Lv3选择第三条，其他条目保持默认切片。过滤武装和Material同步，AI编号先检查再重映射。缺失/删除AI目标及模糊布局明确失败，不会让旧编号指向不同武装。Material数组深复制，selected与rebound各保留自己的资源空间；重复执行单条布局幂等。

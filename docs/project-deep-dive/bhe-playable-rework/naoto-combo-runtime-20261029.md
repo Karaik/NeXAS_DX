@@ -1,5 +1,7 @@
 # Naoto 普通输入连段实机验收（2026-10-29）
 
+> 海東直翔的输入、受击和连段记录。　[动作清单](naoto-six-runtime-20261106.md) · [同批实现](mnk-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 本记录绑定`run_20261029_130952_143`：输出EXE SHA256为`1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`，PAC为`a94c6c3550e498fb03cda5c949e06cb93e8b48ce576fbcacd0c5fca3501297b4`。隔离case为`C:/NeXAS_DX_runs/runtime/motoki-target-drop-20261029-03`；本次独立审计重新计算case中实际EXE/PAC hash并匹配receipt／session manifest。
 
 结论：已通过当前固定CPU甲、map68、地面近距配置下的**ジャブ0→ワンツー・コンファーム20完整两击→ストレートパンチ1**三武装连段：076早接一轮、079中接同回合两轮，每轮137伤害，第二轮在正常恢复／清链后重新起手。这个结论依据实际不同武装START、20内部两次伤害、目标受击控制连续及恢复出口，不能外推全部敌人、距离、移动靶、落空／打断／CPU多敌或全九角色交付已完成。整包`runtimeValidated`保持false。

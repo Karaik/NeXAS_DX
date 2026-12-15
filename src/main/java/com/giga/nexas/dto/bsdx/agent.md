@@ -1,5 +1,7 @@
 # BsdxInfoCollection Agent Guide
 
+[BSDX 字段证据](BsdxInfoCollection.notes.md) · [BHE 对照](../bhe/agent.md) · [转换实现](../../transfer/bhe2bsdx/meka/bhecommon/term/README.md)
+
 ## 1. 目标
 
 这份文档是给后续继续维护、逆向、迁移这块代码的人看的工作规则。

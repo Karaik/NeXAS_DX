@@ -1,5 +1,7 @@
 # 保留原生错误处理入口
 
+> 历史故障与兼容性记录。复查时先核对 EXE、资源批次和触发条件。　[隔离会话](runtime-harness.md) · [后台验证](../../../tools/bhe_background_test/README.md) · [当前构建对照](pipeline-performance-20261215.md)
+
 本轮不以吞掉异常作为“不崩溃”的验收方式。JINKI V2、Tsukuyomi与Followup三套现行ExePatchProfile仅移除文件偏移0x2789F8处8BFF→C390的全局CRT早退；容量、菜单及两处战斗语音兼容字节保持原样。旧JINKI v1未参与当前入口，不扩展其逻辑。
 
 NativeErrorHandlerPreservationTest读取真实干净BaldrSky.exe，经三套真实Apply写出到JUnit临时目录，依次核104、105、106容量，并在每层比较原生入口后的32字节；末尾全字节核对原始EXE未改写。

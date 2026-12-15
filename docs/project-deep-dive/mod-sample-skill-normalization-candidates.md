@@ -1,5 +1,7 @@
 # Mod 样本技能差分归一化候选与共通 Pipeline 改造建议
 
+[原始差分](mod-sample-skill-behavior-diff.md) · [分析器](../../tools/mod_diff_analyzer/README.md) · [后续修复记录](pipeline-fixes/progress.md)
+
 ## 1. 文档目标与证据边界
 
 本文承接 `mod-sample-skill-behavior-diff.md`，不再逐技能复述 704 行差分，而是回答三个工程问题：

@@ -1,5 +1,7 @@
 # Mod 样本技能战斗行为基准差分
 
+[重现分析](../../tools/mod_diff_analyzer/README.md) · [归一化候选](mod-sample-skill-normalization-candidates.md)
+
 ## 证据边界
 
 本文只比较五类战斗表现信号：闪退引用/帧边界、CEventHit 伤害与连段、CEventEffect 特效与向量、CEventChange/CEventCancel 相位窗口、屏幕与慢动作。覆盖替换造成的机体槽位、基础文本及非战斗环境差异不进入结果。

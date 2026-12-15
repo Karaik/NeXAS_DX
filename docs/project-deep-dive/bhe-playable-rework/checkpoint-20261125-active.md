@@ -1,5 +1,7 @@
 # 2026-11-25 九角色与蒼的可玩改造
 
+> 交接记录中的状态和操作约束对应当时的工作会话。　[后续组合版](玩家指南.md) · [实施账本](progress.md) · [当前入口与证据](README.md)
+
 当前正式测试包由 `TestBheByJinkiRunner#testRunNineCharacterRework` 生成。受管构建 `target/bhe-combat-builds/run_20261125_165656_934_49d9f8a7` 已完整封存，Maven 正常退出，EXE 与 11 月 14 日包相同（bc7e33c9…），PAC 为 33ab3071…。同目录有构建收据和清单。使用入口与角色说明见[使用说明](使用说明.md)。
 
 ## 当前包的实测

@@ -1,5 +1,7 @@
 # 2026-12-15 角色移植流水线验收
 
+[复现命令](../../../tools/bfe_delivery/README.md) · [调度层与主代码](../../../src/test/java/com/giga/nexas/bhe2bsdx/README.md) · [运行记录](README.md)
+
 基准为本地 `057b7b649` 对应的双语音试玩版和六文件 ZIP。候选构建使用同一份外部素材、BFE 动作表和参考 EXE。完整入口及局部更新用法见[本地构建说明](../../../tools/bfe_delivery/README.md#选择运行范围)。
 
 ## 用时

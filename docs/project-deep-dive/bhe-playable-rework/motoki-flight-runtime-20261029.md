@@ -1,5 +1,7 @@
 # Motoki自主起飞投弹运行记录
 
+> 岩永礎的飞行与投弹记录。　[起飞方案](../../superpowers/plans/2026-10-28-motoki-ground-flight-bomb.md) · [同批实现](nwm-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 ## 当前身份与边界
 
 构建`C:/NeXAS_DX_runs/builds/run_20261029_095154_853/build.json`，EXE SHA256 `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`，PAC `196bcd21d0645240a392dd9bf0cde8516fb8861e93e54a902804a4da36934ae3`。新隔离case为`C:/NeXAS_DX_runs/runtime/motoki-flight-suffix-20261029-02`，私有存档和原Save保护沿既有harness；旧case／旧包不覆盖。

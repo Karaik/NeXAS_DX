@@ -1,5 +1,7 @@
 # rework-04 驱动文件隔离修正
 
+> 测试机环境与文件隔离记录。　[当前会话边界](runtime-harness.md) · [后台测试](../../../tools/bhe_background_test/README.md)
+
 此报告记录 rework-04/06 的单文件方案与诊断回退。当前 Drs 整树隔离已替代单文件方案，见 `runtime-drs-state-recovery.md`；旧 case 与本历史证据保留。
 
 本轮仅修改运行工具、离线测试和说明。没有启动游戏、运行 Maven、修改 mod 逻辑、注册表、原 Save 或 NVIDIA 原文件；没有提交。运行结果尚需新 case 验证。

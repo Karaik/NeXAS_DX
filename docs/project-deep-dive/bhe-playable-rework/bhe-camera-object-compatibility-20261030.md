@@ -6,9 +6,9 @@
 
 旧包训练菜单Sou33「カワラブレイク」对应`KAWARA03`，REQ787在tick240617 START，tick240637（+20）首次camera事件触发first-chance AV。异常地址／EIP为`0x00647F62`，ECX为0，ESI为`0x20626508`；异常码`0xc0000005`、parameters`(0,0)`表示读取地址0。Sou30计数等待是另一条已单独调查的路径，不用于解释此处camera解引用。
 
-- [旧case08目录](C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08)、[CDB记录](C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08/runtime.cdb.log)。
-- [Sou33 minidump](C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08/evidence/sou033-firstchance.dmp)：105,062字节，SHA256 `85863f73917a1746e552850c50e08b407716b0b09ca47784f6f3d1d22c91365f`，线程421160。独立读取exception stream／x86 context与上述寄存器一致。
-- [原字节与原生因果报告](D:/Code/NeXAS_DX/target/sou030-debug-20261030/mnk-sou033-camera-cause.md)、[新鲜Sou33 DTO与offset证据](D:/Code/NeXAS_DX/target/sou030-debug-20261030/fresh-dump-sou033)。该报告保留实施前状态，不回写旧证据。
+- [旧case08目录（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/six-variants-validation-20261030-08)、[CDB记录（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/six-variants-validation-20261030-08/runtime.cdb.log.json)。
+- Sou33 minidump（本机记录 `runtime/six-variants-validation-20261030-08/evidence/sou033-firstchance.dmp`）：105,062字节，SHA256 `85863f73917a1746e552850c50e08b407716b0b09ca47784f6f3d1d22c91365f`，线程421160。独立读取exception stream／x86 context与上述寄存器一致。
+- 原字节与原生因果报告（本机 `target/sou030-debug-20261030/mnk-sou033-camera-cause.md`）、新鲜Sou33 DTO与offset证据（本机 `target/sou030-debug-20261030/fresh-dump-sou033`）。该报告保留实施前状态，不回写旧证据。
 
 root的只读堆记录显示：位置Work `0x3604BE40`的XYZ为`0x245000/0x1C4000/0x8000`，按1024缩放为2324／1808／32；对象字段`+0x1C`为0，camera的`+0x24` target也为0。位置已经求出，空值出现在“是否携带对象”这一结果字段。
 
@@ -28,7 +28,7 @@ BHE对应的`73EE70 case3`也清除对象字段并计算点值，但camera函数
 
 ## 共享DTO中的精确适配范围
 
-生产改动仅在现有[CEventCamera.transBheCEventCameraToBsdx](D:/Code/NeXAS_DX/src/main/java/com/giga/nexas/dto/bsdx/waz/wazfactory/wazinfoclass/obj/CEventCamera.java:147)内增加29行。followup主机体转换器、tsukuyomi主机体转换器及使用tsukuyomi转换器的公共资源入口均调用此方法；旧`converter/WazConverter`也复用它，无需增加平行转换架构。
+生产改动仅在现有[CEventCamera.transBheCEventCameraToBsdx](../../../src/main/java/com/giga/nexas/dto/bsdx/waz/wazfactory/wazinfoclass/obj/CEventCamera.java#L110)内增加29行。followup主机体转换器、tsukuyomi主机体转换器及使用tsukuyomi转换器的公共资源入口均调用此方法；旧`converter/WazConverter`也复用它，无需增加平行转换架构。
 
 位置unit0经工厂建立为DX CEventTerm type5。随后`BeanUtil.copyProperties`会临时把源BHE type7复制进目标，因此窄适配必须在现有代码恢复目标type5之后、把inner挂入目标unit之前执行。它只进入现有active unitSlot0路径，同时要求源为CEventTerm type7、目标为CEventTerm type5，且双方collection列表都恰有一项。源和目标的每项字段分别检查：
 
@@ -49,7 +49,7 @@ BHE对应的`73EE70 case3`也清除对象字段并计算点值，但camera函数
 
 ## 103文件／457候选原字节盘点
 
-[完整盘点JSON](D:/Code/NeXAS_DX/target/sou030-debug-20261030/mnk-camera-adapter-inventory.json)记录103个逻辑平铺WAZ的路径／SHA256、457条候选的外／内offset与帧窗、short、完整collection及原字节终点。其SHA256为`8d0459c20a001e06eaebad6a16c827db608b05ec88ac1ceb8632f7c3b01106e1`；[范围与接入点报告](D:/Code/NeXAS_DX/target/sou030-debug-20261030/mnk-camera-adapter-scope.md)保留逐项表格。
+完整盘点JSON（本机 `target/sou030-debug-20261030/mnk-camera-adapter-inventory.json`）记录103个逻辑平铺WAZ的路径／SHA256、457条候选的外／内offset与帧窗、short、完整collection及原字节终点。其SHA256为`8d0459c20a001e06eaebad6a16c827db608b05ec88ac1ceb8632f7c3b01106e1`；范围与接入点报告（本机 `target/sou030-debug-20261030/mnk-camera-adapter-scope.md`）保留逐项表格。
 
 缓存JSON仅用于候选定位；457条位置相机全部回读真实BHE原二进制，核对外窗／short／active位置buffer、内窗及collection全部字段。113份物理文件由103份平铺源和10份角色目录副本组成，10份副本均与对应平铺源逐字节一致。此方法是缓存辅助的原字节候选验证，未宣称重新实现完整83槽WAZ解析器或独立重新枚举全部事件。
 
@@ -71,10 +71,10 @@ Sou共有319条位置相机，匹配19条（short0共7条、short1共12条）。
 
 | 验证 | 结果与证据 |
 | --- | --- |
-| camera修正前RED | camera共12项，6失败／0错误／0跳过；六条正例均为期望`[1]`、实际`[3]`或对应模式词字节差。同期counter八项全绿，合计20项／6失败。见[真实RED日志](D:/Code/NeXAS_DX/target/bhe-audit-20261026/sou-counter-green-camera-red-20261030.log)。 |
-| camera修正后GREEN | camera 12项／0失败／0错误／0跳过，见[冻结camera XML](D:/Code/NeXAS_DX/.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou-counter-camera-full/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.wazconvert.CEventCameraCompatibilityTest.xml)。覆盖类型恢复顺序、共享源隔离、所有其它camera单元、近邻输入、两条主转换路径、common wrapper、TermRewrite、事件字节差、Sou全部319条camera中19条模式词差、BHE整Sou回环、原DX Kou232条对象camera及八份真实common原样保全。 |
-| root完整定向回归 | 26类／206项／0失败／0错误／0跳过；[执行日志](D:/Code/NeXAS_DX/target/bhe-audit-20261026/sou-counter-camera-full-regression-20261030.log)、[冻结summary.json及同目录26份XML](D:/Code/NeXAS_DX/.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou-counter-camera-full/summary.json)。本文只读逐份合计冻结XML，结果与summary一致；其中camera12项保持全绿。 |
-| Astra独立最终复核 | [report.md](D:/Code/NeXAS_DX/target/sou-counter-camera-followup-review-20261030-astra6-ultra-174801/report.md)／[audit.json](D:/Code/NeXAS_DX/target/sou-counter-camera-followup-review-20261030-astra6-ultra-174801/audit.json)。完整读取camera 29行改动、12项测试及helpers，未发现新增可操作问题；直接读回counter9项与camera12项GREEN XML，并独立重新核457条候选原字节及24份含候选源文件哈希，19条匹配与测试独立身份集一致。Astra没有运行Maven，也未独立汇总root的26类回归。 |
+| camera修正前RED | camera共12项，6失败／0错误／0跳过；六条正例均为期望`[1]`、实际`[3]`或对应模式词字节差。同期counter八项全绿，合计20项／6失败。见真实RED日志（本机 `target/bhe-audit-20261026/sou-counter-green-camera-red-20261030.log`）。 |
+| camera修正后GREEN | camera 12项／0失败／0错误／0跳过，见冻结camera XML（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou-counter-camera-full/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.wazconvert.CEventCameraCompatibilityTest.xml`）。覆盖类型恢复顺序、共享源隔离、所有其它camera单元、近邻输入、两条主转换路径、common wrapper、TermRewrite、事件字节差、Sou全部319条camera中19条模式词差、BHE整Sou回环、原DX Kou232条对象camera及八份真实common原样保全。 |
+| root完整定向回归 | 26类／206项／0失败／0错误／0跳过；执行日志（本机 `target/bhe-audit-20261026/sou-counter-camera-full-regression-20261030.log`）、冻结summary.json及同目录26份XML（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou-counter-camera-full/summary.json`）。本文只读逐份合计冻结XML，结果与summary一致；其中camera12项保持全绿。 |
+| Astra独立最终复核 | report.md（本机 `target/sou-counter-camera-followup-review-20261030-astra6-ultra-174801/report.md`）／audit.json（本机 `target/sou-counter-camera-followup-review-20261030-astra6-ultra-174801/audit.json`）。完整读取camera 29行改动、12项测试及helpers，未发现新增可操作问题；直接读回counter9项与camera12项GREEN XML，并独立重新核457条候选原字节及24份含候选源文件哈希，19条匹配与测试独立身份集一致。Astra没有运行Maven，也未独立汇总root的26类回归。 |
 
 审查时camera生产文件SHA256为`8dfec0a7242c0181f49839a87e93e400995d4d6875eaccab6189924a378d18e0`，测试文件为`acb7f2df4967669946e4616b654aa9dfd714d219c06eb0945babf1b00a09a2d7`。Astra同一轮还关闭了独立Sou计数修正的P5／P6域守卫发现；这不改变本相机修正的作用范围。
 

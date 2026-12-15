@@ -1,5 +1,7 @@
 # 第一批可装备变体：复制工具与三个角色
 
+> 追加动作的分批设计与校验记录。　[54 件检查点](54-weapon-build-checkpoint-20261030.md) · [原动作覆盖](imported-original-weapon-coverage-20261110.md) · [最终配装](玩家指南.md)
+
 实施日期：2026-10-26；报告收尾：2026-10-27（Asia/Tokyo）。依据 `variants-implementation-brief.md`，保留现有pipeline/DTO/Customizer架构。本批生产实现已冻结，主代理正在进行合跑和集成；不将本批初值视作九角色重做或游戏验收完成。
 
 ## 文件与集成接口

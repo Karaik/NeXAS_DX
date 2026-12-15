@@ -1,5 +1,7 @@
 # Motoki自主起飞投弹 Implementation Plan
 
+> 历史实施计划。　[设计依据](../../project-deep-dive/bhe-playable-rework/motoki-flight-design-20261028.md) · [自主起飞实测](../../project-deep-dive/bhe-playable-rework/motoki-flight-runtime-20261029.md) · [目标空投实测](../../project-deep-dive/bhe-playable-rework/motoki-target-combo-runtime-20261029.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** 让现有Motoki新武装17从地面可靠起飞、投弹并接地，保留原飞行招式。

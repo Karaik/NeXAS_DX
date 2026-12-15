@@ -1,5 +1,7 @@
 # 2026-11-10 暂停交接
 
+> 交接记录中的状态和操作约束对应当时的工作会话。　[下一次交接](checkpoint-20261111-paused.md) · [实施账本](progress.md) · [当前入口与证据](README.md)
+
 用户已将目标设为paused；当前只完成停止和成果固定，等待用户重新启动。全目标未完成，runtimeValidated=false。所有写删仍限D:/Code/NeXAS_DX；develop中文提交，不push、不建分支/worktree，不提交二进制；七份原有WIP保留。
 
 ## 已固定成果

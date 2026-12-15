@@ -1,5 +1,7 @@
 # BSDX GRP 总览笔记
 
+[组表索引与容量](../../../../../../../../../docs/protocol-notes/index.md) · [ProgramMaterial](groupmap/ProgramMaterialGrp.notes.md) · [GRP 注册表摘录](grp逆向相关.md)
+
 ## 1. 范围
 
 当前 BSDX 侧实际存在的 `.grp` 文件有 8 个：

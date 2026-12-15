@@ -1,5 +1,7 @@
 # ACTION_WAZA条件与方向图片交付修复
 
+> 公共转换记录。对照实际消费者和目标索引时可沿以下路径查找。　[条件与辅助字段](../pipeline-fixes/03-aux-consumers.md) · [Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [索引语义](../../protocol-notes/index.md)
+
 ## 确证问题
 
 Sou121设施的根对象ACTION_WAZA条件仍保存BHE源组9，最终DX组9却属于KOU，Sou实际分配组为120。公共源共10处条件：Tama01三处、Tama03四处、Tama05一处、Bomb两处；其中9处Sou、1处Nagi。修复使用真实分配映射，不能硬编码120，也不添加超时或强制END。121/122设施驻留与交互必须另作实机验证。

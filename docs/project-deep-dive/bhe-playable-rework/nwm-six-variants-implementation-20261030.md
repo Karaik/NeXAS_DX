@@ -1,5 +1,7 @@
 # Nagi／Wilhelm／Motoki：各六个追加武装的实现检查点
 
+> 凪、ヴィルヘルム和礎的追加动作实现记录。　[设计稿](../../superpowers/specs/2026-10-30-six-variants-nagi-wilhelm-motoki.md) · [起飞方案](motoki-flight-design-20261028.md) · [当前配装](玩家指南.md)
+
 三人各保留既有一个追加，再加五个独立普通MEK，合计18个追加入口。Motoki原投弹的router与私有四阶段execution仍合计一个武装；新短照射复用本角色原beam的第一批，不复制公共464或创建额外可装备helper。设计、供体、用途、热耗和日文简介见 `docs/superpowers/specs/2026-10-30-six-variants-nagi-wilhelm-motoki.md`。
 
 实现使用现有三个Customizer及各自AdditionalVariants。整批在独立MEK/WAZ副本核身份、phase／完整suffix、事件窗与关键载荷，全部成立后仅发布新增尾部；已有六项会在stage重建后比完整载荷，漂移拒绝，不重建外层既有对象。Nagi既有防反成功分支补清甲；Wilhelm既有交互炮入口补明确物理恢复。原招、公共资源、原Material前缀和旧投弹执行合同保留。

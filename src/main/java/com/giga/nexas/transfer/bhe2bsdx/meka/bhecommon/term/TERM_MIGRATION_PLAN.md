@@ -1,5 +1,7 @@
 # BHE term 语义迁移计划
 
+[当前转换包](README.md) · [按实际消费者重绑](../../../../../../../../../../../docs/project-deep-dive/pipeline-fixes/03-aux-consumers.md) · [组合移植](../../../README.md)
+
 本文档对应 `com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.term` 包，固定 BHE -> BSDX 的 `InfoCollection / term` 迁移策略。
 
 ## 对应代码

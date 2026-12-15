@@ -1,5 +1,7 @@
 # 本木移动短照射实测（2026-11-13）
 
+> 岩永礎的飞行与投弹记录。　[起飞方案](../../superpowers/plans/2026-10-28-motoki-ground-flight-bomb.md) · [同批实现](nwm-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 源码344165db0的新版短照射已完成本批有限实机验收；完整目标仍active，整包`runtimeValidated=false`。未修改EXE、公共弹体或Sou技能。小文本证据为`src/test/resources/bhe-runtime-evidence-20261113/motoki-mobile-beam-runtime.json`，不提交游戏、PAC、Save、Replay、截图或转储。
 
 ## 包与方法

@@ -1,5 +1,7 @@
 # 08. AKAO 战斗语音运行时对照调查
 
+[现行 V2](../../java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [共斗语音回归](../../../../docs/project-deep-dive/bhe-playable-rework/hell-friendlies-voice-crash-20261114.md) · [后台验证](../../../../tools/bhe_background_test/README.md)
+
 ## 目的
 
 确认一件事：

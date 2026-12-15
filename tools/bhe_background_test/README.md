@@ -1,5 +1,7 @@
 # BSDX后台静音测试
 
+从[本地交付说明](../bfe_delivery/README.md)确定主备包和候选版本，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+
 用户授权Frida后台实操后新增的专用测试工具。专用控制器与测试源码在此目录，`tools/bhe_runtime_session.py`仅增加显式opt-in接入；运行实例使用`target/bhe-playable-runtime/frida-background-*`，继续接受现有输入保护、使用锁、生命周期及退出回收。小报告独立写入`target/bhe-background-tests`。不复制或修改仓库外内容，不提交游戏/PAC/存档/Replay。
 
 默认对测试进程静音，创建窗口时加NOACTIVATE；不发送系统鼠标或键盘输入，不更改OBS或系统音量，不抢前台、不限制或隐藏用户光标。Frida在主线程恢复前安装。所有次级音频Play必须先SetVolume(-10000)且GetVolume核实，否则不播放并报告失败。专用测试进程的窗口激活与光标修改调用被隔离。

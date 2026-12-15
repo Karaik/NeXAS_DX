@@ -1,10 +1,34 @@
-# BHE → BSDX 移植系统
+# 组合移植的调度和测试入口
 
-将 Baldr Heart EXE (BHE) 角色资源移植到 Baldr Sky DiveX (BSDX)。
+[桌面与项目概览](../../../../../../../README.md) · [主代码中的移植逻辑](../../../../../../main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [输入与交付](../../../../../../../tools/bfe_delivery/README.md)
 
----
+## 现行入口
 
-## 系统架构
+在仓库根目录执行 [Invoke-ModPipeline.ps1](../../../../../../../tools/Invoke-ModPipeline.ps1)。默认从 JINKI V2 开始。它调用 `Invoke-BheChecks.ps1`，通过 Maven 启动 [TestModPipeline#assemble](byJinki/TestModPipeline.java)，在同一 JVM 内按顺序完成各段。调度器位于 `src/test/java`，桌面 JAR 不包含这些测试类。
+
+| 任务 | 入口 |
+| --- | --- |
+| 判定实际起点 | [ModPipelinePlan](byJinki/ModPipelinePlan.java) 按现有回执查找最早缺少的前序批次 |
+| JINKI、月詠与 Followup | [TestBheByJinkiRunner](byJinki/TestBheByJinkiRunner.java) |
+| 角色间的续接状态 | [BheCheckpoint](byJinki/BheCheckpoint.java) 保存指定角色之前的交接点 |
+| 接入透 | [TestBfeByBheRunner](byJinki/TestBfeByBheRunner.java) |
+| Trio、Second、Eight | [TestBfeTrioRunner](byJinki/TestBfeTrioRunner.java) |
+| 清单、占用与回收 | [ManagedPlayableBuild](byJinki/ManagedPlayableBuild.java) 与 [InventoryDigests](byJinki/InventoryDigests.java) |
+| 已重绑机体局部检查 | [ActorUpdate](byJinki/ActorUpdate.java) 复核动作、装备和精灵索引 |
+
+```powershell
+./tools/Invoke-ModPipeline.ps1 -VerifyInstalled
+./tools/Invoke-ModPipeline.ps1 -From Misaki
+./tools/Invoke-ModPipeline.ps1 -From Tooru
+./tools/Invoke-ModPipeline.ps1 -From Eight
+```
+
+每一行都是独立示例。首次指定 BHE 起点时可能需要重新生成前序。更换外部媒体后要完整重建。`-VerifyInstalled` 用于让新构建与已安装成品保持一致，已确认的有意改动会被它报告为差异。参见[完整对照记录](../../../../../../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
+
+## 早期独立槽位实验
+
+以下设计图、月詠与 Nanoha 的对应表及旧入口记录 `TransferTest` 当时的独立转译方式。现行多角色组合使用上面的串行入口。
+### 旧流程架构
 
 ```mermaid
 flowchart TB
@@ -24,7 +48,7 @@ flowchart TB
     subgraph 输出["输出"]
         WRITER["TransMekaOutputWriter"]
         COPIER["StaticAssetCopier"]
-        PAC["Update3.pac"]
+        PAC["Update3_&lt;baseKey&gt;.pac"]
     end
 
     TEST --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> WRITER --> PAC
@@ -247,10 +271,10 @@ flowchart TB
 
 ---
 
-## 运行
+## 运行旧实验
 
 ```bash
 mvn "-Dtest=com.giga.nexas.bhe2bsdx.TransferTest#testPipeline" test
 ```
 
-输出: `src/main/resources/testBhe/` → `Update3.pac`
+旧实验在 `src/main/resources/testBhe/` 下按源机体输出，封包文件名为 `Update3_<baseKey>.pac`。

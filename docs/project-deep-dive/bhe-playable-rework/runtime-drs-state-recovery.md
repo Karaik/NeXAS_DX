@@ -1,5 +1,7 @@
 # rework-07 NVIDIA Drs 私有状态树
 
+> 测试机环境与文件隔离记录。　[当前会话边界](runtime-harness.md) · [后台测试](../../../tools/bhe_background_test/README.md)
+
 后续 rework-08 的 ShadowPlay 日志误拦促使工具改为输入/存档保全模式，见 `runtime-harness.md`。本报告的 Drs私有树与原树保护仍有效，但“未匹配Drs alias”不再等于拒绝普通仓库外OS写入。
 
 2026-10-27。仅修改运行工具、离线测试及说明，没有启动游戏、Maven、提交、子代理或改产品/mod 架构。Save/base 保护、原生异常 return false、无符号解析及进程清理保持原行为。

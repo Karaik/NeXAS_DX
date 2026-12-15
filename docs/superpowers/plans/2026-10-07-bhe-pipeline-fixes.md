@@ -1,5 +1,7 @@
 # BHE 多角色流水线五项修复实施计划
 
+> 历史实施计划。勾选状态对应执行当时。　[五项修复结果](../../project-deep-dive/pipeline-fixes/progress.md) · [缺图处理](../../project-deep-dive/pipeline-fixes/04-missing-image-compatibility.md) · [后续验收](../../project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
+
 > For agentic workers: use superpowers:subagent-driven-development or superpowers:executing-plans to execute each task. 用户已授权分别实现第1至5项、分别提交、保留笔记；不再等待实施确认。
 
 **Goal:** 修正已确认的Sou Material、公共动画偏移、aux消费者字典、叠加资源交付验证与Misaki动态定位问题，形成五个独立提交。

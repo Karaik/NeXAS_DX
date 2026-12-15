@@ -1,5 +1,7 @@
 # 后台多角色模板与真实输入隔离（2026-11-14）
 
+> 后台验证记录，结论限于文中标注的回放和版本。　[当前后台工具](../../../tools/bhe_background_test/README.md) · [隔离与清理](runtime-harness.md) · [实测索引](README.md)
+
 专用工具仍在tools/bhe_background_test，复用原受管session和原生菜单／录像流程。prepare-template现在接受actor104..113、完整14槽和空Replay001..100；非Naoto必须显式给出装备，不把默认109／023／近A0作为其它角色的门槛。装备先保留目标前12槽的首件普通武装作为保护锚，再正常卸装／安装；FC和初始化器不能替代普通锚。保存与回读以请求槽号核实际角色、全部14槽、CPU停止及中性输入，不改写Replay种子。
 
 case47模板未进入标题确认，120秒后失败；case48由用户暂停而STOP，亦未通过。48的只读诊断显示CSelectButtonManager索引80但selected为空，随后进入Config菜单，工具没有发出虚拟标题确认，不能解释成确认被7207忙碌吞掉。原生7A36A0的标题消费者也不走7207。两case已结束并回收，保留原结果，不删锁重启。

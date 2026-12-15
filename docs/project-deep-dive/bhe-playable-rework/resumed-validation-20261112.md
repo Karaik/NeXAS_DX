@@ -1,5 +1,7 @@
 # 2026-11-12 继续验收：Naoto后三招起手中断与再用
 
+> 本页的通过项和待办对应文中所列构建。　[按时间回溯](progress.md) · [按角色查阅](README.md) · [后续交付对照](pipeline-performance-20261215.md)
+
 完整十项目标仍active，整包runtimeValidated=false。本轮沿用封存EXE `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`／PAC `8efe934e14fda0d7f9c429f9b8d703a710d3213d15bbfc5ec6fb9f41e40b4641`，没有新建游戏包或修改技能。已固定的20～22结果不重做，当前新增23～25各自的准备段受击边界。
 
 ## 会话及正常UI模板

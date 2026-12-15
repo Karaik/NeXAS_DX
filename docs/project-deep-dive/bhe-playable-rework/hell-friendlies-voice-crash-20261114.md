@@ -1,5 +1,7 @@
 # 共斗语音访问冲突调查与新包复验（2026-11-14）
 
+> 历史故障与兼容性记录。复查时先核对 EXE、资源批次和触发条件。　[隔离会话](runtime-harness.md) · [后台验证](../../../tools/bhe_background_test/README.md) · [当前构建对照](pipeline-performance-20261215.md)
+
 case52已通过正常789→3→实际row6/id157进入原版Hell554，但控制器要求30帧前验证初始机体，实际约182帧才可操作，因此按工具失败结束。世界坐标getter42CE90／42CE80／42CDE0直接返回A0/A4/A8整数，接近阈值原多乘1024也已先RED后修正。之后输入时序改从真实可操作counter起算，既不重置原counter，也不修改actor／seed。
 
 case53真实进入stage6/rank16/map39，原生部署7台不同CMeka：Sou113及5名team1友军，另有team2甲。可操作counter181、完整14槽Dash A133/B0/C2。正常录制counter0..2578连续，共2579条真实4C2820输入；本轮159匹配调用的自身训练记录不混入本次704个冷却源匹配调用。原生MidDeploy继续增援，因此指针可能被释放后复用，身份必须结合unit／meka／slot／team。

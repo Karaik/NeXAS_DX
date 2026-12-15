@@ -1,5 +1,7 @@
 # 4. 叠加资源、最终字节与PAC交付验证
 
+[后续缺图兼容修正](04-missing-image-compatibility.md) · [当前素材与索引约定](../../protocol-notes/index.md) · [现行交付](../../../tools/bfe_delivery/README.md)
+
 ## 2026-10-08 缺图策略更正（优先于以下旧实现记录）
 
 用户指出原版SPM含有很多不存在的图片引用。此前把SPM声明/公共追加段静态引用等同于运行必需，并以缺少smoke_007供体中断流水线，属于新增门禁的错误判断，不是已经证明的资源包故障。现在复制阶段和最终动画检查均只将普通缺图记入独立`unresolvedImageReferences`，保留引用继续处理与封包，不写入致命missingAssets，也不声明一个没有落盘的copiedImageFiles。结构、明确必需数据文件及既有菜单自有素材约束另行检查。

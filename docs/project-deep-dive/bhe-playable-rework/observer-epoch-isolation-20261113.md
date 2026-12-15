@@ -1,5 +1,7 @@
 # 条件观察器回放隔离修复（2026-11-13）
 
+> 后台验证记录，结论限于文中标注的回放和版本。　[当前后台工具](../../../tools/bhe_background_test/README.md) · [隔离与清理](runtime-harness.md) · [实测索引](README.md)
+
 目标已恢复active。本次修复观察器自身的证据隔离，不改技能图、EXE或封包；Nagi22仍为FAILED_BASELINE，不能把工具测试通过写成技能通过。
 
 ## 已修复及验证

@@ -1,5 +1,7 @@
 # 第4项：缺图兼容纠正
 
+> 后续维护时保留缺图审计与必需资源校验的区别。　[原交付方案](04-layered-assets.md) · [现行约定](../../protocol-notes/index.md) · [修复汇总](progress.md)
+
 日期：2026-10-08。用户反馈：原版有很多SPM引用的图片并不存在，不能新增“搜索不到对应图片就报错中断”的全局机制。
 
 根因是把静态引用当成运行必需证明。公共输出扫描整个追加段、两Importer收集SPM图名，并在LayeredAssetResolver找不到图片时抛错；AssetDeliveryValidator在动画范围检查后又硬性要求物理图片存在。旧runner因smoke_007图片中断因此是本轮检查策略的回归，不能继续描述为成功发现了已证实必需依赖。

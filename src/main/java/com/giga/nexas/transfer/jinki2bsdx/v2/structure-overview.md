@@ -1,14 +1,18 @@
 # JINKI 流水线 V2 结构总览
 
+V2 是[组合移植](../../../../../../../../test/java/com/giga/nexas/bhe2bsdx/README.md)的首段。当前重绑包含 [AkaoHitEnhancement](graft/AkaoHitEnhancement.java) 和新增机体初始器的集中线。独立阶段可封装 `Update3.pac`，联合构建关闭本段封包并把资源和 EXE 交给月詠。
+
 ## 1. 目录结构
 
 ```text
 com.giga.nexas.transfer.jinki2bsdx.v2
+├── AkaoEnhancement.java
 ├── Jinki2BsdxTransferV2.java
 ├── JinkiGraftPipelineV2.java
 ├── rewrite-checklist.md
 ├── structure-overview.md
 ├── graft
+│   ├── AkaoHitEnhancement.java
 │   ├── LoadJinkiSourceAssetsStep.java
 │   ├── LoadGraftBaselineStep.java
 │   ├── BuildResourceClosureStep.java
@@ -183,4 +187,4 @@ mvn -q "-Dtest=TestJinki2BsdxRunner,TestJinki2BsdxMenuOverrideV2Parity,TestJinki
 
 局部对象断言只能辅助定位。
 
-最终完成标准始终是：生成物和旧流水线 完全一致。
+最终验收见[对照测试](../../../../../../../../test/java/com/giga/nexas/jinki/TestJinki2BsdxPipelineV2FinalParity.java)。在赤緒主动作两个文件名中核对六个强化字节和一次初始器集中线，其他资源保持一致。程序对照按 `checkExecutable` 处理 CRT 和战斗语音资格的既定差分。

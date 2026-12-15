@@ -1,5 +1,7 @@
 # 12. BHE 公共弹幕资源簇接入口径确认清单
 
+> **设计记录**　当前公共弹体跟随角色链传递索引和引用。实施范围见[BHE 主线](../../java/com/giga/nexas/transfer/bhe2bsdx/README.md)，历史修复证据见[公共消费者](../../../../docs/project-deep-dive/pipeline-fixes/03-aux-consumers.md)。
+
 > 工作文档。用于记录 `effect / tama01..05 / laser / bomb` 这组 BHE 公共弹幕资源簇接入 `BSDX + JINKI` baseline 的实现口径。
 > 每确认一项后，由 Codex 主动更新勾选状态和结论。
 > 用户回答前后不一致、漏答关键点、或出现新的职责冲突时，必须暂停实现并重新对齐，不得推进实现。

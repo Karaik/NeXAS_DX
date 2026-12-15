@@ -25,4 +25,4 @@ Sou菜单第63项进入攻击后会反复重入同一阶段，达到999 HIT仍�
 
 首次修复后27项中仅二进制完整图比较失败。完整差异盘点恰为209个phaseQuantity=0、阶段／suffix均空的技能壳，其两个名称从null读回为空字符串，共418字段；这些技能的empty为false，不是flag0禁用技能。现有BinaryWriter对null名称写NUL，Parser读回空串；二进制比较的期望图只对已核实的空壳名称作对应处理，其余图和生产代码保持严格比较。首次失败、完整图诊断和后续结果分别保存，不能把测试夹具表示差异当作游戏缺陷。
 
-root最终显式运行原26类206项加新增7项，得到27类213项、0失败／0错误／0跳过；日志为target/bhe-audit-20261026/sou063-single-target-full-regression-20261030.log（历史路径`target/bhe-audit-20261026/sou063-single-target-full-regression-20261030.log`，已清空），27份XML和汇总冻结于[green-sou063-full](D:/Code/NeXAS_DX/.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou063-full/summary.json)。本源码修复尚未产生新的整链交付包，未证明修后菜单、训练、命中／落空或受击中断通过。180550仍是包含旧自回边的失败对照；后续须在新包重新验收63，不使用其它武装的READY代替。
+root最终显式运行原26类206项加新增7项，得到27类213项、0失败／0错误／0跳过；日志为target/bhe-audit-20261026/sou063-single-target-full-regression-20261030.log（历史路径`target/bhe-audit-20261026/sou063-single-target-full-regression-20261030.log`，已清空），27份XML和汇总冻结于green-sou063-full（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou063-full/summary.json`）。本源码修复尚未产生新的整链交付包，未证明修后菜单、训练、命中／落空或受击中断通过。180550仍是包含旧自回边的失败对照；后续须在新包重新验收63，不使用其它武装的READY代替。

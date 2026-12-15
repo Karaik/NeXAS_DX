@@ -1,5 +1,7 @@
 # 2026-11-11 继续验收：Naoto准备段中断与再用
 
+> 本页的通过项和待办对应文中所列构建。　[按时间回溯](progress.md) · [按角色查阅](README.md) · [后续交付对照](pipeline-performance-20261215.md)
+
 完整目标尚未完成，封存包仍为EXE `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`／PAC `8efe934e14fda0d7f9c429f9b8d703a710d3213d15bbfc5ec6fb9f41e40b4641`，runtimeValidated=false。本文只固定当日实际执行结果，不把输入准备或源码预计登记为运行通过。
 
 ## 会话恢复与副本边界

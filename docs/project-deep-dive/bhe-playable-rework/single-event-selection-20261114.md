@@ -1,5 +1,7 @@
 # 唯一事件允许合法改帧（2026-11-14）
 
+> 公共转换记录。对照实际消费者和目标索引时可沿以下路径查找。　[条件与辅助字段](../pipeline-fixes/03-aux-consumers.md) · [Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [索引语义](../../protocol-notes/index.md)
+
 第13条首批清理后，部分槽内只有一个目标类型事件，仍因旧帧定位而拒绝合法改帧。这里仅处理已按真实原WAZ确认的最小集合，不使用“找不到旧帧就随便取一个”的fallback。
 
 `ProtectedCharacterEdits.singleEvent`不接收帧参数，与原`event`共用槽/类型读取，并严格要求一个候选；零个或多个仍拒绝。多事件的`event`继续按其帧键消歧。Freja/Yuri先改原招、再复制追加的同一Hit调用成对调整，避免上游放开后又被下游旧窗拒绝。

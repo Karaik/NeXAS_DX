@@ -1,70 +1,33 @@
-# 引擎协议笔记
+# BSDX 资源索引与素材预载
 
-> 从逆向分析 / 动态调试 / 实测验证得到的 grp / mek / waz / dat 等文件格式的索引语义与结构约定。
-> 这些约定不被 Parser/Generator 直接执行，但决定了 pipeline 中数据关联的正确性。
+[文档索引](../README.md) · [GRP 目录](../../src/main/java/com/giga/nexas/dto/bsdx/grp/BsdxGrpCatalog.notes.md) · [ProgramMaterial 详细关系](../../src/main/java/com/giga/nexas/dto/bsdx/grp/groupmap/ProgramMaterialGrp.notes.md)
 
----
+## ProgramMaterial.grp
 
-## ProgramMaterial.grp — 三维数组的下标语义
+三个外层数组分别按精灵、音效和语音的**组号**索引。机体编号属于 `MekaGroup.grp`，不能拿来决定这三张表的长度。表中的数字取自仓库原版 BSDX 样本，新增角色后应重新读取当前组表。
 
-`ProgramMaterial.grp` 的外层有三个**等长数组**（长度 = 机体数量，即 `MekaGroupGrp.mekaList.size()`），按 `mekaIndex` 索引。
+| 外层位置 | 组表及原版长度 | `values` 中的值 |
+| --- | --- | --- |
+| `array1[i]` | `SpriteGroup.spriteList[i]`，138 | 原版样本关联 `MapGroup.groupList[value]`。 |
+| `array2[i]` | `SeGroup.seList[i]`，38 | 对应音效组内的 `seItems[value]`。 |
+| `array3[i]` | `BatVoice.voiceList[i]`，30 | 外层关系已确认。原版样本缺少非空内层值，组内 `voices[value]` 的解释仍需样本佐证。 |
 
-| 外层数组 | 子数组元素值 = grp 下标 | 引用的 grp 对象 |
-|---------|------------------------|----------------|
-| **array1** | `spriteGroupIndex` | `SpriteGroup.grp.spriteList[value]` |
-| **array2** | `seGroupIndex` | `SeGroup.grp.seList[value]` |
-| **array3** | `batVoiceIndex` | `BatVoice.grp.voiceList[value]` |
+例如，新增一个 SpriteGroup 后需要扩展 `array1`，已有的旧组号仍然有效。若改变条目顺序，应逐项重绑引用。请结合 [TestProgramMaterialRelations](../../src/test/java/com/giga/nexas/bsdx/TestProgramMaterialRelations.java) 和 [SyncProgramMaterialStep](../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/graft/SyncProgramMaterialStep.java) 阅读。
 
-**核心约定：下标含义继承自对应 grp 对象的内部递归。**
+## MEK 尾部的 MekMaterialBlock
 
-即引擎拿到某个下标值后，直接用它作为对应 grp 内部 list 的索引去取条目：
-- array1[mekaIndex] 里存的值 N → `SpriteGroup.grp.spriteList[N]` 取出 SpriteGroupEntry
-- array2[mekaIndex] 里存的值 N → `SeGroup.grp.seList[N]` 取出 SeGroupGroup
-- array3[mekaIndex] 里存的值 N → `BatVoice.grp.voiceList[N]` 取出 BatVoiceGroup
+每个 `PluginEntry` 分别维护 `spriteGroups`、`seGroups`、`voiceGroups`，每段要能容纳当前组表的下标范围。扩展组表会影响基线机体和新增机体，需一起处理。已存在的更宽预留槽应保留。
 
-所有下标都是 0-based，直接对应 grp 内部 list 的序号。
+- 精灵条目使用该组 SPM 的图片序号，动作所需的方向页也应计入。参见 [SpmAnimationPages](../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/shared/SpmAnimationPages.java)。
+- 音效和语音条目使用各自组内的序号。追加装备时要维护与武装表同位的尾表记录，详见[初始器的素材预载](../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/initializer/initializer-usage.md)。
+- [PadBaselineMekMaterialStep](../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/followup/graft/PadBaselineMekMaterialStep.java) 处理普通表、尾表与展平表的容量。[AssetDeliveryValidator](../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/shared/AssetDeliveryValidator.java) 从落盘字节检查实际可用的索引与引用。
 
-### Pipeline 影响
+## MapGroup.grp
 
-追加条目到 grp 末尾时（如 SpriteGroup 138→139），**已有条目的下标不变**，所以 ProgramMaterial 里引用旧下标的值不需要重映射。
-但如果对 grp 做了**插入/删除/重排**，则 ProgramMaterial 里的下标值必须同步更新，否则引擎会取到错误的条目。
+对启用的地图条目，`array1`、`array2`、`array3` 的容量同样分别对应 SpriteGroup、SeGroup、BatVoice。原版 BSDX 的 372 个条目和 138／38／30 组数是特定版本的数据。组合版允许更宽的继承数组，例如部分 BHE 地图已有 208 个精灵槽。扩宽时保留原有前缀，不要将它们截到本轮组数。
 
----
+组合结果可用 [EightPlayerIntegrationTest](../../src/test/java/com/giga/nexas/transfer/bfe2bsdx/trio/EightPlayerIntegrationTest.java) 核对机体、地图、素材表以及两套语音包。该测试依赖已完成的[四段构建](../../tools/bfe_delivery/README.md)。
 
-## CMaterial（.mek 尾部 MekMaterialBlock）— 三段组数必须与 grp 对齐
+## 图片缺失与结构错误
 
-每个 `.mek` 文件尾部的 `MekMaterialBlock` 包含若干 `PluginEntry`，每条 entry 有三段组列表：
-
-| 段 | 组列表 | 组数必须等于 |
-|----|--------|------------|
-| spriteGroups | `List<int[]>` | `SpriteGroup.grp.spriteList.size()` |
-| seGroups | `List<int[]>` | `SeGroup.grp.seList.size()` |
-| voiceGroups | `List<int[]>` | `BatVoice.grp.voiceList.size()` |
-
-引擎加载任意机体时，读其 .mek 的 CMaterial，用三段组数去和对应 grp 的 list size 对齐做内存分配。
-**如果组数对不上，分配会得到 -1，直接崩溃。**
-
-### Pipeline 影响
-
-当 grp 追加了新条目（如 SpriteGroup 138→139, BatVoice 30→31），**所有机体的 .mek** 的 CMaterial 组数都必须同步 padding 到新值。
-这不是只改当前被移植机体就行——基线里每个 .mek 都受影响，因为引擎打开任何机体都会读它的 CMaterial。
-
----
-
-## MapGroup.grp — 每个 entry 的内部数组也必须与 SpriteGroup/SeGroup/BatVoice 对齐
-
-`MapGroup.grp` 的每个 entry 内部有三段数组，长度和对齐关系与 `ProgramMaterial.grp` 相同：
-
-| 内部数组 | 长度 = |
-|---------|--------|
-| `array1` | `SpriteGroup.grp.spriteList.size()` (138) |
-| `array2` | `SeGroup.grp.seList.size()` (38) |
-| `array3` | `BatVoice.grp.voiceList.size()` (30) |
-
-全部 372 个 MapGroup entry 的 array1 均为 138、array2 均为 38、array3 均为 30。
-
-### Pipeline 影响
-
-追加新条目到 SpriteGroup/BatVoice 后，MapGroup.grp **每个 entry** 的对应数组都必须同步 padding。
-这不是只改一个值——是 372 × 3 段数组都需要检查。
-遗漏任何 entry 都会导致引擎在加载对应 MapGroup 时因长度不匹配而崩溃。
+SPM 中保留的历史图名可能没有对应图片。解析器和移植验收要区分缺图记录、索引越界及必需音频缺失。前者保留图名并写入 `unresolvedImageReferences`。后两项按实际引用条件校验，参见[缺图兼容记录](../project-deep-dive/pipeline-fixes/04-missing-image-compatibility.md)。

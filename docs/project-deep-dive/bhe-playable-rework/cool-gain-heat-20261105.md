@@ -1,5 +1,7 @@
 # Sou クールゲイン主动扣热恢复（2026-11-05）
 
+> 蒼的热量与状态回收实验。　[冰片通道复核](cool-gain-ice-channel-review-20261114.md) · [效果复查](sou-fidelity-review-20261113.md) · [现行配装](玩家指南.md)
+
 本轮在已完成冰片回收的Cool Gain修复器内恢复主动扣热。真实RED为10项／6失败／0错误／4通过；实现后10项及相关六类52项全部GREEN，独立review未发现阻断。三体热修已于11/05完成构建及静态核对，11/06 case12的前两次Replay013已观察到自然冷却前的主动扣热；完整RPM证据来自第二次播放。case10为已经结束的两体旧包基线，不能与新包混证。每实体恰一次的原生调用、受击中断及其它玩法仍未完整验收，build receipt继续runtimeValidated=false。
 
 旧包基线case为`target/bhe-playable-runtime/sou-procter-recovery-20261105-10`，PID923276、创建FILETIME `134383376478515689`。manifest指向`run_20261105_162002_445_28580c2f`，EXE SHA256 `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`，PAC SHA256 `f8e520d0cc258a05b465d00d0fa8e9b17f314a09d2ab1d1a3e93503ca56fe2ef`。这份包已有private body542／ice543及Boost Procter修复，没有第三份私有cooling。

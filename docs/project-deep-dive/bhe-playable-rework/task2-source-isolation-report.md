@@ -1,5 +1,7 @@
 # Task2源对象隔离
 
+> 公共转换记录。对照实际消费者和目标索引时可沿以下路径查找。　[条件与辅助字段](../pipeline-fixes/03-aux-consumers.md) · [Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [索引语义](../../protocol-notes/index.md)
+
 在现有InfoCollectionMapper中补充BSDX事件collection独立复制，覆盖Change、Term、Move、Blur、ScreenYure、SpriteYure。每个collection及typeList、paramList、intList3、intList4独立复制；两路RebindWazStep在普通叶事件Bean复制之后调用，嵌套载荷继续沿原遍历递归，无新pipeline或对象图框架。
 
 新增RebindWazSourceIsolationTest分别调用Tsukuyomi和Followup真实重绑入口，同一source两次处理。RED两项均因源[11,12]变为[200,12]失败，原始报告保存在target/bhe-audit-20261026/RebindWazSourceIsolationTest-red.txt。随后的GREEN两项通过，原有RebindWazStepCommonReferenceTest两项及CommonChangeRedirectTest四项一起通过（总8项、0failure/0error）。

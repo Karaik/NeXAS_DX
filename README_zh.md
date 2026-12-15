@@ -1,10 +1,9 @@
 <div align="center">
-  <img src="src/main/resources/images/head.png" width="400" alt="NeXAS_DX Preview">
+  <img src="src/main/resources/images/head.png" width="152" alt="NeXAS_DX">
   <h1>NeXAS_DX</h1>
   <p>
-    <strong>用于 NeXAS 引擎（GIGA/戯画/Entergram）资源转换与 BHE → BSDX 角色移植的 JavaFX 桌面工具</strong>
+    <strong>NeXAS 资源转换、BSDX 地狱关卡编辑与角色移植</strong>
   </p>
-
 
   <p>
     <img src="https://img.shields.io/badge/Language-Java_17-ed8b00?style=flat-square&logo=openjdk" alt="Java">
@@ -22,112 +21,77 @@
 
 ---
 
-## 📖 概述
+## 概述
 
-本应用为 JavaFX 桌面工具，用于在 NeXAS 引擎游戏资源与 JSON 之间互转，面向 Mod 制作、格式研究，以及 BHE → BSDX 移植实验。
+NeXAS_DX 面向 GIGA／戯画、Entergram 等使用 NeXAS 引擎的游戏。JavaFX 桌面端可以在游戏资源和 JSON 之间转换、编辑《BALDR SKY DiveX》的地狱关卡。仓库还提供 JINKI、BALDR HEART EXE 和 BALDR FORCE EXE 的角色移植流水线。
 
-**最终目标**：将 BHE（Baldr Heart EXE）中的角色移植到 BSDX（Baldr Sky DiveX）。虽然逆向出了文件结构，但因为符号缺失，许多字段含义未知，需要大量测试。
+- [Windows 发布页](https://github.com/Karaik/NeXAS_DX/releases) · [桌面操作与格式说明](docs/workspace.md) · [全部文档](docs/README.md)
+- [玩家指南](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [构建 MOD](tools/bfe_delivery/README.md) · [耗时与成品验收](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 
-**如果你对此感兴趣，就算不懂编程也无所谓，可随时联系我。**
+## 桌面功能
 
----
+- **Workspace** 扫描单层目录。可以单文件或批量导出 JSON，修改副本后再生成二进制。文件名需保留原始扩展名，例如 `Kou.waz.json`。
+- **Hell Script** 打开 BSDX 资源目录，编辑关卡信息、地图、敌方槽位和内嵌 BIN 脚本。该模式写入 `mod/`，有独立的 `Package Update4.pac` 按钮。
+- **BIN 编辑器** 提供 ASM 与 Pseudo 模式。回编依赖配套脚本数据和隐藏元数据，详见[编辑与回编说明](docs/bin-pseudo-editor.md)。
 
-## ⚙️ 功能
+`BSDX Resources` 仍是占位页。[旧版 Workspace 截图](docimages/image-20251215145506259.png)展示了文件树和转换按钮，拍摄时尚未加入模式栏。
 
-- **GUI 转换**：选择文件/目录，单个或批量执行解析/回写
-- **往返测试**：保证二进制 ↔ JSON 一致性
-- **跨平台 JAR** + 可选 Windows 自包含包（内置 JRE）
-- **附带真实游戏资产**用于研究（位于 `src/main/resources/game`）
+## Workspace 格式支持
 
----
+| 引擎 | 解析 | 生成 |
+| --- | --- | --- |
+| BSDX · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | 左列六种 |
+| BHE · BALDR HEART EXE | `.waz` `.mek` `.spm` `.grp` | `.spm` `.grp` |
+| BFE · BALDR FORCE EXE | `.waz` `.cpu` `.grp` 及指定名称的 DAT、SPR、MZX | 与解析范围相同 |
+| CLARIAS | `.dat` `.mek` `.grp` | 左列三种 |
+| KINGDOM | 已有 `.tfn` 解析器，目录扫描存在已知限制 | 未实现 |
 
-## 🎮 支持的引擎与格式
+BFE 按文件名识别 `Tama.dat`、`EquipmentInfo.dat`、`Tooru.dat`、`Tooru2.dat`、`Tooru.spr`、`Tooru.mzx`。BSDX、BHE 的地图等格式在服务层另有支持，详见[格式边界](docs/workspace.md)。不同游戏版本、同后缀文件的样本覆盖范围各有差异。
 
-| 引擎/游戏 | 解析 | 生成 | 说明 |
-|-----------|------|------|------|
-| **BSDX** (Baldr Sky DiveX) | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` `.map` | 同左 | 覆盖度最高 |
-| **BHE** (Baldr Heart EXE) | `.waz` `.mek` `.spm` `.grp` `.map` | `.spm` `.grp` `.map` | 用于对照/迁移 |
-| **CLARIAS** | `.dat` `.mek` `.grp` | `.dat` `.mek` `.grp` | `mek/grp` 当前按现有 CLARIAS 伪代码/反编译证据实现，待真实样本补入后再做实测校准 |
+## 快速开始
 
----
+1. 从 [Windows 发布页](https://github.com/Karaik/NeXAS_DX/releases)获取发行包，或在 Maven 项目中运行 `com.giga.nexas.MainApplication`。
+2. 选择 **Engine** 和 **Workspace**。首次试用可选 BSDX，将 **Input** 指向 `src/main/resources/game/bsdx/waz`。
+3. 取消勾选 **Lock output path**，把 **Output** 设为独立目录。选中 `Kou.waz`，点击 **Parse selected**。
+4. 将 **Input** 切换到 JSON 所在目录，再指定一个独立的二进制输出目录，使用 **Generate selected** 回写。保留 `extensionName` 和原始文件备份。
 
-## 🔧 环境要求
+### 从源码构建
 
-- Windows 10+（JavaFX 依赖使用 `javafx-*-win`）
-- JDK 17（推荐 BellSoft Full JDK）
-- Maven 3.9+
+当前 [POM](pom.xml) 使用 JDK 17、Windows 版 JavaFX 21 和 Maven 3.9+。如需制作 Windows 发行包，请将 `JAVA_HOME` 指向带有所需 JavaFX 模块的 JDK。在 PowerShell 中执行以下命令。
 
----
-
-## 🚀 快速开始
-
-> 建议直接使用 IDEA 并将其作为 Maven 项目打开，直接执行 `NeXASConverter` → `Lifecycle` → `package` 即可打包出产物。默认为自包含的 Windows 包，有需要请自行编辑 `pom.xml`
-
-### 构建
-
-```bash
-git clone <repo-url>
+```powershell
+git clone --branch develop https://github.com/Karaik/NeXAS_DX.git
 cd NeXAS_DX
-mvn clean package -DskipTests
+mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 ```
 
-**产物**：
-- Shaded JAR：`target/NeXAS_DX-x.x.x-FULL.jar`
-- Windows 自包含包（可选）：
-  ```bash
-  mvn clean package -DskipTests -Dpackager.jdk="C:\Program Files\BellSoft\jdk-17"
-  ```
+生成带依赖的 JAR 和 Windows 发行包时，再执行以下命令。
 
-### 运行
-
-1. **推荐**：从 [Releases](../../releases) 下载预构建的 Windows 包
-2. **自构建包**：运行 `target/javapackager/NeXASConverter.exe`
-3. **Shaded JAR**：
-   
-   ```powershell
-   set PATH_TO_FX=C:\path\to\javafx-sdk-21\lib
-   java --module-path "%PATH_TO_FX%" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.base -jar target/NeXAS_DX-x.x.x-FULL.jar
-   ```
-
----
-
-## 📂 项目结构
-
-```
-├── controller/          # GUI 控制器
-├── service/             # 格式注册与引擎调度
-├── dto/<engine>/        # 各引擎/格式的 DTO （重点代码，只对文件格式感兴趣的请直接看该包下的 parser 和相关类）
-├── io/                  # BinaryReader/Writer
-├── util/                # 辅助工具与 PAC 工具
-├── src/test/.../bhe2bsdx/  # BHE→BSDX 移植工具
-└── src/main/resources/game/  # 真实游戏资产（请谨慎处理）
+```powershell
+mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
----
+当前 JAR 路径为 `target/NeXAS_DX-1.2.0-FULL.jar`，Windows 打包名称为 `NeXASConverter`。**`mvn clean` 会删除 `target`，其中可能还有你唯一的试玩包、局部编辑文件和分享 ZIP。**
 
-## 🔬 BHE → BSDX 移植
+## 角色移植
 
-实验性流水线，用于将 BHE 角色移植到 BSDX。
+目前的组合顺序为 JINKI V2 → 十台 BHE → 相馬透 → BFE 三批八台，合计 20 台移植机体。请先准备[本地素材](tools/bfe_source/README.md)和[构建输入](tools/bfe_delivery/README.md)。整条流水线依赖源码仓库中的脚本和 JUnit 调度器，单独运行桌面 JAR 无法启动。
 
-```bash
-mvn "-Dtest=com.giga.nexas.bhe2bsdx.TransferTest#testPipeline" test
+```powershell
+./tools/Invoke-ModPipeline.ps1
 ```
 
-**输出**：`src/main/resources/testBhe/` → `Update3.pac`
+与已有安装版核对内容时加 `-VerifyInstalled`。从指定阶段续跑可用 `-From Sou` 或 `-From Eight`。已有命名试玩版时，可用 `-Actor Tsukuyomi` 导出月詠的局部资源。候选输出、双语音切换与六件版 ZIP 见[构建与交付说明](tools/bfe_delivery/README.md)。构建不会自动安装或上传发行包。
 
-详细文档请参阅 [`src/test/java/com/giga/nexas/bhe2bsdx/README.md`](src/test/java/com/giga/nexas/bhe2bsdx/README.md)
+## 源码导航
 
----
+| 模块 | 入口 |
+| --- | --- |
+| 桌面端 | [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) · [MainView.fxml](src/main/resources/fxml/MainView.fxml) |
+| 资源读写 | [DTO 和解析器](src/main/java/com/giga/nexas/dto/AGENT.md) · [服务层](src/main/java/com/giga/nexas/service) |
+| 移植实现 | [JINKI V2](src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE](src/main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [BFE](src/main/java/com/giga/nexas/transfer/bfe2bsdx) |
+| 流程调度 | [PowerShell](tools/Invoke-ModPipeline.ps1) · [JUnit 入口](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) · [Python 交付工具](tools/bfe_delivery) |
 
-## ⚠️ 注意事项
+## 许可
 
-- 默认字符集：`windows-31j`（日语 Shift-JIS）
-- JSON/DTO 必须包含 `extensionName`，适配器靠它分派
-- 测试假定路径为 `D:\Code\NeXAS_DX`；若不同请修改常量或创建符号链接
-- `develop` 分支有最新代码；release 仅在 `main` 进行
-
----
-
-## 📝 许可
-
-MIT License，详见 [LICENSE](LICENSE)。
+项目代码采用 [MIT License](LICENSE)。游戏资源和第三方材料的权利、许可归各自权利人。

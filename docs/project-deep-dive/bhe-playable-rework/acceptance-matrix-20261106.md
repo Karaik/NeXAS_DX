@@ -106,11 +106,11 @@ case13新增证据见[Naoto六招与训练记录](naoto-six-runtime-20261106.md)
 | Tsukuyomi | a94c的8→19→2三武装连续命中，两轮各151，后继命中前目标control56／49，正常收刀与对象归零 | 20～24未实测；较晚第三招虽START但零伤，落空的是原2，不证明新19落空分支；中断未验 | [月詠连段](tsukuyomi-combo-runtime-20261029.md) |
 | Yuri | a94c的原1→原0两轮各249；原3→原4连续229 | 都不是新增15～20；原1→原4后继仍未命中。不能把原招路线或普通移动再接近改记为新六招通过 | [连段](yuri-combo-runtime-20261029.md)、[039复用](yuri-repeat-runtime-20261030.md) |
 | Freja | a94c原FC12已有80／104／110／134／160预算与相应阶段、命中及结束记录 | 都不是新增17～22；110样本FC全空；134前缀不是连续受击链，160双FC也不证明新六招真连；受击中断未验 | [80／104](freja-fc-budget-runtime-20261030.md)、[110／134／160](freja-fc-high-runtime-20261030.md) |
-| Nagi | c266的18在木桩不攻击时防御解除、多轮自然结束 | 没有成功防反及反击伤害证明；19～23未验。130704另补成功分支清甲，旧空防不能验证该分支 | [预览矩阵](runtime-variants-20261028.md)、[54检查点](54-weapon-build-checkpoint-20261030.md) |
-| Misaki | c266的21可见转移手／爆点，四击600、回收及多轮预览结束 | 前后两拍精确归属、真实跨武装链、22～26、抓取失败与受击中断未验 | [预览矩阵](runtime-variants-20261028.md) |
+| Nagi | c266的18在木桩不攻击时防御解除、多轮自然结束 | 没有成功防反及反击伤害证明；19～23未验。130704另补成功分支清甲，旧空防不能验证该分支 | [预览矩阵（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json)、[54检查点](54-weapon-build-checkpoint-20261030.md) |
+| Misaki | c266的21可见转移手／爆点，四击600、回收及多轮预览结束 | 前后两拍精确归属、真实跨武装链、22～26、抓取失败与受击中断未验 | [预览矩阵（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json) |
 | Naoto | a94c的0→20内部两拳→原1，早接137、中接同场两轮各137，目标未恢复，最终热量／对象归零 | 21～25未验；20落空不派生、SD取消及受击中断未验。内部两拳仍只算一个武装 | [Naoto连段](naoto-combo-runtime-20261029.md) |
 | Katou | 196b的10→20→原6；早时序取消第二击后278，中时序完整两击、同场两轮各307 | 普通取消只证明该有限路线；21～25、落空、SD取消、受击中断未验 | [Katou连段](katou-combo-runtime-20261029.md) |
-| Wilhelm | c266的17伤害288，最终回四足、地面及对象归零 | 没有真连或受击中断证明；18～22未验。130704给17入口补G50／倍率100／清甲，旧结果不能验证这些新增恢复事件 | [预览矩阵](runtime-variants-20261028.md)、[54检查点](54-weapon-build-checkpoint-20261030.md) |
+| Wilhelm | c266的17伤害288，最终回四足、地面及对象归零 | 没有真连或受击中断证明；18～22未验。130704给17入口补G50／倍率100／清甲，旧结果不能验证这些新增恢复事件 | [预览矩阵（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json)、[54检查点](54-weapon-build-checkpoint-20261030.md) |
 | Motoki | a94c的17独立地面起手1125；11→17在同场两轮各1204、真实六弹、自然落地及回收 | 17→12虽有START但12零伤；18～22、取消／受击／移动靶等未验。旧c266随机落空和中间失败包不覆盖为成功 | [目标空投与连段](motoki-target-combo-runtime-20261029.md) |
 
 普通取消产生不同武装START仍须检查后继真实效果及同一目标的恢复边界；多Hit、内部自动派生、仅有READY、自然回收和结束时heat0均不能单独构成真连或中断通过。

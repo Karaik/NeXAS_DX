@@ -1,5 +1,7 @@
 # 02：MEK Material 内部公共动画映射
 
+> 该次修复涉及武装顺序与素材槽位。　[索引与预载](../../protocol-notes/index.md) · [修复汇总](progress.md) · [组合版验收](../bhe-playable-rework/pipeline-performance-20261215.md)
+
 ## 根因与修复
 
 BHE 公共 SPM 的动画接入 BSDX 同名宿主时，会追加到宿主已有动画之后。公共接入计划记录外层 SpriteGroup 映射和内部 actionGroup 基址。WAZ 的 CEventSprite 已同时消费这两层映射，但 Tsukuyomi 与 Followup 两份 RebindMekStep 原先只搬迁 Material 的外层 SpriteGroup，内部动画号保持源值。

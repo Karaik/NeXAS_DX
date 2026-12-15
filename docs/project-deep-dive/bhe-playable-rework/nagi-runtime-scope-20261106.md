@@ -1,5 +1,7 @@
 # Nagi六新增：运行范围与静态风险（2026-11-06）
 
+> 引用的反编译文件仅保留文件名和原行号。本机证据位于 `src/main/resources/ida-reverse/`，没有随仓库发布。
+
 本文件固化只读准备，供Naoto之后恢复Nagi验收。源码、资源身份及原生路径已核；这里不登记当前8efe包的Nagi运行通过。两个静态风险不是已复现故障，不据此擅自修复。木桩空防仅证明该条件下有限结束，不能完成防反／反射核心验收。此次仅新增本文件，没有操作UI／进程、修改源码、构建或提交；runtimeValidated仍false。
 
 ## 当前包与实际索引
@@ -29,7 +31,7 @@ Nagi两hash与保存的`src/test/resources/bhe-runtime-evidence-20261030/records
 
 ## 真正来袭与回收合同
 
-18和23父图成功条件同为`root0/types[2,6,6]/aux[0,0]`，即ATTACK/ARMOR。[66B0F0.c](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/66B0F0.c)第63～65行要求所选对象为机体、最近受击对象非NULL、三项装甲总量仍大于0；没有近战／射击类别筛选。因此不能把技能名称当攻击类别白名单。
+18和23父图成功条件同为`root0/types[2,6,6]/aux[0,0]`，即ATTACK/ARMOR。`66B0F0.c`第63～65行要求所选对象为机体、最近受击对象非NULL、三项装甲总量仍大于0；没有近战／射击类别筛选。因此不能把技能名称当攻击类别白名单。
 
 装甲4／6是slot36数值，actual raw还受原生模式处理，应采样确认，不叫无敌。`622B20.c:305～369`显示装甲会消耗，仍有余量时走装甲受击分支并缩减伤害；成功防御不要求HP完全无损。先用弱单次攻击，避免一击耗尽装甲导致条件不成立，再做强攻击／多段／窗口外对照。
 
@@ -58,7 +60,7 @@ BHE Tama04源206／HADOUHOU10／◆凪：単発リフレクション对应当前
 | 第一项 | 0／[2,1,12] | [3] | [3,0] | 0 |
 | 第二项 | 0／[2,1,12] | [] | [3,0] | 1 |
 
-目的NEXT、尾mode1。DX `66B6E0.c`的ACTION_ATTACK不消费参数3；[66A730.c](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/66A730.c)第44～64行处理OR，[6685D0.c](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6685D0.c)第17～24行处理NOT。root有效时成为“攻击中或不在攻击中”，原P0等待协议已丢失；root NULL的不可判定结果不擅称恒真。
+目的NEXT、尾mode1。DX `66B6E0.c`的ACTION_ATTACK不消费参数3；`66A730.c`第44～64行处理OR，`6685D0.c`第17～24行处理NOT。root有效时成为“攻击中或不在攻击中”，原P0等待协议已丢失；root NULL的不可判定结果不擅称恒真。
 
 主W34发4:317的真实引用在`nagi.waz` offset158737。子体另有P1 12f准备、P2 0～21攻击40及PARENT_ALL退出；12f须相对实际进入P1计，不混成父成功后固定12f。以上证明静态语义降级，不是已复现崩溃／伤害失败，也不证明全部弹种不可用。下一步先记录真实来袭后317各阶段、root/parent、回击和消失，再决定局部适配；本记录没有授权或实施代码修改。
 
@@ -66,7 +68,7 @@ BHE Tama04源206／HADOUHOU10／◆凪：単発リフレクション对应当前
 
 新P3 Hit为4～7f、初始次数1；确认在8～9f。当前`nagi.waz` offset156689的头为`[8,9,1]`；156701集合原字为`[0,4,2,6,0,0,1,0,2,0,0,0,0]`，即ATTACK/MEKAHIT==0；156753目的为`[16,1,1,2,114,30,0,0,0]`，跳新19的W30。
 
-它读取“当前攻击事件剩余对机Hit次数”，不是独立WAZAHITCOUNT>0。[66B0F0.c:24～31](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/66B0F0.c)取slot41当前事件；[60E6D0.c](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/60E6D0.c)第12～15行依赖当前索引；[63A7D0.c](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/63A7D0.c)第32行先置索引-1，仅有效帧窗选回。8～9已在4～7之外，存在读不到Hit或比较值未由此分支更新的风险。11/11完整生命周期复核显示，Change处理、时钟推进与Hit刷新分属不同遍，不能仅凭slot41/71的文本排列判断整帧先后；当前Hit为空时仍可能沿共享比较缓存继续求值。详见[生命周期复核](nagi22-hit-confirm-lifecycle-20261111.md)，不将此风险静态判作恒假或不可达。
+它读取“当前攻击事件剩余对机Hit次数”，不是独立WAZAHITCOUNT>0。66B0F0.c:24～31（`66B0F0.c`）取slot41当前事件；`60E6D0.c`第12～15行依赖当前索引；`63A7D0.c`第32行先置索引-1，仅有效帧窗选回。8～9已在4～7之外，存在读不到Hit或比较值未由此分支更新的风险。11/11完整生命周期复核显示，Change处理、时钟推进与Hit刷新分属不同遍，不能仅凭slot41/71的文本排列判断整帧先后；当前Hit为空时仍可能沿共享比较缓存继续求值。详见[生命周期复核](nagi22-hit-confirm-lifecycle-20261111.md)，不将此风险静态判作恒假或不可达。
 
 不预判“命中必不派生”或“落空必派生”。最小对照：真实命中后不取消，看8～9是否跳114/30；同距离偏移／远距落空不得跳；改变前技／此前条件状态再重复，排除共享比较残值。内部跳转应仍是weapon22，没有额外START19或单独扣19热费。静态测试结构断言不代替此判定。
 
@@ -82,10 +84,10 @@ BHE Tama04源206／HADOUHOU10／◆凪：単発リフレクション对应当前
 
 已有原生链支持用正常UI启用敌AI，无需写敌actor或伪造第二套输入：
 
-- `datBsdxJson/Button.dat.json`第156项help为`敵機の行動方法を変更します`，四选项按钮175～178；[4C08D0.c:72](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/4C08D0.c)中0xAF～0xB2调用5FD490。
+- `datBsdxJson/Button.dat.json`第156项help为`敵機の行動方法を変更します`，四选项按钮175～178；4C08D0.c:72（`4C08D0.c`）中0xAF～0xB2调用5FD490。
 - 原生72EC0D／72EC70／72ECD7／72ED3E依次绑定`0x874EEC`和值0／1／2／3。**第四项value3启用攻击AI；11/10已在Naoto正常训练UI确认显示名为CPU。Nagi仍须另存本角色正常模板。**
-- [5FD490.c:263](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/5FD490.c)的3路径同时开启86CD34／86CD2B并加载原机体AI；[6604C0.c:190](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6604C0.c)在86CD2B为1时执行攻击AI选择660120(kind2)。值0木桩不能验防反核心。
-- [446140.c:34](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/446140.c)保存至Replay初始seed[6]；[4492D0.c:84](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/4492D0.c)恢复并应用5FD490，179行恢复随机种子。已有015／017是seed[6]=0，不能借作主动来袭模板。
+- 5FD490.c:263（`5FD490.c`）的3路径同时开启86CD34／86CD2B并加载原机体AI；6604C0.c:190（`6604C0.c`）在86CD2B为1时执行攻击AI选择660120(kind2)。值0木桩不能验防反核心。
+- 446140.c:34（`446140.c`）保存至Replay初始seed[6]；4492D0.c:84（`4492D0.c`）恢复并应用5FD490，179行恢复随机种子。已有015／017是seed[6]=0，不能借作主动来袭模板。
 
 流程：root正常UI设Nagi／敌机，选敌行动第四项并保存新模板；只读核seed[1]=107、seed[6]=3，保留头和前两块，仅生成玩家普通输入。先短轮识别敌方真实招式与来袭时点，再使18的5～19或23的5～17窗口覆盖来袭。玩家输入改变也会影响AI，同seed不保证敌招时点不变。
 

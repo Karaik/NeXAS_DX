@@ -1,5 +1,7 @@
 # Initializer 共性审计与实现策略
 
+九名 BHE 角色会在通用模板之后绑定各自动作和语音。蒼保留原始隐藏武装。赤緒、BHE、BFE 初始器的集中线单独由 `InitializerRadialLines` 补齐，任一阶段已有则不叠加。实测与启用范围见[玩家指南](../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+
 本文档记录 BHE 单机体缺少 `イニシャライザ / INITIALIZER` 武装时，如何在 BSDX 目标侧补齐。
 对应实现入口：`EnsureInitializerWeaponStep`，调用位置：`TsukuyomiGraftPipeline` 的 MEK/WAZ 重绑之后、静态资源写出之前。
 

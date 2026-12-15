@@ -1,5 +1,7 @@
 # 原生训练录像输入验收
 
+> 后台验证记录，结论限于文中标注的回放和版本。　[当前后台工具](../../../tools/bhe_background_test/README.md) · [隔离与清理](runtime-harness.md) · [实测索引](README.md)
+
 ## 已证实范围
 
 2026-10-29，在隔离case `C:/NeXAS_DX_runs/runtime/input-resume-20261029-01` 使用162851包，EXE SHA256 `1ac677991627e60ed4095d1874733dcc490d03182c99aaa5067bf8c1b856ebae`、PAC `c266120bb920e08bb6cb3e7549562529307d44b0b77f1688e473e9be040597a6`。本包不含新Motoki四phase图，不能用它验收新图。

@@ -1,5 +1,7 @@
 # 九角色各六追加武装与Sou列出技能验收
 
+> 历史实施计划。以下任务、包名和路径用于追溯当时的实现。　[阶段账本](../../project-deep-dive/bhe-playable-rework/progress.md) · [后续测试](../../project-deep-dive/bhe-playable-rework/README.md) · [现行玩法](../../project-deep-dive/bhe-playable-rework/玩家指南.md)
+
 > **For agentic workers:** 复用既有SDD和角色定制流程；root把控设计、编辑权、串行Maven／整链／UI／CDB及中文提交。直接develop，不建分支／工作树，不push。
 
 > **2026-11-06当前约束与状态：** 目标已恢复active，允许仓库内构建、测试和实机验收；构建、运行及临时产物只写本仓库`target`，仓库外不写删，不上传二进制。正式源码、工具、文档和固定文本证据仍放既定`src`／`tools`／`docs`位置。最新193350构建已成功，PAC8efe…保留九角色54招，并加入Sou冷却、冲刺及资源修复；旧123342退役阶段exit1不改写。case12已证133主动减热、正常取消、同场复用和采样回收，正常exit0；受击中断等仍待验，旧包菜单结果不跨包累加。当前恢复点见[实施账本末尾](../../project-deep-dive/bhe-playable-rework/progress.md)、[当前验收矩阵](../../project-deep-dive/bhe-playable-rework/acceptance-matrix-20261106.md)及[冷却实测](../../project-deep-dive/bhe-playable-rework/cool-gain-heat-20261105.md)。

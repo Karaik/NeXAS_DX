@@ -12,7 +12,7 @@ tools/Invoke-BheChecks.ps1 -Test "BfeRoundTripTest,BfeMediaTest,BfeEngineTest"
 - 默认从 `D:\BDY\[PS2] BALDR FORCE EXE\[SLPM-65904] BALDR FORCE EXE` 读取唯一的 2048 字节扇区 MDF 或 ISO。`--disc` 可传镜像或所在目录。PC 输入默认在 `D:\Code\BALDRFORCEReforge\source\BaldrForceCN_Runtime\src\assets`，可用 `--pc` 指定。脚本仅读这两处。
 - 结构样本保存在 Git 忽略的 `src/main/resources/game/bfe/{pc,ps2}`。本地 `source-index.json` 保存原名、成员序号、字节偏移、长度与 SHA-256。PS2 偏移相对镜像起点，PC 补丁偏移相对 Update.pac 起点，独立文件序号为 −1。ALLPAC 的 NAM 只覆盖 HED 的具名部分，脚本保留同名记录的物理顺序。
 - 持久媒体只放在 `D:\BDY\NeXAS_Resources\bfe_resources`。准备时先对两处输出作完整冲突检查。已有同内容文件复用，异内容同名文件会报错并保留。写入使用排他新建。`--check` 重新提取、编码和比较，不写文件。缺失或冲突时返回非零。不同 FFmpeg 或 Pillow 版本可能生成不同字节。
-- GUI 选择 **BALDR FORCE EXE**，PS2 选择 `windows-31j`，PC 中文补丁选择 `GBK`。扫描单层格式目录，例如 `ps2/dat`。导出文件保留全名并加 `.json`。回写时使用相同编码并保留文件名及扩展名。建议独立指定输出目录。在 JSON 所在目录生成且已存在同名二进制时，适配器使用该目录下的 `generated` 子目录。
+- GUI 选择 **BALDR FORCE EXE**，按单层目录扫描，例如 `ps2/dat`。默认编码 `windows-31j` 适合 PS2 日文样本。PC 中文补丁需要 GBK 时，通过传入字符集的编解码接口处理。当前主窗口未启用字符集设置菜单，详见[工作区说明](../../docs/workspace.md)。导出文件保留全名并加 `.json`。回写时使用相同编码并保留文件名及扩展名。建议独立指定输出目录。在 JSON 所在目录生成且已存在同名二进制时，适配器使用该目录下的 `generated` 子目录。
 
 ## 透的 DX 发行包
 

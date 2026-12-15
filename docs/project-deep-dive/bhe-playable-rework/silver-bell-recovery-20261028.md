@@ -1,5 +1,7 @@
 # 月詠「銀鈴」射击与回收恢复
 
+> 月詠及同批角色的动作实现与实测。　[设计稿](../../superpowers/specs/2026-10-30-six-variants-tsuk-yuri-freja.md) · [当前配装](玩家指南.md) · [初始器绑定](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/initializer/initializer-usage.md)
+
 ## 实际故障
 
 正确EXE基线下，月詠武装11「銀鈴」能起手，主招48帧后已释放武装，但没有伤害，装备预览永久等待。CDB确认双方active=-1，`86CE8C=1`、`86CEA8=0`，残留一个CTama；这两个全局正是`6002B0`阻止原生预览结束的门。不能把主招站立、热条变化或进程存活当作完成。

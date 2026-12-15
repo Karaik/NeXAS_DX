@@ -8,7 +8,7 @@
 
 实际构建源码为 `f93add4e995d4c94f16d4a4f3dfa71f56e1e4896`（配置九角色六武装默认出装并扩充中文使用说明）。其后 `784fe0b27d2d13ad7a19257ea7de0e2e44e94920` 只增加Freja中高热预算／双FC的旧包运行文档，没有修改本包构建源码或二进制。receipt绑定产物哈希，不自带Git commit字段。
 
-- [实际build receipt](/C:/NeXAS_DX_runs/builds/run_20261030_130356_492/build.json)：`run_20261030_130356_492`。
+- [实际build receipt（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/builds/run_20261030_130356_492/build.json.json)：`run_20261030_130356_492`。
 - 资源目录：`C:/NeXAS_DX_runs/builds/run_20261030_130356_492/sou/sou_assets_20261030_130629_331`。
 - EXE：`C:/NeXAS_DX_runs/builds/run_20261030_130356_492/sou/BaldrSky_20261030_130704_077.exe`。
 - PAC：`C:/NeXAS_DX_runs/builds/run_20261030_130356_492/sou/Update3.pac`。
@@ -117,11 +117,11 @@ Naoto的六个主入口之外还有 `DX_CLAW_DEPLOY_RISE_FOLLOWUP` 私有Rise（
 
 | 验证层 | 实际结果 | 固定证据 |
 | --- | --- | --- |
-| 定向回归v8 | 18类、142项；0失败／0错误／0跳过 | [日志](/D:/Code/NeXAS_DX/target/bhe-audit-20261026/nine-six-variants-regression-20261030-v8.log)、[冻结XML目录](/D:/Code/NeXAS_DX/.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-nine-v8) |
-| 九角色整链 | root串行Maven实际terminal exit0；runner为1项、0失败／错误／跳过，已产生上述receipt | [整链日志](/D:/Code/NeXAS_DX/target/bhe-audit-20261026/nine-six-variants-full-build-20261030.log)、[runner XML](/D:/Code/NeXAS_DX/target/surefire-reports/TEST-com.giga.nexas.bhe2bsdx.byJinki.TestBheByJinkiRunner.xml) |
-| 最终包语义／回环审计v2 | `passed=true`，91,343 checks／0 failures；54入口；115 MEK、20 WAZ均实际generate→parse→generate，完整norm图及字节回环一致；11,542个显式非负WAZ引用在表内 | [audit.json](/C:/NeXAS_DX_runs/audits/nine-six-variants-130704-v2/audit.json) |
-| 新旧目录完整差异 | 两侧均3,884文件；新增0、删除0、修改20、其余3,864不变；全文件SHA256，无扩展名排除 | [Astra目录审计](/D:/Code/NeXAS_DX/target/nine-six-variants-build-diff-20261030/audit-final.json) |
-| PAC真实解包 | NexasPack exit0；解包3,884文件与最终flat目录逐文件大小／SHA256完全一致，`passed=true` | [独立PAC审计](/C:/NeXAS_DX_runs/audits/nine-six-variants-pac-130704/audit.json) |
+| 定向回归v8 | 18类、142项；0失败／0错误／0跳过 | 日志（本机 `target/bhe-audit-20261026/nine-six-variants-regression-20261030-v8.log`）、冻结XML目录（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-nine-v8`） |
+| 九角色整链 | root串行Maven实际terminal exit0；runner为1项、0失败／错误／跳过，已产生上述receipt | 整链日志（本机 `target/bhe-audit-20261026/nine-six-variants-full-build-20261030.log`）、runner XML（本机 `target/surefire-reports/TEST-com.giga.nexas.bhe2bsdx.byJinki.TestBheByJinkiRunner.xml`） |
+| 最终包语义／回环审计v2 | `passed=true`，91,343 checks／0 failures；54入口；115 MEK、20 WAZ均实际generate→parse→generate，完整norm图及字节回环一致；11,542个显式非负WAZ引用在表内 | [audit.json（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/audits/nine-six-variants-130704-v2/audit.json.json) |
+| 新旧目录完整差异 | 两侧均3,884文件；新增0、删除0、修改20、其余3,864不变；全文件SHA256，无扩展名排除 | Astra目录审计（本机 `target/nine-six-variants-build-diff-20261030/audit-final.json`） |
+| PAC真实解包 | NexasPack exit0；解包3,884文件与最终flat目录逐文件大小／SHA256完全一致，`passed=true` | [独立PAC审计（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/audits/nine-six-variants-pac-130704/audit.json.json) |
 
 目录的20个修改恰为九个角色各自的MEK/WAZ，加 `WazaGroup.grp` 与 `WeaponEquip.dat`。115 MEK、20 WAZ的回环包含继承项；八个共享公共WAZ、Akao／赤緒两文件及Sou WAZ均字节不变。106个非本次九角色MEK保持旧字节；Sou.mek／sou.waz与旧默认行保持。各主WazaGroup的最终param等于上表主WAZ技能数，继承索引表其余行前缀及所有旧AI、Material前缀保全；单角色Material尾slice长度等于最终MEK武装数，三个视图一致，源重复项没有被擅自规范化。日文名称／说明通过严格CP932往返。
 
@@ -147,16 +147,16 @@ Nagi新说明：`短い受付で攻撃を受け止め、成功時に斬り返す
 
 ## 历史别名与v1失败边界
 
-[first audit](/C:/NeXAS_DX_runs/audits/nine-six-variants-130704/audit.json) 的实际结论是91,315 checks／1 failure，`passed=false`，唯一失败为 `emittedWazHasGroup.赤緒.waz`。该失败证据没有覆盖为成功；[v1源码原字节快照](/D:/Code/NeXAS_DX/target/nine-six-variants-artifact-20261030/NineVariantsArtifactAudit20261030.v1-before-legacy-alias.recorded-bytes.bin) 的SHA256为 `4b26797b0311eae07c3fa4039b026d86f50bae6ba30bf9631136c96bb780dc0a`。
+[first audit（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/audits/nine-six-variants-130704/audit.json.json) 的实际结论是91,315 checks／1 failure，`passed=false`，唯一失败为 `emittedWazHasGroup.赤緒.waz`。该失败证据没有覆盖为成功；v1源码原字节快照（本机 `target/nine-six-variants-artifact-20261030/NineVariantsArtifactAudit20261030.v1-before-legacy-alias.recorded-bytes.bin`） 的SHA256为 `4b26797b0311eae07c3fa4039b026d86f50bae6ba30bf9631136c96bb780dc0a`。
 
 只读补证确认032001已同时含 `赤緒.waz` 与 `Akao.waz`，WazaGroup唯一active身份是group110：`赤緒 / AKAO / Akao`、existFlag1、param33。新旧四文件各211,461字节，全部六组pairwise字节相等，统一SHA256为 `5cbe9c3a6f3c107ac01607a0e62095b02106607d4d93993a3131d64958faa85b`；新旧canonical实际解析均33技能。
 
-v2仅增加这一对历史别名的严格合同：四文件存在、固定大小／SHA、六组字节相等、唯一完整group110身份／param33及canonical技能数必须同时成立，才接受 `赤緒.waz → Akao.waz`。其它未登记WAZ继续失败；该别名仍接受源字节保全、引用和完整回环检查。没有新增索引组、删除别名或修改游戏产物。[v2审计CLI](/D:/Code/NeXAS_DX/target/nine-six-variants-artifact-20261030/NineVariantsArtifactAudit20261030.java) 的SHA256为 `65a397d820493bebdfc398e586ff3817e5a9ee3a8199702cdcd2251dfe56f299`。
+v2仅增加这一对历史别名的严格合同：四文件存在、固定大小／SHA、六组字节相等、唯一完整group110身份／param33及canonical技能数必须同时成立，才接受 `赤緒.waz → Akao.waz`。其它未登记WAZ继续失败；该别名仍接受源字节保全、引用和完整回环检查。没有新增索引组、删除别名或修改游戏产物。v2审计CLI（本机 `target/nine-six-variants-artifact-20261030/NineVariantsArtifactAudit20261030.java`） 的SHA256为 `65a397d820493bebdfc398e586ff3817e5a9ee3a8199702cdcd2251dfe56f299`。
 
 ## 实机状态与待验范围
 
-旧case07仍属于131244旧包：`C:/NeXAS_DX_runs/runtime/combo-capture-recover-20261030-07`。root已通过游戏菜单正常退出；本次实读 [state.json](/C:/NeXAS_DX_runs/runtime/combo-capture-recover-20261030-07/state.json) 为 `status=exited`、`exit_code=0`、`failure=null`、`cleanup_pending=false`，完成清理时间为 `2026-10-30T04:47:06.636629Z`。其PAC为 `a94c6c3550e498fb03cda5c949e06cb93e8b48ce576fbcacd0c5fca3501297b4`，不能转记为本130704新包的54项运行证据。
+旧case07仍属于131244旧包：`C:/NeXAS_DX_runs/runtime/combo-capture-recover-20261030-07`。root已通过游戏菜单正常退出；本次实读 [state.json（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/combo-capture-recover-20261030-07/state.json.json) 为 `status=exited`、`exit_code=0`、`failure=null`、`cleanup_pending=false`，完成清理时间为 `2026-10-30T04:47:06.636629Z`。其PAC为 `a94c6c3550e498fb03cda5c949e06cb93e8b48ce576fbcacd0c5fca3501297b4`，不能转记为本130704新包的54项运行证据。
 
-新case08为 `C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08`；[manifest](/C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08/manifest.json) 绑定本包EXE／PAC，`2026-10-30T04:50:59.110403Z`启动，PID245000。本次读取 [state](/C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08/state.json) 时为running、hook_ready=true、failure=null，`runtime_acceptance=not_evaluated`。root正常UI已看到Hell SETUP与Sou选机；[运行日志](/C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08/runtime.cdb.log) 仅留有该菜单边界的 `CASE08_SOUMENU_SELECTED meka=113 preview=20d452d8 player=00000000 TAMA=0 SCRIPT=0`。本次没有由菜单状态推定战斗、全部技能、连段或关卡通过。
+新case08为 `C:/NeXAS_DX_runs/runtime/six-variants-validation-20261030-08`；[manifest（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/six-variants-validation-20261030-08/manifest.json.json) 绑定本包EXE／PAC，`2026-10-30T04:50:59.110403Z`启动，PID245000。本次读取 [state（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/six-variants-validation-20261030-08/state.json.json) 时为running、hook_ready=true、failure=null，`runtime_acceptance=not_evaluated`。root正常UI已看到Hell SETUP与Sou选机；[运行日志（文本归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/six-variants-validation-20261030-08/runtime.cdb.log.json) 仅留有该菜单边界的 `CASE08_SOUMENU_SELECTED meka=113 preview=20d452d8 player=00000000 TAMA=0 SCRIPT=0`。本次没有由菜单状态推定战斗、全部技能、连段或关卡通过。
 
 仍待本包独立验收：Sou普通菜单0..152逐项技能不闪退；新54项各至少一条不同MEK START、同一目标尚未恢复的真实实效连段／终结连入；命中与落空、普通／SD取消、各关键阶段受击中断后的装甲／重力／倍率恢复、child owner／target及对象回收。旧包的个别成功路线、142项绿色回归和PAC字节一致均不替代这些运行项目。

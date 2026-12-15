@@ -1,5 +1,7 @@
 # 01. BSDX 机体武装超过 153 后翻页闪退分析
 
+> **排查记录**　关于候选数量的后续结论见[最终根因](05-meka-weapon-over-153-final-root-cause.md)。当前蒼菜单保留 153 个可见编号，具体边界见[玩家指南](../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+
 ## 起因
 
 已观察到一个稳定现象：

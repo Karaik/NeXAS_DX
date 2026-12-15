@@ -1,5 +1,7 @@
 # 蒼冰片原父信号适配实施计划
 
+> 蒼的历史实机实施计划。　[共斗语音复核](../../project-deep-dive/bhe-playable-rework/hell-friendlies-voice-crash-20261114.md) · [受击者实测](../../project-deep-dive/bhe-playable-rework/sou-coolgain-victim-runtime-20261114.md) · [后台测试入口](../../../tools/bhe_background_test/README.md)
+
 2026-11-25 更新：冰片阶段信号已采用私有 WAZ 的有符号预算实现。下方保留 11 月 14 日的 EXE 候选方案作为调查历史。[现行实现与验证范围](../../project-deep-dive/bhe-playable-rework/cool-gain-ice-channel-review-20261114.md)
 
 > **For agentic workers:** 按 superpowers:subagent-driven-development 分配实现与独立审查，root串行Maven、构建、实机和中文提交；已授权的完整目标持续执行，不另建分支／工作树。

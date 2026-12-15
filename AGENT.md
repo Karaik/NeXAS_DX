@@ -6,13 +6,12 @@
 
 ---
 
-## 项目鸟瞰
-- **NeXAS_DX**：JavaFX GUI，用于在 NeXAS（GIGA/戯画）系列游戏的二进制资源与 JSON 之间进行互转，并支撑 BHE → BSDX 的移植实验。
-- **引擎分支**
-  - `BSDX`（Baldr Sky DiveX）：目前最完整，支持 `.waz/.mek/.spm/.grp/.bin/.dat` 的解析与生成。
-  - `BHE`（Baldr Heart EXE）：用于对照/迁移，解析 `.waz/.mek/.spm/.grp`，生成 `.spm/.grp`。
-  - `CLARIAS`（Clarias）：现阶段聚焦 `.dat`，其它格式待补齐。
-- **核心流程**：目录扫描 → 树/卡片联动 → Run Selected / Run All → `BinaryEngineAdapter` 调度 `*BinService` → DTO ↔ 二进制。
+## 入口与职责
+
+- 桌面端从 [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) 启动，提供 Workspace 和 Hell Script。BSDX Resources 是占位页。各引擎分支、GUI 可见格式和服务层差异见[桌面说明](docs/workspace.md)。
+- 组合移植用 [Invoke-ModPipeline.ps1](tools/Invoke-ModPipeline.ps1)。主代码提供转换和封包，测试源码中的 [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 负责组装。阶段状态、验收和交付见[构建说明](tools/bfe_delivery/README.md)。
+- 直接在 `develop` 提交。仅在用户明确要求 push 时推送。不要把本机游戏、临时构建、截图副本或未授权的已有修改带入提交。
+- [文档索引](docs/README.md)区分现行入口、格式笔记、实测证据和旧实验。按日期记录的路径、哈希和未完成项对应那次运行。
 
 ---
 
@@ -23,14 +22,17 @@
 | `controller/*` | 各种 GUI 控制器（文件选择、树/卡片、按钮、拖拽、设置等） |
 | `controller/model/*` | `WorkspaceState`、树节点描述、类别/动作枚举 |
 | `controller/support/DirectoryScanner` | 基于 `EngineType` 扩展集合扫描目录，输出 `WorkspaceCategory` |
-| `dto/bsdx|bhe|clarias` | DTO 定义；新增格式从这里起手 |
-| `service/*BinService` | Parser/Generator 注册中心（引擎内所有格式必须手动注册） |
-| `service/engine/*Adapter` | GUI 批处理用的桥接器（BSDX/BHE/CLARIAS） |
-| `io/BinaryReader|BinaryWriter` & `util/ParserUtil` | 统一的二进制 IO 与 `.dat` 列类型常量 |
-| `transfer/*` & `src/test/java/com/giga/nexas/bhe2bsdx/*` | 移植实验脚手架（Tsukuyomi pipeline 等） |
-| `transfer/jinki2bsdx/*` | **AKAO Graft Pipeline**：JINKI（Baldr Heart）→ BSDX（Baldr Sky DX）机体移植，11 步流水线 |
-| `docs/protocol-notes/` | **引擎协议笔记**：从逆向/动态分析得到的 grp / mek / waz / dat 等文件格式的索引语义与结构约定 |
-| `src/main/resources/game/<engine>` | 真实游戏资产，所有测试基于这些文件 |
+| [dto](src/main/java/com/giga/nexas/dto/AGENT.md) | BSDX、BHE、BFE、CLARIAS、KINGDOM 的数据结构和编解码器 |
+| `service/*BinService` | 各自注册格式，BFE 对部分文件按名称分派 |
+| `service/engine/adapter` | Workspace 与引擎服务的桥接层 |
+| `io/BinaryReader`、`io/BinaryWriter`、`util/ParserUtil` | 二进制读写和 DAT 列类型 |
+| `transfer/jinki2bsdx/v2` | 赤緒基线、索引重绑、菜单与 EXE 适配 |
+| `transfer/bhe2bsdx/meka` | 月詠、Followup、角色定制、素材继承和校验 |
+| `transfer/bfe2bsdx` | 透和后续三批八台机体的资源装配 |
+| `src/test/java/com/giga/nexas/bhe2bsdx/byJinki` | 跨角色次序、续接点、清单、回收、局部变更校验 |
+| `tools/bfe_delivery`、`tools/bfe_source`、`tools/bhe_background_test` | 双语音候选、输入准备与后台实机测试 |
+| [协议笔记](docs/protocol-notes/index.md) | 组号、组内编号、素材容量和缺图语义 |
+| `src/main/resources/game/<engine>` | 格式样本。BFE 和外部媒体需要按本地素材指南准备 |
 
 ---
 
@@ -38,8 +40,8 @@
 1. **目录与偏好**：`FilePickerController` 负责目录选择、`Preferences` 读写以及触发 `DirectoryScanner`。
 2. **树 + 卡片联动**：`ModeTreeController` 与 `BranchGridController` 共享 `WorkspaceState`，双击文件等同于点击 “Run selected”。
 3. **批处理调度**：`ActionButtonController` 根据 `state.engineType` 调用 `BinaryEngineFactory#create(engine)`，既支持单文件也支持 Category / Run All 批量执行，进度条与状态栏同步更新。
-4. **执行适配器**：`*BinaryEngineAdapter` 里统一处理 JSON 读写、`extensionName` → DTO 分派，再委托 `*BinService` 完成实际 `parse/generate`。
-5. **输出目录策略**：若用户未锁定输出目录，会跟随输入目录变化；写入前始终会 `Files.createDirectories(...)` 保证存在。
+4. **格式分派**在适配器中进行。保留 JSON 的 `extensionName`，BFE 同后缀文件还需保留原名。
+5. **输出目录**可能沿用输入。锁定后输出框不可编辑，试写前核对实际路径。Hell Script 编辑时使用工作根目录的 `mod/` 覆盖层。
 
 ### 扩增格式/引擎的必走步骤
 1. 在目标引擎的 `dto/<engine>/<format>` 下定义 DTO。
@@ -50,21 +52,20 @@
 
 ---
 
-## 测试与数据流水线（TL;DR）
-> **详尽说明包含在 [`src/test/java/AGENT.md`](src/test/java/AGENT.md)。**  
-> 这里列出最常用的命令与注意事项。
+## 测试与数据流水线
 
-| 场景 | 命令 | 输出位置 / 清理 | 备注                                                                       |
-| --- | --- | --- |--------------------------------------------------------------------------|
-| BSDX `.dat` 三连（JSON → Bin → 比对） | 依次执行<br>① `mvn "-Dtest=com.giga.nexas.bsdx.TestDat#testGenerateDatJsonFiles" test`<br>② `mvn "-Dtest=com.giga.nexas.bsdx.TestDat#testGenerateDatFilesByJson" test`<br>③ `mvn "-Dtest=com.giga.nexas.bsdx.TestDat#testDatParseGenerateBinaryConsistency" test` | `datBsdxJson` / `datBsdxGenerated`（第 ③ 步成功后自动删除） | CSV 导出/回写测试需在第 ③ 步前手动执行，否则 JSON 会被清空                                     |
-| 其它 BSDX 资源（`.bin/.grp/.mek/.spm/.waz`） | `mvn "-Dtest=com.giga.nexas.bsdx.TestBin#..." test` 等 | `*BsdxJson` / `*BsdxGenerated`（不会自动清理） | `.bin` 流程会跳过 `__GLOBAL.bin`，务必按测试类注释的顺序执行                                |
-| BHE 对照数据 | `mvn "-Dtest=com.giga.nexas.bhe.TestGrp" test` 等 | 输出到 `datBheJson`、`grpBheGenerated` 等 | 主要用作移植素材，没有自动清理                                                          |
-| CLARIAS `.dat` | 同 BSDX 流程（命令将 `bsdx` 换成 `clarias`） | `datClariasJson` / `datClariasGenerated`（成功后自动清理） | `ending.dat` ~430 MB，会读取到异常列数。运行前请提高堆内存（`set MAVEN_OPTS=-Xmx4g`）或暂时移出该文件 |
-| Jinki / 其它实验资源 | `mvn "-Dtest=com.giga.nexas.jinki.TestGrp" test` 等 | `grpJinkiJson` / `grpJinkiGenerated` | 结构与 BSDX 流程一致                                                            |
-| BHE→BSDX pipeline | `mvn "-Dtest=com.giga.nexas.bhe2bsdx.TransferTest#testPipeline" test` | 输出至 `src/main/resources/testBhe` | 仍在实验阶段，会读取大量资源；默认仅写出变更的 grp/mek/waz/spm 并封包，执行前确认路径与磁盘空间                    |
-| AKAO Graft pipeline | `mvn "-Dtest=com.giga.nexas.jinki.TestJinki2BsdxRunner#testRunAkaoGraftPipeline" test` | 输出至 `src/main/resources/out` | JINKI→BSDX 机体移植；11 步流水线，产出 `Update3.pac` + patched exe |
+[测试手册](src/test/java/AGENT.md)记录各套件的副作用。运行仓库内的 PowerShell 脚本时，从项目根目录启动。
 
-以上测试会直接在 `src/main/resources` 下生成大量 JSON / binary / CSV，全部已列入 `.gitignore`，但**提交前务必确认没有误加大文件**。
+| 操作 | 命令 | 范围 |
+| --- | --- | --- |
+| 定向回归 | `./tools/Invoke-BheChecks.ps1 -Test 'LayeredAssetDeliveryTest,BheAssetWorkspaceTest'` | 资源分层、缺图与串行目录 |
+| 完整重建 | `./tools/Invoke-ModPipeline.ps1` | JINKI V2 → BHE 十台 → 透 → Trio → Second → Eight |
+| 对照已安装版 | `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled` | 重新构建并比较 EXE、主备有效成员和现有六件 ZIP |
+| 从角色或批次续跑 | `./tools/Invoke-ModPipeline.ps1 -From Sou` | 前序结果缺失时重建。公共输入、外部媒体变更用完整入口 |
+| 局部试改 | `./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi` | 导出 edit 目录。修改后加 `-PackEdited` 生成候选 |
+| 单资源试改 | `./tools/Invoke-ModPipeline.ps1 -Asset ayane_000_0001.png` | 已挂载的 PNG、OGG 或 WAV。修改后加 `-PackEdited` |
+
+受管构建写在 `target` 下。完整和局部入口都不会自动替换试玩包。历史资源测试仍可能写入或清理 `src/main/resources` 下的 JSON、CSV 和生成文件。先读测试实现，按需点选，避免运行无关套件。
 
 ---
 
@@ -73,25 +74,20 @@
 2. **`extensionName`**：所有生成流程都会读取 DTO 的 `extensionName`，新增字段或序列化定制时不要遗漏该属性。
 3. **默认 charset**：Reader/Writer 与 GUI 状态都默认 `windows-31j`，手动覆盖时必须同步更新 `WorkspaceState.charset`。
 4. **测试顺序**：`TestDat` 依赖 `@Order`；若想使用 CSV patch，需要在 Consistency 测试前运行 `testToCsv` 和 `testCsvPatchToJson`。
-5. **Clarias `ending.dat`**：列计数被误读为 4.6e8 行，若不扩大堆内存会迅速 OOM。可通过临时移走该文件或加大 `MAVEN_OPTS` 规避。
-6. **转写挂钩**：新增格式务必同步 `MainConst` → `EngineType` → `BinaryEngineFactory` → 对应 `BinaryEngineAdapter` 的 `mapPayload`。
-7. **真实资产**：`src/main/resources/game/*` 是完整游戏资源，切勿在不必要的场景下复制/提交。
+5. CLARIAS 中后缀为 DAT 的视频不能按普通表格解析。先确认样本类型，保留原件。
+6. 新增格式后要同步检查服务注册、适配器、`EngineType` 和目录扫描。BFE 还要验证文件名匹配。
+7. 大型媒体与原盘保留在本地。`target` 中可能同时存在构建、试玩目录和用户编辑内容，避免用 `mvn clean` 清理这些数据。
 
 ---
 
 ## 常用命令
 ```powershell
-# GUI
-mvn -q -DskipTests compile
-mvn javafx:run
-
-# 单测（示例）
-mvn "-Dtest=com.giga.nexas.bsdx.TestDat#testGenerateDatJsonFiles" test
-mvn "-Dtest=com.giga.nexas.bsdx.TestDat#testDatParseGenerateBinaryConsistency" test
-
-# 针对大文件的 JVM 堆设置
-set MAVEN_OPTS=-Xmx4g
+mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
+./tools/Invoke-BheChecks.ps1 -Test 'BfeEngineTest,ModPipelinePlanTest'
+./tools/Invoke-BheChecks.ps1 -Test 'TestJinki2BsdxPipelineV2FinalParity' -Heap 6g
 ```
+
+桌面运行入口及 Windows 发行包配置见[中文首页](README_zh.md)。下方保留各日期的专项记录。九角色入口只构建到 BHE，联合交付使用上面的完整命令。
 
 ---
 

@@ -4,28 +4,21 @@
 
 目标不是“先把类抄出来”，而是基于现有 `ida-reverse/clarias` 反汇编与字符串证据，按依赖顺序把整条资源链补齐。
 
-## 当前状态
+## 当前实现与样本
 
-- 已有：
-  - `dat` 通用读写
-  - `mek` 伪代码版块级实现，当前已对齐到：
-    - 头部 6 offsets
-    - basic info block
-    - fixed 200-byte pair block
-    - weapon block
-    - 对真实样本可通过 parse -> json -> generate -> binary consistency
-    - 为保证 1:1 回写，block3/block4/block5/block6 均保留原始块字节回写兜底
-  - `grp` 初版框架，当前按 `CLARIAS` 反汇编中出现的同名 group 资源与现有 BSDX/BHE group 结构接入
-- 未完成：
-  - `waz`
-  - `spm`
-  - `bin`
-  - `pac`
-  - `CLARIAS` 侧 `term / info collection` 语义分析链
+| 格式 | 代码 | 样本与入口 |
+| --- | --- | --- |
+| DAT | 通用读写，按文件类型区分真实表格与同后缀媒体 | `TestDat`，桌面端可选 |
+| MEK | 已有结构化解析、生成及样本回环，字段语义仍按块校准 | `TestMek`，桌面端可选 |
+| GRP | 已接入分组解析和生成。每个分组的证据分别核对 | `TestGrp`，桌面端可选 |
+| WAZ | [数据结构与读写器](waz)已注册到 [ClariasBinService](../../service/ClariasBinService.java) | `TestWaz`，工作区后缀表尚未开放 |
+| SPM、BIN | 仓库保留样本，CLARIAS 服务尚无对应注册 | 不从 BSDX 或 BHE 的成功结果推断兼容性 |
+
+仓库中的 `game/clarias` 包含 DAT、MEK、GRP、WAZ、SPM、BIN 样本。测试入口见[测试指南](../../../../../../../test/java/AGENT.md)，其他引擎与 GUI 的实际边界见[桌面说明](../../../../../../../../docs/workspace.md)。以下阶段清单保留需逐字段校准的工作。
 
 ## 证据总览
 
-当前仓库里能直接支撑 CLARIAS 全量逆向的核心证据主要在：
+本机反编译资料可用于定位以下逆向证据。普通克隆可能不含这些目录。
 
 - `src/main/resources/ida-reverse/clarias/export-for-ai/strings.txt`
 - `src/main/resources/ida-reverse/clarias/export-for-ai/decompile/*.c`
@@ -100,14 +93,13 @@
 
 ### Phase 0: 样本与索引基建
 
-- [ ] 建立 `game/clarias/{grp,waz,spm,mek,bin}` 样本目录
+- [x] 建立 `game/clarias/{grp,waz,spm,mek,bin}` 样本目录
 - [ ] 确认每类格式至少有一组可 round-trip 的最小样本
 - [ ] 为 CLARIAS 单独维护“函数 -> 格式块”的索引笔记
 
 原因：
 
-- 现在 `ida-reverse` 里证据很多，但资源样本几乎只有 `dat`
-- 没有真实样本，只能做“按伪代码落结构”，不能做二进制一致性校验
+- 样本目录已齐备。对某个格式的验证结论仍须对应到具体用例和可回写字段。
 
 ### Phase 1: `grp`
 
@@ -132,10 +124,10 @@
 
 ### Phase 2: `waz`
 
-- [ ] 新增 `dto/clarias/waz/*`
-- [ ] 实现 `WazParser` / `WazGenerator`
+- [x] 新增 `dto/clarias/waz/*`
+- [x] 实现 `WazParser` 和 `WazGenerator`
 - [ ] 校准 `CEvent*` / `SkillInfo*` 与 `CLARIAS` 自身差异
-- [ ] 新增 `com.giga.nexas.clarias.TestWaz`
+- [x] 新增 `com.giga.nexas.clarias.TestWaz`
 
 证据：
 
@@ -171,8 +163,7 @@
 
 说明：
 
-- 这一步不是重开 `mek`
-- 现在已有实现是“按伪代码落的第一版骨架”，后续在这一 phase 内持续修正
+本阶段继续校准现有实现中的字段语义和跨表索引。以解析、序列化和回写后的二进制比较作为证据。
 
 ### Phase 4: `spm`
 
@@ -240,17 +231,11 @@
 - [ ] 有最小可追踪文档
 - [ ] 若能获得真实样本，则补 round-trip binary consistency
 
-## 立即执行顺序
+## 后续工作顺序
 
-从现在开始，按下面顺序推进，不再跳来跳去：
-
-1. `grp`
-2. `waz`
-3. `mek` 实样校准
-4. `spm`
-5. `bin`
-6. `pac`
-7. `term / info collection` 语义层
+1. 对照 GRP、WAZ 和 MEK 的真实样本，核对索引空间与各事件字段。
+2. 补充 SPM 与 BIN 的解析、生成和回环，单独记录未知块。
+3. 验证 PAC 的打解包，再整理 Term 和 InfoCollection 的语义层。
 
 ## 备注
 

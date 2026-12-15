@@ -1,3 +1,7 @@
+# BHE SPM 判定框伪代码
+
+[BHE 判定框说明](../README.md) · [BSDX 对照](../../../bsdx/spm/README.md)
+
 ```java
 class HitArea{
     u16 id;

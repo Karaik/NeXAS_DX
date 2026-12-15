@@ -24,7 +24,7 @@
 
 ## 验证与现场保留
 
-9项新测试经root实际执行得到9失败／0错误，再实现修复。首轮定向4类36项已全部通过，包括三等级完整主图精确差异、危险发射单点预算与循环窗排除、公共宿主完整图和真实字节前缀、动态尾部、自然零值出口、源／目标漂移拒绝、幂等及主／宿主真正二进制两次回环。漂移检查还覆盖主P1非零scalar、控制弹20帧零写、公共514退出条件和516父阶段检测；旧Counter／Blade测试仅隔离另一已独立验证的局部修复，原完整图强断言不删。root随后实际运行完整28类222项，0失败／0错误／0跳过；运行日志（历史路径`target/bhe-audit-20261026/sou135-single-target-full-regression-20261030.log`，已清空）与[28份XML汇总](D:/Code/NeXAS_DX/.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou135-full/summary.json)已固定。
+9项新测试经root实际执行得到9失败／0错误，再实现修复。首轮定向4类36项已全部通过，包括三等级完整主图精确差异、危险发射单点预算与循环窗排除、公共宿主完整图和真实字节前缀、动态尾部、自然零值出口、源／目标漂移拒绝、幂等及主／宿主真正二进制两次回环。漂移检查还覆盖主P1非零scalar、控制弹20帧零写、公共514退出条件和516父阶段检测；旧Counter／Blade测试仅隔离另一已独立验证的局部修复，原完整图强断言不删。root随后实际运行完整28类222项，0失败／0错误／0跳过；运行日志（历史路径`target/bhe-audit-20261026/sou135-single-target-full-regression-20261030.log`，已清空）与28份XML汇总（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou135-full/summary.json`）已固定。
 
 旧case09当时保存转储、原生事件、四份对象内存、日志前缀、终止意图和证据清单。当前仓库保留的是[原生运行文本](../../../src/test/resources/bhe-runtime-evidence-20261030/records/runtime/sou-counter-camera-validation-20261030-09/runtime.cdb.log.json)及清单中的身份／哈希，不含转储、对象内存或截图本体。之后通过原隔离启动器STOP人工终止，退出码E0000001；原Save复核未变、guard violations为空、owned handles已关闭。首次等待调试器事件超过10秒的失败状态原样保留。它是人工结束的挂起试跑，不是自然异常退出；当时case09输入文件和故障证据留在C盘；这些二进制未再次复制，不能视为当前仓库已保全完整case。
 

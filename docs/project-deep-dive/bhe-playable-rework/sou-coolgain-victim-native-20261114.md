@@ -1,5 +1,7 @@
 # 蒼クールゲイン：逐受击者减热适配（2026-11-14）
 
+> 蒼的热量与状态回收实验。　[冰片通道复核](cool-gain-ice-channel-review-20261114.md) · [效果复查](sou-fidelity-review-20261113.md) · [现行配装](玩家指南.md)
+
 本批恢复BHE冷却体在实际受击回调中对每个victim扣热的语义，去除旧DX私有图在生成时无条件给root减热的slot40近似。沿用角色Customizer、现有补丁列表和Apply审计，不新建补丁框架，不改变其它蒼技能或冰片回收条件。当前只有源码及指令执行检查通过，完整构建、封包和游戏验收尚未完成。
 
 原生6238E6处ESI为实际victim，EBX为当前CEventHit。完整5字节CMP跳至现有.text尾部7D9F60，先解析当前资源根86CDF8及最终group／skill／P0／唯一slot41事件；指针等于EBX时才调用DX原有621780(ECX=victim, delta)。group和skill来自当前common plan及双名私有图定位，delta来自实际BHE源Hit.int10，当前−100，不依赖root当前武装，也不设置每实体一次的标记。原碰撞、友军、自身、无敌、间隔及早退过滤仍决定是否抵达该入口；不把remaining耗尽当作单victim。

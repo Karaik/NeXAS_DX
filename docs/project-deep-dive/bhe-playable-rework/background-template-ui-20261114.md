@@ -1,5 +1,7 @@
 # 后台正常UI生成回放模板（2026-11-14，case39通过）
 
+> 后台验证记录，结论限于文中标注的回放和版本。　[当前后台工具](../../../tools/bhe_background_test/README.md) · [隔离与清理](runtime-harness.md) · [实测索引](README.md)
+
 专用工具新增Naoto109模板流程：正常选机、先保留A0再清理其它槽、装备普通DashB20/C1、原生录像至少30中性帧、保存Replay023、退出录像及游戏。支持显式新EXE/PAC，避免继承已退役构建路径。模板保存后只读解析实际角色、14槽、CPU0及全部中性输入；不改Save解锁、Replay前两块或actor/热量/伤害字段。
 
 focus使用原生798540 thiscall(sys,command,0)，两个参数由callee ret8回收；动作继续在原frame返回后的原生队列执行。新UI普通输入仍只写自有进程的edge/held，不发送OS输入。文件输出限定当前case私有Save且拒绝覆盖现有Replay023。两次文件稳定只表示等待写完，不能代替最终解析和实机结果。

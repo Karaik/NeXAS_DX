@@ -1,5 +1,7 @@
 # 月詠／Yuri／Freja：各六个追加武装的实现检查点
 
+> 月詠及同批角色的动作实现与实测。　[设计稿](../../superpowers/specs/2026-10-30-six-variants-tsuk-yuri-freja.md) · [当前配装](玩家指南.md) · [初始器绑定](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/initializer/initializer-usage.md)
+
 月詠保留原袈裟・一閃并再加五个，Yuri与Freja各新增六个独立普通MEK，合计18个追加入口。本批实际新加17个，不把内部phase或helper算武装。具体身份、供体、时窗及日文简介见 `docs/superpowers/specs/2026-10-30-six-variants-tsuk-yuri-freja.md`；原招与公共资源保留。
 
 实现使用现有Customizer及角色专属AdditionalVariants，全部新增在独立副本上完成签名与载荷验证后才发布新增尾行；保留旧对象、旧MEK/WAZ/Material前缀，按最终身份关联资源，不改通用pipeline。22个不同供体的完整suffix用审定literal表核对，月詠銃撃保留真实三phase／唯一(2,0)入口，不按phase数猜。

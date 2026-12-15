@@ -1,5 +1,7 @@
 # Sou クールゲイン回收协议修复（2026-11-05）
 
+> 蒼的热量与状态回收实验。　[冰片通道复核](cool-gain-ice-channel-review-20261114.md) · [效果复查](sou-fidelity-review-20261113.md) · [现行配装](玩家指南.md)
+
 本轮修复 Sou 菜单133／`C_GAIN03`对应的冰片回收协议。源码与真实资源回归已完成；尚未生成包含本修复的新PAC，也未进行修后实机验收。下述旧包现场只能证明原问题，Java测试与局部条件模型不能替代菜单READY、训练、取消／中断或连续使用验收。
 
 现场使用`target/bhe-playable-runtime/sou-direction-fix-20261105-09`，进程身份为PID811768、创建FILETIME `134383236752109730`，映像为该case内`game/BaldrSky.exe`。输入来自`run_20261105_123342_656_c9e63039`；既有证据中的EXE／PAC身份如下，本记录没有改动这些封存产物。

@@ -1,5 +1,7 @@
 # 装备预览摄像头异常的EXE基线对照
 
+> 历史故障与兼容性记录。复查时先核对 EXE、资源批次和触发条件。　[隔离会话](runtime-harness.md) · [后台验证](../../../tools/bhe_background_test/README.md) · [当前构建对照](pipeline-performance-20261215.md)
+
 ## 已确认结果
 
 九角色构建入口此前错误地把`AkaoGraftRequest`默认的`ida-reverse/BaldrSky.exe`换成`bsdx_game/BaldrSky.exe`。后者带宽屏改动，在未加载任何移植PAC时，也会让原版甲机体及敌人消失在装备预览视野中；参考EXE在同一存档与同一资源目录下正常显示双方及タックル命中动作。

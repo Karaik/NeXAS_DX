@@ -1,14 +1,14 @@
-# JINKI -> BSDX 迁移
+# JINKI → BSDX 赤緒移植
 
-## 定位
+## 当前组合版
 
-这个包负责把 `AKAO / moribito_2` 从 `JINKI`（Baldr Heart）graft 到 `BSDX`（Baldr Sky DX）。
+组合流程首先执行 [Jinki2BsdxTransferV2](v2/Jinki2BsdxTransferV2.java)。赤緒的主 SPM 是 `moribito_2.spm`。该阶段为月詠和 Followup 提供基线，组合时不在这里单独生成 Update3。详见 [V2 结构](v2/structure-overview.md)、[组合调度](../../../../../../../test/java/com/giga/nexas/bhe2bsdx/README.md)和[构建方式](../../../../../../../../tools/bfe_delivery/README.md)。
 
-它不是 `BHE -> BSDX` 的语义转译，而是**同引擎资源链迁移**：
+[最终对照测试](../../../../../../../test/java/com/giga/nexas/jinki/TestJinki2BsdxPipelineV2FinalParity.java)核对独立 JINKI 流水线与 V2 的文件集合、EXE 和解包内容。赤緒两个动作文件名沿用同一结果，获准的差异为六处命中字段字节和初始器的一次集中线。普通 FC 沿用原演出。
 
-- 源：JINKI 的 grp/dat/mek/spm/waz 二进制资源
-- 目标：BSDX 基线容器（追加/替换）
-- 补充静态资源源：`D:\BDY\NeXAS_Resources\jinki_resources`
+## 独立 JINKI 实验记录
+
+以下 11 步、容量扫描、输出目录和阶段结论属于早期 `AkaoGraftPipeline`。其输入为 JINKI 的 GRP、DAT、MEK、SPM、WAZ，使用外部 `jinki_resources` 媒体。查看现行最终包时，以命名包交付记录为准。
 
 ## 迁移模型
 
@@ -353,37 +353,26 @@ out/
 └── BaldrSky_<timestamp>.exe            # Step 10 patched exe
 ```
 
-## 入口
+## 独立实验入口
 
-### 正式入口
+[Jinki2BsdxSingleRunner](Jinki2BsdxSingleRunner.java) 读取系统属性后构造 [AkaoGraftRequest](model/AkaoGraftRequest.java)，通过旧版 `Jinki2BsdxTransfer` 调用 `AkaoGraftPipeline`。用于比较 V2 的测试会把两组输出放到测试临时目录。日常组合请使用本文开头的入口。
 
-```java
-// Jinki2BsdxSingleRunner.run(request)
-//   -> Jinki2BsdxTransfer.process(request)
-//     -> AkaoGraftPipeline.execute(request)
-```
+| 独立入口属性 | 含义 | 默认值 |
+| --- | --- | --- |
+| `jinki2bsdx.mekaCodeName` | 目标机体代号 | `AKAO` |
+| `jinki2bsdx.spriteFileName` | 主 SPM 文件 | `moribito_2.spm` |
+| `jinki2bsdx.patchMenuData` | 更新菜单 | `true` |
+| `jinki2bsdx.planExeCapacityPatch` | 规划程序容量补丁 | `true` |
+| `jinki2bsdx.pacCompressMode` | PAC 压缩模式 | `4` |
 
-所有路径和开关通过 `AkaoGraftRequest` 配置（支持 `-D` 系统属性覆盖）：
+| 已跟踪的测试类 | 检查内容 |
+| --- | --- |
+| `TestJinki2BsdxRunner` | 独立入口及其中间产物 |
+| `TestJinki2BsdxMenuOverrideV2Parity` | 菜单数据和图片 |
+| `TestJinki2BsdxSidecarOutputV2Parity` | 附属文件及输出集合 |
+| `TestJinki2BsdxPipelineV2FinalParity` | 目录、解包结果以及校正过预期差分的 EXE |
 
-| 属性 | 说明 | 默认值 |
-|---|---|---|
-| `jinki2bsdx.mekaCodeName` | 目标机体 codeName | `AKAO` |
-| `jinki2bsdx.spriteFileName` | 主 sprite 文件名 | `moribito_2.spm` |
-| `jinki2bsdx.fixedMekaGroupIndex` | 强制指定 MekaGroup 索引（null=append） | `null` |
-| `jinki2bsdx.patchMenuData` | 是否 patch 菜单 | `true` |
-| `jinki2bsdx.planExeCapacityPatch` | 是否 patch exe meka 容量 | `true` |
-| `jinki2bsdx.pacCompressMode` | pac 压缩模式 | `4` |
-
-### 测试入口
-
-| 测试类 | 说明 |
-|---|---|
-| `TestJinki2BsdxRunner` | 跑完整 pipeline 并断言所有中间产物 |
-| `TestDiagnosticRunner` | 13 项诊断：GRP 容量、ProgramMaterial 一致性、索引映射、existFlag 完整性、GRP 二进制验证 |
-| `TestDiagnosticRunner2` | SeGroup 映射详情诊断 |
-| `TestDiagnosticRunner3` | Baseline 原始容量 + exe 硬编码检查 |
-
-## 当前状态
+## 独立实验当时的状态
 
 ### 已完成
 

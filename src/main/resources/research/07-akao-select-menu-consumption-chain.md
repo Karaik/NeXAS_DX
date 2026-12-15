@@ -1,5 +1,7 @@
 # 07. AKAO 选人菜单确认链静态消费分析
 
+[V2 菜单处理](../../java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BFE 选机图维护](../../../../docs/project-deep-dive/bhe-playable-rework/相馬透移植.md)
+
 ## 目的
 
 把这次 `AKAO` 在 Hell Mode 选人菜单里的“可 hover、confirm 后崩溃”问题，先从静态数据和伪代码层彻底拆开。

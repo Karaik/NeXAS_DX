@@ -4,23 +4,11 @@
 
 ## 1. 完成标准
 
-V2 的最终目标不是“逻辑上差不多”，而是：
+以 [TestJinki2BsdxPipelineV2FinalParity](../../../../../../../../test/java/com/giga/nexas/jinki/TestJinki2BsdxPipelineV2FinalParity.java) 的实际验收逻辑为准。独立运行时比较两个输出目录和两份 `Update3.pac` 的解包文件名集合、各成员内容以及 patched EXE。无关资源必须完全一致。程序对照将旧版 CRT 和无语音 NPC 的判断还原，并按 `BattleVoiceEligibilityPatches` 处理战斗语音资格，再逐字节核对。
 
-```text
-V2 pipeline 生成物必须和旧 pipeline 生成物完全一致。
-```
+赤緒主动作的两个名称 `Akao.waz`、`赤緒.waz` 必须同步。V2 对比时只允许 [AkaoHitEnhancement](graft/AkaoHitEnhancement.java) 的六个命中字节，以及初始器动作 32 的一次集中线。测试撤销本轮集中线后再逐字节核对强化基线，额外的差异均应追查。不能通过放宽断言、跳过文件或修改旧流水线消除差异。
 
-判断标准固定为：
-
-- 输出目录文件总数一致。
-- 输出目录相对路径集合一致。
-- 输出目录每个同名文件 byte-identical。
-- `Update3.pac` 解包后的内部文件总数一致。
-- `Update3.pac` 解包后的内部相对路径集合一致。
-- `Update3.pac` 解包后的内部每个同名文件 byte-identical。
-- patched exe byte-identical。
-
-任意少文件、多文件、路径不同、同名内容不同、PAC 解包后集合不同，都算失败。失败时先定位差异来源，不要通过放宽断言、跳过文件或改旧 pipeline 来让测试变绿。
+组合移植由 [TestModPipeline](../../../../../../../../test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 调度，使用独立验收标准和最终命名包。工作区边界、角色顺序和输入见[组合交付](../../../../../../../../../tools/bfe_delivery/README.md)。
 
 ## 2. 当前流水线结构
 
@@ -53,7 +41,7 @@ v2
 
 ### `graft`
 
-`graft` 是通用 graft 主线，未来 BHE 也应尽量复用这一层。
+`graft` 处理 JINKI 的通用移植步骤。BHE 通过月詠和 Followup 入口继承结果。
 
 负责：
 
@@ -102,7 +90,7 @@ v2
 - 校验 patch site 的 expected bytes 或 target bytes。
 - 写入 patch bytes。
 - 记录 applied / already patched / skipped / failed。
-- 比较 patched exe 是否和旧 pipeline 结果一致。
+- 根据 `checkExecutable` 的预期差分比较程序字节和修改位置。
 
 这里必须支持链式成果物：
 

@@ -1,8 +1,10 @@
 # クールゲイン冰片第4通道复核（2026-11-14，只读结论）
 
+> 引用的反编译文件仅保留文件名和原行号。本机证据位于 `src/main/resources/ida-reverse/`，没有随仓库发布。
+
 ## 2026-11-25 资源实现
 
-BHE 冰片在 P5 检查父对象第 4 通道是否为 1，在 P6 检查是否为 2。DX 的私有本体现把阶段和剩余预算放进同一个有符号计数。P0 正常蓄力。P1 入口只加一次偏置 `−2³⁰`，以后按素材原有速度扣减，耗尽阈值也平移相同的量。P2 入口写零。冰片先检查父对象是否已移除，再分别以父计数小于零和等于零决定回收。因此冰片在 P1 开始之后才进入 P5，仍能立即响应。在 P1 刚耗尽、父对象仍未进 P2 时，冰片也能分清这两个阶段。[原 BHE 通道读取](../../../src/main/resources/ida-reverse/bhe/export-for-ai/decompile/71BEB0.c) · [资源实现](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java)
+BHE 冰片在 P5 检查父对象第 4 通道是否为 1，在 P6 检查是否为 2。DX 的私有本体现把阶段和剩余预算放进同一个有符号计数。P0 正常蓄力。P1 入口只加一次偏置 `−2³⁰`，以后按素材原有速度扣减，耗尽阈值也平移相同的量。P2 入口写零。冰片先检查父对象是否已移除，再分别以父计数小于零和等于零决定回收。因此冰片在 P1 开始之后才进入 P5，仍能立即响应。在 P1 刚耗尽、父对象仍未进 P2 时，冰片也能分清这两个阶段。原 BHE 通道读取（`71BEB0.c`） · [资源实现](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java)
 
 该编码的蓄力预算范围是 `0 ≤ B < 2³⁰`。原素材每次加 7，达到边界需要累计 153,391,690 次加算。源数据能给出三档正常蓄力的时程，任意长冻结下的累计上界尚未证明。私有旧三体图的迁移只改信号、预算原点和比较阈值，原有增减量和其他调参得以保留。回归用生成后重读的 WAZ 验证了晚到 P5、跳过 P1、预算耗尽与父对象消失，并覆盖调整阈值和重复执行。[行为测试](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolTest.java)
 

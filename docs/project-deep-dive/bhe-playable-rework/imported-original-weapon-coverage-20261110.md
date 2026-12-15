@@ -77,14 +77,14 @@
 
 | 角色 | 历史原入口及实际范围 | 来源 |
 | --- | --- | --- |
-| Tsukuyomi | c266预览0抜刀、11銀鈴、FC13穿心（木桩零伤但结束）；a94c训练8一威→新19→2袈裟 | [旧预览](runtime-variants-20261028.md)、[月詠训练](tsukuyomi-combo-runtime-20261029.md) |
-| Yuri | c266预览1/4；a94c训练1→0、3→4及重复使用，另有后继落空 | [旧预览](runtime-variants-20261028.md)、[Yuri训练](yuri-combo-runtime-20261029.md)、[重复](yuri-repeat-runtime-20261030.md) |
+| Tsukuyomi | c266预览0抜刀、11銀鈴、FC13穿心（木桩零伤但结束）；a94c训练8一威→新19→2袈裟 | [旧预览（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json)、[月詠训练](tsukuyomi-combo-runtime-20261029.md) |
+| Yuri | c266预览1/4；a94c训练1→0、3→4及重复使用，另有后继落空 | [旧预览（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json)、[Yuri训练](yuri-combo-runtime-20261029.md)、[重复](yuri-repeat-runtime-20261030.md) |
 | Freja | c266预览4及FC12；a94c实际START4/5/10、FC11/12，预算分支与落空/结束各自有限 | [预算](freja-fc-budget-runtime-20261030.md)、[高预算](freja-fc-high-runtime-20261030.md) |
-| Nagi | 已命名旧记录主要为新增18木桩解除；不是原12/15通过 | [旧预览](runtime-variants-20261028.md) |
+| Nagi | 已命名旧记录主要为新增18木桩解除；不是原12/15通过 | [旧预览（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json) |
 | Misaki | 已命名旧记录主要为新增21；不是原4～9/原抓取通过 | 同上 |
 | Naoto | a94c原0→新20→原1；当前0/1证据应另用上一节 | [旧训练](naoto-combo-runtime-20261029.md) |
 | Katou | 196b原10→新20→原6，早取消与完整两击/重复各自记录 | [Katou训练](katou-combo-runtime-20261029.md) |
-| Wilhelm | 已命名旧记录主要为新增17；内部四足恢复不覆盖原6～10的独立武装入口 | [旧预览](runtime-variants-20261028.md) |
+| Wilhelm | 已命名旧记录主要为新增17；内部四足恢复不覆盖原6～10的独立武装入口 | [旧预览（归档）](../../../src/test/resources/bhe-runtime-evidence-20261030/records/delivery-candidates/BHE_DX_032001_development_20261030_032838/runtime-variants-20261028.md.json) |
 | Motoki | a94c原11→新17；原12有实际START但无伤害，不补造成攻击成功；新17自主起飞不覆盖原9/10 | [Motoki训练](motoki-target-combo-runtime-20261029.md) |
 
 本轮没有找到九个initializer逐角色正常START/收尾的已命名运行证据。配置默认14槽及静态回环均不替代这一项。旧预览脚本记过1357请求/1345配对闭界、15个武装键；请求次数不是164个原入口覆盖数，缺少逐角色武装映射/包身份时不得展开凑数。

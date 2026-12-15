@@ -1,5 +1,7 @@
 # case20启动被外写守卫拦截及三PNF隔离（2026-11-13）
 
+> 测试机环境与文件隔离记录。　[当前会话边界](runtime-harness.md) · [后台测试](../../../tools/bhe_background_test/README.md)
+
 观察器隔离修复e935e889e后复用prepared case20实际launch。自有游戏PID45468在建立窗口前被守卫终止；终态failed/guard_violation，退出码3758096385，owned_process_exit_confirmed与guard_cleanup_complete均true，cleanup_pending=false。没有运行任何Nagi录像，条件观察器未附加；不得记作技能崩溃，也不得记作技能通过。
 
 日志中实际有三种完整外部缓存请求：C:\Windows\INF\input.PNF、keyboard.PNF、msmouse.PNF，均NtCreateFile/access0x40100080/options0x60/disposition5，caller0x7592fecf。守卫拒绝外部写请求，随后主动终止自有进程。此处只确认日志给出的caller地址与路径，没有据此确认所属模块。原PNF在case20未采集启动前hash，不能追认其内容未变。原Save、base与封存源EXE/PAC核对未变；源驱动状态变化按unknown归因原样保留。

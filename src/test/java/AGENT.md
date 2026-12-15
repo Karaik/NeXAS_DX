@@ -4,10 +4,22 @@
 
 ---
 
-## 数据总览
-- **真实资产**位于 `src/main/resources/game/<engine>`（BSDX / BHE / CLARIAS / Jinki 等）。测试直接基于这些二进制文件。
-- 解析/生成测试会在 `src/main/resources` 下建立形如 `datBsdxJson`、`grpBsdxGenerated`、`datClariasCsvGenerated` 的目录，这些已被 `.gitignore`。测试成功时有的会自动清理（`TestDat`），有的需要手动删除。
-- CSV／JSON 补丁流程同样写在测试里，请不要另起脚本，以免与现有约定冲突。
+## 执行入口
+
+项目采用 JUnit 5。Maven 默认 includes 只点选部分测试，部分旧测试会在 `src/main/resources` 写入或清理数据。选择具体类或方法前请确认其输入和输出。CSV／JSON 补丁沿用已有测试流程。
+
+| 任务 | 建议入口与依赖 |
+| --- | --- |
+| 完整构建 | [Invoke-ModPipeline.ps1](../../../tools/Invoke-ModPipeline.ps1) → `TestModPipeline#assemble`，读取已准备的原版、外部素材与动作 |
+| 验收已有成品 | 加 `-VerifyInstalled`，或单独运行 `python -B tools/bfe_delivery/verify_assembly.py`，需要已安装命名版与受管八机结果 |
+| 指定测试 | [Invoke-BheChecks.ps1](../../../tools/Invoke-BheChecks.ps1) 的 `-Test` 接受逗号分隔的类名和 `Class#method`，`-Heap` 控制测试 JVM 堆 |
+| BHE 局部改动 | `BheAssetWorkspaceTest,LayeredAssetDeliveryTest,ImportStaticAssetsStepBheOutputTest` |
+| 交接和回收 | `ModPipelinePlanTest,BheCheckpointTest,InventoryDigestsTest,ManagedPlayableBuildTest` |
+| 原生 PAC 与解压验证 | `PacUtilExecutionTest,PacDeliveryVerifierTest` |
+| 完成四段后 | `EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest` |
+| 游戏内动作验收 | [后台测试说明](../../../tools/bhe_background_test/README.md)，使用隔离存档和受管进程 |
+
+角色流水线沿用 V2 → 月詠 → Followup → 透 → BFE 三批的顺序。完整发行回执位于 `target/bfe-{playable,trio,second,eight}-builds/latest.json`。单机体、单资源编辑和调试输出见[交付手册](../../../tools/bfe_delivery/README.md)。桌面 JAR 不含测试调度器。
 
 ---
 
@@ -20,65 +32,45 @@
 
 ---
 
-## BHE & Jinki 套件
-| 类 | 输出目录 | 用途 |
-| --- | --- | --- |
-| `com.giga.nexas.bhe.TestDat / TestGrp / TestMek / TestSpm / TestWaz` | `datBheJson`, `grpBheGenerated`, … | 主要用作对照或中间数据。没有 `@Order`，也不会自动清理。 |
-| `com.giga.nexas.jinki.TestGrp` | `grpJinkiJson`, `grpJinkiGenerated` | 结构与 BSDX 流程一致。 |
+## BHE、BFE 与 JINKI
 
----
+- BHE 的 `TestDat`、`TestGrp`、`TestMek`、`TestSpm`、`TestWaz` 和 `TestMapData` 覆盖不同资源流程。服务注册和桌面可用操作见[格式边界](../../../docs/workspace.md)。
+- BFE 使用 `BfeEngineTest`、`BfeRoundTripTest`、`BfeMediaTest` 和 `BfeTrioSpriteTest`。依赖本机原盘和已提取资源的用例，按[素材指南](../../../tools/bfe_source/README.md)准备。
+- JINKI 的独立格式测试位于 `com.giga.nexas.jinki`。`TestJinki2BsdxPipelineV2FinalParity` 核对同一原版基线及赤緒获准的差异。
+- 部分测试数据来自 `src/main/resources/game/<engine>`，环境专用媒体和 BFE 样本不会随普通克隆自动齐备。
 
 ## CLARIAS 套件
 | 类 | 说明 |
 | --- | --- |
 | `com.giga.nexas.clarias.TestDat` | 逻辑与 BSDX `TestDat` 完全一致，目录为 `datClariasJson` / `datClariasGenerated` / `datClariasCsvGenerated`。 | 
 | `com.giga.nexas.clarias.TestMek` | 目录为 `mekClariasJson` / `mekClariasGenerated`。当前仓库内 `game/clarias/mek` 真实样本已可完成 parse → JSON → generate → binary consistency。 |
-| `com.giga.nexas.clarias.TestGrp` | 结构参照 BSDX `TestGrp`，目录为 `grpClariasJson` / `grpClariasGenerated`。若仓库尚未放入 `game/clarias/grp` 样本则会自动跳过。 |
+| `com.giga.nexas.clarias.TestGrp` | 真实 GRP 样本和各分组读写，校准范围按文件区分。 |
+| `com.giga.nexas.clarias.TestWaz` | WAZ 服务层测试。桌面目录扫描的扩展名集合另行配置。 |
 
-**运行提示**
-1. `ending.dat` 达 400+ MB，解析时会把首个 `int` 误读为 `469,762,048` 列 → 非常容易 OOM。推荐：
-   - 临时移动/重命名 `src/main/resources/game/clarias/dat/ending.dat`，或
-   - 提前增大堆：`set MAVEN_OPTS=-Xmx4g` 再运行 `mvn "-Dtest=com.giga.nexas.clarias.TestDat#testGenerateDatJsonFiles" test`
-2. 流程结束（且无错误）会自动清空 JSON/Generated 目录，与 BSDX 行为一致。
-3. `mek` 当前已在仓库内 `clarias/mek` 真实样本集上通过 round-trip binary consistency；当前实现已移除原始块兜底，AI/voice/material 等嵌套块均走结构化 DTO 回写。
-4. `grp` 当前按现有 `CLARIAS` 反汇编中出现的同名 group 资源与现有 BSDX/BHE group 结构接入；在真实 `clarias/grp` 样本入库前，同样只能做编译与目录存在性级别验证。
+部分 DAT 后缀文件实际为视频，不能按通用列结构解析。了解各测试生成和清理路径后再执行。CLARIAS 的实现和待校准项见[格式路线图](../../main/java/com/giga/nexas/dto/clarias/README.md)。
 
----
+## 组合移植与旧实验
 
-## JINKI→BSDX AKAO Graft Pipeline
-- **入口**：`com.giga.nexas.jinki.TestJinki2BsdxRunner#testRunAkaoGraftPipeline`
-- **作用**：将 JINKI（Baldr Heart）的 AKAO 机体移植到 BSDX（Baldr Sky DX），通过 `AkaoGraftPipeline`（11 步流水线）完成资源 diff、索引重绑、菜单 patch、exe patch 和 pac 封包。
-- **输出目录**：`src/main/resources/out`（含 `Update3.pac`、patched exe、所有 GRP/DAT/MEK/WAZ/SPM）
-- **注意事项**
-  - 流水线会读取 JINKI 和 BSDX 双侧的 grp/mek/waz/spm/dat 全套资源，内存需求较高。
-  - 辅助 waz（弹幕/特效类 Tama01-05、Effect.waz 等）仅做 `Files.copy` 原样复制，其内部不递归重绑索引（已确认辅助 waz 内部无交叉引用）。
-  - `AkaoGraftRequest.planExeCapacityPatch` 默认为 true，但当前验证策略下机体容量数学条件不满足，不会触发实际 exe patch 写入。
-  - 测试断言包含：mekaIndex=32、SpriteGroup=139、BatVoice=30、SelectMekaMenu 行数不变、exe 未实际 patch 等硬编码值，若基线数据变更需同步更新。
-
----
-- **入口**：`com.giga.nexas.bhe2bsdx.TransferTest#testPipeline`
-- **作用**：注册 BHE/BSDX 全部 grp/mek/waz/spm，挑选 Tsukuyomi 机体执行 `TransMeka.process`，写出变更文件并执行 `PacUtil.pack`。
-- **注意事项**
-  - 依赖 `.grp/.mek/.waz/.spm` 的完整集合完成索引对齐，但输出目录默认仅包含本次变更的 `grp/mek/waz/spm`。
-  - 仍有 TODO（详见 `README_STEP1.md` 和 `steps/TransMeka.java`），运行前请确认是否真的需要。
-
+- 角色组合从 [TestModPipeline](com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 开始。单独检查 BHE 十人构建可用 `TestBheByJinkiRunner#testRunNineCharacterRework`。名称中的九人指重做范围，保留蒼。
+- `TestBfeByBheRunner#testRunBfeByBhe` 产出包含 BHE 的透阶段，`TestBfeTrioRunner` 读取前序回执生成各批资源。`-From` 负责补齐缺失前序。变更共享配置或外部媒体后优先完整重建。
+- `TestJinki2BsdxRunner` 和 `TransferTest` 保留早期单角色或独立批量实验。它们的输出和索引不可用来判定现行组合包，参见[入口对照](com/giga/nexas/bhe2bsdx/README.md)。
 ---
 
 ## 运行技巧
-1. **单例命令**：`mvn "-Dtest=<FQN>#<method>" test` 可以精确执行单个测试，避免重复扫目录。
-2. **并发**：所有重度 IO 测试都使用 `@Execution(SAME_THREAD)`，不要尝试并行运行多个套件，否则输出目录会互相覆盖。
-3. **堆设置**：处理 `ending.dat` 或海量 `.bin` 时务必提高 Maven 堆（`set MAVEN_OPTS=-Xmx4g`），否则 Surefire Fork 会直接 OOM。
-4. **输出目录**：成功运行后若无需保留结果，请手工删除 `*Json` / `*Generated` / `*CsvGenerated`，避免膨胀仓库占用。
-5. **Windows 专用路径**：部分测试（尤其是 Transfer pipeline）写死了 `D:\A\NeXAS_DX`，如需在其它路径运行，请修改常量或创建同名符号链接。
+1. 单测例子为 `./tools/Invoke-BheChecks.ps1 -Test 'ModPipelinePlanTest'`。测试临时目录和 Maven 依赖缓存由脚本设置。
+2. 写同一组资源的任务按依赖串行执行。清单计算内部的并行读取不会改变角色顺序。
+3. 大样本使用 `-Heap 6g` 等明确的测试堆配置。先分辨格式，再调整内存。
+4. 保留手动编辑内容、原版、可玩包和待验证候选。受管目录会核对用途与内容后回收旧批次。
+5. 受管构建根必须在本仓库的 `target` 下，不能用目录链接把它指向别处。
 
 ---
 
 ## 故障排查速记
 | 症状 | 排查步骤                                                                     |
 | --- |--------------------------------------------------------------------------|
-| `extensionName missing` 报错 | 确认 JSON 中是否带 `extensionName`，以及 `BinaryEngineAdapter#mapPayload` 是否覆盖该扩展 |
-| `Unsupported file type` | 说明该扩展未注册到 `*BinService` 或 `EngineType` 未包含对应后缀                           |
-| OOM / Java heap space | 确认位 `ending.dat` `opening.dat`实际上是视频，而不是大多数的dat文件，将其跳过即可                 |
+| `extensionName missing` | 检查字段和文件名。BFE 的 DAT 还按文件名分派。 |
+| `Unsupported file type` | 依次核对引擎后缀、扫描器、适配器和服务注册。 |
+| `OutOfMemoryError` | 先排除伪装成 DAT 的视频，再确认实际运行测试的 JVM 堆。 |
 | Consistency 测试没有比较任何文件 | 检查 JSON/Generated 目录是否为空（可能被上一次成功运行清空）                                   |
 
 ---

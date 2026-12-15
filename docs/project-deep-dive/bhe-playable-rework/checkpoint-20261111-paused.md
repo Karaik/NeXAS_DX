@@ -1,5 +1,7 @@
 # 2026-11-11 暂停交接
 
+> 交接记录中的状态和操作约束对应当时的工作会话。　[下一次交接](checkpoint-20261112-paused.md) · [实施账本](progress.md) · [当前入口与证据](README.md)
+
 用户已将目标设为paused，必须等用户恢复后继续。完整十项目标保持，runtimeValidated=false，不把Naoto局部结果当九角色54追加、Sou153或原164候选全通过。
 
 ## 已固定成果

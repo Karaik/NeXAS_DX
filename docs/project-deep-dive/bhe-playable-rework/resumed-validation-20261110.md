@@ -1,5 +1,7 @@
 # 2026-11-10 恢复实机验收
 
+> 本页的通过项和待办对应文中所列构建。　[按时间回溯](progress.md) · [按角色查阅](README.md) · [后续交付对照](pipeline-performance-20261215.md)
+
 用户已重新启动目标，11/06暂停交接保留为历史。完整十项目标不变，runtimeValidated=false。恢复HEAD ff82058a2，develop，七份旧跟踪WIP保留；不push、不建分支或worktree，所有写删限本仓库，不提交二进制。
 
 ## 本次会话

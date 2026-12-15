@@ -1,5 +1,7 @@
 # BSDX SPM HitBox 反向记录
 
+[BHE 判定框](../../bhe/spm/README.md) · [方向图交付](../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/action-waza-and-direction-images-20261105.md) · [缺图兼容](../../../../../../../../../docs/project-deep-dive/pipeline-fixes/04-missing-image-compatibility.md)
+
 本文件用于整理 `src/main/resources/spmJson` 中解析得到的 BSDX 版 SPM 命中区域（`hitRects`）字段表现，为后续从 BHE → BSDX 的转换提供参考。统计与样本均来自 导出的全量 JSON。
 
 ## 全量统计

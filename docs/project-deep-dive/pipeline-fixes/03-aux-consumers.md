@@ -1,5 +1,7 @@
 # 3. aux按消费者和表达式分支转换
 
+> 条件转换按使用位置解释字段。　[Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [动作引用](../bhe-playable-rework/action-waza-and-direction-images-20261105.md) · [修复汇总](progress.md)
+
 日期：2026-10-08。旧代码统一按OBJECTPOS/OBJECTPOS2转换aux，无法表示条件和MEK AI使用的OBJECT字典。
 
 实施中重新闭合了原生分支，纠正审查时“所有ANGLE9→8”的粗糙表述：BHE73F160与BSDX669CD0的ANGLE首项1/2调用位置解析器，首项3才调用OBJECT角度选择器。真实Sou BODYSLUM01的首项1、aux9表示HIT位置，应保持9；Misaki M_UPPER04位置分支FIREPOS14应变为13。ANGLE首项3的OBJECT9/HIT_WAZA才映射目标8/HIT。

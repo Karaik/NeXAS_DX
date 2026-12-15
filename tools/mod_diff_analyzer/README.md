@@ -1,5 +1,9 @@
 # Mod 技能战斗行为差分分析器
 
+[战斗行为差分报告](../../docs/project-deep-dive/mod-sample-skill-behavior-diff.md) · [归一化候选](../../docs/project-deep-dive/mod-sample-skill-normalization-candidates.md) · [组合包完整验收](../bfe_delivery/README.md)
+
+本分析器聚焦行为差异。交付比对还会检查 EXE、主备语音及所有生效资源。
+
 本工具用于重现
 `docs/project-deep-dive/mod-sample-skill-behavior-diff.md`
 中的纯战斗行为比较。

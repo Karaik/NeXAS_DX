@@ -1,5 +1,7 @@
 # Misaki / Naoto 可装备变体实施记录
 
+> みさき、直翔等角色的变体实现记录。　[公共弹体修复](../pipeline-fixes/05-misaki-emission.md) · [设计稿](../../superpowers/specs/2026-10-30-six-variants-misaki-naoto-katou.md) · [当前配装](玩家指南.md)
+
 日期：2026-10-27。按主代理分配，保留原武装和既有架构，使用现有 `customizeBeforeWrite` 与 `CharacterWeaponVariants.append` 添加本角色变体。编辑范围仅两个Customizer、同目录VariantTest和本报告；不修改共享工具、Importer、Runner或pipeline，不执行Maven、提交或推送。
 
 ## 精确设计与源身份

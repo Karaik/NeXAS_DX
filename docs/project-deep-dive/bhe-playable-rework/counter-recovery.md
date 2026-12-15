@@ -1,5 +1,7 @@
 # 九角色基础计数恢复：限定channel0
 
+> 公共转换记录。对照实际消费者和目标索引时可沿以下路径查找。　[条件与辅助字段](../pipeline-fixes/03-aux-consumers.md) · [Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [索引语义](../../protocol-notes/index.md)
+
 日期：2026-10-26。按 `task3-counter-brief.md` 在现有转换架构内修复两个顶层转换入口及Effect内层FreeParam分支；不改角色Customizer、Sou目录、资源规划或Importer，不引入四通道虚拟机。实现与定向回归完成，生产代码冻结，交独立审查；尚未实机验证。
 
 ## 变化与范围

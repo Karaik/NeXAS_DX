@@ -1,5 +1,7 @@
 # Naoto20～25：正常训练落空与真实受击中断计划（2026-11-10）
 
+> 海東直翔的输入、受击和连段记录。　[动作清单](naoto-six-runtime-20261106.md) · [同批实现](mnk-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 本轮只读核查`naoto-six-runtime-20261106.md`、`resumed-validation-20261110.md`、`nagi-runtime-scope-20261106.md`、当前variant源码、原始WAZ/MEK及DX原生路径。本文件是待执行计划；未操作UI/进程、生成录像、修改源码/资源、构建或提交。仅写本文；runtimeValidated不变。根代理继续独占运行决策与采样。
 
 ## 一、两套装备布局即可覆盖六招

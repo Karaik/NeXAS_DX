@@ -1,5 +1,7 @@
 # Naoto六个追加武装：静态核查与待实测清单（2026-11-06）
 
+> 引用的反编译文件仅保留文件名和原行号。本机证据位于 `src/main/resources/ida-reverse/`，没有随仓库发布。
+
 本文件创建时只固化源码、相关测试、已有审计和当前成品的只读核查。下面的输入安排均为候选，未预填case13实测结果，没有将静态通过或旧包连段继承为当前包玩法通过。本次整理没有修改源码／测试、构建、提交或操作游戏；整包runtimeValidated仍为false。
 
 root报告已由正常UI在`nine-naoto-20261106-13`选中Naoto并进入装备菜单，承袭私有Save的当前普通装备只有近距A=0，其余普通槽空，即将逐招装备及正常保存模板。这是本次交接提供的UI初态，不是本文件作者另行操作或读取UI的结论。尤其不能把静态默认14槽当成当前Save实际出装。
@@ -56,7 +58,7 @@ root报告已由正常UI在`nine-naoto-20261106-13`选中Naoto并进入装备菜
 | 155698 | [16,1,1,2,116,33,0,0,0] | P0末尾目的为JUMP116/33 |
 | 157574 | [16,1,1,2,116,33,0,0,0] | P1末尾目的为JUMP116/33 |
 
-真实源W16的条件是BHE `types[2,1,12], aux[1,0]`；源term字典说明为OBJECT3/ACTION_NOKEALL。DX重编译为index10，aux[1,0]选目标ROCK，不是self。原生[`66B6E0.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/66B6E0.c)第65～69行的case10调用[`61B100.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/61B100.c)；后者第13～19行检查虚函数条件、state7/8/9以及两个受击相关字段。因此0f目标满足受击总类条件时NEXT进入P1，否则沿P0执行。自身Z高低不构成这条条件的证明。
+真实源W16的条件是BHE `types[2,1,12], aux[1,0]`；源term字典说明为OBJECT3/ACTION_NOKEALL。DX重编译为index10，aux[1,0]选目标ROCK，不是self。原生`66B6E0.c`第65～69行的case10调用`61B100.c`；后者第13～19行检查虚函数条件、state7/8/9以及两个受击相关字段。因此0f目标满足受击总类条件时NEXT进入P1，否则沿P0执行。自身Z高低不构成这条条件的证明。
 
 主展开P0 clock44／P1 clock30保留普通门，提前换招会跳过尚未执行的Rise，这是原有选择；不能据此判“自动上挑失效”。W33保留18～22、23～33两段Hit，只将第二段打开普通命中取消；23f恢复G50及两倍率100，45f原G100改G50。71f出口跳原収納W18，其23f正常结束。出处为AdditionalVariants第74～91行、SixVariantsTest第165～175行。
 
@@ -246,9 +248,9 @@ BHE原`naoto.waz` W16／STRAIGHT10在P0 slot45有31f的CEventVal `[1,0,1,-1000]`
 
 结构读取也确认：原W16 P0的同类事件位于42590、FF位于42618；私有Rise W33的P0 slot40计数区146553和収納W18的计数区47304均为普通事件0、FF0。排热来自新主图保留的原展开阶段，不来自Rise或収納额外补偿。普通事件帧数与FF区间是数据字段，实际节奏仍按对应运行采样判断，不能仅把字段写成实际每一个native帧扣热。
 
-原生读取链：[`65F6E0.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/65F6E0.c)第19～27行把MEK武装数值读到记录+92起，热字段为+104/+108，category为+120，attack type为+124；[`65F840.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/65F840.c)按category选择热字段，category0可取+108。[`6208D0.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6208D0.c)第221～223行把本次热值乘100写入待加热量；[`6221E0.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/6221E0.c)第61～66行在待加热计数到0时调用621780。因此26对应起手2600 raw；不能因后续热条为零判断该配置从未被消费。
+原生读取链：`65F6E0.c`第19～27行把MEK武装数值读到记录+92起，热字段为+104/+108，category为+120，attack type为+124；`65F840.c`按category选择热字段，category0可取+108。`6208D0.c`第221～223行把本次热值乘100写入待加热量；`6221E0.c`第61～66行在待加热计数到0时调用621780。因此26对应起手2600 raw；不能因后续热条为零判断该配置从未被消费。
 
-排热消费者是[`610300.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/610300.c)第66～78行：slot40的当前累计贡献与actor+0x17BC保存的旧贡献作差，再调用621780；对应槽身份另由0x6103DB的actor+0xC08取槽确认。重复负热FF推动贡献变化；[`621780.c`](../../../src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/621780.c)第15～29行执行负差额并夹到零。这与原展开排热机制一致，不需要修改MEK类型、热量地址或EXE。
+排热消费者是`610300.c`第66～78行：slot40的当前累计贡献与actor+0x17BC保存的旧贡献作差，再调用621780；对应槽身份另由0x6103DB的actor+0xC08取槽确认。重复负热FF推动贡献变化；`621780.c`第15～29行执行负差额并夹到零。这与原展开排热机制一致，不需要修改MEK类型、热量地址或EXE。
 
 本次仅在22日文简介中加入`展開中は排熱する。`，保留展爪→Rise→収納以及第二段命中后换招的原说明；动作图、slot40事件／FF、MEK26、原展开、Rise和収納均未改。21在提交15b35ed8a中已改为推荐Straight，本次保留该文本，不回退为Jab。新增22说明通过CP932严格编码／解码往返；把本次唯一字符串替换还原后，整个Java源文件逐字节等于修改前。
 

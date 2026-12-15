@@ -1,5 +1,7 @@
 # 蒼共斗减热验收实施计划
 
+> 蒼的历史实机实施计划。　[共斗语音复核](../../project-deep-dive/bhe-playable-rework/hell-friendlies-voice-crash-20261114.md) · [受击者实测](../../project-deep-dive/bhe-playable-rework/sou-coolgain-victim-runtime-20261114.md) · [后台测试入口](../../../tools/bhe_background_test/README.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. 根任务审查、实机和中文提交；子代理仅按文件所有权实现与离线检查。
 
 **Goal:** 在原版Hell554中通过正常菜单与普通按键，让游戏生成真实友军，记录实际输入、友军身份和减热调用，并正常保存原生HellReplay。

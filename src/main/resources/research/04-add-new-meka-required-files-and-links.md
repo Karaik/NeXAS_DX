@@ -1,5 +1,9 @@
 # 04. BSDX 新增机体所需文件与索引链
 
+[机体追加研究](03-add-new-meka-requirements.md) · [素材约定](../../../../docs/protocol-notes/index.md) · [当前入口](../../../test/java/com/giga/nexas/bhe2bsdx/README.md)
+
+> 引用的反编译文件仅保留文件名和原行号。本机证据位于 `src/main/resources/ida-reverse/`，没有随仓库发布。
+
 ## 目标
 
 本文回答的问题是：
@@ -90,7 +94,7 @@
 - 这是机体主数据
 - 里面包含基础属性、武装列表、AI、语音块、素材块
 
-关键字段在 [Mek.java](d:/Code/NeXAS_DX/src/main/java/com/giga/nexas/dto/bsdx/mek/Mek.java)：
+关键字段在 [Mek.java](../../java/com/giga/nexas/dto/bsdx/mek/Mek.java)：
 
 - `mekBasicInfo.wazFileSequence`
 - `mekBasicInfo.spmFileSequence`
@@ -181,10 +185,10 @@ Kou.mek
 
 反汇编证据：
 
-- [65B040.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/65B040.c)
+- `65B040.c`
   - 读取 `MekaGroup.grp`
   - 先读 count，再按 count 动态加载
-- [655730.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/655730.c)
+- `655730.c`
   - 单条 `CMekaGroup` 读取
 
 结论：
@@ -207,9 +211,9 @@ Kou.mek
 
 反汇编证据：
 
-- [639270.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/639270.c)
+- `639270.c`
   - `CWazaGroupManager` 读取 `WazaGroup.grp`
-- [637670.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/637670.c)
+- `637670.c`
   - 单条 `CWazaGroup` 读取
 
 结论：
@@ -458,7 +462,7 @@ Java 侧已有现成证据：
 
 选机菜单对象：
 
-- [54F570.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/54F570.c)
+- `54F570.c`
   - `CSelectMekaMenu`
 
 其中明确加载：
@@ -471,7 +475,7 @@ Java 侧已有现成证据：
 
 另一条相关路径：
 
-- [53D0C0.c](d:/Code/NeXAS_DX/src/main/resources/ida-reverse/bsdx/export-for-ai/decompile/53D0C0.c)
+- `53D0C0.c`
   - 也会加载 `MekaPilot.dat`
   - `SelectMekaMenu.dat`
   - `MekaPilot.spm`

@@ -1,5 +1,7 @@
 # Naoto六追加武装：搜索冲刺取消（2026-11-10）
 
+> 海東直翔的输入、受击和连段记录。　[动作清单](naoto-six-runtime-20261106.md) · [同批实现](mnk-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 本记录承接resumed-validation-20261110.md中的24／037～039对照，逐招补20、21、22、23、25。使用同一case15、封存8efe PAC／1ac677 EXE，源码没有为这些测试改动作；直接普通Replay输入，不写actor/门/位置。runtimeValidated仍false，全目标未完成。
 
 ## 当前已实际完成

@@ -1,5 +1,7 @@
 # Task1公共Change跳转：实现与验证
 
+> 公共转换记录。对照实际消费者和目标索引时可沿以下路径查找。　[条件与辅助字段](../pipeline-fixes/03-aux-consumers.md) · [Term 转换](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/bhecommon/term/README.md) · [索引语义](../../protocol-notes/index.md)
+
 基线c27bc14fb8a26dff36b87cd6cf399dc818686b95。生产修改仅CrossRedirectBheCommonProjectileResourcesStep；新增CommonChangeRedirectTest。暂未提交，工作树另有独立乱码任务和原有WIP，不属于本任务diff。
 
 在现有公共重定向步骤加入CEventChange.list2处理，限定当前BHE的JUMP/WAZA（源root16/type[1]）语法，使用appendPlan目标group和skillBase计算引用。缺少显式映射拒绝；phase/算法参数和负哨兵保持。仍由既有Term重编译步骤转换字典，未调整架构。

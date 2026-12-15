@@ -1,5 +1,7 @@
 # BHE term / InfoCollection 转换包
 
+[BHE 条件结构](../../../../../dto/bhe/BheInfoCollection.notes.md) · [BSDX 条件结构](../../../../../dto/bsdx/BsdxInfoCollection.notes.md) · [迁移计划](TERM_MIGRATION_PLAN.md) · [动作引用修复](../../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/action-waza-and-direction-images-20261105.md)
+
 本包承接 BHE -> BSDX 的全局 term 语义转换，不属于 Tsukuyomi 单机体私有转换，也不属于公共弹幕 `projectile` 内部细节。
 
 ## 职责边界

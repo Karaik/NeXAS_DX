@@ -1,5 +1,7 @@
 # 后台静音测试与case31结果（2026-11-14）
 
+> 后台验证记录，结论限于文中标注的回放和版本。　[当前后台工具](../../../tools/bhe_background_test/README.md) · [隔离与清理](runtime-harness.md) · [实测索引](README.md)
+
 用户要求独立测试目录、启动静音、继续完整目标，并通过Frida减少桌面争用。专用控制器及测试放在`tools/bhe_background_test`；`tools/bhe_runtime_session.py`仅新增显式`background_plan`接入。默认隔离启动不改变。运行实例使用现有受管root下的`frida-background-*`独立目录，小报告另放`target/bhe-background-tests`。现有使用锁、输入核验、私有Save、文件守卫与退出后输入回收继续生效，不另建游戏资源仓库。
 
 ## 实际通过范围

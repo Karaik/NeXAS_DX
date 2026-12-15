@@ -1,5 +1,7 @@
 # 原生机体加载器容量校准
 
+> 历史故障与兼容性记录。复查时先核对 EXE、资源批次和触发条件。　[隔离会话](runtime-harness.md) · [后台验证](../../../tools/bhe_background_test/README.md) · [当前构建对照](pipeline-performance-20261215.md)
+
 本项与地狱入口455BEE的配置选择越界分别处理。入口闪退由恢复已有Sou与114行运行表修复；这里解决CMekaLoader仍按103项分配、访问内联数组的问题。
 
 ## 结构与原生消费者

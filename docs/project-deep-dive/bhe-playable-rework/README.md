@@ -1,0 +1,109 @@
+# 角色移植与实测记录
+
+[文档索引](../../README.md) · [玩家指南](玩家指南.md) · [构建和局部更新](../../../tools/bfe_delivery/README.md) · [流水线验收](pipeline-performance-20261215.md)
+
+## 现在用哪一版
+
+- 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包为六个默认文件，完整试玩目录还保留透的备用语音包和切换脚本。
+- 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[相馬透移植](相馬透移植.md)。组合顺序为赤緒、十台 BHE、透、其余八台 BFE。共 20 台移植机体，其中蒼保留隐藏初始器。
+- 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
+
+## 交付与证据
+
+| 范围 | 记录 |
+| --- | --- |
+| 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
+| 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
+| 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [主备安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
+| 旧版 | [九角色使用说明](使用说明.md) · [实施账本](progress.md) · [10 月实机文本归档](../../../src/test/resources/bhe-runtime-evidence-20261030/README.md) |
+
+## 按角色查历史回归
+
+以下链接对应特定日期或构建。早期失败用例保留用于追溯，不能直接推断当前版仍有相同故障。旧说明中的 Update 包名、磁盘路径、测试编号和复测结果只用于重现当时的条件。
+
+- **月詠**　[銀鈴](silver-bell-recovery-20261028.md) · [袈裟・一閃](tsukuyomi-combo-runtime-20261029.md) · [三人新增动作](tyf-six-variants-implementation-20261030.md)
+- **ユーリ**　[跨武装](yuri-combo-runtime-20261029.md) · [两轮连段](yuri-repeat-runtime-20261030.md) · [与フレイア的操作对照](task3-freja-yuri-report.md)
+- **フレイア**　[原生蓄热](freja-heat-research.md) · [FC 预算](freja-fc-budget-runtime-20261030.md) · [高预算](freja-fc-high-runtime-20261030.md)
+- **凪**　[验证范围](nagi-runtime-scope-20261106.md) · [命中状态](nagi22-hit-confirm-lifecycle-20261111.md) · [命中和落空](nagi22-ground-baseline-20261112.md) · [条件修复](nagi22-condition-root-cause-20261113.md) · [盾打](nagi22-background-ground-20261114.md) · [跨武装](nagi-cross-weapon-runtime-20261114.md) · [与カトウ的变体](nagi-katou-report.md)
+- **みさき**　[与直翔的变体](misaki-naoto-report.md) · [三人追加动作](mnk-six-variants-implementation-20261030.md)
+- **直翔**　[六招范围](naoto-six-runtime-20261106.md) · [连段](naoto-combo-runtime-20261029.md) · [受击硬直](naoto-eye-runner-reaction-diagnosis-20261110.md) · [中断计划](naoto-miss-interruption-plan-20261110.md) · [再次起手](naoto-reuse-gates-20261110.md) · [搜索冲刺](naoto-search-cancel-20261110.md) · [直拳强化](naoto-straight-rework-20261114.md) · [落空与取消](naoto-miss-and-startup-cancel-20261114.md)
+- **カトウ**　[二連打](katou-combo-runtime-20261029.md) · [单招](katou-six-runtime-20261112.md) · [连段](katou-combo-runtime-20261112.md) · [D 取消](katou-dcancel-runtime-20261112.md) · [再次起手](katou-repeat-runtime-20261112.md) · [落空](katou-whiff-runtime-20261112.md)
+- **ヴィルヘルム与礎**　[三人追加动作](nwm-six-variants-implementation-20261030.md) · [自主起飞设计](motoki-flight-design-20261028.md) · [投弹运行](motoki-flight-runtime-20261029.md) · [移动光束](motoki-mobile-beam-runtime-20261113.md) · [目标空投](motoki-target-combo-runtime-20261029.md)
+- **蒼的菜单与保真**　[153 格边界](sou-menu-bank-20261028.md) · [菜单验收](sou-menu-validation-20261105.md) · [预览进度](sou-preview-progress-20261030.md) · [效果复查](sou-fidelity-review-20261113.md) · [资源与脚本](sou-resource-interface-review-20261114.md) · [相机复测](sou-counter-camera-runtime-20261030.md)
+- **蒼的减热与回收**　[热量](cool-gain-heat-20261105.md) · [回收](cool-gain-return-20261105.md) · [冰片通道](cool-gain-ice-channel-review-20261114.md) · [受击者适配](sou-coolgain-victim-native-20261114.md) · [新包构建](sou-coolgain-victim-build-20261114.md) · [受击者实测](sou-coolgain-victim-runtime-20261114.md)
+- **蒼的其他动作**　[持续冲刺](boost-procter-dash-20261105.md) · [蝙蝠动作](sou-bats-motion-review-20261106.md) · [Nightmare Party](sou-nightmare-motion-options-20261110.md) · [呪装刀](sou-cursed-blade-single-target-fix-20261030.md) · [フレアシーカー](sou-flare-seeker-finite-fix-20261031.md) · [人間砲弾](sou-human-cannon-counter-fix-20261030.md) · [雪月花](sou-snow-moon-finite-fix-20261030.md)
+
+## 按问题查历史记录
+
+<details>
+<summary>批次与验收范围</summary>
+
+- [九角色54个追加武装 · 130704构建检查点](54-weapon-build-checkpoint-20261030.md)
+- [2026-11-06 当前包验收矩阵与下一批实机顺序](acceptance-matrix-20261106.md)
+- [强化方向 · 低热耗与高机动第一批（2026-11-13）](combat-tuning-20261113.md)
+- [九个移植角色原有武装覆盖范围（2026-11-10，只读核查）](imported-original-weapon-coverage-20261110.md)
+- [2026-11-03恢复验证记录](resumed-validation-20261103.md)
+- [2026-11-10 恢复实机验收](resumed-validation-20261110.md)
+- [2026-11-11 继续验收 · Naoto准备段中断与再用](resumed-validation-20261111.md)
+- [2026-11-12 继续验收 · Naoto后三招起手中断与再用](resumed-validation-20261112.md)
+- [2026-10-31源码阶段记录](source-only-status-20261031.md)
+- [九角色产物复审与实机边界（2026-10-27）](static-and-runtime-review-20261027.md)
+- [用户手动校验包（2026-11-13）](user-validation-20261113.md)
+- [第一批可装备变体 · 复制工具与三个角色](variants-first-report.md)
+- [七角色可装备变体 · 实施边界与第一批](variants-implementation-brief.md)
+
+</details>
+
+<details>
+<summary>资源、文本与兼容性</summary>
+
+- [ACTION_WAZA条件与方向图片交付修复](action-waza-and-direction-images-20261105.md)
+- [BHE camera位置快照到DX对象目标的兼容适配](bhe-camera-object-compatibility-20261030.md)
+- [源码乱码复查（2026-11-14）](code-text-audit-20261114.md)
+- [九角色基础计数恢复 · 限定channel0](counter-recovery.md)
+- [代码文字乱码恢复记录（2026-10-26）](encoding-recovery.md)
+- [日文操作说明校准与032001构建](japanese-descriptions-20261030.md)
+- [保留原生错误处理入口](native-error-handler.md)
+- [原生机体加载器容量校准](native-loader-capacity-20261027.md)
+- [装备预览摄像头异常的EXE基线对照](render-baseline-comparison-20261027.md)
+- [第13条 · 清理冻结素材检查（2026-11-14）](revised13-cleanup-20261114.md)
+- [唯一事件允许合法改帧（2026-11-14）](single-event-selection-20261114.md)
+- [Task1公共Change跳转 · 实现与验证](task1-common-change-report.md)
+- [Task2源对象隔离](task2-source-isolation-report.md)
+- [Vanilla 保存菜单标题编码取证（2026-10-27）](vanilla-encoding-forensics.md)
+
+</details>
+
+<details>
+<summary>后台回放、崩溃与环境隔离</summary>
+
+- [同进程两份Replay验收（2026-11-14，case43通过）](background-batch-replay-20261114.md)
+- [后台静音测试与case31结果（2026-11-14）](background-frida-test-20261114.md)
+- [后台多角色模板与真实输入隔离（2026-11-14）](background-multiactor-template-20261114.md)
+- [后台正常UI生成回放模板（2026-11-14，case39通过）](background-template-ui-20261114.md)
+- [地狱模式入口闪退取证](hell-entry-crash-20261027.md)
+- [共斗语音访问冲突调查与新包复验（2026-11-14）](hell-friendlies-voice-crash-20261114.md)
+- [条件观察器回放隔离修复（2026-11-13）](observer-epoch-isolation-20261113.md)
+- [case20启动被外写守卫拦截及三PNF隔离（2026-11-13）](pnf-isolation-20261113.md)
+- [原生训练录像输入验收](replay-validation-20261029.md)
+- [rework-04 驱动文件隔离修正](runtime-driver-selector-recovery.md)
+- [rework-07 NVIDIA Drs 私有状态树](runtime-drs-state-recovery.md)
+
+</details>
+
+<details>
+<summary>阶段交接记录</summary>
+
+- [BHE九角色改造暂停检查点](checkpoint-20261027-paused.md)
+- [2026-11-05 暂停交接点](checkpoint-20261105-paused.md)
+- [2026-11-06 暂停交接点](checkpoint-20261106-paused.md)
+- [2026-11-10 暂停交接](checkpoint-20261110-paused.md)
+- [2026-11-11 暂停交接](checkpoint-20261111-paused.md)
+- [2026-11-12 用户暂停交接](checkpoint-20261112-paused.md)
+- [2026-11-13 paused · 移动光束已固定，直拳改造保留未提交进度](checkpoint-20261113-active.md)
+- [2026-11-13 用户暂停 · 新包与条件观察器草稿](checkpoint-20261113-paused.md)
+- [2026-11-14 active · 后台正常UI与直拳两轮真连已通过，继续完整目标](checkpoint-20261114-active.md)
+- [2026-11-14 用户暂停 · 凪复用、FC与冰片适配](checkpoint-20261114-paused.md)
+- [2026-11-25 九角色与蒼的可玩改造](checkpoint-20261125-active.md)
+
+</details>

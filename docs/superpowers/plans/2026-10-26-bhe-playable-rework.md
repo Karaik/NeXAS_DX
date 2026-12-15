@@ -1,5 +1,7 @@
 # BHE九角色实装与交付实施计划
 
+> 历史实施计划。以下任务、包名和路径用于追溯当时的实现。　[阶段账本](../../project-deep-dive/bhe-playable-rework/progress.md) · [后续测试](../../project-deep-dive/bhe-playable-rework/README.md) · [现行玩法](../../project-deep-dive/bhe-playable-rework/玩家指南.md)
+
 > **For agentic workers:** 使用superpowers:subagent-driven-development执行独立任务；由主代理负责方向、编辑权、串行Maven验证、审查与提交。用户明确要求直接在develop，不创建分支或工作树。
 
 **Goal:** 除Sou外，让Tsukuyomi、Yuri、Freja、Nagi、Misaki、Naoto、Katou、Wilhelm、Motoki在DX中产生可操作、有特色的实际效果，并交付经过游戏验证的包和说明书。

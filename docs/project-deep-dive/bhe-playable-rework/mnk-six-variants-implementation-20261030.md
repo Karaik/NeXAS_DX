@@ -1,5 +1,7 @@
 # Misaki／Naoto／Katou：各六个追加武装的实现检查点
 
+> みさき、直翔等角色的变体实现记录。　[公共弹体修复](../pipeline-fixes/05-misaki-emission.md) · [设计稿](../../superpowers/specs/2026-10-30-six-variants-misaki-naoto-katou.md) · [当前配装](玩家指南.md)
+
 三人原各一个追加武装保留，再各追加五个独立可装备普通MEK，合计18个追加入口。初始化器、Naoto的私有Rise辅助WAZ不另计名额。具体身份、供体、用途、日文简介、取消与物理合同见 `docs/superpowers/specs/2026-10-30-six-variants-misaki-naoto-katou.md`。
 
 实现仅在现有三Customizer接入角色私有AdditionalVariants，使用最终已重绑的本角色MEK/WAZ；每批先在副本验证全部供体签名，再发布新增尾行，原对象、原载荷、原Material前缀及公共资源保留。关键入口、完整suffix、Material关联与变异零写均有实际回归。

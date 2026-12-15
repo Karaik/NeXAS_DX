@@ -1,5 +1,7 @@
 # Katou追加武装：静止靶普通D取消（2026-11-12）
 
+> カトウ的独立训练与连段记录。　[六招实现](mnk-six-variants-implementation-20261030.md) · [变体设计](nagi-katou-report.md) · [当前配装](玩家指南.md)
+
 继续case19与封存EXE1ac677／PAC8efe，不改实现、不重建、不重开游戏。以下均由root正常UI载入并播放至STOP，敌Kou0、map68、行为停止action0。只改变正常UI模板的普通输入块；不写actor、位置、热量、控制门或敌状态。静止靶适合检查技能自身退出和清理，本项不需要主动CPU。
 
 ## 20／21的命中后取消

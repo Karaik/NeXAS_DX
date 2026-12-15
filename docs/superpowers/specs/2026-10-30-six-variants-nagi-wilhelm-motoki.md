@@ -1,5 +1,7 @@
 # Nagi／Wilhelm／Motoki：每人六个独立新增武装设计稿
 
+> 历史设计稿。　[三人实现记录](../../project-deep-dive/bhe-playable-rework/nwm-six-variants-implementation-20261030.md) · [目标空投](../../project-deep-dive/bhe-playable-rework/motoki-target-combo-runtime-20261029.md) · [最终配装](../../project-deep-dive/bhe-playable-rework/玩家指南.md)
+
 状态：**已按设计实现并完成有效RED→GREEN；v8定向回归142项全绿，新包实机仍待验收**。本稿只读当前源码及032001最终MEK／主WAZ／相关公共弹体；未运行UI、CDB、Frida或Maven，未修改生产、Sou、原资源、旧证据或存档，未提交。具体事件初值用于后续真实回归，不是实机通过记录。
 
 2026-10-30修订：根代理已审批其余方向，并批准M6改用同角色「ビーム・短照射」。原公共464→主WAZ私有复制因宿主合同未完整证明而撤回；旧稿原字节保存于`target/six-variants-scope-20261030/spec-before-m6-replacement.recorded-bytes.bin`，勘误与源事件核对见同目录`m6-host-context-correction-20261030.md`。本次不延伸全CWorkSprite逆向，后续仍须新回归RED再实施。

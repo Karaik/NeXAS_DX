@@ -1,5 +1,7 @@
 # Nagi / Katou 可装备变体实施记录
 
+> 凪的动作与命中条件记录。　[验证范围](nagi-runtime-scope-20261106.md) · [同批实现](nwm-six-variants-implementation-20261030.md) · [当前配装](玩家指南.md)
+
 日期：2026-10-26。本批保留原武装与原技能，通过既有 `customizeBeforeWrite` 和共享 `CharacterWeaponVariants.append` 追加两个独立普通武装；不修改共享工具、Importer、Runner、pipeline、Sou或Clarias。未执行Maven、提交或推送，回归由主代理串行执行。
 
 ## 原版输入与边界

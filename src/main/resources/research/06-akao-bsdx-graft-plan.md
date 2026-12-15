@@ -1,5 +1,7 @@
 # 06. AKAO 并入 BSDX 的迁移方案
 
+[现行 V2](../../java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [独立实验](../../java/com/giga/nexas/transfer/jinki2bsdx/README.md) · [当前配装](../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)
+
 ## 当前目标
 
 把 `AKAO / moribito_2` 作为一条完整资源链，从 `JINKI` graft 到 `BSDX`，最终输出可打包的 `Update3.pac`。

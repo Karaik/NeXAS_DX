@@ -1,3 +1,7 @@
+# BSDX WAZ 逆向思路
+
+[事件对照](wazfactory/wazinfoclass/obj/TRANSBHE_REPORT_MAKOTO.md) · [条件字段](../BsdxInfoCollection.notes.md) · [Term 转换](../../../transfer/bhe2bsdx/meka/bhecommon/term/README.md)
+
 首先非常感谢这位来自法兰西的超人@koukdw，没他在，我不知道仅靠自己得琢磨多久，起码帮助我节省了一年的时间，真的非常感谢。
 
 以及记录下逆向时的思路，思路交流可以在issue2中看到，但为了今后可能有人，或者说如果自己忘了以后，能够快速回想起逆向的细节，故此追加此md。

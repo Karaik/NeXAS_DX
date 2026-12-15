@@ -1,5 +1,7 @@
 # BaldrSky.exe GRP 容量硬编码全面扫描报告
 
+[早期验证](runtime-verification.md) · [后续容量校准](bhe-playable-rework/native-loader-capacity-20261027.md) · [JINKI V2 结构](../../src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md)
+
 > **日期**: 2026-04-06
 > **目标文件**: BaldrSky.exe（未加壳版，4,662,784 字节 / 0x472600）
 > **搜索方法**: 在 exe 二进制中搜索各 GRP 原始 count 值作为 IMM8/IMM32 立即数的出现位置，排除 call 偏移、跳转偏移、数据段等误报

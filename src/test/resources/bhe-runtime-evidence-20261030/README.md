@@ -1,5 +1,7 @@
 # BHE 2026-10-29～30实机文本证据
 
+> **证据范围**　此目录只归档 2026-10-29 至 30 日的文本现场，不作为最终版通过率。后续的[玩家指南](../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)和[流水线对照](../../../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)分别记录实机范围与构建结果。
+
 本目录保存C盘工作目录删除前的文本证据。没有复制游戏程序、PAC、转储、截图、录像、存档、资源二进制或压缩包；没有运行构建或测试，没有修改C盘源文件。
 
 - records/runtime：试跑事件和CDB日志、结束状态、输入身份清单、预览文本记录。

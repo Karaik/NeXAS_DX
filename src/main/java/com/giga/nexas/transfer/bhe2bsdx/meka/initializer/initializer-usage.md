@@ -1,5 +1,7 @@
 # Initializer 补齐使用文档
 
+[事件与素材说明](initializer-commonality.md) · [角色动作和台词](../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [局部更新](../../../../../../../../../../tools/bfe_delivery/README.md)
+
 本文档说明 `EnsureInitializerWeaponStep` 的来源、调用方式、注意事项，以及 `Tsukuyomi` 的接入示例。
 
 ## 1. 这个步骤是干什么的
@@ -152,7 +154,7 @@ ensureInitializerWeaponStep.ensureAfterRebind(
 
 接入位置在：
 
-- [TsukuyomiGraftPipeline.java](/D:/Code/NeXAS_DX/src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/tsukuyomi/TsukuyomiGraftPipeline.java)
+- [TsukuyomiGraftPipeline.java](../tsukuyomi/TsukuyomiGraftPipeline.java)
 
 顺序是：
 
