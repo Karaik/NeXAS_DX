@@ -1,5 +1,7 @@
 package com.giga.nexas.bhe2bsdx.byJinki;
 
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.BheAssetWorkspace;
+import com.giga.nexas.transfer.bhe2bsdx.model.followup.FollowupGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.TsukuyomiTransfer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.freja.FrejaTransfer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.katou.KatouTransfer;
@@ -15,23 +17,15 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.tsukuyomi.menu.MenuOverrideSpec;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.freja.FrejaGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.freja.FrejaGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.katou.KatouGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.katou.KatouGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.misaki.MisakiGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.misaki.MisakiGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.motoki.MotokiGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.motoki.MotokiGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.naoto.NaotoGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.naoto.NaotoGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.nagi.NagiGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.nagi.NagiGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.sou.SouGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.sou.SouGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.wilhelm.WilhelmGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.wilhelm.WilhelmGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.yuri.YuriGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.yuri.YuriGraftResult;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftRequest;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftResult;
 import com.giga.nexas.transfer.jinki2bsdx.v2.Jinki2BsdxTransferV2;
@@ -45,7 +39,9 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -116,216 +112,87 @@ public class TestBheByJinkiRunner {
         assertEquals("713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757", sourceExeSha256,
                 "九角色构建必须使用已实测的800×600参考EXE，不能继承旧宽屏基线");
         jinkiRequest.setPatchMenuData(true);
-        AkaoGraftResult jinkiResult = Jinki2BsdxTransferV2.process(jinkiRequest);
+        long started = System.nanoTime();
+        AkaoGraftResult jinki = Jinki2BsdxTransferV2.process(jinkiRequest);
+        log.info("JINKI V2 赤緒完成，耗时 {} ms", elapsedMillis(started));
 
-        Path jinkiGeneratedExe = jinkiResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path jinkiGeneratedAssetDir = jinkiResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-        log.info("01 akao patch append end!");
+        // 每个角色沿用上一个角色的索引、资源和 EXE，顺序决定成品里的槽位。
+        var chain = new BheChain(buildRoot, jinki, includeSou ? "sou" : "motoki", continuation == null);
+        chain.append(new TsukuyomiGraftRequest(), tsukuyomiMenuOverrideSpec(), TsukuyomiTransfer::process);
+        chain.append(new YuriGraftRequest(), yuriMenuOverrideSpec(), YuriTransfer::process);
+        chain.append(new FrejaGraftRequest(), frejaMenuOverrideSpec(), FrejaTransfer::process);
+        chain.append(new NagiGraftRequest(), nagiMenuOverrideSpec(), NagiTransfer::process);
+        chain.append(new MisakiGraftRequest(), misakiMenuOverrideSpec(), MisakiTransfer::process);
+        chain.append(new NaotoGraftRequest(), naotoMenuOverrideSpec(), NaotoTransfer::process);
+        chain.append(new KatouGraftRequest(), katouMenuOverrideSpec(), KatouTransfer::process);
+        chain.append(new WilhelmGraftRequest(), wilhelmMenuOverrideSpec(), WilhelmTransfer::process);
 
-        //-----------------------------------------------------------------------
-        // BHE
-        // -----------------------------------------------------------------------
-
-        // 2. tsukuyomi
-        TsukuyomiGraftRequest tsukuyomiRequest = new TsukuyomiGraftRequest();
-        tsukuyomiRequest.setExeOutputDir(buildRoot.resolve("tsukuyomi"));
-        tsukuyomiRequest.setJinkiGeneratedExePath(jinkiGeneratedExe);
-        tsukuyomiRequest.setJinkiGeneratedAssetDir(jinkiGeneratedAssetDir);
-        tsukuyomiRequest.setInheritedJinkiResult(jinkiResult);
-        tsukuyomiRequest.setBheGameResourceRoot(null);
-        tsukuyomiRequest.setTsukuyomiResourceDir(Paths.get("tsukuyomi"));
-        tsukuyomiRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        tsukuyomiRequest.setPatchMenuData(true);
-        tsukuyomiRequest.setPackUpdatePac(false);
-        tsukuyomiRequest.setMenuOverrideSpec(tsukuyomiMenuOverrideSpec());
-
-        TsukuyomiGraftResult tsukuyomiResult = TsukuyomiTransfer.process(tsukuyomiRequest);
-        log.info("02 tsukuyomi patch append end!");
-
-        Path yuriGeneratedExe = tsukuyomiResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path yuriGeneratedAssetDir = tsukuyomiResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 3. yuri
-        YuriGraftRequest yuriRequest = new YuriGraftRequest();
-        yuriRequest.setExeOutputDir(buildRoot.resolve("yuri"));
-        yuriRequest.setJinkiGeneratedExePath(yuriGeneratedExe);
-        yuriRequest.setJinkiGeneratedAssetDir(yuriGeneratedAssetDir);
-        yuriRequest.setInheritedJinkiResult(jinkiResult);
-        yuriRequest.setPreviousCharacterResult(tsukuyomiResult);
-        yuriRequest.setBheGameResourceRoot(null);
-        yuriRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        yuriRequest.setPatchMenuData(true);
-        yuriRequest.setPackUpdatePac(false);
-        yuriRequest.setMenuOverrideSpec(yuriMenuOverrideSpec());
-
-        YuriGraftResult yuriResult = YuriTransfer.process(yuriRequest);
-        log.info("03 yuri patch append end!");
-
-        Path frejaGeneratedExe = yuriResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path frejaGeneratedAssetDir = yuriResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 4. freja
-        FrejaGraftRequest frejaRequest = new FrejaGraftRequest();
-        frejaRequest.setExeOutputDir(buildRoot.resolve("freja"));
-        frejaRequest.setJinkiGeneratedExePath(frejaGeneratedExe);
-        frejaRequest.setJinkiGeneratedAssetDir(frejaGeneratedAssetDir);
-        frejaRequest.setInheritedJinkiResult(jinkiResult);
-        frejaRequest.setPreviousCharacterResult(yuriResult);
-        frejaRequest.setBheGameResourceRoot(null);
-        frejaRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        frejaRequest.setPatchMenuData(true);
-        frejaRequest.setPackUpdatePac(false);
-        frejaRequest.setMenuOverrideSpec(frejaMenuOverrideSpec());
-
-        FrejaGraftResult frejaResult = FrejaTransfer.process(frejaRequest);
-        log.info("04 freja patch append end!");
-
-        Path nagiGeneratedExe = frejaResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path nagiGeneratedAssetDir = frejaResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 5. nagi
-        NagiGraftRequest nagiRequest = new NagiGraftRequest();
-        nagiRequest.setExeOutputDir(buildRoot.resolve("nagi"));
-        nagiRequest.setJinkiGeneratedExePath(nagiGeneratedExe);
-        nagiRequest.setJinkiGeneratedAssetDir(nagiGeneratedAssetDir);
-        nagiRequest.setInheritedJinkiResult(jinkiResult);
-        nagiRequest.setPreviousCharacterResult(frejaResult);
-        nagiRequest.setBheGameResourceRoot(null);
-        nagiRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        nagiRequest.setPatchMenuData(true);
-        nagiRequest.setPackUpdatePac(false);
-        nagiRequest.setMenuOverrideSpec(nagiMenuOverrideSpec());
-
-        NagiGraftResult nagiResult = NagiTransfer.process(nagiRequest);
-        log.info("05 nagi patch append end!");
-
-        Path misakiGeneratedExe = nagiResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path misakiGeneratedAssetDir = nagiResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 6. misaki
-        MisakiGraftRequest misakiRequest = new MisakiGraftRequest();
-        misakiRequest.setExeOutputDir(buildRoot.resolve("misaki"));
-        misakiRequest.setJinkiGeneratedExePath(misakiGeneratedExe);
-        misakiRequest.setJinkiGeneratedAssetDir(misakiGeneratedAssetDir);
-        misakiRequest.setInheritedJinkiResult(jinkiResult);
-        misakiRequest.setPreviousCharacterResult(nagiResult);
-        misakiRequest.setBheGameResourceRoot(null);
-        misakiRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        misakiRequest.setPatchMenuData(true);
-        misakiRequest.setPackUpdatePac(false);
-        misakiRequest.setMenuOverrideSpec(misakiMenuOverrideSpec());
-
-        MisakiGraftResult misakiResult = MisakiTransfer.process(misakiRequest);
-        log.info("06 misaki patch append end!");
-
-        Path naotoGeneratedExe = misakiResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path naotoGeneratedAssetDir = misakiResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 7. naoto
-        NaotoGraftRequest naotoRequest = new NaotoGraftRequest();
-        naotoRequest.setExeOutputDir(buildRoot.resolve("naoto"));
-        naotoRequest.setJinkiGeneratedExePath(naotoGeneratedExe);
-        naotoRequest.setJinkiGeneratedAssetDir(naotoGeneratedAssetDir);
-        naotoRequest.setInheritedJinkiResult(jinkiResult);
-        naotoRequest.setPreviousCharacterResult(misakiResult);
-        naotoRequest.setBheGameResourceRoot(null);
-        naotoRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        naotoRequest.setPatchMenuData(true);
-        naotoRequest.setPackUpdatePac(false);
-        naotoRequest.setMenuOverrideSpec(naotoMenuOverrideSpec());
-
-        NaotoGraftResult naotoResult = NaotoTransfer.process(naotoRequest);
-        log.info("07 naoto patch append end!");
-
-        Path katouGeneratedExe = naotoResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path katouGeneratedAssetDir = naotoResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 8. katou
-        KatouGraftRequest katouRequest = new KatouGraftRequest();
-        katouRequest.setExeOutputDir(buildRoot.resolve("katou"));
-        katouRequest.setJinkiGeneratedExePath(katouGeneratedExe);
-        katouRequest.setJinkiGeneratedAssetDir(katouGeneratedAssetDir);
-        katouRequest.setInheritedJinkiResult(jinkiResult);
-        katouRequest.setPreviousCharacterResult(naotoResult);
-        katouRequest.setBheGameResourceRoot(null);
-        katouRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        katouRequest.setPatchMenuData(true);
-        katouRequest.setPackUpdatePac(false);
-        katouRequest.setMenuOverrideSpec(katouMenuOverrideSpec());
-
-        KatouGraftResult katouResult = KatouTransfer.process(katouRequest);
-        log.info("08 katou patch append end!");
-
-        Path wilhelmGeneratedExe = katouResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path wilhelmGeneratedAssetDir = katouResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 9. wilhelm
-        WilhelmGraftRequest wilhelmRequest = new WilhelmGraftRequest();
-        wilhelmRequest.setExeOutputDir(buildRoot.resolve("wilhelm"));
-        wilhelmRequest.setJinkiGeneratedExePath(wilhelmGeneratedExe);
-        wilhelmRequest.setJinkiGeneratedAssetDir(wilhelmGeneratedAssetDir);
-        wilhelmRequest.setInheritedJinkiResult(jinkiResult);
-        wilhelmRequest.setPreviousCharacterResult(katouResult);
-        wilhelmRequest.setBheGameResourceRoot(null);
-        wilhelmRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        wilhelmRequest.setPatchMenuData(true);
-        wilhelmRequest.setPackUpdatePac(false);
-        wilhelmRequest.setMenuOverrideSpec(wilhelmMenuOverrideSpec());
-
-        WilhelmGraftResult wilhelmResult = WilhelmTransfer.process(wilhelmRequest);
-        log.info("09 wilhelm patch append end!");
-
-        Path motokiGeneratedExe = wilhelmResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path motokiGeneratedAssetDir = wilhelmResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
-
-        // 10. motoki
-        MotokiGraftRequest motokiRequest = new MotokiGraftRequest();
-        motokiRequest.setExeOutputDir(buildRoot.resolve("motoki"));
-        motokiRequest.setJinkiGeneratedExePath(motokiGeneratedExe);
-        motokiRequest.setJinkiGeneratedAssetDir(motokiGeneratedAssetDir);
-        motokiRequest.setInheritedJinkiResult(jinkiResult);
-        motokiRequest.setPreviousCharacterResult(wilhelmResult);
-        motokiRequest.setBheGameResourceRoot(null);
-        motokiRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        motokiRequest.setPatchMenuData(true);
-        motokiRequest.setPackUpdatePac(!includeSou);
-        motokiRequest.setNamedModPack(true);
-        motokiRequest.setMenuOverrideSpec(motokiMenuOverrideSpec());
-
-        MotokiGraftResult motokiResult = MotokiTransfer.process(motokiRequest);
-        log.info("10 motoki patch append end!");
+        var motokiResult = chain.append(new MotokiGraftRequest(), motokiMenuOverrideSpec(), MotokiTransfer::process);
         if (!includeSou) {
             writeBuildReceipt(build, motokiResult, false, sourceExe, sourceExeSha256);
             return;
         }
 
-        Path souGeneratedExe = motokiResult.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize();
-        Path souGeneratedAssetDir = motokiResult.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize();
+        var sou = new SouGraftRequest();
+        sou.setMapAppendEnabled(true);
+        sou.setBheMapGroupPath(Paths.get("src/main/resources/game/bhe/grp/mapgroup.grp"));
+        sou.setBheMapDir(Paths.get("src/main/resources/game/bhe/map"));
+        sou.setBheStaticResourceRoot(BheChain.MEDIA);
+        var result = chain.append(sou, souMenuOverrideSpec(), SouTransfer::process);
+        if (continuation == null) writeBuildReceipt(build, result, true, sourceExe, sourceExeSha256);
+        else continuation.finish(build, result, sourceExe, sourceExeSha256);
+    }
 
-        // 11. sou
-        SouGraftRequest souRequest = new SouGraftRequest();
-        souRequest.setExeOutputDir(buildRoot.resolve("sou"));
-        souRequest.setJinkiGeneratedExePath(souGeneratedExe);
-        souRequest.setJinkiGeneratedAssetDir(souGeneratedAssetDir);
-        souRequest.setInheritedJinkiResult(jinkiResult);
-        souRequest.setPreviousCharacterResult(motokiResult);
-        souRequest.setBheGameResourceRoot(null);
-        souRequest.setExternalStaticAssetRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        souRequest.setMapAppendEnabled(true);
-        souRequest.setBheMapGroupPath(Paths.get("src/main/resources/game/bhe/grp/mapgroup.grp"));
-        souRequest.setBheMapDir(Paths.get("src/main/resources/game/bhe/map"));
-        souRequest.setBheStaticResourceRoot(Paths.get("D:/BDY/NeXAS_Resources/bhe_resources"));
-        souRequest.setPatchMenuData(true);
-        souRequest.setPackUpdatePac(continuation == null);
-        souRequest.setNamedModPack(true);
-        souRequest.setMenuOverrideSpec(souMenuOverrideSpec());
+    private static long elapsedMillis(long start) {
+        return (System.nanoTime() - start) / 1_000_000;
+    }
 
-        SouGraftResult souResult = SouTransfer.process(souRequest);
-        log.info("11 sou patch append end!");
-        if (continuation == null) {
-            writeBuildReceipt(build, souResult, true, sourceExe, sourceExeSha256);
-        } else {
-            continuation.finish(build, souResult, sourceExe, sourceExeSha256);
+    /** 单次构建的可写资源只创建一次。独立角色入口仍可使用各自的快照目录。 */
+    private static final class BheChain {
+        static final Path MEDIA = Path.of("D:/BDY/NeXAS_Resources/bhe_resources");
+        private final Path root;
+        private final AkaoGraftResult jinki;
+        private final BheAssetWorkspace workspace;
+        private final String lastActor;
+        private final boolean packFinal;
+        private TsukuyomiGraftResult previous;
+
+        BheChain(Path root, AkaoGraftResult jinki, String lastActor, boolean packFinal) throws java.io.IOException {
+            this.root = root;
+            this.jinki = jinki;
+            this.lastActor = lastActor;
+            this.packFinal = packFinal;
+            Path finalStage = Files.createDirectory(root.resolve(lastActor));
+            workspace = BheAssetWorkspace.create(finalStage.resolve("assets"));
+        }
+
+        <Q extends TsukuyomiGraftRequest, R extends TsukuyomiGraftResult>
+        R append(Q request, MenuOverrideSpec menu, Function<Q, R> transfer) {
+            String name = request.getMekaCodeName().toLowerCase(Locale.ROOT);
+            request.setExeOutputDir(root.resolve(name));
+            request.setWorkspace(workspace);
+            request.setInheritedJinkiResult(jinki);
+            if (request instanceof FollowupGraftRequest followup) {
+                followup.setPreviousCharacterResult(previous);
+                request.setJinkiGeneratedExePath(previous.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize());
+                request.setJinkiGeneratedAssetDir(previous.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize());
+            } else {
+                request.setTsukuyomiResourceDir(Path.of("tsukuyomi"));
+                request.setJinkiGeneratedExePath(jinki.getExePatchPlan().getOutputExePath().toAbsolutePath().normalize());
+                request.setJinkiGeneratedAssetDir(jinki.getImportedAssetSet().getOutputRootDir().toAbsolutePath().normalize());
+            }
+            request.setBheGameResourceRoot(null);
+            request.setExternalStaticAssetRoot(MEDIA);
+            request.setPatchMenuData(true);
+            request.setMenuOverrideSpec(menu);
+            // 接入透时由 BFE 阶段封包。每一步都保留独立校验。
+            request.setNamedModPack(name.equals(lastActor));
+            request.setPackUpdatePac(packFinal && name.equals(lastActor));
+            long start = System.nanoTime();
+            R result = transfer.apply(request);
+            previous = result;
+            log.info("BHE {} 完成，耗时 {} ms", name, elapsedMillis(start));
+            return result;
         }
     }
 
@@ -376,8 +243,9 @@ public class TestBheByJinkiRunner {
             receipt.putAll(extension);
         }
         receipt.put("characters", characters);
+        long start = System.nanoTime();
         build.complete(receipt);
-        log.info("构建记录已写出：{}；游戏效果仍需单独验收", buildRoot.resolve("build.json"));
+        log.info("构建清单及旧批次回收耗时 {} ms，记录写入 {}", elapsedMillis(start), buildRoot.resolve("build.json"));
     }
 
     static String sha256(Path path) throws Exception {

@@ -16,6 +16,7 @@ import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.ImportStaticAssetRuntimeCache;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.LayeredAssetResolver;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidator;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.BheAssetWorkspace;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.CombatWeaponLabels;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PlayableWeaponLoadouts;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.MekaPreloadBudget;
@@ -37,7 +38,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -96,12 +96,8 @@ public class ImportStaticAssetsStep {
         importedAssetSet.getAuxiliaryFiles().addAll(importPlan.getRequiredMekFiles());
 
         try {
-            // outputRoot 仍然按机体名落盘，原因是你后面看产物目录时要一眼知道当前是哪一轮机体。
-            Path outputRoot = request.getExeOutputDir().resolve(resolveOutputPrefix(request) + "_assets_" + LocalDateTime.now().format(TS));
-            Files.createDirectories(outputRoot);
-            importedAssetSet.setOutputRootDir(outputRoot);
-            // follow-up 机体是在上一轮目录基础上继续追加，不是从空目录重建完整世界。
-            copyInheritedJinkiAssets(request, outputRoot, importedAssetSet);
+            Path outputRoot = BheAssetWorkspace.prepare(request, importedAssetSet,
+                    request.getExeOutputDir().resolve(resolveOutputPrefix(request) + "_assets_" + LocalDateTime.now().format(TS)));
             writePatchedGrpOutputs(bsdxBaseline, syncedProgramMaterial, outputRoot, importedAssetSet);
             MekaPreloadBudget.writeIfExpanded(request, bsdxBaseline, outputRoot, importedAssetSet);
             writePatchedConfigDatOutputs(reboundTsukuyomiMek, bsdxBaseline, outputRoot, importedAssetSet);
@@ -167,55 +163,6 @@ public class ImportStaticAssetsStep {
         writeGrp(outputRoot, "MapGroup.grp", bsdxBaseline.getMapGroupGrp(), importedAssetSet);
         writeGrp(outputRoot, "SeGroup.grp", bsdxBaseline.getSeGroupGrp(), importedAssetSet);
         writeGrp(outputRoot, "ProgramMaterial.grp", syncedProgramMaterial != null ? syncedProgramMaterial : bsdxBaseline.getProgramMaterialGrp(), importedAssetSet);
-    }
-
-    private void copyInheritedJinkiAssets(
-            TsukuyomiGraftRequest request,
-            Path outputRoot,
-            TsukuyomiImportedAssetSet importedAssetSet
-    ) throws IOException {
-        if (request == null || request.getJinkiGeneratedAssetDir() == null) {
-            return;
-        }
-        Path inheritedAssetDir = Path.of("").toAbsolutePath().normalize()
-                .resolve(request.getJinkiGeneratedAssetDir())
-                .normalize();
-        if (!Files.exists(inheritedAssetDir)) {
-            return;
-        }
-
-        // 这里复制的是“上一轮已经确认正确的最终物料”，不是源资源。
-        // 因此只跳过 exe/pac，其余文件都先继承下来，再由本轮产物覆盖。
-        try (Stream<Path> stream = Files.walk(inheritedAssetDir)) {
-            for (Path source : stream.filter(Files::isRegularFile).toList()) {
-                String fileName = source.getFileName().toString();
-                if (fileName.endsWith(".pac") || fileName.endsWith(".exe")) {
-                    continue;
-                }
-                Path output = outputRoot.resolve(fileName);
-                Files.copy(source, output, StandardCopyOption.REPLACE_EXISTING);
-                registerInheritedCopiedAsset(importedAssetSet, output);
-            }
-        }
-    }
-
-    private void registerInheritedCopiedAsset(TsukuyomiImportedAssetSet importedAssetSet, Path output) {
-        String lower = output.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".png")) {
-            importedAssetSet.getCopiedImageFiles().add(output);
-        } else if (lower.endsWith(".ogg") || lower.endsWith(".wav")) {
-            importedAssetSet.getCopiedAudioFiles().add(output);
-        } else if (lower.endsWith(".spm")) {
-            importedAssetSet.getCopiedSpmFiles().add(output);
-        } else if (lower.endsWith(".mek")) {
-            importedAssetSet.getGeneratedMekFiles().add(output);
-        } else if (lower.endsWith(".waz")) {
-            importedAssetSet.getGeneratedWazFiles().add(output);
-        } else if (lower.endsWith(".dat")) {
-            importedAssetSet.getGeneratedDatFiles().add(output);
-        } else if (lower.endsWith(".grp")) {
-            importedAssetSet.getGeneratedGrpFiles().add(output);
-        }
     }
 
     private void writeGrp(Path outputRoot, String fileName, Object grp, TsukuyomiImportedAssetSet importedAssetSet) throws IOException {
