@@ -1,5 +1,46 @@
 # BFE 本地试玩交付
 
+## 选择运行范围
+
+在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[耗时和成品对照记录](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
+
+| 修改范围 | 命令 |
+| --- | --- |
+| 首次构建、修改公共代码或更换原版素材 | `./tools/Invoke-ModPipeline.ps1` |
+| 验证本次重构能否重现已安装版本 | `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled` |
+| 修改 BHE 角色的定制代码，例如蒼 | `./tools/Invoke-ModPipeline.ps1 -From Sou` |
+| 从上次蒼的成品接入透 | `./tools/Invoke-ModPipeline.ps1 -From Tooru` |
+| 从 BFE 第一批、第二批或最终整合开始 | `./tools/Invoke-ModPipeline.ps1 -From Trio`、`-From Second` 或 `-From Eight` |
+| 仅核对已有完整构建 | `python -B tools/bfe_delivery/verify_assembly.py` |
+
+选择起点时，以最早受影响的角色或公共表为准。JINKI V2 后依次为 Tsukuyomi、Yuri、Freja、Nagi、Misaki、Naoto、Katou、Wilhelm、Motoki、Sou，再接 Tooru、Trio、Second、Eight。每步都记录执行时间。同一次构建的 BHE 角色在新建的资源目录内按顺序叠加，保留两次资源验收。独立移植仍使用独立输出目录。
+
+指定 BHE 角色时仍会运行 JINKI V2。首次指定 Yuri 至 Sou 中的一名角色会在进入该角色前建立一份 `resume.zip`，下次选择同一起点即可复用。续接点保存前序资源、EXE、语音和公共动作索引、菜单与验收范围。它只存在于受管批次内，下一次成功构建会回收上次批次。切换角色、代码或仓库内上游输入不匹配时会重建前缀。更换外部媒体库或公共输入后用默认入口完整构建。指定后段 BFE 批次时复用之前的构建回执，缺少前序批次会自动补齐。已有但损坏的回执会报错。
+
+BFE 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source/README.md#构建顺序)重新生成涉及的动作表。当前入口直接消费已准备好的动作和音视频。
+
+`-VerifyInstalled` 会按照实际加载顺序，对照新构建的全量 03、备用 04、主备 05 与已安装分层包的全部有效成员，逐个核对名称和解压后的字节。它同时核对 EXE、已安装配置及现有六件 ZIP。需要改变游戏内容时可省去这个开关。封包本身始终要通过逐项解压比对。
+
+## 单机体和单资源试改
+
+在已有命名试玩版的基础上，先导出准备修改的资源。下面两组命令分别演示月詠和单张图片。
+
+```powershell
+./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi
+# 用项目的 DX 编解码工具修改输出的 edit 目录里的一个或多个二进制文件。
+./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi -PackEdited
+
+./tools/Invoke-ModPipeline.ps1 -Asset ayane_000_0001.png
+# 在 edit 目录内替换同名、同尺寸的 PNG。
+./tools/Invoke-ModPipeline.ps1 -Asset ayane_000_0001.png -PackEdited
+```
+
+- `-Actor` 指定机体资源的英文文件名，省略扩展名。可编辑当前已重绑的 MEK、WAZ、SPM。赤緒复用原版 SPM，改动 `akao.waz` 时自动同步 `赤緒.waz`。
+- `-Asset` 指定已挂载 MOD 中现有的单个 PNG、OGG 或 WAV。PNG 尺寸检查使用 Pillow，音频解码检查使用 FFmpeg。涉及双语音差异、公共资源、改变索引或依赖关系的修改应走完整流程。
+- `target/bhe-init-build/local/<名称>/original` 是对照输入。只改同级 `edit` 中的原名资源。不要把中间 JSON 放在这里。重复导出会保留编辑内容，来源已变时应先另存修改并重新导出。
+- 没有改动时不生成新 PAC。存在改动时，命令输出两套候选 05 的 `build.json` 路径，可交给下文的 `named.py inspect`。只有变化的成员会重压，其他 05 成员保留原压缩数据。局部检查覆盖表规模、主要绑定和读写完整性，发布前仍需针对修改进行实机验收。
+- 局部试改不会自动写回移植源码。需要长期保留的效果要落实到相应的角色定制或原始资源，然后重新完整构建。清理 `target` 前务必保存要保留的编辑内容。
+
 ## 当前八机版
 
 在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 114 台机体使用。

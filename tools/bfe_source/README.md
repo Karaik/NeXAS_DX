@@ -121,6 +121,8 @@ python -B tools/bfe_source/renn_story.py --publish
 
 ### 构建顺序
 
+已有本机动作和媒体输入时，直接运行 `./tools/Invoke-ModPipeline.ps1` 即可在一次 Maven 调用内完成所有角色。修改单个角色或从中间批次继续时，参见[运行范围与单资源试改](../bfe_delivery/README.md#选择运行范围)。
+
 从空 `target` 开始时，先备好上文所述的透资源与本地游戏输入。源码及依赖缓存由仓库脚本管理。下列每一批均从上一批已发布的回执读取确切路径。首次转换或修改动作时执行对应的 `*_actions.py`，它会更新该批的动作目录。增加 `--preview` 只输出到 `target`。
 
 ```powershell
