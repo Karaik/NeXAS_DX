@@ -3,8 +3,8 @@
 function hellStartCommand(available) {
   return [3,32].find(command=>available.includes(command))??null;
 }
-function hellStageChoice(rows,pageStart,target={stage_row:6,stage_unlock_id:157}) {
-  if(!Number.isInteger(pageStart)||pageStart<0||pageStart>99) throw new Error('Invalid Hell stage page');
+function hellStageChoice(rows,pageStart,target={stage_row:6,stage_unlock_id:157},count=100) {
+  if(!Number.isInteger(count)||!Number.isInteger(pageStart)||pageStart<0||pageStart>=count) throw new Error('Invalid Hell stage page');
   // 541DD0 rebuilds record identities after a native scroll; wait for that work.
   if(rows.some(row=>row.row!==pageStart+row.command-668)) return null;
   const wanted=target.stage_row,unlockId=target.stage_unlock_id;

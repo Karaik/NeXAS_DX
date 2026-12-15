@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
+import com.giga.nexas.dto.bsdx.map.MapData;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -196,6 +198,7 @@ class EightPlayerIntegrationTest {
         var program = read(out, "ProgramMaterial.grp", ProgramMaterialGrp.class);
         assertEquals(161, program.getArray1().size());
         assertEquals(51, program.getArray3().size());
+        int soundGroups = read(out, "SeGroup.grp", SeGroupGrp.class).getSeList().size();
         var oldMaps = read(tooru, "MapGroup.grp", MapGroupGrp.class).getGroupList();
         var maps = read(out, "MapGroup.grp", MapGroupGrp.class).getGroupList();
         assertEquals(oldMaps.size(), maps.size());
@@ -208,7 +211,12 @@ class EightPlayerIntegrationTest {
             // retain the extra lanes when the global group count reaches 161.
             assertEquals(Math.max(161, before.getArray1().size()), map.getArray1().size(), map.getGroupName());
             assertEquals(before.getArray1(), map.getArray1().subList(0, before.getArray1().size()));
-            assertEquals(before.getArray2(), map.getArray2());
+            var oldSounds = before.getArray2();
+            var sounds = map.getArray2();
+            boolean imported = before.getGroupResourceName().toLowerCase(Locale.ROOT).startsWith("bhe_");
+            assertEquals(imported ? Math.max(soundGroups, oldSounds.size()) : oldSounds.size(), sounds.size(), map.getGroupName());
+            assertEquals(oldSounds, sounds.subList(0, oldSounds.size()), map.getGroupName());
+            assertTrue(sounds.subList(oldSounds.size(), sounds.size()).stream().allMatch(lane -> lane.getValues().isEmpty()));
             assertEquals(Math.max(51, before.getArray3().size()), map.getArray3().size(), map.getGroupName());
             assertEquals(before.getArray3(), map.getArray3().subList(0, before.getArray3().size()));
         }
@@ -258,6 +266,66 @@ class EightPlayerIntegrationTest {
                 Path input = ancestor.resolve(shared);
                 assertEquals(Files.size(input), Files.mismatch(input, out.resolve(shared)), input.toString());
             }
+        }
+    }
+
+    @Test
+    void selectedBheArenasResolveFlatSlotsAndSpriteImages() throws Exception {
+        Path images = Path.of(System.getProperty("bhe.staticResourceRoot", MEDIA.resolveSibling("bhe_resources").toString()));
+        Map<String, Path> originals = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        try (var files = Files.list(images)) {
+            files.forEach(file -> originals.put(file.getFileName().toString(), file));
+        }
+        Set<String> overrides = new HashSet<>();
+        Set<String> sprites = new HashSet<>();
+        var maps = read(tooru, "MapGroup.grp", MapGroupGrp.class).getGroupList();
+        for (var group : maps) {
+            if (group.getExistFlag() == 0) continue;
+            String name = group.getGroupResourceName();
+            if (!name.startsWith("bhe_") || !Files.isRegularFile(tooru.resolve("T_" + name + ".bmp"))) continue;
+            if (List.of(group.getArray1(), group.getArray2(), group.getArray3()).stream()
+                    .anyMatch(lanes -> lanes.stream().anyMatch(lane -> !lane.getValues().isEmpty()))) continue;
+            String file = name + ".map";
+            var map = read(tooru, file, MapData.class);
+            if (List.of(map.getForegroundImage(), map.getSpriteMap()).stream().anyMatch(ref ->
+                    !ref.isEmpty() && (ref.contains("/") || ref.contains("\\") || !Files.isRegularFile(tooru.resolve(ref))))) {
+                continue;
+            }
+            if (!map.getSpriteMap().isEmpty()) sprites.add(map.getSpriteMap());
+            for (var slot : map.getNamedResourceSlotBlocks()) {
+                String text = slot.getSlotText();
+                if (text.isEmpty()) continue;
+                String flat = Path.of(text.replace('\\', '/')).getFileName().toString();
+                assertTrue(Files.isRegularFile(tooru.resolve(flat)), file + " · " + flat);
+                if (!flat.equals(text)) {
+                    slot.setSlotText(flat);
+                    overrides.add(file);
+                }
+            }
+            if (overrides.contains(file)) assertEquals(map, read(out, file, MapData.class), file);
+        }
+        assertFalse(overrides.isEmpty());
+        try (var files = Files.list(out)) {
+            Set<String> actual = new HashSet<>();
+            files.map(file -> file.getFileName().toString())
+                    .filter(name -> name.startsWith("bhe_") && name.endsWith(".map")).forEach(actual::add);
+            assertEquals(overrides, actual);
+        }
+
+        Set<String> required = new HashSet<>();
+        for (String sprite : sprites) {
+            for (var image : read(tooru, sprite, Spm.class).getImageData()) {
+                String name = image.getImageName();
+                if (name.toLowerCase(Locale.ROOT).endsWith(".png") && !Files.isRegularFile(tooru.resolve(name))) {
+                    required.add(name);
+                }
+            }
+        }
+        assertFalse(required.isEmpty());
+        for (String image : required) {
+            Path original = originals.get(image);
+            assertNotNull(original, image);
+            assertEquals(-1L, Files.mismatch(original, out.resolve(original.getFileName())), image);
         }
     }
 

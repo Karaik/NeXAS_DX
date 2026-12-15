@@ -16,11 +16,26 @@
 </p>
 
 <p align="center">
+  <a href="docs/stage-studio.md">Stage Studio</a> &nbsp;·&nbsp;
   <a href="docs/workspace.md">Desktop guide</a> &nbsp;·&nbsp;
   <a href="docs/project-deep-dive/bhe-playable-rework/玩家指南.md">Player guide</a> &nbsp;·&nbsp;
   <a href="tools/bfe_delivery/README.md">Build a MOD</a> &nbsp;·&nbsp;
   <a href="docs/README.md">Documentation</a>
 </p>
+
+For a **text-only workspace**, launch `NeXASStageStudio-SFW.exe` or `NeXASConverter-SFW.exe`. Press **F8** to switch in linked windows. Edit the script, inspect coordinates and search maps without displaying artwork. **F5** checks the draft and **Ctrl+Enter** applies it. [SFW guide · 40–49](docs/sfw.md)
+
+## Build a Hell campaign in Stage Studio
+
+Open **NeXASStageStudio.exe** to drag units onto a map or edit the same stage in high-level pseudocode and low-level native calls. **Names** switches labels between English and Japanese. The included **OVERDRIVE** project adds stages 101–120 on 20 different BALDR HEART EXE maps. Each stage opens with four distinct enemies in a mirrored formation at Hell level 101.
+
+<p align="center">
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio with four different enemies in the original DX 72 formation on an offshore BHE map" width="100%"></a>
+</p>
+
+[Numbered walkthrough](docs/stage-studio.md#主界面) · **01** Project and save · **02** EN / JP names · **03** Game folder · **04** Stage list · **05** Difficulty and map · **06** Enemies · **07** Player spawn · **08** Waves · **09** Script · **10** Export Pack
+
+Stage Studio ships with v1.4.0. Map artwork and game data come from your local DiveX installation with the character MOD. [Editor guide and stage list](docs/stage-studio.md) · [Editable project](src/main/resources/stage/overdrive.json)
 
 ## Inside the Hell Script editor
 
@@ -103,7 +118,7 @@ Set `JAVA_HOME` to a JDK containing the JavaFX modules required by JavaPackager.
 mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
-The shaded JAR is `target/NeXAS_DX-1.3.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
+The shaded JAR is `target/NeXAS_DX-1.4.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
 
 </details>
 

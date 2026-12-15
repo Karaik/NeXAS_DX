@@ -208,7 +208,7 @@ def restore_verified(path, data, backups, verify, verify_previous):
     replace_verified(changes, lambda: verify_previous(previous))
 
 
-def arguments(description):
+def arguments(description, *, allow_local_hell=False):
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
     for command in ("inspect", "generate"):
@@ -216,7 +216,12 @@ def arguments(description):
         child.add_argument("--build", required=True, type=Path)
     child.add_argument("--guide", required=True, type=Path)
     child.add_argument("--evidence", required=True, type=Path)
-    child.add_argument("--case", required=True, action="append", dest="cases")
+    if allow_local_hell:
+        choice = child.add_mutually_exclusive_group(required=True)
+        choice.add_argument("--case", action="append", dest="cases")
+        choice.add_argument("--no-runtime", action="store_true", help="Local Hell delivery only. Supply the stage project as --evidence.")
+    else:
+        child.add_argument("--case", required=True, action="append", dest="cases")
     verify = commands.add_parser("verify").add_mutually_exclusive_group(required=True)
     verify.add_argument("--candidate", type=Path)
     verify.add_argument("--installed", action="store_true")

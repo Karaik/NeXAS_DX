@@ -11,8 +11,12 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.TreeItem;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -88,7 +92,7 @@ class MainViewHellEditorInteractionTest {
                 state.getInputDirectory().set(root);
             });
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
 
             onFxAndWait(() -> {
                 Assertions.assertEquals(MainViewMode.HELL_SCRIPT_EDITOR, controller.getWorkspaceState().getMainViewMode().get());
@@ -112,6 +116,15 @@ class MainViewHellEditorInteractionTest {
                 Assertions.assertEquals(280.0, controller.getHellMapPreviewImageView().getFitHeight());
                 Assertions.assertEquals(0.0, controller.getHellMapPreviewImageView().getFitWidth());
                 Assertions.assertFalse(controller.getHellMapPreviewStatusLabel().isVisible());
+
+                controller.getSfwToggle().fire();
+                Assertions.assertNull(controller.getHellMapPreviewImageView().getParent());
+                Assertions.assertNull(controller.getHellMapPreviewImageView().getImage());
+                Assertions.assertTrue(controller.getHellMapPreviewStatusLabel().getText().contains("SFW"));
+                Assertions.assertEquals("45", controller.getHellStageMapField().getText());
+                controller.getSfwToggle().fire();
+                Assertions.assertNotNull(controller.getHellMapPreviewImageView().getImage());
+                Assertions.assertEquals("mapNPC_L03_01", controller.getHellMapResourceLabel().getText());
             });
 
             onFxAndWait(() -> {
@@ -145,7 +158,7 @@ class MainViewHellEditorInteractionTest {
                 Assertions.assertNotSame(controller.getHellScriptEditorPlaceholderLabel(), controller.getHellScriptEditorHost().getChildren().get(0));
             });
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getWorkspaceModeButton().fire());
 
             onFxAndWait(() -> {
                 Assertions.assertEquals(MainViewMode.WORKSPACE, controller.getWorkspaceState().getMainViewMode().get());
@@ -174,7 +187,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             TreeItem<HellStageDescriptor> hell100Item = findStageItemByScriptPrefix(controller, "Hell100");
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(hell100Item));
 
@@ -192,8 +205,8 @@ class MainViewHellEditorInteractionTest {
                 Assertions.assertTrue(controller.getTreeSummaryLabel().getText().contains("config=MOD"));
             });
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getWorkspaceModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(controller.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -224,7 +237,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(controller.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -254,7 +267,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture firstFixture = createMainView(root);
             MainViewController first = firstFixture.controller();
 
-            onFxAndWait(() -> first.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> first.getHellEditorModeButton().fire());
             onFxAndWait(() -> first.getHellStageTree().getSelectionModel().select(first.getHellStageTree().getRoot().getChildren().get(14)));
             onFxAndWait(() -> {
                 first.getHellStageTitleField().setText("GUI Reopen Check");
@@ -265,7 +278,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture secondFixture = createMainView(root);
             MainViewController second = secondFixture.controller();
 
-            onFxAndWait(() -> second.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> second.getHellEditorModeButton().fire());
             onFxAndWait(() -> second.getHellStageTree().getSelectionModel().select(second.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -300,7 +313,7 @@ class MainViewHellEditorInteractionTest {
             String japaneseTitle = "テスト関門名";
             String japaneseDescription = "これは日本語の説明です。";
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(controller.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -324,8 +337,8 @@ class MainViewHellEditorInteractionTest {
             Assertions.assertFalse(containsBytes(modBytes, japaneseTitle.getBytes(StandardCharsets.UTF_8)));
             Assertions.assertFalse(containsBytes(modBytes, japaneseDescription.getBytes(StandardCharsets.UTF_8)));
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getWorkspaceModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(controller.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -354,7 +367,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(controller.getHellStageTree().getRoot().getChildren().get(14)));
 
             onFxAndWait(() -> {
@@ -387,7 +400,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             TreeItem<HellStageDescriptor> hell100Item = findStageItemByScriptPrefix(controller, "Hell100");
             TreeItem<HellStageDescriptor> hell101Item = findStageItemByScriptPrefix(controller, "Hell101");
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(hell100Item));
@@ -447,7 +460,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(rootA);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             TreeItem<HellStageDescriptor> hell100Item = findStageItemByScriptPrefix(controller, "Hell100");
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(hell100Item));
 
@@ -462,7 +475,7 @@ class MainViewHellEditorInteractionTest {
                 hellModeController.getEmbeddedScriptController().setLeaveScriptConfirmationHandlerForTest((script, action) -> HellEmbeddedScriptController.LeaveScriptDecision.CANCEL);
             });
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getWorkspaceModeButton().fire());
             onFxAndWait(() -> Assertions.assertEquals(MainViewMode.HELL_SCRIPT_EDITOR, controller.getWorkspaceState().getMainViewMode().get()));
 
             onFxAndWait(() -> controller.getWorkspaceState().getInputDirectory().set(rootB));
@@ -473,7 +486,7 @@ class MainViewHellEditorInteractionTest {
 
             onFxAndWait(() -> {
                 hellModeController.getEmbeddedScriptController().setLeaveScriptConfirmationHandlerForTest((script, action) -> HellEmbeddedScriptController.LeaveScriptDecision.DISCARD);
-                controller.getScriptEditorModeButton().fire();
+                controller.getWorkspaceModeButton().fire();
             });
             onFxAndWait(() -> Assertions.assertEquals(MainViewMode.WORKSPACE, controller.getWorkspaceState().getMainViewMode().get()));
 
@@ -495,7 +508,7 @@ class MainViewHellEditorInteractionTest {
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
-            onFxAndWait(() -> controller.getScriptEditorModeButton().fire());
+            onFxAndWait(() -> controller.getHellEditorModeButton().fire());
             TreeItem<HellStageDescriptor> hell100Item = findStageItemByScriptPrefix(controller, "Hell100");
             onFxAndWait(() -> controller.getHellStageTree().getSelectionModel().select(hell100Item));
 
@@ -524,6 +537,12 @@ class MainViewHellEditorInteractionTest {
 
             onFxAndWait(() -> {
                 hellModeController.getEmbeddedScriptController().setLeaveScriptConfirmationHandlerForTest((script, action) -> HellEmbeddedScriptController.LeaveScriptDecision.DISCARD);
+                // Confirm only the package dialog owned by this fixture.
+                Platform.runLater(() -> Window.getWindows().stream()
+                        .filter(w -> w instanceof Stage s && s.getOwner() == fixture.stage()
+                                && "Package Update4.pac".equals(s.getTitle()))
+                        .map(w -> (DialogPane) w.getScene().getRoot()).findFirst()
+                        .ifPresent(pane -> ((Button) pane.lookupButton(ButtonType.OK)).fire()));
                 controller.getPackageHellModButton().fire();
             });
 

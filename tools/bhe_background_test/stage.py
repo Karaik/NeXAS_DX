@@ -1,0 +1,166 @@
+"""Verify HellStage JSON through the normal, muted Hell menu in a managed private game.
+
+python -B tools/bhe_background_test/stage.py --label smoke --slots 1 2 --pac <candidate/05ModBfe.pac>
+Select a different repository JSON with --spec. Stock fixtures can specify a script
+basename per stage. A zero frame limit waits for the game's own end and allows
+multiple stages per launch. No incoming replay, save edits or combat inputs.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import bhe_runtime_session as session
+from bhe_background_test import MENU_ACTORS
+from bhe_background_test.initializer import GAME, ensure_idle, overlays
+
+WORK = session.PROJECT_ROOT / 'target/stage-test'
+DEFAULT_SPEC = session.PROJECT_ROOT / 'src/main/resources/stage/overdrive.json'
+PREFIX = 'frida-background-stage-'
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def number(value, lower=0, upper=2**31 - 1):
+    require(type(value) is int and lower <= value <= upper, f'Invalid stage number {value!r}')
+    return value
+
+
+def stage_spec(source):
+    """Keep the editor's one-based slot and offsets. Compute absolute deploy coordinates in the observer."""
+    slot = number(source['slot'], 1, 100)
+    script = source.get('script', f'HellEX{slot:03d}').removesuffix('.bin')
+    require(script.startswith('Hell') and not set(script).intersection('/\\:\0')
+            and len(script.encode('cp932')) < 60, 'Expected a Hell script basename')
+    title = source['title']
+    require(isinstance(title, str) and title and '\0' not in title, 'Expected a Hell menu title')
+    opening = [dict(mekaId=number(enemy['mekaId']), x=number(enemy['x'], -2**31),
+                    y=number(enemy['y'], -2**31)) for enemy in source['opening']]
+    require(0 < len(opening) < 64, 'Expected 1..63 opening opponents')
+    waves = [dict(remaining=number(wave['remaining']), delay=number(wave['delay']),
+                  enemies=[dict(mekaId=number(enemy['mekaId'])) for enemy in wave['enemies']])
+             for wave in source.get('waves', [])]
+    player = source.get('player')
+    require(player is None or (type(player) is int and player in MENU_ACTORS), 'Unknown playable actor')
+    row = number(source.get('row', slot - 1))
+    return dict(slot=slot, row=row, player=player, script=script, title=title, level=number(source['level']), mapId=number(source['mapId']),
+                centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
+
+
+def make_plan(stages, frames=0):
+    items = [stage_spec(item) for item in stages]
+    require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
+    require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
+    return dict(mode='hell_stages', stages=items, frames=frames, mute=True, no_activate=True,
+                timeout_ms=120000 + len(items) * 600000)
+
+
+def checked_plan(plan):
+    expected = make_plan(plan['stages'], plan['frames'])
+    require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
+    return expected
+
+
+def read(path):
+    return json.loads(session.check_no_links(path).read_bytes())
+
+
+def load_plan(path, slots, frames, players=None, row_offset=0):
+    path = session.check_no_links(path)
+    require(path.is_relative_to(session.PROJECT_ROOT), 'Use a stage pack in this repository')
+    items = read(path)['stages']
+    if slots:
+        indexed = {item['slot']: item for item in items}
+        require(len(indexed) == len(items) and set(slots) <= indexed.keys(), 'Unknown or duplicate stage slot')
+        items = [indexed[slot] for slot in slots]
+    items = [dict(item, row=number(row_offset) + item['slot'] - 1) for item in items]
+    if players:
+        require(len(players) == len(items), 'Provide exactly one player per stage')
+        items = [dict(item, player=player) for item, player in zip(items, players)]
+    return make_plan(items, frames)
+
+
+def report(case):
+    state = read(case / 'state.json')
+    plan = checked_plan(read(case / 'background-plan.json'))
+    results, exceptions = [], []
+    with session.check_no_links(case / 'events.jsonl').open(encoding='utf-8') as stream:
+        for line in stream:
+            event = json.loads(line).get('message', {}).get('payload', {})
+            if event.get('type') == 'background_stage_result':
+                results.append(event['result'])
+            if event.get('type') == 'exception':
+                exceptions.append(event.get('exceptionType', event.get('kind')))
+    status = state.get('background') or {}
+    slots = [item['slot'] for item in plan['stages']]
+    finished = [item['slot'] for item in results]
+    sources = state.get('source_files_check') or {}
+    cleanup = state.get('input_copy_cleanup') or {}
+    safe = (state.get('status') == 'exited' and state.get('exit_code') == 0
+            and state.get('background_complete') is True and not state.get('failure')
+            and state.get('external_write_count') == 0 and not state.get('guard_violations')
+            and state.get('owned_process_exit_confirmed') and state.get('guard_cleanup_complete')
+            and state.get('original_save_check', {}).get('unchanged')
+            and state.get('original_base_check', {}).get('unchanged') and bool(sources) and all(sources.values())
+            and not cleanup.get('errors') and not cleanup.get('retained_changed_or_unique')
+            and len(cleanup.get('removed', [])) == len(state['game_files'])
+            and status.get('foregroundSamples', 0) > 0 and status.get('ownForegroundSamples') == 0
+            and status.get('plays', 0) > 0 and status['plays'] == status.get('mutedPlays')
+            and 'access-violation' not in exceptions)
+    complete = bool(safe and slots == finished and status.get('stageCount') == len(slots))
+    active = complete and all(item['allOpeningCpuActive'] and item['enemyStarts'] > 0 for item in results)
+    out = dict(case=case.name, complete=complete, active=active, requested=slots, finished=finished,
+               exceptions=exceptions, results=results, game=state['game_files']['BaldrSky.exe'],
+               patch=state['game_files']['05ModBfe.pac'])
+    for key in ('status', 'failure', 'exit_code', 'background', 'background_error', 'external_write_count',
+                'owned_process_exit_confirmed', 'guard_cleanup_complete', 'original_base_check',
+                'original_save_check', 'input_copy_cleanup', 'source_files_check'):
+        out[key] = state.get(key)
+    session.write_json(WORK / (case.name + '.json'), out)
+    print(json.dumps({key: out[key] for key in ('case', 'complete', 'active', 'finished', 'background_error')}))
+    return 0 if active else 2 if complete else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--label', required=True, help='A fresh managed case suffix')
+    parser.add_argument('--spec', type=Path, default=DEFAULT_SPEC)
+    parser.add_argument('--pac', type=Path, help='A repository candidate named 05ModBfe.pac')
+    parser.add_argument('--slots', type=int, nargs='+', help='One-based menu slots in the order to play')
+    parser.add_argument('--row-offset', type=int, default=0, help='Number of original Hell entries before slot 1')
+    parser.add_argument('--players', type=int, nargs='+', choices=MENU_ACTORS,
+                        help='One actor per selected slot, chosen through the Hell equipment menu')
+    parser.add_argument('--frames', type=int, default=0, help='Stop after this many observed frames in a single stage')
+    parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
+    args = parser.parse_args()
+    temporary = session.check_no_links(WORK / 'tmp')
+    temporary.mkdir(parents=True, exist_ok=True)
+    os.environ.update(TEMP=str(temporary), TMP=str(temporary), TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE='1')
+    case = session.case_path(session.RUNTIME_ROOT, PREFIX + args.label)
+    if args.report:
+        return report(case)
+    require(not case.exists(), 'A case cannot be reused')
+    plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset)
+    exe = session.check_no_links(GAME / 'BaldrSky.exe')
+    pacs = overlays(args.pac)
+    from bhe_background_test.controller import script_for_case
+    script_for_case(exe, None, plan)
+    ensure_idle()
+    session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
+                         save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX)
+    session.write_json(case / 'background-plan.json', plan)
+    ensure_idle()
+    session.launch_case(case, timeout=plan['timeout_ms'] / 1000 + 30, observe_gameplay=True, background_plan=plan)
+    ensure_idle()
+    return report(case)
+
+
+if __name__ == '__main__':
+    raise SystemExit(session.run_cli(main))

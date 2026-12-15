@@ -9,6 +9,7 @@
 ## 入口与职责
 
 - 桌面端从 [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) 启动，提供 Workspace 和 Hell Script。BSDX Resources 是占位页。各引擎分支、GUI 可见格式和服务层差异见[桌面说明](docs/workspace.md)。
+- 关卡工坊从 [StageStudioApplication](src/main/java/com/giga/nexas/stage/studio/StageStudioApplication.java) 独立启动。工程、原生关卡和专用 AI 分别在 `stage/studio`、`stage/compiler`、`stage/ai`。用法见[Stage Studio](docs/stage-studio.md)。
 - 组合移植用 [Invoke-ModPipeline.ps1](tools/Invoke-ModPipeline.ps1)。主代码提供转换和封包，测试源码中的 [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 负责组装。阶段状态、验收和交付见[构建说明](tools/bfe_delivery/README.md)。
 - 直接在 `develop` 提交。仅在用户明确要求 push 时推送。不要把本机游戏、临时构建、截图副本或未授权的已有修改带入提交。
 - [文档索引](docs/README.md)区分现行入口、格式笔记、实测证据和旧实验。按日期记录的路径、哈希和未完成项对应那次运行。

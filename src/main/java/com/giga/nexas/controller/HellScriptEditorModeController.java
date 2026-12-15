@@ -13,6 +13,7 @@ import com.giga.nexas.controller.support.HellScriptDataLoader;
 import com.giga.nexas.controller.support.HellScriptEditorService;
 import com.giga.nexas.controller.support.HellStageStatusFormatter;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
@@ -94,6 +95,7 @@ public class HellScriptEditorModeController implements ModeController {
      * 当前会话下加载到的机体/地图引用快照。
      */
     private HellEditorReferenceData referenceData;
+    private boolean restoringInput;
 
     /**
      * 初始化 Hell 编辑模式的所有交互。
@@ -204,7 +206,25 @@ public class HellScriptEditorModeController implements ModeController {
         view.getPackageHellModButton().setOnAction(event -> packageModDirectory());
         view.getChooseHellMapButton().setOnAction(event -> mapPreviewController.requestOpenChooser());
         view.getHellMekaLookupFilterField().textProperty().addListener((obs, oldValue, newValue) -> mekaLookupController.refreshMekaLookupFilter());
+        guardSourceChange(state.getInputDirectory(), "switch resource folders");
+        guardSourceChange(state.getEngineType(), "switch engines");
+    }
 
+    /** Drag-and-drop and engine selection can change the input without going through MainModeManager. */
+    private <T> void guardSourceChange(ObjectProperty<T> input, String action) {
+        input.addListener((observable, before, after) -> {
+            if (restoringInput || state.getMainViewMode().get() != mode()) return;
+            if (canLeave(action)) {
+                reloadEditorData();
+                return;
+            }
+            restoringInput = true;
+            try {
+                input.set(before);
+            } finally {
+                restoringInput = false;
+            }
+        });
     }
 
     @Override
@@ -402,7 +422,7 @@ public class HellScriptEditorModeController implements ModeController {
         }
 
         Path modDir = session.getModDirectory();
-        Path outputPac = modDir.resolve(UPDATE4_PAC_FILE_NAME);
+        Path outputPac = modDir.resolve("pac").resolve(UPDATE4_PAC_FILE_NAME);
         String confirmMessage = "Mod directory: " + modDir + "\n"
                 + "Output: " + outputPac + "\n\n"
                 + (Files.exists(outputPac) ? "The output file already exists and will be overwritten." : "A new file will be created.");
@@ -488,5 +508,9 @@ public class HellScriptEditorModeController implements ModeController {
      */
     public void setModPackServiceForTest(HellModPackService modPackService) {
         this.modPackService = modPackService == null ? new HellModPackService() : modPackService;
+    }
+
+    public void setSfw(boolean enabled) {
+        mapPreviewController.setSfw(enabled);
     }
 }

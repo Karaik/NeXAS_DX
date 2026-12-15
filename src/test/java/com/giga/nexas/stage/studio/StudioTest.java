@@ -1,0 +1,169 @@
+package com.giga.nexas.stage.studio;
+
+import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+class StudioTest {
+    @TempDir Path temp;
+
+    @Test
+    void editUndoBranchAndSaveWithoutMutatingSource() throws Exception {
+        var original = StageProject.example();
+        var history = new ProjectHistory(original);
+        var edit = new StageEdit(original.stages().get(0));
+        edit.enemy(0, 0, new HellStage.Enemy(77, 80, 46, 633, 145));
+        edit.addWave();
+        history.replace(0, edit.freeze());
+        assertEquals(77, history.current().stages().get(0).opening().get(0).mekaId());
+        assertEquals(10, original.stages().get(0).opening().get(0).mekaId());
+        assertEquals(original.stages().get(0).waves().size() + 1, history.current().stages().get(0).waves().size());
+        history.undo();
+        assertEquals(original, history.current());
+        history.redo();
+        assertTrue(history.dirty());
+        Path file = temp.resolve("stage.json");
+        history.current().save(file);
+        assertEquals(history.current(), StageProject.read(file));
+        history.markSaved();
+        assertFalse(history.dirty());
+        history.undo();
+        history.add(0, true);
+        assertFalse(history.canRedo());
+        assertEquals(21, history.current().stages().get(1).slot());
+        history.remove(1);
+        assertEquals(original, history.current());
+    }
+
+    @Test
+    void originalFourUnitPresetsRestoreTheCampaignWithoutChangingTheLineup() throws Exception {
+        var levels = StageProject.example().stages();
+        int[] sources = {86, 75, 72, 90, 77, 83, 86, 75, 83, 72, 90, 86, 77, 83, 90, 75, 86, 77, 72, 83};
+        for (var stage : levels) {
+            var draft = new StageEdit(stage);
+            draft.addWave();
+            var wave = draft.freeze().waves();
+            var preset = java.util.Arrays.stream(Formation.values())
+                    .filter(f -> f.sourceSlot() == sources[stage.slot() - 1]).findFirst().orElseThrow();
+            for (Formation f : Formation.values()) {
+                f.arrange(draft);
+                for (int i = 0; i < stage.opening().size(); i++) {
+                    var before = stage.opening().get(i);
+                    var after = draft.opening.get(i);
+                    assertEquals(before.mekaId(), after.mekaId());
+                    assertEquals(before.energy(), after.energy());
+                    assertEquals(before.health(), after.health());
+                }
+            }
+            preset.arrange(draft);
+            assertEquals(stage.opening(), draft.opening);
+            assertEquals(wave, draft.freeze().waves());
+        }
+        var one = new StageEdit(StageEdit.empty(1));
+        assertThrows(IllegalArgumentException.class, () -> Formation.BOX.arrange(one));
+    }
+
+    @Test
+    void waveEditingChangesOnlyTheRequestedWave() throws Exception {
+        var source = new StageEdit(StageProject.example().stages().get(2));
+        source.addWave();
+        source.addWave();
+        var prototype = source.freeze();
+        var edit = new StageEdit(prototype);
+        var added = new HellStage.Enemy(106, 0, 0, 580, 188);
+        edit.addEnemy(1, added);
+        edit.condition(1, 2, 133);
+        edit.moveWave(1, 2);
+        var result = edit.freeze();
+        assertEquals(prototype.opening(), result.opening());
+        assertEquals(prototype.waves().get(1), result.waves().get(0));
+        assertEquals(added, result.waves().get(1).enemies().get(prototype.waves().get(0).enemies().size()));
+        assertEquals(133, result.waves().get(1).delay());
+        assertEquals(2, result.waves().get(1).remaining());
+        assertTrue(new HellStageCompiler().validate(List.of(result)).isEmpty());
+    }
+
+    @Test
+    void invalidInputNeverOverwritesAnExistingProject() throws Exception {
+        var s = StageProject.example().stages().get(0);
+        Path file = temp.resolve("old.json");
+        Files.writeString(file, "previous");
+        var bad = new StageProject("Duplicate", List.of(s, s));
+        assertThrows(IllegalArgumentException.class, () -> bad.save(file));
+        assertEquals("previous", Files.readString(file));
+        assertThrows(IOException.class, () -> StageProject.read(file));
+    }
+
+    @Test
+    void zoomKeepsThePointerAnchoredAndPanUsesPixels() {
+        var camera = new ViewTransform();
+        camera.width = 745;
+        camera.height = 504;
+        camera.fit(1744, 1900, 900, 785);
+        double x = camera.wx(355), y = camera.wy(172);
+        camera.zoomAt(355, 172, 2.45);
+        assertEquals(x, camera.wx(355), 1e-8);
+        assertEquals(y, camera.wy(172), 1e-8);
+        double before = camera.px(1200);
+        camera.pan(101, -75);
+        assertEquals(before + 101, camera.px(1200), 1e-8);
+    }
+
+    @Test
+    void connectedGameSuppliesRealTerrainAndAnIndependentPlayableOverlay() throws Exception {
+        Path game = Path.of("target/bhe-user-playable/game");
+        assumeTrue(Files.isRegularFile(game.resolve("05ModBfe.pac")));
+        var library = GameLibrary.open(game);
+        var example = StageProject.example();
+        if (!library.mod().contains("bhe_mapB06_HellGate01.map")) {
+            // Previous character releases allow stock projects but lack the fixed BHE media.
+            assertEquals(70, library.maps().size());
+            assertThrows(IllegalArgumentException.class, () -> library.map(373));
+            return;
+        }
+        assertEquals(182, library.maps().size());
+        assertEquals(112, library.maps().stream().filter(a -> a.id() >= 372).count());
+        for (var stage : example.stages()) {
+            var map = library.map(stage.mapId());
+            assertTrue(map.key().toLowerCase(java.util.Locale.ROOT).startsWith("bhe_"));
+            assertNotNull(library.preview(map));
+            assertNotNull(library.background(library.terrain(map)));
+            assertTrue(library.terrain(map).contains(stage.centerX(), stage.centerY() + 400));
+            for (var unit : stage.opening()) {
+                assertTrue(library.terrain(map).contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));
+            }
+        }
+        Path out = temp.resolve("test");
+        Path pac = StageExporter.export(library, example, out, false);
+        try (var files = Files.list(out)) {
+            assertEquals(List.of(pac), files.toList());
+        }
+        var imported = StageImporter.read(library, pac, temp);
+        assertEquals(example.stages(), imported.project().stages());
+        assertFalse(imported.append());
+        assertNotEquals(game.resolve("05ModBfe.pac").toAbsolutePath(), pac.toAbsolutePath());
+        var result = PacIndex.open(pac);
+        assertTrue(result.contains("HellEX020.bin"));
+        assertTrue(result.contains("BatVoice.grp"));
+        assertArrayEquals(library.mod().read("BatVoice.grp"), result.read("batvoice.grp"));
+        assertTrue(result.read("tooru.mek").length >= library.mod().read("Tooru.mek").length);
+        assertThrows(IOException.class, () -> StageExporter.export(library, example, out, false));
+        assertThrows(IOException.class, () -> StageExporter.export(library, example, game, false));
+        var appended = StageExporter.export(library, example, temp.resolve("追加"), true);
+        var reloaded = StageImporter.read(library, appended, temp);
+        assertTrue(reloaded.append());
+        assertEquals(example.stages(), reloaded.project().stages());
+        assertThrows(IOException.class, () -> StageImporter.read(library, game.resolve("Update.pac"), temp));
+        try (var remaining = Files.list(temp)) { assertEquals(2, remaining.count()); }
+    }
+}

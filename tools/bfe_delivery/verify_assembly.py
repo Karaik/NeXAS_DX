@@ -17,12 +17,20 @@ def mounted(paths, stack):
     return result
 
 
-def compare_layers(reference, candidate):
+def compare_layers(reference, candidate, *, hell_update=None):
     """Match the game's load order. Check missing and excess names before reading payloads."""
     with ExitStack() as stack:
         old, new = mounted(reference, stack), mounted(candidate, stack)
-        require(old.keys() == new.keys(), f"Different member set: {sorted(old.keys() ^ new.keys())[:16]}")
-        changed = [key for key in old if old[key].read(key) != new[key].read(key)]
+        additions, originals = set(), {}
+        if hell_update is not None:
+            import hell
+            additions = hell.STAGES
+            require(additions.isdisjoint(new) and hell.ASSETS <= old.keys(), "Unexpected Hell layer layout")
+            originals = hell.installed_originals(hell_update, lambda key: old[key].read(key))
+        difference = old.keys() ^ (new.keys() | additions)
+        require(not difference, f"Different member set: {sorted(difference)[:16]}")
+        changed = [key for key in new
+                   if (originals[key] if key in originals else old[key].read(key)) != new[key].read(key)]
         require(not changed, f"{len(changed)} changed members: {sorted(changed)[:16]}")
         return len(old)
 
@@ -96,11 +104,15 @@ def verify():
     installed = [layout["game/" + name][0] for name in (*named.RENAMES.values(), named.PATCH)]
     with ExitStack() as stack:
         named.check_tooru(final["pac"], mounted=mounted([full, final["pac"]], stack))
-    count = compare_layers(installed, [full, final["pac"]])
+    count = compare_layers(installed, [full, final["pac"]], hell_update=receipt.get("hellUpdate"))
     if mod_zip.OUTPUT.exists():
         mod_zip.verify(mod_zip.OUTPUT, layout)
         print("Verified the installed six-file export")
-    print(f"Identical EXE and {count} effective members. TOORU active, TOORU2 reserved.")
+    if "hellUpdate" in receipt:
+        print(f"Verified EXE, underlying build and Hell overlay ({count} effective members). "
+              "TOORU active, TOORU2 reserved.")
+    else:
+        print(f"Identical EXE and {count} effective members. TOORU active, TOORU2 reserved.")
 
 
 if __name__ == "__main__":

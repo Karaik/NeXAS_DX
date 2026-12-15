@@ -54,9 +54,15 @@ public class FilePickerController {
             appendLog("Input path is not a directory: " + directory);
             return;
         }
+        state.getInputDirectory().set(directory);
+        // Hell Script may have declined to leave an unsaved draft.
+        if (!directory.equals(state.getInputDirectory().get())) {
+            Path previous = state.getInputDirectory().get();
+            view.getInputField().setText(previous == null ? "" : previous.toString());
+            return;
+        }
         view.getInputField().setText(directory.toString());
         prefs.put(PREF_INPUT_PATH, directory.toString());
-        state.getInputDirectory().set(directory);
 
         if (!userSelectedOutput && !lockOutput) {
             updateOutputPath(directory);

@@ -1,0 +1,58 @@
+package com.giga.nexas.stage.studio;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 选机顺序与 MekaGroup 序号不同。常用的新增机体优先，原版机体名从当前游戏读取。 */
+final class PilotCatalog {
+    private record Names(String english, String japanese) {}
+    private static final Map<Integer, Names> PILOTS = new LinkedHashMap<>();
+    static {
+        PILOTS.put(103, new Names("Akao Hiiragi", "柊 赤緒"));
+        PILOTS.put(104, new Names("Tsukuyomi", "月詠"));
+        PILOTS.put(105, new Names("Yuri Minagishi", "三納岸 ユーリ"));
+        PILOTS.put(106, new Names("Freja", "フレイア"));
+        PILOTS.put(107, new Names("Nagi Suzumiya", "鈴宮 凪"));
+        PILOTS.put(108, new Names("Misaki", "みさき"));
+        PILOTS.put(109, new Names("Naoto Kaito", "海東 直翔"));
+        PILOTS.put(110, new Names("Kato", "カトウ"));
+        PILOTS.put(111, new Names("Wilhelm", "ヴィルヘルム"));
+        PILOTS.put(112, new Names("Motoki Iwanaga", "岩永 礎"));
+        PILOTS.put(113, new Names("Sou Takizawa", "瀧沢 蒼"));
+        PILOTS.put(10, new Names("Tooru Souma", "相馬 透"));
+        PILOTS.put(77, new Names("Genha", "ゲンハ"));
+        PILOTS.put(76, new Names("Soji Yagisawa", "八木澤 宗次"));
+        PILOTS.put(65, new Names("Bachelor", "バチェラ"));
+        PILOTS.put(56, new Names("Quwon", "クーウォン"));
+        PILOTS.put(33, new Names("Ayane Shido", "紫藤 彩音"));
+        PILOTS.put(39, new Names("Tsukina Sasagiri", "笹桐 月菜"));
+        PILOTS.put(53, new Names("Reika Tachibana", "橘 玲佳"));
+        PILOTS.put(35, new Names("Ren Mizusaka", "水坂 憐"));
+    }
+
+    private PilotCatalog() {}
+
+    static String label(GameLibrary game, int id) {
+        return label(game, id, NameMode.EN);
+    }
+
+    static String label(GameLibrary game, int id, NameMode mode) {
+        Names name = PILOTS.get(id);
+        if (name != null) return mode == NameMode.JP ? name.japanese() : name.english();
+        if (mode == NameMode.JP && game != null) return game.japaneseUnit(id);
+        if (game != null && id < game.units().size()) return game.units().get(id);
+        return "Unit " + id;
+    }
+
+    static List<Integer> ids(GameLibrary game) {
+        var ids = new ArrayList<>(PILOTS.keySet());
+        if (game != null) {
+            for (int id = 0; id < game.units().size(); id++) {
+                if (!ids.contains(id) && !game.units().get(id).isBlank()) ids.add(id);
+            }
+        }
+        return ids;
+    }
+}

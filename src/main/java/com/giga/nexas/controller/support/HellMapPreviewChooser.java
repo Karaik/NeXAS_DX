@@ -10,6 +10,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
@@ -24,6 +27,7 @@ import javafx.stage.Window;
 
 import java.awt.image.BufferedImage;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -134,6 +138,46 @@ public class HellMapPreviewChooser {
         dialog.getDialogPane().setContent(scrollPane);
         dialog.showAndWait();
         return Optional.ofNullable(chosenEntry.get());
+    }
+
+    /** Does not create the preview executor or resolve any artwork. */
+    public Optional<MapLookupEntry> chooseText(Node owner, List<MapLookupEntry> entries) {
+        var dialog = new Dialog<MapLookupEntry>();
+        dialog.setTitle("Choose Map");
+        resolveOwner(owner).ifPresent(dialog::initOwner);
+        var search = new TextField();
+        search.setPromptText("Search by map number, name or resource");
+        var list = new ListView<MapLookupEntry>();
+        list.setPrefSize(530, 380);
+        list.setPlaceholder(new Label("No matching maps"));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override protected void updateItem(MapLookupEntry map, boolean empty) {
+                super.updateItem(map, empty);
+                setText(empty || map == null ? null : caption(map));
+            }
+        });
+        list.getItems().setAll(entries);
+        search.textProperty().addListener((o, old, value) -> {
+            String key = value.strip().toLowerCase(Locale.ROOT);
+            list.getItems().setAll(entries.stream()
+                    .filter(map -> caption(map).toLowerCase(Locale.ROOT).contains(key)).toList());
+        });
+        var pane = dialog.getDialogPane();
+        pane.setContent(new VBox(10, search, list));
+        pane.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+        var ok = (javafx.scene.control.Button) pane.lookupButton(ButtonType.OK);
+        var selected = list.getSelectionModel().selectedItemProperty();
+        ok.disableProperty().bind(selected.isNull());
+        list.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) ok.fire();
+        });
+        dialog.setResultConverter(button -> button == ButtonType.OK ? selected.get() : null);
+        return dialog.showAndWait();
+    }
+
+    private String caption(MapLookupEntry entry) {
+        return "%03d    %s    %s".formatted(entry.getMapId(), nullToEmpty(entry.getGroupName()),
+                nullToEmpty(entry.getGroupResourceName()));
     }
 
     private Node buildTile(

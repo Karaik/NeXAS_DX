@@ -1460,11 +1460,13 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
     templates_mode = background_plan is not None and background_plan.get('mode') == 'create_templates'
     if background_plan is not None:
         preview_mode = background_plan.get('mode') == 'menu_preview'
-        if not observe_gameplay or (not preview_mode and not observe_combat):
+        # Stage verification installs dedicated CCpu/CMeka observers instead of replay hooks.
+        stage_mode = background_plan.get('mode') == 'hell_stages'
+        if not observe_gameplay or (not preview_mode and not stage_mode and not observe_combat):
             raise ValueError('Background replay requires gameplay and combat observation')
         from bhe_background_test.controller import script_for_case
         replay = None
-        if not preview_mode and not templates_mode:
+        if not preview_mode and not templates_mode and not stage_mode:
             replay_slot = (background_plan['rounds'][0]['replay_slot']
                            if background_plan.get('mode') == 'replay_batch' else background_plan['replay_slot'])
             replay_prefix = 'HellReplay' if background_plan.get('mode') == 'hell_friendlies' else 'Replay'

@@ -142,7 +142,8 @@ def overlay(source, destination, replacements):
             if key in replacements and (key not in old.members or old.read(key) != replacements[key][1]):
                 name, blob = replacements[key]
                 size = len(blob)
-                data = zlib.compress(blob)
+                # DX expects PNG streams directly in mode-4 PACs, as in the original 01.
+                data = blob if key.endswith(".png") else zlib.compress(blob)
                 if len(data) >= size:
                     data = blob
             else:

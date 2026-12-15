@@ -1,0 +1,131 @@
+"""Offline contracts for the managed Hell stage observer. The game is never started."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+from bhe_background_test import stage
+from bhe_background_test.controller import script_for_case
+from bhe_background_test.stage_report import summarize_result
+
+
+def scene(slot):
+    return dict(slot=slot, title='テスト', mapId=45, level=101, centerX=800, centerY=600,
+                opening=[dict(mekaId=107, x=-80, y=0), dict(mekaId=107, x=80, y=0)],
+                waves=[dict(remaining=99, delay=120, enemies=[dict(mekaId=113, x=0, y=0)])])
+
+
+class StageTest(unittest.TestCase):
+    def test_plan_input_validation(self):
+        plan = stage.make_plan([scene(3), scene(1)])
+        self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])
+        self.assertEqual(plan, stage.checked_plan(plan))
+        for bad in [[], [scene(0)], [scene(101)], [scene(1), scene(1)], [scene(True)],
+                    [dict(scene(1), script='Hell/other')], [dict(scene(1), opening=[])]]:
+            with self.assertRaises(ValueError):
+                stage.make_plan(bad)
+        with self.assertRaises(ValueError):
+            stage.make_plan([scene(1), scene(2)], 300)
+        with self.assertRaises(ValueError):
+            stage.checked_plan(dict(plan, mute=False))
+        with self.assertRaises(ValueError):
+            script_for_case(None, None, dict(plan, no_activate=False))
+        with self.assertRaises(ValueError):
+            script_for_case(None, 'Replay001.dat', plan)
+
+    def test_slot_offsets_and_selected_players_are_checked_without_mutating_sources(self):
+        pack = {'stages': [scene(1), scene(20)]}
+        with patch.object(stage, 'read', return_value=pack):
+            plan = stage.load_plan(stage.DEFAULT_SPEC, [20, 1], 0, [103, 113], row_offset=100)
+            self.assertEqual([(119, 103), (100, 113)], [(p['row'], p['player']) for p in plan['stages']])
+            self.assertNotIn('row', pack['stages'][0])
+            self.assertNotIn('player', pack['stages'][0])
+            for players in ([104], [103, 999]):
+                with self.assertRaises(ValueError):
+                    stage.load_plan(stage.DEFAULT_SPEC, [20, 1], 0, players)
+
+    def test_report_distinguishes_queue_from_observed_reinforcements(self):
+        expected = stage.stage_spec(scene(3))
+        actors = [dict(slot=0, meka=113, actor='p', hp=2000),
+                  dict(slot=1, meka=107, team=2, actor='a'), dict(slot=2, meka=107, team=2, actor='b')]
+        activity = [dict(slot=i, meka=107, actor=name, cpuTicks=100, profile=2, attackChoices=1, starts=1)
+                    for i, name in [(1, 'a'), (2, 'b')]]
+        result = dict(slot=3, reason='returned_to_menu', player='p', playerMeka=113, initial=actors, activity=activity,
+                      playerHp=0, playerDeathCounter=280, firstCounter=181, lastCounter=300, adjustedPositions=[],
+                      menu=dict(row=2, rank=101, map=45, title=expected['title']), row=2, rank=101, map=45,
+                      loads=[dict(entry=e, loaded=True, script='HellEX003.bin') for e in (1000, 1002)],
+                      selectedProfiles={'1': 2, '2': 2}, queue=[dict(slot=100, remaining=99, delay=120)],
+                      reserves=[dict(slot=100, meka=113)], reinforcements=[], allOpeningCpuActive=True, enemyStarts=2)
+        summary = summarize_result(expected, result)
+        self.assertEqual(1, summary['queued'])
+        self.assertEqual([], summary['arrived'])
+        for bad in [dict(reason='sample'), dict(row=1), dict(player='a'), dict(selectedProfiles={'1': 1}),
+                    dict(reinforcements=[dict(slot=100, meka=105, counter=260)]), dict(enemyStarts=0)]:
+            with self.assertRaises(ValueError):
+                summarize_result(expected, dict(result, **bad))
+
+    def test_scene_requires_matching_script_deployments_actors_and_cpu(self):
+        root = TOOLS / 'bhe_background_test'
+        result = subprocess.run(['node', '-e', r"""
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const env={};
+vm.createContext(env);
+for(const file of process.argv.slice(1,3)) vm.runInContext(fs.readFileSync(file,'utf8'),env);
+const plan=JSON.parse(process.argv[3]), actors=env.stageExpectedActors(plan);
+const hooks={};
+Object.assign(env,{bgListeners:[],Interceptor:{attach:(name,fn)=>{hooks[name]=fn;}},bgAddr:name=>name});
+env.bgStageObserve();
+assert.equal(typeof hooks.stage_start,'function','A mid-function probe must not intercept returns');
+assert.equal(typeof hooks.stage_choose.onLeave,'function');
+assert.equal(env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1},120),null);
+assert.throws(()=>env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1}));
+// The last button can remain highlighted while a scroll rebinds it from 100 to 120.
+const page=Array.from({length:8},(_,i)=>({row:112+i,command:668+i,available:true,unlockId:-1,unlockState:0}));
+const intended={row:119,unlock:-1,count:120};
+assert.equal(env.stageRefocus(page,112,intended,675,true,99),668);
+assert.equal(env.stageRefocus(page,112,intended,675,false,112),675);
+assert.equal(env.stageRefocus(page,112,intended,675,true,119),null);
+assert.equal(env.stageRefocus(page,110,intended,675,true,99),null);
+assert.equal(env.stageRefocus(page.map(r=>({...r,available:false})),112,intended,675,true,99),null);
+assert.equal(actors[0].y,1000);
+assert.equal(actors[1].x,720);
+assert.equal(actors[2].x,880);
+const deployments=actors.map(a=>({...a,accepted:true}));
+const live=actors.map(a=>({...a,hp:2000,actor:'p'+a.slot,meka:a.slot===0?113:a.meka}));
+const loads=[{entry:1000,loaded:true,script:'HellEX003.bin'},{entry:1002,loaded:true,script:'HellEX003.bin'}];
+const reserves=[{slot:100,team:2,meka:113}],queue=[{slot:100,remaining:99,delay:120,accepted:true}];
+const r={reserves,queue,row:2,rank:101,map:45,deployments,loads,initial:live,activity:{}};
+function check(patch={},overrides=live) {
+  env.stageCheckScene(plan,{...r,...patch},overrides,'p0',113);
+}
+check();
+const release={entry:1003,script:'HellEX001.bin',loaded:true};
+env.stageCheckLoads([release,...loads],plan,{script:'HellEX001'});
+assert.throws(()=>env.stageCheckLoads([release,...loads],plan,{script:'HellEX003'}));
+assert.throws(()=>env.stageCheckLoads([...loads,release],plan,{script:'HellEX001'}));
+for(const patch of [{queue:[]},{queue:[{...queue[0],delay:119}]},{reserves:[]},{rank:100},{map:0},{row:3},{loads:[]},
+    {loads:[{...loads[0],entry:1000}]},{loads:[{...loads[0],script:'HellEX002.bin'}]},
+    {loads:[{...loads[0],loaded:false}]},
+    {deployments:deployments.map(a=>({...a,x:a.x-1}))},
+    {deployments:deployments.map(a=>({...a,accepted:false}))}]) assert.throws(()=>check(patch));
+assert.throws(()=>check({},live.map(a=>({...a,actor:'p0'}))));
+assert.throws(()=>check({},live.map(a=>({...a,meka:113}))));
+assert.throws(()=>check({},live.slice(0,2)));
+for(const slot of [1,2]) r.activity[slot]=env.stageActivity(slot,107,'p'+slot,181);
+r.activity[1].cpuTicks=1;
+r.activity[1].starts=2;
+assert.equal(env.stageSummary(r).allOpeningCpuActive,false);
+r.activity[2].cpuTicks=2;
+assert.equal(env.stageSummary(r).allOpeningCpuActive,true);
+assert.equal(env.stageSummary(r).enemyStarts,2);
+""", str(root / 'hell.js'), str(root / 'stage.js'), json.dumps(stage.stage_spec(scene(3)))],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()
