@@ -28,6 +28,7 @@ from publish import (BUILD, EXE, MANUAL, ROOT, SWITCH, TARGET, bounded, info, js
 
 BUILDS = TARGET / "bfe-eight-builds"
 INIT = TARGET / "bhe-init-build"
+HELL = TARGET / "hell-builds"
 NAMED = TARGET / "bfe-second-tmp/named"
 WORK = TARGET / "bfe-second-tmp/named-delivery"
 SCHEMA = "nexas.bfe-eight-named-delivery/v2"
@@ -159,6 +160,9 @@ def check_genha_replacement(src, members):
 
 def inspect(build):
     build = bounded(build)
+    if build.parent.parent == HELL:
+        import hell
+        return hell.inspect(build, check_installed())
     if build.parent.parent == INIT / "runs":
         import bhe_init
         return bhe_init.inspect(build, check_installed())
@@ -211,7 +215,9 @@ def prepare(build, guide, evidence, cases):
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
         title = "八机验收记录"
-        if build.parent.parent == INIT / "runs":
+        if build.parent.parent == HELL:
+            title = "地狱关卡验收记录"
+        elif build.parent.parent == INIT / "runs":
             title = "局部更新验收记录" if build.parent.name.startswith("run_local_") else "初始器验收记录"
         manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
     release = dict(previous)
@@ -226,6 +232,8 @@ def prepare(build, guide, evidence, cases):
                                   receipt=rel(build), receiptSha256=record(build)["sha256"],
                                   previousInstallationBuild=previous["sourceBuild"])
     release["eightAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
+    if "hellUpdate" in src:
+        release["hellUpdate"] = src["hellUpdate"]
     legacy = refresh and "alternate" in previous["eightUpdate"]
     before = (MANUAL, BUILD, LIVE) if refresh else REPLACE + OLD_PATCH
     if legacy:
@@ -325,6 +333,10 @@ def check_installed(expected=None, *, allow_legacy=False):
         check_system(root / LIVE)
         require(check_tooru(root / LIVE) == data["tooruVoice"], "Incorrect TOORU voice receipt")
     require(base.inventory(root / "game") == files, "Installed game inventory differs")
+    if "hellUpdate" in data or data["sourceBuild"].startswith("run_hell_"):
+        import hell
+        require("hellUpdate" in data, "Missing Hell installation receipt")
+        hell.check_installed(data)
     return data
 
 
