@@ -2,7 +2,7 @@
 
 ## OVERDRIVE
 
-[逐关记录](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)和[第 100 关切到第 120 关的复测](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive-menu.json)来自实际菜单、角色选择和战斗。第 101～120 关逐关更换玩家。初始器和旧版案例在下文单独说明。
+101～120 关各有四台不同敌机同时登场。当前敌方基础攻击力 70%、起始能量 0 的版本未进行实机测试。此前的[多批增援记录](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)与[第 100 关切到第 120 关的复测](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive-menu.json)仅对应上一版。
 
 在仓库根目录执行下列命令。游戏须已关闭，存档能在普通菜单选到目标角色，原配置允许窗口化后台运行。每次启动都用新标签。命令复制隔离存档，所有战斗均由原生脚本和游戏 CPU 驱动，测试期间玩家待机。
 

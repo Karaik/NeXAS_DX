@@ -25,10 +25,10 @@
 
 ## Build a Hell campaign in Stage Studio
 
-Open **Stage Studio** on the development branch to position enemies, edit reinforcements, and export a complete `05ModBfe.pac`. The included **OVERDRIVE** project adds stages 101–120 while keeping all 100 original stages. Each new encounter has a different map and a dedicated enemy lineup at Hell level 101.
+Open **Stage Studio** on `develop` to drag units onto a map or edit the same stage in high-level pseudocode and low-level native calls. **Names** switches labels between English and Japanese. The included **OVERDRIVE** project adds stages 101–120 on 20 different BALDR HEART EXE maps. Each stage opens with four distinct enemies in a mirrored formation at Hell level 101.
 
 <p align="center">
-  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio showing the four opening units and two reinforcement waves in stage 110" width="100%"></a>
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="Stage Studio with four different enemies in the original DX 72 formation on an offshore BHE map" width="100%"></a>
 </p>
 
 Stage Studio was added after the v1.3.0 release. Map artwork and game data come from your local DiveX installation with the character MOD. [Editor guide and stage list](docs/stage-studio.md) · [Editable project](src/main/resources/stage/overdrive.json)

@@ -27,18 +27,26 @@ BFE 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source
 
 ## 关卡版交付
 
-[Stage Studio](../../docs/stage-studio.md) 可以从现有角色版或关卡版直接生成一份可试玩的完整 05。开发流程中的 `-VerifyInstalled` 仍会重建角色资源，独立检查已安装的关卡和 20 个 AI 表，并在内存中还原原机体与基线对照。最终版共有 4,729 个有效成员，其中 22 个是关卡入口、选关表和 20 个子脚本。
+[Stage Studio](../../docs/stage-studio.md) 从已连接的组合版导出一份完整 05。BHE 地图需要含完整物件和滚动背景的新版资源。`-VerifyInstalled` 比较角色基线，核对已安装关卡、20 个 AI 表、地图依赖和六件 ZIP。在内存中还原旧 MEK 后再逐项比对，保留原来已有的装备和语音。
 
-下列示例只适用于从**未安装关卡的八机版**首次生成受管交付回执。输入需要关卡编译器导出的 22 个文件和 20 份已写入 `HELL_EX` 的 MEK，平铺放入 `$assets`。另将同批次的完整 05 放在 `$pac`。这些是编译期间的中间文件，交付清理后无需保留。
+第一次安装地狱层时需要 22 个关卡文件和 20 个带 `HELL_EX` 的 MEK。更新时可使用 22 个关卡文件，或同时附上内容一致的 20 个 MEK。首次补齐 BHE 地图音效槽时还需 `MapGroup.grp`。`$assets` 指平铺的编译输出，`$pac` 是同批次的完整 `05ModBfe.pac`。首次引入 BHE 地图物件时提供 `--bhe-resources`，后续只改关卡可以省略。
 
 ```powershell
 $project = 'src/main/resources/stage/overdrive.json'
-$build = python -B tools/bfe_delivery/hell.py prepare --assets $assets --pac $pac --project $project
+$build = python -B tools/bfe_delivery/hell.py prepare --assets $assets --pac $pac --project $project --bhe-resources 'D:/BDY/NeXAS_Resources/bhe_resources'
 $run = Split-Path $build -Parent
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-先按[实机流程](../bhe_background_test/README.md#overdrive)验证这份 05。然后使用下文的 `named.py generate`、`verify`、`install` 和六件 ZIP 导出步骤。发布时使用本批次真实回执和证据，示例见[二十关报告](../../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)。分享包中不添加 README、说明、截图或工程文件。
+正式验收时按[实机流程](../bhe_background_test/README.md#overdrive)取得这份 05 的对应记录，随后使用下文的 `named.py generate`、`verify`、`install` 和六件 ZIP 导出步骤。分享包中不添加 README、说明、截图或工程文件。
+
+已安装关卡的本地数值更新明确不进行实机测试时，使用 `named.py generate --build $build --guide $guide --evidence $project --no-runtime`。此时项目必须与关卡编译回执的源工程一致，安装回执将写入 `runtime: not-run`，清空本次运行用例，不继承旧包的通过记录。
+
+### BHE 地图读取
+
+[BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/trio/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。地图选择器排除黑底、资源未重绑和无法解析的地图，提供 112 张 BHE 地图。25 份地图把原工程中的滚动背景相对路径改为已挂载的文件名。397 张本地物件图按原始文件名和原 PNG 载荷写入 05。
+
+原生读取 PNG 时不支持再次套用 PAC 外层 zlib。即使离线解压结果一致，运行时也可能拿不到贴图。增量封包和地图交付会检查这些 PNG 的存储方式。普通 SPM 中未被本次地图使用的历史缺图记录继续按原规则处理。
 
 ## 单机体和单资源试改
 

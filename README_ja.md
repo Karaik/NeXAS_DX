@@ -25,10 +25,10 @@
 
 ## Stage Studio で地獄のステージを作る
 
-開発版の **Stage Studio** では、敵機をドラッグして配置し、増援の条件を設定して `05ModBfe.pac` に書き出せます。サンプルの **OVERDRIVE** は原作の全 100 ステージを残したまま、101～120 を追加します。20 ステージすべてで地獄度を 101 に設定し、マップと敵の編成を変えています。
+開発版の **Stage Studio** では、マップ上での配置に加えて、高水準の疑似コードと低水準の命令の両方で同じステージを編集できます。**Names** で表示名を英語と日本語に切り替えられます。**OVERDRIVE** は原作の 100 ステージを残し、BHE の異なるマップで 101～120 を追加します。全ステージが地獄度 101 で、4 種類の敵機が左右対称の陣形で同時に出現します。
 
 <p align="center">
-  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="ステージ 110「拳闘祭」の初期配置 4 機と 2 回の増援" width="100%"></a>
+  <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="BHE の海上通路に原作ステージ 72 の左右対称の配置を適用したステージ 110" width="100%"></a>
 </p>
 
 Stage Studio は v1.3.0 のリリース後に開発版に追加されました。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
