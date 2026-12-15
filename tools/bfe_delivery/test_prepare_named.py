@@ -118,14 +118,14 @@ class PrepareNamedTest(unittest.TestCase):
         self.assertFalse(prep.WORK.exists())
 
     @unittest.skipUnless(os.name == "nt", "Windows NexasPack")
-    def test_real_pack_and_idempotent_rerun_with_parked_voice(self):
+    def test_real_pack_and_idempotent_rerun_with_three_links(self):
         before = self.inventory()
         result = prep.prepare()
         self.assertEqual(before, self.inventory())
         paths = {p.name: (p.stat().st_ino, p.stat().st_mtime_ns) for p in self.stage.iterdir()}
         self.assertEqual({named.CONFIG, *named.RENAMES.values()}, set(paths))
         for old, new in named.RENAMES.items():
-            folder = self.release if old == base.VOICE else self.game
+            folder = self.game
             self.assertTrue((folder / old).samefile(self.stage / new))
         with ExitStack() as stack:
             archive = Archive(self.stage / named.CONFIG, stack)
@@ -138,27 +138,20 @@ class PrepareNamedTest(unittest.TestCase):
         self.assertEqual(paths, {p.name: (p.stat().st_ino, p.stat().st_mtime_ns) for p in self.stage.iterdir()})
         self.assertEqual(before, self.inventory())
 
-    def test_resume_partial_stage_with_voice_in_game(self):
-        # Simulate the alternate switch inside this test's private fake release.
-        (self.release / base.VOICE).rename(self.game / base.VOICE)
-        parked, active = self.release / trio.PATCH, self.game / trio.PATCH
-        spare = self.release / "swap"
-        active.rename(spare)
-        parked.rename(active)
-        spare.rename(parked)
+    def test_resume_partial_stage_with_existing_delta(self):
         before = self.inventory()
         self.stage.mkdir()
         config = {**self.members, "System.dat": b"prefix\0" + named.NEW_NAMES + b"suffix\0"}
         (self.stage / named.CONFIG).write_bytes(test_trio.archive(config))
         os.link(self.game / base.DELTA, self.stage / named.RENAMES[base.DELTA])
         prep.prepare()
-        self.assertTrue((self.stage / named.VOICE).samefile(self.game / base.VOICE))
+        self.assertTrue((self.stage / named.RENAMES[base.DELTA]).samefile(self.game / base.DELTA))
         self.assertEqual(before, self.inventory())
 
     def test_conflict_even_with_identical_bytes_preserves_everything(self):
         self.stage.mkdir()
-        conflict = self.stage / named.VOICE
-        conflict.write_bytes((self.release / base.VOICE).read_bytes())
+        conflict = self.stage / named.RENAMES[base.DELTA]
+        conflict.write_bytes((self.game / base.DELTA).read_bytes())
         before, staged = self.inventory(), base.inventory(self.stage)
         with self.assertRaisesRegex(ValueError, "Expected hard link"):
             prep.prepare()
@@ -188,8 +181,8 @@ class PrepareNamedTest(unittest.TestCase):
         self.assertEqual(before, self.inventory())
 
     def test_source_drift_refused_before_staging(self):
-        (self.release / trio.PATCH).write_bytes(b"changed")
-        with self.assertRaisesRegex(ValueError, "Incorrect parked"):
+        (self.game / trio.PATCH).write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
             prep.prepare()
         self.assertFalse(self.stage.exists())
 

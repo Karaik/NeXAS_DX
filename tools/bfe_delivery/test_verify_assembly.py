@@ -37,3 +37,19 @@ class AssemblyTest(unittest.TestCase):
             compare_layers([first], [changed])
         with self.assertRaisesRegex(ValueError, 'extra.dat'):
             compare_layers([first], [first, extra])
+
+    def test_merge_retains_prior_overrides_only_if_the_full_build_agrees(self):
+        from verify_assembly import cumulative
+        old = self.pac('installed.pac', {'skill.waz': b'fix', 'BatVoice.grp': b'old'})
+        fresh = self.pac('fresh.pac', {'BatVoice.grp': b'new', 'reserved.ogg': b'clip'})
+        full = self.pac('base.pac', {'skill.waz': b'fix'})
+        result = self.root / '05ModBfe.pac'
+        cumulative(old, full, fresh, result)
+        self.assertEqual(3, compare_layers([result], [full, fresh]))
+        cumulative(old, full, fresh, result)
+        with self.assertRaisesRegex(ValueError, 'skill.waz'):
+            cumulative(old, self.pac('drift.pac', {'skill.waz': b'other'}), fresh, result)
+        result.write_bytes(archive({'extra': b'unrelated'}))
+        with self.assertRaises(ValueError):
+            cumulative(old, full, fresh, result)
+        self.assertEqual(result.read_bytes(), archive({'extra': b'unrelated'}))

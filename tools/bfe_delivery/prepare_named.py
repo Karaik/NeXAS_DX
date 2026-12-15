@@ -7,8 +7,8 @@
 
 Standalone mode reads src/main/resources/bsdx_game/Config.pac and creates only
 target/bfe-named/Config.pac. It needs no prior installation or build receipt.
-01..04 share storage with the installation. Never edit them or change their
-attributes. The managed build supplies its own primary and alternate 05 packs.
+01..03 share storage with the installation. Never edit them or change their
+attributes. The managed build supplies the cumulative 05 pack.
 """
 import argparse
 from contextlib import ExitStack
@@ -63,12 +63,8 @@ def installed():
         require(files[named.CONFIG]["sha256"] == CONFIG_HASH, "Unrecognized original Config.pac")
     links = {}
     for old, new in named.RENAMES.items():
-        # The receipt always describes the default bank, even with Update6 active.
-        voice = old == base.VOICE
         name = new if refresh else old
-        folder = root if voice and not (game / name).exists() else game
-        expected = receipt["tooruVoice"]["alternate"] if voice else files[name]
-        links[new] = (checked(folder / name), expected)
+        links[new] = (checked(game / name), files[name])
     return game / named.CONFIG, links, files[named.CONFIG], refresh
 
 
@@ -162,7 +158,7 @@ def main():
     if args.standalone:
         print(f"Verified {MEMBERS} members in {STANDALONE / named.CONFIG}")
     else:
-        print(f"Verified {MEMBERS} Config.pac members and four hard links in {named.NAMED}")
+        print(f"Verified {MEMBERS} Config.pac members and three hard links in {named.NAMED}")
     print(f"Config.pac SHA-256 {result['sha256']}")
 
 

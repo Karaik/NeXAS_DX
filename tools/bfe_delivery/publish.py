@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlsplit
 
-from pac import compare, compare_loose, require
+from pac import compare, require
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "target"
@@ -66,7 +66,7 @@ def inventory(game):
 
 
 def check_release(expected=None):
-    """The default inventory leaves Update6 beside game. The switch may park it in game."""
+    """Require one playable layout, including the original pre-Tooru installation."""
     receipt = load(RELEASE / BUILD)
     if expected is not None:
         require(receipt == expected, "Installed build differs from the expected receipt")
@@ -75,15 +75,7 @@ def check_release(expected=None):
     require(record(RELEASE / MANUAL)["sha256"] == receipt["manualSha256"], "Installed player guide changed")
     outer = {"game", MANUAL, BUILD}
     files = inventory(RELEASE / "game")
-    if "tooruVoice" in receipt:
-        voice = receipt["tooruVoice"]
-        require(record(RELEASE / SWITCH) == voice["switch"], "Voice switch changed")
-        outer.add(SWITCH)
-        if VOICE in files:
-            require(files.pop(VOICE) == voice["alternate"], "Active voice pack changed")
-        else:
-            outer.add(VOICE)
-            require(record(RELEASE / VOICE) == voice["alternate"], "Parked voice pack changed")
+    require(VOICE not in files, "Remove the old voice overlay before preparing a new release")
     require({p.name for p in RELEASE.iterdir()} == outer, "Unexpected files in the release root")
     require(files == receipt["gameFiles"] and len(files) == receipt["fileCount"]
             and sum(v["size"] for v in files.values()) == receipt["bytes"], "Installed game inventory differs")
@@ -110,8 +102,8 @@ def build_sources(build, trial):
             and Path(owner["projectRoot"]) == ROOT and Path(owner["buildsRoot"]) == BUILDS
             and owner["runName"] == run.name and Path(full["buildRoot"]) == run
             and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete full build")
-    result = {key: bounded(full[key], run) for key in ("exe", "pac", "alternateVoicePac", "assetRoot")}
-    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256"), ("alternateVoicePac", "alternateVoiceSha256")):
+    result = {key: bounded(full[key], run) for key in ("exe", "pac", "assetRoot")}
+    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256")):
         require(record(result[key])["sha256"] == full[digest], f"Build hash differs for {key}")
     require(record(trial / EXE) == record(result["exe"]), "Trial EXE differs from full build")
     result["overlay"] = bounded(trial / DELTA, trial)
@@ -122,20 +114,14 @@ def compare_sources(build, trial):
     src = build_sources(build, trial)
     total, hashes, changes = compare(RELEASE / "game", src["pac"], src["assetRoot"], src["overlay"],
                                      trial / "assets")
-    alternate = src["alternateVoicePac"]
-    alt_hashes = compare_loose(alternate, alternate.parent / "voice")
-    require("batvoice.grp" in alt_hashes, "Missing alternate BatVoice.grp")
-    trial_alt = trial / "alternate" / VOICE
-    if trial_alt.exists():
-        require(record(trial_alt) == record(alternate), "Trial alternate voice pack differs")
-    return src, total, hashes, changes, alt_hashes
+    return src, total, hashes, changes
 
 
-def cases_for(names, files, alternate):
+def cases_for(names, files):
+    """Match the exact tested inventory before and after each isolated run."""
     facts = {}
-    primary = []
     for name in names:
-        require(name and Path(name).name == name and name not in (".", ".."), "Invalid case name")
+        require(name and name not in facts and Path(name).name == name and name not in (".", ".."), "Invalid case name")
         case = bounded(RUNTIME / name, RUNTIME)
         manifest = load(case / "manifest.json")
         state = load(case / "state.json")
@@ -144,21 +130,14 @@ def cases_for(names, files, alternate):
                 and state["exit_code"] == 0 and state["background_complete"] and not state.get("failure")
                 and not state["guard_violations"] and state["external_write_count"] == 0
                 and state["manifest_sha256"] == manifest_hash, f"Incomplete or unsafe runtime case {name}")
-        actual = manifest["game_files"]
-        alt = VOICE in actual
-        checked = files.copy()
-        if alt:
-            checked[VOICE] = alternate
-        else:
-            primary.append(name)
-        for collection in (actual, state["game_files"], state.get("game_files_after", actual)):
-            for key, expected in checked.items():
-                require(collection.get(key) == expected, f"Runtime bytes differ in {name}/{key}")
-            require(set(collection) == set(checked), f"Unexpected runtime file in {name}")
+        for actual in (manifest["game_files"], state["game_files"], state["game_files_after"]):
+            changed = sorted((actual.keys() ^ files.keys()) |
+                             {k for k in actual.keys() & files.keys() if actual[k] != files[k]})
+            require(not changed, f"Runtime bytes differ in {name}: {changed}")
         facts[name] = dict(manifest=rel(case / "manifest.json"), manifestSha256=manifest_hash,
-                           stateSha256=record(case / "state.json")["sha256"], alternate=alt, exitCode=0)
-    require(primary, "At least one ordinary voice acceptance case is required")
-    return primary[0], facts
+                           stateSha256=record(case / "state.json")["sha256"], exitCode=0)
+    require(facts, "At least one completed acceptance case is required")
+    return next(iter(facts)), facts
 
 
 def render_guide(guide, evidence):
@@ -184,19 +163,6 @@ def render_guide(guide, evidence):
     return textbytes(text)
 
 
-def switch_script(voice, overlay):
-    # Use one same-volume rename and never overwrite an existing Update6.
-    script = r"""@echo off
-setlocal
-set "TOORU_FOLDER=%~dp0"
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; function Test-Patch($path, $expected) { $stream=[IO.File]::OpenRead($path); $hash=[Security.Cryptography.SHA256]::Create(); try {return [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','') -eq $expected} finally {$stream.Dispose(); $hash.Dispose()} }; $root=$env:TOORU_FOLDER; $game=[IO.Path]::Combine($root,'game'); if([Diagnostics.Process]::GetProcessesByName('BaldrSky').Length){throw 'Close BaldrSky before switching.'}; foreach($dir in @($root,$game)){ if([IO.File]::GetAttributes($dir) -band [IO.FileAttributes]::ReparsePoint){throw 'Redirected folder.'} }; if(!(Test-Patch ([IO.Path]::Combine($game,'Update5.pac')) '@OVERLAY@')){throw 'Unexpected Update5.pac.'}; $a=[IO.Path]::Combine($root,'Update6.pac'); $b=[IO.Path]::Combine($game,'Update6.pac'); if([IO.File]::Exists($a) -eq [IO.File]::Exists($b)){throw 'Missing or duplicate Update6.pac.'}; $mode='TOORU2'; if([IO.File]::Exists($b)){$a,$b=$b,$a; $mode='TOORU'}; if(([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint) -or !(Test-Patch $a '@VOICE@')){throw 'Unexpected voice patch.'}; [IO.File]::Move($a,$b); [Console]::WriteLine('Active voice bank = '+$mode)"
-set "status=%errorlevel%"
-pause
-exit /b %status%
-"""
-    return textbytes(script.replace("@VOICE@", voice["sha256"]).replace("@OVERLAY@", overlay["sha256"]))
-
-
 def prepare(build, trial, guide, evidence, cases):
     build = bounded(build, BUILDS)
     trial = trial_folder(trial)
@@ -206,15 +172,13 @@ def prepare(build, trial, guide, evidence, cases):
     previous = check_release()
     require("tooruVoice" not in previous and DELTA not in previous["gameFiles"] and VOICE not in previous["gameFiles"],
             "Expected the original pre-Tooru installation")
-    src, count, hashes, changes, alt_hashes = compare_sources(build, trial)
+    src, count, hashes, changes = compare_sources(build, trial)
     overlay = record(src["overlay"])
-    alternate = record(src["alternateVoicePac"])
     files = previous["gameFiles"].copy()
     files[EXE] = record(src["exe"])
     files[DELTA] = overlay
-    tested, facts = cases_for(cases, files, alternate)
+    tested, facts = cases_for(cases, files)
     manual = render_guide(guide, evidence)
-    switch = switch_script(alternate, overlay)
     release = dict(previous)
     release.update(sourceBuild=build.parent.name, testedCase=tested, gameplayTestedCase=tested,
                    gameplayTestedCases=list(facts), gameFiles=files, fileCount=len(files),
@@ -230,13 +194,12 @@ def prepare(build, trial, guide, evidence, cases):
                                              resourceFiles=count, effectiveResourceDifferences=0,
                                              fullLooseAssetDifferences=0, overlayMembers=sorted(hashes))
     release["tooruAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
-    release["tooruVoice"] = dict(alternate=alternate, members=alt_hashes, switch=info(switch),
-                                 switchFile=SWITCH, alternateFile=VOICE, defaultBank="TOORU.DAT")
+    release["tooruVoice"] = dict(defaultBank="TOORU.DAT", group=41, clips=24)
     inputs = dict(build=rel(build), trial=rel(trial), guide=rel(guide), evidence=rel(evidence), cases=cases,
                   guideSha256=record(guide)["sha256"], previousReceipt=record(RELEASE / BUILD),
                   previousManual=record(RELEASE / MANUAL), previousExe=previous["gameFiles"][EXE])
-    candidate = dict(schema="nexas.bfe-delivery/v1", inputs=inputs, release=release)
-    return candidate, src, manual, switch
+    candidate = dict(schema="nexas.bfe-delivery/v2", inputs=inputs, release=release)
+    return candidate, src, manual
 
 
 def atomic_put(path, data):
@@ -264,7 +227,7 @@ def write_once(path, data):
 
 
 def generate(build, trial, guide, evidence, cases):
-    result, _, _, _ = prepare(build, trial, guide, evidence, cases)
+    result, _, _ = prepare(build, trial, guide, evidence, cases)
     folder = bounded(WORK / result["release"]["sourceBuild"], WORK)
     folder.mkdir(parents=True, exist_ok=True)
     candidate = bounded(folder / "candidate.json", WORK)
@@ -277,7 +240,7 @@ def read_candidate(path):
     path = bounded(path, WORK)
     require(path.name == "candidate.json" and path.parent.parent == WORK, "Unexpected candidate location")
     result = load(path)
-    require(result["schema"] == "nexas.bfe-delivery/v1" and result["release"]["sourceBuild"] == path.parent.name,
+    require(result["schema"] == "nexas.bfe-delivery/v2" and result["release"]["sourceBuild"] == path.parent.name,
             "Unrecognized candidate")
     return result
 
@@ -285,10 +248,10 @@ def read_candidate(path):
 def verify_candidate(candidate):
     expected = read_candidate(candidate)
     inputs = expected["inputs"]
-    actual, sources, manual, switch = prepare(*(ROOT / inputs[k] for k in ("build", "trial", "guide", "evidence")),
+    actual, sources, manual = prepare(*(ROOT / inputs[k] for k in ("build", "trial", "guide", "evidence")),
                                              inputs["cases"])
     require(actual == expected, "Source or receipt changed since candidate generation")
-    return actual, sources, manual, switch
+    return actual, sources, manual
 
 
 def read_current(path):
@@ -348,7 +311,7 @@ def game_closed():
 
 def install(candidate):
     game_closed()
-    prepared, src, manual, switch = verify_candidate(candidate)
+    prepared, src, manual = verify_candidate(candidate)
     inputs, receipt = prepared["inputs"], prepared["release"]
     backup = bounded(candidate.parent / "rollback", WORK)
     backup.mkdir(exist_ok=True)
@@ -356,8 +319,6 @@ def install(candidate):
     for name, old, new in (
             ("game/" + EXE, inputs["previousExe"], src["exe"].read_bytes()),
             ("game/" + DELTA, None, src["overlay"].read_bytes()),
-            (VOICE, None, src["alternateVoicePac"].read_bytes()),
-            (SWITCH, None, switch),
             (MANUAL, inputs["previousManual"], manual),
             (BUILD, inputs["previousReceipt"], jsonbytes(receipt))):
         target = bounded(RELEASE / name, RELEASE)
@@ -373,30 +334,6 @@ def install(candidate):
     replace_verified(replacements, lambda: check_release(receipt))
 
 
-def refresh_switch(candidate):
-    """Replace only the verified switch and its receipt fields, retaining the original rollback."""
-    game_closed()
-    prepared = read_candidate(candidate)
-    receipt = prepared["release"]
-    check_release(receipt)
-    seal = bounded(candidate.parent / "rollback/candidate.sha256", WORK)
-    previous = candidate.read_bytes()
-    require(seal.read_bytes() == sha256(previous).hexdigest().encode("ascii"), "Candidate changed")
-    old_receipt = jsonbytes(receipt)
-    old_switch = bounded(RELEASE / SWITCH, RELEASE).read_bytes()
-    require(info(old_switch) == receipt["tooruVoice"]["switch"], "Switch changed")
-    new_switch = switch_script(receipt["tooruVoice"]["alternate"], receipt["gameFiles"][DELTA])
-    receipt["tooruVoice"]["switch"] = info(new_switch)
-    updated = jsonbytes(prepared)
-    game_closed()
-    replace_verified([
-        (RELEASE / SWITCH, old_switch, new_switch),
-        (RELEASE / BUILD, old_receipt, jsonbytes(receipt)),
-        (candidate, previous, updated),
-        (seal, sha256(previous).hexdigest().encode("ascii"), sha256(updated).hexdigest().encode("ascii")),
-    ], lambda: check_release(receipt))
-
-
 def rollback(candidate):
     game_closed()
     prepared = read_candidate(candidate)
@@ -405,13 +342,10 @@ def rollback(candidate):
     require(bounded(backup / "candidate.sha256", WORK).read_text() == record(candidate)["sha256"],
             "Candidate changed since installation")
     check_release(receipt)
-    voice = VOICE if (RELEASE / VOICE).exists() else "game/" + VOICE
     restore = []
     for name, expected, old in (
             ("game/" + EXE, receipt["gameFiles"][EXE], inputs["previousExe"]),
             ("game/" + DELTA, receipt["gameFiles"][DELTA], None),
-            (voice, receipt["tooruVoice"]["alternate"], None),
-            (SWITCH, receipt["tooruVoice"]["switch"], None),
             (MANUAL, {"sha256": receipt["manualSha256"]}, inputs["previousManual"]),
             (BUILD, info(jsonbytes(receipt)), inputs["previousReceipt"])):
         path = bounded(RELEASE / name, RELEASE)
@@ -439,14 +373,14 @@ def main():
     verify = sub.add_parser("verify").add_mutually_exclusive_group(required=True)
     verify.add_argument("--candidate", type=Path)
     verify.add_argument("--installed", action="store_true")
-    for action in ("install", "rollback", "refresh-switch"):
+    for action in ("install", "rollback"):
         sub.add_parser(action).add_argument("--candidate", required=True, type=Path)
     args = parser.parse_args()
     if args.action == "compare":
         check_release()
-        _, total, hashes, changes, alt = compare_sources(args.build, args.trial)
+        _, total, hashes, changes = compare_sources(args.build, args.trial)
         print(f"Verified {total} effective resources, {len(hashes)} delta members, "
-              f"{len(changes)} changes, {len(alt)} alternate members")
+              f"{len(changes)} changes")
     elif args.action == "generate":
         print(generate(args.build, args.trial, args.guide, args.evidence, args.cases))
     elif args.action == "verify":
@@ -460,9 +394,6 @@ def main():
     elif args.action == "install":
         install(args.candidate)
         print("Installed and verified", RELEASE)
-    elif args.action == "refresh-switch":
-        refresh_switch(args.candidate)
-        print("Updated and verified", RELEASE / SWITCH)
     elif args.action == "rollback":
         rollback(args.candidate)
         print("Restored and verified", RELEASE)

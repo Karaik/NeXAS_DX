@@ -1,4 +1,4 @@
-"""Compare both banks from the full chain to the installed named release, without extracting PACs."""
+"""Compare the full chain to the installed named release, without extracting PACs."""
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -27,6 +27,38 @@ def compare_layers(reference, candidate):
         return len(old)
 
 
+def cumulative(installed, full, fresh, result):
+    """Preserve local overrides already incorporated into the rebuilt full 03.
+
+    A newer 05 may omit these files because a full 03 contains the fixes. A
+    release using an older 01/02/03 foundation still needs them in its 05.
+    """
+    from bhe_init import overlay
+    from prepare_named import checked
+    from tempfile import TemporaryDirectory
+
+    result = checked(result)
+    with ExitStack() as stack:
+        old = Archive(checked(installed), stack)
+        source = Archive(checked(fresh), stack)
+        base_pack = Archive(checked(full), stack)
+        extra = old.members.keys() - source.members.keys()
+        for key in extra:
+            require(key in base_pack.members and old.read(key) == base_pack.read(key),
+                    f"Unresolved installed override: {key}")
+        if not result.exists():
+            changes = {key: (name, source.read(key)) for key, (name, *_) in source.members.items()
+                       if key not in old.members or old.read(key) != source.read(key)}
+            result.parent.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(dir=result.parent) as temp:
+                staged = Path(temp) / result.name
+                overlay(installed, staged, changes)
+                compare_layers([installed, fresh], [staged])
+                staged.rename(result)
+        compare_layers([installed, fresh], [result])
+    return result
+
+
 def upstream(data, field, kind):
     parent = base.TARGET / f"bfe-{kind}-builds"
     run = base.bounded(data[field], parent)
@@ -41,30 +73,34 @@ def upstream(data, field, kind):
     return prior
 
 
+def full_archive(latest):
+    second = upstream(latest, "secondBuild", "second")
+    trio = upstream(second, "trioBuild", "trio")
+    full = upstream(trio, "tooruBuild", "playable")
+    file = base.bounded(full["pac"], Path(full["buildRoot"]))
+    require(base.record(file)["sha256"] == full["pacSha256"] and "alternateVoicePac" not in full,
+            f"Changed or obsolete upstream archive {file}")
+    return file
+
+
 def verify():
     receipt = named.check_installed()
     latest = base.load(named.BUILDS / "latest.json")
     path = base.bounded(Path(latest["buildRoot"]) / base.BUILD, named.BUILDS)
     final = named.build_sources(path)
     require(base.load(path) == latest, "Final receipt differs from latest")
-    second = upstream(latest, "secondBuild", "second")
-    trio = upstream(second, "trioBuild", "trio")
-    full = upstream(trio, "tooruBuild", "playable")
-    for part, digest in (("pac", "pacSha256"), ("alternateVoicePac", "alternateVoiceSha256")):
-        file = base.bounded(full[part], Path(full["buildRoot"]))
-        require(base.record(file)["sha256"] == full[digest], f"Changed upstream archive {file}")
+    full = full_archive(latest)
     require(latest["exeSha256"] == receipt["gameFiles"][base.EXE]["sha256"], "Different BaldrSky.exe")
 
-    # The installation may be switched to TOORU2. Do not move files to verify either bank.
-    layout = mod_zip.layout(receipt, False, named.alternate_active())
-    shared = [layout["game/" + name][0] for name in named.RENAMES.values() if name != named.VOICE]
-    default = compare_layers(shared + [layout["game/" + named.PATCH][0]], [full["pac"], final["pac"]])
-    alternate = compare_layers(shared + [layout[named.VOICE][0], layout[named.PATCH][0]],
-                               [full["pac"], full["alternateVoicePac"], final["alternateVoicePac"]])
+    layout = mod_zip.layout(receipt)
+    installed = [layout["game/" + name][0] for name in (*named.RENAMES.values(), named.PATCH)]
+    with ExitStack() as stack:
+        named.check_tooru(final["pac"], mounted=mounted([full, final["pac"]], stack))
+    count = compare_layers(installed, [full, final["pac"]])
     if mod_zip.OUTPUT.exists():
-        mod_zip.verify(mod_zip.OUTPUT, mod_zip.layout(receipt, True, named.alternate_active()))
+        mod_zip.verify(mod_zip.OUTPUT, layout)
         print("Verified the installed six-file export")
-    print(f"Identical EXE and effective members: TOORU {default}, TOORU2 {alternate}")
+    print(f"Identical EXE and {count} effective members. TOORU active, TOORU2 reserved.")
 
 
 if __name__ == "__main__":

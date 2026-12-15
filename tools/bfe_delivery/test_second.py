@@ -1,7 +1,6 @@
 """Use two tiny managed releases in an isolated folder. Never load an installed game."""
 from contextlib import redirect_stdout
 from io import StringIO
-import os
 from pathlib import Path
 import sys
 import unittest
@@ -15,8 +14,7 @@ import trio
 
 class SecondDeliveryTest(unittest.TestCase):
     def setUp(self):
-        # Generate the previous receipt, both Update7s and the first switch with
-        # the actual first-stage installer. Its fixture redirects every root.
+        # Use the first-stage installer in a private fixture.
         self.enterContext(patch.object(trio, "TARGET", base.TARGET / "bfe-second-tmp/delivery-tests"))
         first = self.first = test_trio.TrioDeliveryTest()
         self.addCleanup(first.doCleanups)
@@ -26,7 +24,6 @@ class SecondDeliveryTest(unittest.TestCase):
         first.members["original.png"] = b"original image"
         (first.assets / "original.png").write_bytes(first.members["original.png"])
         first.primary.write_bytes(test_trio.archive(first.members))
-        first.alternate.write_bytes(test_trio.archive({**first.alt_members, "original.png": b"original image"}))
         first.seal_build()
         self.original = self.inventory()
         self.trio_candidate = first.generate()
@@ -41,28 +38,23 @@ class SecondDeliveryTest(unittest.TestCase):
         self.exe = self.assets.parent / base.EXE
         self.exe.write_bytes(b"second")
         self.main = self.assets.parent / trio.PATCH
-        self.alt = self.assets.parent / "alternate" / trio.PATCH
-        self.alt.parent.mkdir()
         self.members = {**first.members, "BatVoice.grp": b"second main", "Quwon.mek": b"q" * 100,
                         "Ayane.mek": b"a" * 100, "Tukina.mek": b"t" * 100}
         self.guide, self.proof = first.root / "second.md", first.root / "second.json"
         self.guide.write_bytes(base.textbytes("# 第二批\n\n[第一批记录](proof.json)\n"))
-        self.proof.write_bytes(base.jsonbytes(dict(cases=["main2", "alt2"])))
+        self.proof.write_bytes(base.jsonbytes(dict(cases=["main2", "repeat2"])))
         self.seal()
 
     def seal(self, **fields):
         for name, blob in self.members.items():
             (self.assets / name).write_bytes(blob)
         self.main.write_bytes(test_trio.archive(self.members))
-        self.alt.write_bytes(test_trio.archive({**self.members, "BatVoice.grp": b"second alternate"}))
         self.receipt(**fields)
-        for name, package in (("main2", self.main), ("alt2", self.alt)):
+        for name, package in (("main2", self.main), ("repeat2", self.main)):
             case = base.RUNTIME / name
             case.mkdir(exist_ok=True)
             files = self.previous["gameFiles"].copy()
             files[base.EXE], files[trio.PATCH] = base.record(self.exe), base.record(package)
-            if package == self.alt:
-                files[base.VOICE] = self.previous["tooruVoice"]["alternate"]
             manifest = dict(case=str(case), game_files=files)
             (case / "manifest.json").write_bytes(base.jsonbytes(manifest))
             state = dict(**manifest, status="exited", exit_code=0, background_complete=True, guard_violations=[],
@@ -72,9 +64,8 @@ class SecondDeliveryTest(unittest.TestCase):
 
     def receipt(self, **fields):
         data = dict(buildRoot=str(self.run), assetRoot=str(self.assets), exe=str(self.exe), pac=str(self.main),
-                    alternateVoicePac=str(self.alt), packageKind="second", sourceExeSha256=second.TRIO_EXE,
-                    exeSha256=base.record(self.exe)["sha256"], pacSha256=base.record(self.main)["sha256"],
-                    alternateVoiceSha256=base.record(self.alt)["sha256"])
+                    packageKind="second", sourceExeSha256=second.TRIO_EXE,
+                    exeSha256=base.record(self.exe)["sha256"], pacSha256=base.record(self.main)["sha256"])
         data.update(fields)
         self.build.write_bytes(base.jsonbytes(data))
         owner = dict(schema="nexas.bhe-playable-managed/v1", state="COMPLETE", projectRoot=str(base.ROOT),
@@ -82,7 +73,7 @@ class SecondDeliveryTest(unittest.TestCase):
         (self.run / ".bhe-playable-owned.json").write_bytes(base.jsonbytes(owner))
 
     def generate(self):
-        return second.generate(self.build, self.guide, self.proof, ["main2", "alt2"])
+        return second.generate(self.build, self.guide, self.proof, ["main2", "repeat2"])
 
     def cli(self, *args):
         with patch.object(sys, "argv", ["second.py", *map(str, args)]), redirect_stdout(StringIO()) as out:
@@ -93,7 +84,7 @@ class SecondDeliveryTest(unittest.TestCase):
         before = self.inventory()
         self.assertIn("Verified", self.cli("inspect", "--build", self.build))
         path = Path(self.cli("generate", "--build", self.build, "--guide", self.guide, "--evidence", self.proof,
-                             "--case", "main2", "--case", "alt2"))
+                             "--case", "main2", "--case", "repeat2"))
         self.assertEqual(second.WORK / self.run.name / "candidate.json", path)
         self.cli("verify", "--candidate", path)
         self.assertEqual(before, self.inventory())
@@ -102,61 +93,23 @@ class SecondDeliveryTest(unittest.TestCase):
         after = self.inventory()
         self.assertEqual(set(second.BACKUPS), {p.as_posix() for p in before if before[p] != after[p]})
         self.assertEqual(self.main.read_bytes(), after[Path("game", trio.PATCH)])
-        self.assertEqual(self.alt.read_bytes(), after[Path(trio.PATCH)])
+        self.assertNotIn(Path(trio.PATCH), after)
         self.assertIn("第二批三机验收记录", after[Path(base.MANUAL)].decode())
         self.assertEqual(self.previous["trioUpdate"], second.check_installed()["trioBaseUpdate"])
         backup = path.parent / "rollback"
         for name in second.BACKUPS:
             self.assertEqual(before[Path(name)], (backup / name).read_bytes())
-        self.assertEqual({backup / trio.PATCH, backup / "game" / trio.PATCH}, set(second.WORK.rglob("*.pac")))
+        self.assertEqual({backup / "game" / trio.PATCH}, set(second.WORK.rglob("*.pac")))
         self.cli("rollback", "--candidate", path)
         self.assertEqual(before, self.inventory())
         trio.rollback(self.trio_candidate)
         self.assertEqual(self.original, self.inventory())
 
-    @unittest.skipUnless(os.name == "nt", "Windows .cmd voice switch")
-    def test_switch_and_restore_original_alternate(self):
-        self.first.switch()
-        before = self.inventory()
-        path = self.generate()
-        second.install(path)
-        self.assertIn("TOORU2", self.cli("verify", "--installed"))
-        self.assertEqual(self.alt.read_bytes(), (self.game / trio.PATCH).read_bytes())
-        self.first.switch()
-        second.check_installed()
-        self.assertFalse(second.alternate_active())
-        self.assertEqual(self.main.read_bytes(), (self.game / trio.PATCH).read_bytes())
-        second.rollback(path)
-        self.assertEqual(before, self.inventory())
-        self.first.switch()
-        self.assertFalse(trio.alternate_active())
-        trio.check_installed()
-
-    def test_alternate_upgrade_and_rollback_after_switch_without_cmd(self):
-        # Exercise the two inventories even when a real game process blocks .cmd.
-        def toggle_fixture():
-            active = self.game / trio.PATCH
-            parked = self.release / trio.PATCH
-            before, after = active.read_bytes(), parked.read_bytes()
-            active.write_bytes(after)
-            parked.write_bytes(before)
-            source, target = self.release / base.VOICE, self.game / base.VOICE
-            if target.exists():
-                source, target = target, source
-            source.rename(target)
-
-        toggle_fixture()
-        before = self.inventory()
-        path = self.generate()
-        second.install(path)
-        self.assertIn("TOORU2", self.cli("verify", "--installed"))
-        self.assertEqual(self.alt.read_bytes(), (self.game / trio.PATCH).read_bytes())
-        toggle_fixture()
-        second.check_installed()
-        self.assertFalse(second.alternate_active())
-        second.rollback(path)
-        self.assertEqual(before, self.inventory())
-        trio.check_installed()
+    def test_one_successful_runtime_case_suffices(self):
+        candidate = second.generate(self.build, self.guide, self.proof, ["main2"])
+        second.install(candidate)
+        self.assertEqual({"game", base.BUILD, base.MANUAL}, {p.name for p in self.release.iterdir()})
+        second.rollback(candidate)
 
     def test_reject_source_race_before_replacing_any_file(self):
         path = self.generate()
@@ -178,23 +131,23 @@ class SecondDeliveryTest(unittest.TestCase):
         extra = self.release / "user-file"
         extra.write_bytes(b"keep")
         before = self.inventory()
-        with self.assertRaisesRegex(ValueError, "Unexpected installation files"):
+        with self.assertRaisesRegex(ValueError, "Unexpected files"):
             self.generate()
         self.assertEqual(before, self.inventory())
         extra.unlink()
-        (self.release / base.VOICE).rename(self.game / base.VOICE)
-        with self.assertRaisesRegex(ValueError, "Incorrect active alternate"):
+        (self.game / base.VOICE).write_bytes(b"stale")
+        with self.assertRaises(ValueError):
             self.generate()
 
     def test_missing_or_unproven_bank_rejected_before_writes(self):
         before = self.inventory()
-        for cases in (["main2"], ["alt2"], ["main2", "main2"], ["main2", "other"]):
+        for cases in ([], ["main2", "main2"], ["main2", "other"]):
             with self.subTest(cases=cases), self.assertRaises(ValueError):
                 second.generate(self.build, self.guide, self.proof, cases)
         path = self.generate()
         for field, value in (("exit_code", 1), ("external_write_count", 1), ("guard_violations", ["unsafe"]),
                              ("game_files_after", {}), ("background_complete", False), ("manifest_sha256", "bad")):
-            state = base.RUNTIME / "alt2/state.json"
+            state = base.RUNTIME / "repeat2/state.json"
             original = state.read_bytes()
             state.write_bytes(base.jsonbytes({**base.load(state), field: value}))
             with self.subTest(field=field), self.assertRaises(ValueError):
@@ -206,7 +159,7 @@ class SecondDeliveryTest(unittest.TestCase):
         self.assertEqual(before, self.inventory())
         self.assertFalse((path.parent / "rollback").exists())
 
-    def test_build_identity_complete_cumulative_archive_and_alternate(self):
+    def test_build_identity_and_complete_cumulative_archive(self):
         for field in ("sourceExeSha256", "packageKind"):
             self.receipt(**{field: "wrong"})
             with self.assertRaisesRegex(ValueError, "Unexpected second"):
@@ -219,10 +172,6 @@ class SecondDeliveryTest(unittest.TestCase):
         self.seal()
         self.build.write_bytes(self.build.read_bytes() + b" ")
         with self.assertRaisesRegex(ValueError, "incomplete"):
-            second.inspect(self.build)
-        self.alt.write_bytes(test_trio.archive({**self.members, "BatVoice.grp": b"alt", "Ayane.mek": b"other"}))
-        self.receipt()
-        with self.assertRaisesRegex(ValueError, "Alternate member differs"):
             second.inspect(self.build)
         self.members.pop("original.png")
         (self.assets / "original.png").unlink()
@@ -253,10 +202,10 @@ class SecondDeliveryTest(unittest.TestCase):
         second.rollback(path)
         self.assertEqual(before, self.inventory())
 
-    def test_refuse_tampering_with_either_archive_or_backup(self):
+    def test_refuse_tampering_with_archive_exe_or_backup(self):
         path = self.generate()
         second.install(path)
-        for name in ("game/" + trio.PATCH, trio.PATCH):
+        for name in ("game/" + trio.PATCH, "game/" + base.EXE):
             for root in (self.release, path.parent / "rollback"):
                 file = root / name
                 original = file.read_bytes()

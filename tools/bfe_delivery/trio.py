@@ -9,29 +9,25 @@ Run from the repository root with Python 3.11 or later. Close the game before in
   python -B tools/bfe_delivery/trio.py verify --installed
   python -B tools/bfe_delivery/trio.py rollback --candidate <candidate.json>
 
-Repeat --case for additional cases from target/bhe-playable-runtime. Include at least one
-ordinary-voice case on the same game files. Inspect, generate and verify leave the game untouched.
-Keep candidate.json and its rollback directory. The old Tooru backup stays separate.
-切换透语音.cmd swaps the two Update7.pac files and moves Update6.pac together.
-File operations are reversed on error. Keep the game closed until verification finishes.
+Repeat --case to validate additional runs on the same files. Keep candidate.json and
+its rollback directory until the single cumulative patch has been accepted.
 """
 import argparse
-from contextlib import ExitStack
 from hashlib import sha256
 import os
 from pathlib import Path
 
 import publish as base
-from pac import Archive, compare_loose, require
-from publish import (BUILD, DELTA, EXE, MANUAL, ROOT, SWITCH, TARGET, VOICE, bounded, info, jsonbytes,
+from pac import compare_loose, require
+from publish import (BUILD, DELTA, EXE, MANUAL, ROOT, TARGET, VOICE, bounded, info, jsonbytes,
                      load, read_current, record, rel, replace_verified, textbytes, write_once)
 
 
 BUILDS = TARGET / "bfe-trio-builds"
 WORK = TARGET / "bfe-trio-tmp/delivery"
 PATCH = "Update7.pac"
-SCHEMA = "nexas.bfe-trio-delivery/v1"
-BACKUP = ("game/" + EXE, MANUAL, SWITCH, BUILD)
+SCHEMA = "nexas.bfe-trio-delivery/v2"
+BACKUP = ("game/" + EXE, MANUAL, BUILD)
 
 
 def build_sources(build, *, builds=None):
@@ -45,11 +41,10 @@ def build_sources(build, *, builds=None):
             and Path(owner["projectRoot"]) == ROOT and Path(owner["buildsRoot"]) == builds
             and owner["runName"] == run.name and Path(data["buildRoot"]) == run
             and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete build")
-    src = {k: bounded(data[k], run) for k in ("exe", "pac", "alternateVoicePac", "assetRoot")}
-    require(src["exe"].name == EXE and src["pac"].name == PATCH
-            and src["alternateVoicePac"] == src["pac"].parent / "alternate" / PATCH,
-            "Expected paired Update7 archives and BaldrSky.exe")
-    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256"), ("alternateVoicePac", "alternateVoiceSha256")):
+    src = {k: bounded(data[k], run) for k in ("exe", "pac", "assetRoot")}
+    require(src["exe"].name == EXE and src["pac"].name in (PATCH, "05ModBfe.pac")
+            and "alternateVoicePac" not in data, "Expected a single cumulative package and BaldrSky.exe")
+    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256")):
         require(record(src[key])["sha256"] == data[digest], f"Build hash differs for {key}")
     return src
 
@@ -59,177 +54,64 @@ def inspect(build):
     files = previous["gameFiles"]
     require("tooruVoice" in previous and DELTA in files and VOICE not in files and PATCH not in files
             and "trioUpdate" not in previous, "Expected original Tooru installation")
-    require(previous["tooruVoice"]["alternateFile"] == VOICE and previous["tooruVoice"]["switchFile"] == SWITCH
+    require(previous["tooruVoice"].get("defaultBank") == "TOORU.DAT"
             and previous["incrementalUpdate"]["sha256"] == files[DELTA]["sha256"], "Unrecognized Tooru release")
     src = build_sources(build)
-    members, alternate_voice = inspect_archives(src, {"batvoice.grp", "genha.mek", "yagisawa.mek", "bachelor.mek"})
-    return previous, src, members, alternate_voice
+    members = inspect_archive(src, {"batvoice.grp", "genha.mek", "yagisawa.mek", "bachelor.mek"})
+    return previous, src, members
 
 
-def inspect_archives(src, required):
+def inspect_archive(src, required):
     members = compare_loose(src["pac"], src["assetRoot"])
     require(required <= members.keys(), "Incomplete Update7 package")
-    with ExitStack() as stack:
-        alternate = Archive(src["alternateVoicePac"], stack)
-        require(members.keys() == alternate.members.keys(), "Alternate archive member set differs")
-        alternate_voice = sha256(alternate.read("batvoice.grp")).hexdigest()
-        require(alternate_voice != members["batvoice.grp"], "Alternate BatVoice.grp is unchanged")
-        for key in members:
-            if key != "batvoice.grp":
-                require(sha256(alternate.read(key)).hexdigest() == members[key], f"Alternate member differs {key}")
-    return members, alternate_voice
-
-
-def check_cases(names, files, alternate6, alternate7):
-    facts = {}
-    primary = []
-    for name in names:
-        require(name and Path(name).name == name and name not in (".", "..") and name not in facts,
-                "Invalid or duplicate case name")
-        directory = bounded(base.RUNTIME / name, base.RUNTIME)
-        manifest_path, state_path = directory / "manifest.json", directory / "state.json"
-        manifest, state = load(manifest_path), load(state_path)
-        digest = record(manifest_path)["sha256"]
-        require(Path(manifest["case"]) == directory == Path(state["case"]) and state["status"] == "exited"
-                and state["exit_code"] == 0 and state["background_complete"] and not state.get("failure")
-                and not state["guard_violations"] and state["external_write_count"] == 0
-                and state["manifest_sha256"] == digest, f"Incomplete or unsafe case {name}")
-        expected = files.copy()
-        alternate = VOICE in manifest["game_files"]
-        if alternate:
-            expected[VOICE] = alternate6
-            expected[PATCH] = alternate7
-        else:
-            primary.append(name)
-        for game_files in (manifest["game_files"], state["game_files"], state["game_files_after"]):
-            require(game_files == expected, f"Runtime bytes differ in {name}")
-        facts[name] = dict(manifest=rel(manifest_path), manifestSha256=digest, stateSha256=record(state_path)["sha256"],
-                           alternate=alternate, exitCode=0)
-    require(primary, "At least one ordinary-voice runtime case is required")
-    return primary[0], facts
-
-
-def switch_script(overlay, alternate6, primary7, alternate7):
-    """Keep both copies of Update7 on the same volume. Every rename has a reverse operation."""
-    ps = r"""
-    $ErrorActionPreference='Stop';
-    function Assert-File($path,$hash) {
-        if(![IO.File]::Exists($path) -or ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint)){
-            throw ('Missing or redirected file '+$path)
-        };
-        $s=[IO.File]::OpenRead($path); $h=[Security.Cryptography.SHA256]::Create();
-        try {if([BitConverter]::ToString($h.ComputeHash($s)).Replace('-','') -ne $hash){throw ('Changed file '+$path)}}
-        finally {$s.Dispose(); $h.Dispose()}
-    };
-    function Assert-Closed {
-        if([Diagnostics.Process]::GetProcessesByName('BaldrSky').Length){throw 'Close the game first.'}
-    };
-    Assert-Closed;
-    $root=$env:TRIO_HOME; $game=[IO.Path]::Combine($root,'game');
-    foreach($d in @($root,$game)){
-        if([IO.File]::GetAttributes($d) -band [IO.FileAttributes]::ReparsePoint){throw 'Redirected folder.'}
-    };
-    Assert-File ([IO.Path]::Combine($game,'Update5.pac')) '@BASE@';
-    $from=[IO.Path]::Combine($root,'Update6.pac'); $to=[IO.Path]::Combine($game,'Update6.pac');
-    $live=[IO.Path]::Combine($game,'Update7.pac'); $spare=[IO.Path]::Combine($root,'Update7.pac');
-    $tmp=[IO.Path]::Combine($root,'.trio-swap.tmp');
-    if([IO.File]::Exists($from) -eq [IO.File]::Exists($to)){throw 'Missing or duplicate Update6.pac.'};
-    $old='@MAIN@'; $new='@ALT@'; $mode='TOORU2';
-    if([IO.File]::Exists($to)){$from,$to=$to,$from; $old,$new=$new,$old; $mode='TOORU'};
-    if([IO.Directory]::Exists($to) -or [IO.File]::Exists($tmp) -or [IO.Directory]::Exists($tmp)){
-        throw 'Unexpected switch destination.'
-    };
-    Assert-File $from '@SIX@'; Assert-File $live $old; Assert-File $spare $new;
-    $a=@($live,$spare,$tmp,$from); $b=@($tmp,$live,$spare,$to); $i=0;
-    Assert-Closed;
-    try {
-        while($i -lt 4){[IO.File]::Move($a[$i],$b[$i]); $i++};
-        Assert-File $to '@SIX@'; Assert-File $live $new; Assert-File $spare $old
-    } catch {
-        while($i -gt 0){$i--; [IO.File]::Move($b[$i],$a[$i])};
-        throw
-    };
-    [Console]::WriteLine('Active voice bank = '+$mode)
-    """
-    for key, value in (("@BASE@", overlay), ("@SIX@", alternate6), ("@MAIN@", primary7), ("@ALT@", alternate7)):
-        ps = ps.replace(key, value["sha256"])
-    return textbytes('@echo off\nsetlocal DisableDelayedExpansion\nset "TRIO_HOME=%~dp0"\n'
-                     'powershell.exe -NoProfile -NonInteractive -Command "' + " ".join(ps.split()) + '"\n'
-                     'set "status=%errorlevel%"\nif /i not "%~1"=="--quiet" pause\nexit /b %status%\n')
-
-
-def alternate_active():
-    return (base.RELEASE / "game" / VOICE).exists()
+    return members
 
 
 def check_installed(expected=None, *, update_key="trioUpdate"):
-    """Validate either complete pair. The receipt always describes the default inventory."""
-    root = base.RELEASE
-    receipt = load(root / BUILD)
-    require(update_key in receipt and receipt["entry"] == "game/" + EXE and receipt["playerManual"] == MANUAL,
-            f"No installed {update_key} release")
-    if expected is not None:
-        require(receipt == expected, "Unexpected installed receipt")
-    voice, update = receipt["tooruVoice"], receipt[update_key]
-    require(record(root / MANUAL)["sha256"] == receipt["manualSha256"]
-            and record(root / SWITCH) == voice["switch"], "Guide or voice switch changed")
-    outer = {"game", MANUAL, BUILD, SWITCH, PATCH}
-    files = base.inventory(root / "game")
-    if VOICE in files:
-        require(files.pop(VOICE) == voice["alternate"] and files[PATCH] == update["alternate"],
-                "Incorrect active alternate voice pair")
-        files[PATCH] = record(root / PATCH)
-    else:
-        outer.add(VOICE)
-        require(record(root / VOICE) == voice["alternate"] and record(root / PATCH) == update["alternate"],
-                "Incorrect parked alternate voice pair")
-    require({p.name for p in root.iterdir()} == outer, "Unexpected installation files")
-    require(files == receipt["gameFiles"] and len(files) == receipt["fileCount"]
-            and sum(v["size"] for v in files.values()) == receipt["bytes"], "Installed game inventory differs")
+    receipt = base.check_release(expected)
+    require(update_key in receipt and receipt[update_key]["file"] == PATCH
+            and receipt["tooruVoice"].get("defaultBank") == "TOORU.DAT"
+            and PATCH in receipt["gameFiles"], f"No installed {update_key} release")
     return receipt
 
 
 def prepare(build, guide, evidence, cases):
-    return prepare_pair(build, guide, evidence, cases, builds=BUILDS, inspect_pair=inspect, backups=BACKUP,
+    return prepare_stage(build, guide, evidence, cases, builds=BUILDS, inspect_stage=inspect, backups=BACKUP,
                         schema=SCHEMA, stage="trio", label="三机验收记录")
 
 
-def prepare_pair(build, guide, evidence, cases, *, builds, inspect_pair, backups, schema, stage, label):
+def prepare_stage(build, guide, evidence, cases, *, builds, inspect_stage, backups, schema, stage, label):
     build, guide, evidence = bounded(build, builds), bounded(guide), bounded(evidence)
     require(guide.suffix.lower() == ".md" and evidence.suffix.lower() == ".json"
             and not guide.is_relative_to(base.RELEASE) and not evidence.is_relative_to(base.RELEASE)
             and isinstance(load(evidence), (dict, list)) and load(evidence), "Expected guide and nonempty JSON evidence")
-    previous, src, members, alt_voice = inspect_pair(build)
+    previous, src, members = inspect_stage(build)
     files = previous["gameFiles"].copy()
     files[EXE], files[PATCH] = record(src["exe"]), record(src["pac"])
-    alt6 = previous["tooruVoice"]["alternate"]
-    alt7 = record(src["alternateVoicePac"])
-    primary, facts = check_cases(cases, files, alt6, alt7)
+    primary, facts = base.cases_for(cases, files)
     manual = base.render_guide(guide, evidence)
     # Only relabel the automatically appended link, leaving the previous Tooru evidence intact.
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
         manual = manual[:-len(link)] + textbytes(f"[{label}](<{target}>)\n")
-    switch = switch_script(files[DELTA], alt6, files[PATCH], alt7)
     release = dict(previous)
     release.update(sourceBuild=build.parent.name, testedCase=primary, gameplayTestedCase=primary,
                    gameplayTestedCases=list(facts), gameFiles=files, fileCount=len(files),
                    bytes=sum(item["size"] for item in files.values()), manualSha256=info(manual)["sha256"])
     if "fullPipelineEquivalent" in release:
         release["tooruBaseEquivalent"] = release.pop("fullPipelineEquivalent")
-    release["tooruVoice"] = dict(previous["tooruVoice"], switch=info(switch))
-    release[stage + "Update"] = dict(file=PATCH, members=members, alternate=alt7, alternateVoiceSha256=alt_voice,
+    release[stage + "Update"] = dict(file=PATCH, members=members,
                                      receipt=rel(build), receiptSha256=record(build)["sha256"],
                                      previousInstallationBuild=previous["sourceBuild"])
     release[stage + "Acceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
     inputs = dict(build=rel(build), guide=rel(guide), guideSha256=record(guide)["sha256"], evidence=rel(evidence),
-                  cases=cases, alternate=alternate_active(), before={k: record(base.RELEASE / k) for k in backups})
-    return dict(schema=schema, inputs=inputs, release=release), src, manual, switch
+                  cases=cases, before={k: record(base.RELEASE / k) for k in backups})
+    return dict(schema=schema, inputs=inputs, release=release), src, manual
 
 
 def generate(build, guide, evidence, cases):
-    data, _, _, _ = prepare(build, guide, evidence, cases)
+    data, _, _ = prepare(build, guide, evidence, cases)
     return save_candidate(data, WORK)
 
 
@@ -263,20 +145,16 @@ def verify_candidate(path):
 def install(path):
     base.game_closed()
     path = bounded(path, WORK)
-    data, src, manual, switch = verify_candidate(path)
-    install_verified(path, data, src, manual, switch, {k: Path(k).name for k in BACKUP}, check_installed)
+    data, src, manual = verify_candidate(path)
+    install_verified(path, data, src, manual, {k: Path(k).name for k in BACKUP}, check_installed)
 
 
-def install_verified(path, data, src, manual, switch, backups, verify):
+def install_verified(path, data, src, manual, backups, verify):
     inputs, receipt = data["inputs"], data["release"]
-    active, spare = ("alternateVoicePac", "pac") if inputs["alternate"] else ("pac", "alternateVoicePac")
-    updates = {"game/" + EXE: src["exe"].read_bytes(), "game/" + PATCH: src[active].read_bytes(),
-               PATCH: src[spare].read_bytes(), SWITCH: switch, MANUAL: manual, BUILD: jsonbytes(receipt)}
-    pair = receipt.get("secondUpdate", receipt.get("trioUpdate"))
-    expected = {"exe": receipt["gameFiles"][EXE], "pac": receipt["gameFiles"][PATCH],
-                "alternateVoicePac": pair["alternate"]}
-    for key, name in (("exe", "game/" + EXE), (active, "game/" + PATCH), (spare, PATCH)):
-        require(info(updates[name]) == expected[key], f"Source changed while reading {key}")
+    updates = {"game/" + EXE: src["exe"].read_bytes(), "game/" + PATCH: src["pac"].read_bytes(),
+               MANUAL: manual, BUILD: jsonbytes(receipt)}
+    for key in (EXE, PATCH):
+        require(info(updates["game/" + key]) == receipt["gameFiles"][key], f"Source changed while reading {key}")
     backup = bounded(path.parent / "rollback", path.parent)
     backup.mkdir(exist_ok=True)
     changes = []
@@ -302,29 +180,19 @@ def rollback(path):
     base.game_closed()
     path = bounded(path, WORK)
     data = read_candidate(path)
-    restore_verified(path, data, {k: Path(k).name for k in BACKUP}, "trioUpdate", check_installed, base.check_release)
+    restore_verified(path, data, {k: Path(k).name for k in BACKUP}, check_installed, base.check_release)
 
 
-def restore_verified(path, data, backups, update, verify, verify_previous):
+def restore_verified(path, data, backups, verify, verify_previous):
     backup = bounded(path.parent / "rollback", path.parent)
     require(bounded(backup / "candidate.sha256", backup).read_text() == record(path)["sha256"],
             "Candidate changed since installation")
     inputs, receipt = data["inputs"], data["release"]
     verify(receipt)
     root = base.RELEASE
-    active = alternate_active()
-    primary, alternate = receipt["gameFiles"][PATCH], receipt[update]["alternate"]
-    expected = {"game/" + EXE: receipt["gameFiles"][EXE], "game/" + PATCH: alternate if active else primary,
-                PATCH: primary if active else alternate, SWITCH: receipt["tooruVoice"]["switch"],
+    expected = {"game/" + EXE: receipt["gameFiles"][EXE], "game/" + PATCH: receipt["gameFiles"][PATCH],
                 MANUAL: {"sha256": receipt["manualSha256"]}, BUILD: info(jsonbytes(receipt))}
     changes = []
-    if active != inputs["alternate"]:
-        a, b = root / VOICE, root / "game" / VOICE
-        source, target = (b, a) if active else (a, b)
-        voice = bounded(source, root).read_bytes()
-        require(info(voice) == receipt["tooruVoice"]["alternate"] and read_current(target) is None,
-                "Changed Update6 during rollback")
-        changes.extend([(target, None, voice), (source, voice, None)])
     for name, wanted in expected.items():
         target = bounded(root / name, root)
         before = target.read_bytes()
@@ -337,11 +205,7 @@ def restore_verified(path, data, backups, update, verify, verify_previous):
     previous = load(backup / BUILD)
     base.game_closed()
 
-    def restored():
-        verify_previous(previous)
-        require(alternate_active() == inputs["alternate"], "Previous voice selection was not restored")
-
-    replace_verified(changes, restored)
+    replace_verified(changes, lambda: verify_previous(previous))
 
 
 def arguments(description):
@@ -364,13 +228,13 @@ def arguments(description):
 def main():
     args = arguments(__doc__)
     if args.action == "inspect":
-        previous, _, members, _ = inspect(args.build)
-        print(f"Verified Tooru base {previous['sourceBuild']} and both Update7 packages with {len(members)} members")
+        previous, _, members = inspect(args.build)
+        print(f"Verified Tooru base {previous['sourceBuild']} and the Update7 package with {len(members)} members")
     elif args.action == "generate":
         print(generate(args.build, args.guide, args.evidence, args.cases))
     elif args.action == "verify" and args.installed:
         receipt = check_installed()
-        print("Verified", receipt["sourceBuild"], "TOORU2" if alternate_active() else "TOORU")
+        print("Verified", receipt["sourceBuild"], "TOORU")
     elif args.action == "verify":
         verify_candidate(args.candidate)
         print("Verified candidate", args.candidate)

@@ -19,7 +19,15 @@ class DeliveryTest(unittest.TestCase):
     def test_trial_assets_match_real_overlay_and_corruption_is_detected(self):
         trial = publish.ROOT / "target/bfe-tmp/trial01"
         if not (trial / "Update5.pac").is_file():
-            self.skipTest("Trial 01 is an optional local fixture")
+            # A normal checkout has no retired Update5 trial. Exercise the same
+            # PAC/loose comparison with a minimal independent mode-4 fixture.
+            from test_trio import archive
+            trial = self.root / "trial"
+            (trial / "assets").mkdir(parents=True)
+            entries = {"Tooru.mek": b"pilot", "BatVoice.grp": b"voices"}
+            for name, blob in entries.items():
+                (trial / "assets" / name).write_bytes(blob)
+            (trial / "Update5.pac").write_bytes(archive(entries))
         result = pac.compare_loose(trial / "Update5.pac", trial / "assets")
         self.assertIn("tooru.mek", result)
         self.assertIn("batvoice.grp", result)
@@ -95,7 +103,7 @@ class DeliveryTest(unittest.TestCase):
             publish.replace_verified([(existing, b"before", b"after")], lambda: None)
         self.assertEqual(b"user", existing.read_bytes())
 
-    def test_isolated_small_receipt_switch_and_rollback(self):
+    def test_one_overlay_and_rollback_without_switch_files(self):
         release = self.root / "fixture"
         game = release / "game"
         game.mkdir(parents=True)
@@ -112,7 +120,7 @@ class DeliveryTest(unittest.TestCase):
         evidence = self.root / "proof.json"
         guide.write_bytes(b"# Guide\r\n")
         evidence.write_bytes(b'{"tested":true}')
-        sources = {key: self.root / key for key in ("exe", "overlay", "alternateVoicePac", "pac")}
+        sources = {key: self.root / key for key in ("exe", "overlay", "pac")}
         for key, path in sources.items():
             path.write_bytes(key.encode())
         build = self.root / "builds/run_01/build.json"
@@ -133,21 +141,15 @@ class DeliveryTest(unittest.TestCase):
         trial.mkdir()
         with patch.multiple(publish, WORK=self.root / "candidates", RELEASE=release, BUILDS=build.parent.parent,
                             RUNTIME=runtime.parent,
-                            game_closed=lambda: None, compare_sources=lambda *_: (sources, 1, {}, {}, {})):
-            with patch.object(publish, "switch_script", return_value=b"old switch"):
-                candidate = publish.generate(build, trial, guide, evidence, ["demo"])
-                self.assertEqual(publish.check_release(), previous)
-                publish.verify_candidate(candidate)
-                publish.install(candidate)
-            publish.refresh_switch(candidate)
-            switch = (release / publish.SWITCH).read_bytes()
-            self.assertIn(b"SHA256]::Create()", switch)
-            self.assertNotIn(b"Get-FileHash", switch)
-            self.assertEqual(publish.info(switch), publish.read_candidate(candidate)["release"]["tooruVoice"]["switch"])
-            publish.refresh_switch(candidate)
+                            game_closed=lambda: None, compare_sources=lambda *_: (sources, 1, {}, {})):
+            candidate = publish.generate(build, trial, guide, evidence, ["demo"])
+            self.assertEqual(publish.check_release(), previous)
+            publish.verify_candidate(candidate)
+            publish.install(candidate)
             self.assertEqual(publish.check_release()["sourceBuild"], "run_01")
-            (release / publish.VOICE).rename(game / publish.VOICE)
-            self.assertEqual(publish.check_release()["sourceBuild"], "run_01")
+            self.assertFalse((release / publish.SWITCH).exists())
+            self.assertFalse((release / publish.VOICE).exists())
+            self.assertEqual(publish.check_release()["tooruVoice"]["group"], 41)
             (release / "foreign").write_bytes(b"user")
             with self.assertRaises(ValueError):
                 publish.rollback(candidate)

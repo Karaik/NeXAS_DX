@@ -1,4 +1,4 @@
-"""Build a local resource override or refresh initializer pairs from the installed release.
+"""Build a local resource override or refresh initializers from the installed release.
 
   python -B tools/bfe_delivery/bhe_init.py prepare --actor tsukuyomi
   # Edit the exported DX files in the printed edit directory.
@@ -12,8 +12,8 @@
 For the twenty-actor lines pass, use --lines on both commands. It uses
 lines-inputs and lines-patched, keeping the previous eighteen-file builds intact.
 
-Pass the printed build.json to named.py inspect/generate. Both banks still need
-their own isolated acceptance cases. This script never edits the installation.
+Pass the printed build.json to named.py inspect/generate. Verify the resulting 05 in an
+isolated case. This script never edits the installation.
 """
 import argparse
 from collections import Counter
@@ -41,22 +41,20 @@ INPUTS = PATCHES | {actor + ".spm" for actor in ACTORS} | {
 EXTRA = "akao sou tooru genha yagisawa bachelor quwon ayane tukina leviathan leviathan2".split()
 LINE_PATCHES = PATCHES | {name + ".waz" for name in EXTRA} | {"赤緒.waz"}
 LINE_INPUTS = INPUTS | LINE_PATCHES | {name + ".mek" for name in EXTRA}
-SCHEMA = "nexas.bhe-initializers/v1"
+SCHEMA = "nexas.bhe-initializers/v2"
 
 
-def original_pair():
-    root = base.RELEASE
-    pair = (root / "game" / named.PATCH, root / named.PATCH)
-    return pair[::-1] if named.alternate_active() else pair
+def installed_patch():
+    return base.RELEASE / "game" / named.PATCH
 
 
 def effective(required=INPUTS):
     """Read the default bank in increasing precedence, retaining original filename case."""
     assets = {}
     game = base.RELEASE / "game"
-    paths = [game / name for name in named.RENAMES.values() if name != named.VOICE]
+    paths = [game / name for name in named.RENAMES.values()]
     with ExitStack() as stack:
-        for path in (*paths, original_pair()[0]):
+        for path in (*paths, installed_patch()):
             archive = Archive(checked(path), stack)
             for key in archive.members.keys() & required:
                 assets[key] = (archive.members[key][0], archive.read(key))
@@ -236,11 +234,11 @@ def pack_local(scope, *, validate=check_actor):
             "Source files changed during validation")
     if "akao.waz" in changes:
         changes["赤緒.waz"] = changes["akao.waz"]
-    return write_pair(previous, baseline, changes, scope)
+    return write_patch(previous, baseline, changes, scope)
 
 
-def verify_pair(folder, previous, patches, actor=None):
-    """Constrain both archives to the prior receipt plus one exact set of hashes."""
+def verify_patch(folder, previous, patches, actor=None):
+    """Constrain the archive to the prior receipt plus one exact set of hashes."""
     if actor is None:
         require(patches.keys() in (PATCHES, LINE_PATCHES), "Unexpected initializer update set")
     else:
@@ -253,22 +251,17 @@ def verify_pair(folder, previous, patches, actor=None):
         require(patches["akao.waz"] == patches["赤緒.waz"], "Akao.waz and 赤緒.waz differ")
     update = previous["eightUpdate"]
     expected = update["members"] | patches
-    require(update["alternateVoiceSha256"] != expected["batvoice.grp"], "Identical installed voice banks")
-    for i, original in enumerate(original_pair()):
-        target = (folder / "alternate" if i else folder) / named.PATCH
-        with ExitStack() as stack:
-            old = Archive(checked(original), stack)
-            new = Archive(checked(target), stack)
-            require(old.members.keys() == update["members"].keys() and new.members.keys() == expected.keys(),
-                    "Unexpected 05 member set")
-            for key, digest in expected.items():
-                if i and key == "batvoice.grp":
-                    digest = update["alternateVoiceSha256"]
-                if key not in patches:
-                    require(old.members[key][0] == new.members[key][0] and stored(old, key) == stored(new, key),
-                            f"Unrelated 05 member changed: {key}")
-                require(sha256(new.read(key)).hexdigest() == digest, f"Changed 05 member {key}")
-    return dict(sorted(expected.items())), update["alternateVoiceSha256"]
+    with ExitStack() as stack:
+        old = Archive(checked(installed_patch()), stack)
+        new = Archive(checked(folder / named.PATCH), stack)
+        require(old.members.keys() == update["members"].keys() and new.members.keys() == expected.keys(),
+                "Unexpected 05 member set")
+        for key, digest in expected.items():
+            if key not in patches:
+                require(old.members[key][0] == new.members[key][0] and stored(old, key) == stored(new, key),
+                        f"Unrelated 05 member changed: {key}")
+            require(sha256(new.read(key)).hexdigest() == digest, f"Changed 05 member {key}")
+    return dict(sorted(expected.items()))
 
 
 def run_name(identity):
@@ -280,14 +273,13 @@ def run_name(identity):
 
 def description(run, folder, identity):
     game = base.RELEASE / "game"
-    main, alt = run / named.PATCH, run / "alternate" / named.PATCH
+    main = run / named.PATCH
     kind = "bhe-init"
     if "actor" in identity:
         kind = "actor" if identity["actor"] in ACTORS + EXTRA else "media"
     return dict(schema=SCHEMA, buildRoot=str(run), packageKind=kind, identity=identity,
                 exe=str(game / base.EXE), exeSha256=base.record(game / base.EXE)["sha256"],
-                pac=str(main), pacSha256=base.record(folder / named.PATCH)["sha256"],
-                alternateVoicePac=str(alt), alternateVoiceSha256=base.record(folder / "alternate" / named.PATCH)["sha256"])
+                pac=str(main), pacSha256=base.record(folder / named.PATCH)["sha256"])
 
 
 def inspect(build, previous):
@@ -299,11 +291,11 @@ def inspect(build, previous):
             and identity["previous"] == base.record(base.RELEASE / base.BUILD)
             and data == description(run, run, identity),
             "Stale or changed incremental build")
-    src = {k: checked(Path(data[k])) for k in ("exe", "pac", "alternateVoicePac")}
+    src = {k: checked(Path(data[k])) for k in ("exe", "pac")}
     src["config"] = checked(base.RELEASE / "game" / named.CONFIG)
-    named.check_system_pair(src["pac"], src["alternateVoicePac"])
-    members, alternate = verify_pair(run, previous, identity["patched"], identity.get("actor"))
-    return previous, src, members, alternate
+    named.check_system(src["pac"])
+    members = verify_patch(run, previous, identity["patched"], identity.get("actor"))
+    return previous, src, members
 
 
 def pack(*, lines=False):
@@ -314,10 +306,10 @@ def pack(*, lines=False):
     require(patched.keys() == allowed, f"Missing patched files {sorted(allowed - patched.keys())}")
     if lines:
         require(patched["akao.waz"] == patched["赤緒.waz"], "Akao.waz and 赤緒.waz differ")
-    return write_pair(previous, baseline, patched)
+    return write_patch(previous, baseline, patched)
 
 
-def write_pair(previous, baseline, patched, actor=None):
+def write_patch(previous, baseline, patched, actor=None):
     replacements = {key: (baseline[key][0], data) for key, data in patched.items()}
     identity = dict(previous=base.record(base.RELEASE / base.BUILD),
                     patched={k: sha256(patched[k]).hexdigest() for k in sorted(patched)})
@@ -331,11 +323,9 @@ def write_pair(previous, baseline, patched, actor=None):
     run.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=run.parent) as temp:
         folder = checked(Path(temp) / run.name)
-        (folder / "alternate").mkdir(parents=True)
-        main, alt = original_pair()
-        overlay(main, folder / named.PATCH, replacements)
-        overlay(alt, folder / "alternate" / named.PATCH, replacements)
-        verify_pair(folder, previous, identity["patched"], actor)
+        folder.mkdir(parents=True)
+        overlay(installed_patch(), folder / named.PATCH, replacements)
+        verify_patch(folder, previous, identity["patched"], actor)
         data = description(run, folder, identity)
         require(identity["previous"] == base.record(base.RELEASE / base.BUILD), "Installed receipt changed")
         base.write_once(folder / base.BUILD, base.jsonbytes(data))
@@ -356,6 +346,6 @@ if __name__ == "__main__":
             require(args.asset.endswith((".png", ".ogg", ".wav")), "Expected a PNG, OGG or WAV filename")
         scope = args.actor or args.asset
         value = prepare_local(scope) if args.action == "prepare" else pack_local(scope)
-        print(value or "No differences. Both installed banks remain unchanged.")
+        print(value or "No differences. The installed package remains unchanged.")
     else:
         print(prepare(lines=args.lines) if args.action == "prepare" else pack(lines=args.lines))

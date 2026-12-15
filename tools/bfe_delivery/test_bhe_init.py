@@ -47,7 +47,7 @@ class InitializerTest(unittest.TestCase):
         (self.root / base.BUILD).write_bytes(base.jsonbytes(receipt))
         self.initial = self.fixture.inventory()
 
-    def test_local_edit_reuses_both_banks_and_changes_one_member(self):
+    def test_local_edit_reuses_installed_patch_and_changes_one_member(self):
         edits = init.prepare_local("yuri")
         self.assertEqual({"yuri.waz", "yuri.mek", "yuri.spm"}, {p.name.lower() for p in edits.iterdir()})
         self.assertIsNone(init.pack_local("yuri", validate=lambda _: None))
@@ -59,10 +59,9 @@ class InitializerTest(unittest.TestCase):
         build = init.pack_local("yuri", validate=lambda _: None)
         self.assertEqual({"yuri.waz"}, set(base.load(build)["identity"]["patched"]))
         self.assertEqual(build, init.pack_local("yuri", validate=lambda _: None))
-        _, src, _, _ = named.inspect(build)
+        _, src, _ = named.inspect(build)
         with ExitStack() as stack:
-            for key in ("pac", "alternateVoicePac"):
-                self.assertEqual(Archive(src[key], stack).read("yuri.waz"), b"edited skill")
+            self.assertEqual(Archive(src["pac"], stack).read("yuri.waz"), b"edited skill")
         self.assertEqual(self.initial, self.fixture.inventory())
         with self.assertRaisesRegex(ValueError, "during validation"):
             init.pack_local("yuri", validate=lambda _: edited.write_bytes(b"changed again"))
@@ -111,7 +110,7 @@ class InitializerTest(unittest.TestCase):
         receipt["bytes"] = sum(f["size"] for f in receipt["gameFiles"].values())
         (self.root / base.BUILD).write_bytes(base.jsonbytes(receipt))
         self.initial = self.fixture.inventory()
-        mod_zip.export(default_only=True)
+        mod_zip.export()
         self.old_zip = mod_zip.OUTPUT.read_bytes()
         self.inputs = self.work / "inputs"
         self.patched = self.work / "patched"
@@ -132,11 +131,12 @@ class InitializerTest(unittest.TestCase):
         before = {p: p.stat().st_mtime_ns for p in build.parent.rglob("*")}
         self.assertEqual(init.pack(), build)
         self.assertEqual(before, {p: p.stat().st_mtime_ns for p in build.parent.rglob("*")})
-        _, src, _, _ = named.inspect(build)
+        _, src, _ = named.inspect(build)
         with ExitStack() as stack:
             primary = Archive(src["pac"], stack)
-            alternate = Archive(src["alternateVoicePac"], stack)
-            self.assertEqual({"batvoice.grp"}, {k for k in primary.members if primary.read(k) != alternate.read(k)})
+            self.assertNotIn("alternateVoicePac", base.load(build))
+            self.assertFalse((build.parent / "alternate").exists())
+            self.assertEqual(Archive(self.game / named.PATCH, stack).read("batvoice.grp"), primary.read("batvoice.grp"))
             self.assertEqual(primary.read("赤緒.waz"), b"untouched" * 200)
             for path in self.patched.iterdir():
                 self.assertEqual(primary.read(path.name), path.read_bytes())
@@ -164,7 +164,7 @@ class InitializerTest(unittest.TestCase):
                 (destination / path.name.lower()).write_bytes(path.read_bytes() + extra)
         return source, destination
 
-    def test_lines_keep_b1_unchanged_and_both_aliases_in_both_banks(self):
+    def test_lines_keep_b1_unchanged_and_preserve_both_aliases(self):
         self.patch_files()
         old = init.pack()
         before = {p: p.stat().st_mtime_ns for d in (old.parent, self.inputs, self.patched) for p in d.rglob("*")}
@@ -178,16 +178,15 @@ class InitializerTest(unittest.TestCase):
         self.assertEqual(30, len(base.load(build)["identity"]["patched"]))
         self.assertEqual(init.pack(lines=True), build)
         named.inspect(old)
-        _, src, _, _ = named.inspect(build)
+        _, src, _ = named.inspect(build)
         with ExitStack() as stack:
-            for key in ("pac", "alternateVoicePac"):
-                new = Archive(src[key], stack)
-                self.assertEqual(new.read("akao.waz"), new.read("赤緒.waz"))
-                for path in patched.iterdir():
+            new = Archive(src["pac"], stack)
+            self.assertEqual(new.read("akao.waz"), new.read("赤緒.waz"))
+            for path in patched.iterdir():
+                self.assertEqual(path.read_bytes(), new.read(path.name.casefold()))
+            for path in source.glob("*.mek"):
+                if path.stem.lower() not in init.ACTORS:
                     self.assertEqual(path.read_bytes(), new.read(path.name.casefold()))
-                for path in source.glob("*.mek"):
-                    if path.stem.lower() not in init.ACTORS:
-                        self.assertEqual(path.read_bytes(), new.read(path.name.casefold()))
         self.assertEqual(before, {p: p.stat().st_mtime_ns for p in before})
         self.assertEqual(self.initial, self.fixture.inventory())
 
@@ -205,7 +204,7 @@ class InitializerTest(unittest.TestCase):
     def test_corrupted_output_is_not_adopted_on_rerun(self):
         self.patch_files()
         build = init.pack()
-        path = build.parent / "alternate" / named.PATCH
+        path = build.parent / named.PATCH
         path.write_bytes(b"foreign")
         for call in (lambda: named.inspect(build), init.pack):
             with self.assertRaises(ValueError):
@@ -217,7 +216,7 @@ class InitializerTest(unittest.TestCase):
         build = init.pack()
         f = self.fixture
         f.build = build
-        f.main, f.alt = build.parent / named.PATCH, build.parent / "alternate" / named.PATCH
+        f.main = build.parent / named.PATCH
         for key in ("01ModBhe.pac", "02ModBhe.pac", "03ModBfe.pac"):
             (named.NAMED / key).write_bytes((self.game / key).read_bytes())
         f.cases()
@@ -235,10 +234,10 @@ class InitializerTest(unittest.TestCase):
         named.install(path)
         mod_zip.OUTPUT.write_bytes(b"foreign")
         with self.assertRaises(ValueError):
-            mod_zip.export(default_only=True, replace_verified=True)
+            mod_zip.export(replace_verified=True)
         self.assertEqual(mod_zip.OUTPUT.read_bytes(), b"foreign")
         mod_zip.OUTPUT.write_bytes(self.old_zip)
-        mod_zip.export(default_only=True, replace_verified=True)
+        mod_zip.export(replace_verified=True)
         final = mod_zip.OUTPUT.read_bytes()
         with self.assertRaises(ValueError):
             mod_zip.restore(path)
@@ -248,18 +247,17 @@ class InitializerTest(unittest.TestCase):
             mod_zip.restore(path)
         self.assertEqual(final, mod_zip.OUTPUT.read_bytes())
 
-    def test_alternate_active_and_six_file_zip_rollback_without_prior_build_tree(self):
+    def test_six_file_zip_rollback_without_prior_build_tree(self):
         f = self.fixture
-        f.alternate_layout()
         prior = f.inventory()
         path = self.candidate()
         named.install(path)
         named.check_installed()
         self.assertIn("初始器验收记录", (self.root / base.MANUAL).read_text(encoding="utf-8"))
-        self.assertTrue(named.alternate_active())
-        self.assertEqual(f.alt.read_bytes(), (self.game / named.PATCH).read_bytes())
-        mod_zip.export(default_only=True, replace_verified=True)
-        mod_zip.export(default_only=True, check=True)
+        self.assertFalse((self.root / base.SWITCH).exists())
+        self.assertEqual(f.main.read_bytes(), (self.game / named.PATCH).read_bytes())
+        mod_zip.export(replace_verified=True)
+        mod_zip.export(check=True)
         with ZipFile(mod_zip.OUTPUT) as data:
             self.assertEqual(len(data.namelist()), 6)
             self.assertEqual(data.read("game/" + named.PATCH), f.main.read_bytes())
@@ -267,7 +265,7 @@ class InitializerTest(unittest.TestCase):
         mod_zip.restore(path)
         self.assertEqual(prior, f.inventory())
         self.assertEqual(self.old_zip, mod_zip.OUTPUT.read_bytes())
-        mod_zip.export(default_only=True, check=True)
+        mod_zip.export(check=True)
 
 
 if __name__ == "__main__":

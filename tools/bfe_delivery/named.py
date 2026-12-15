@@ -1,18 +1,16 @@
 """Migrate a first-trio release or refresh an installed named eight-player release.
 
   python -B tools/bfe_delivery/named.py inspect --build target/bfe-eight-builds/<run>/build.json
-  python -B tools/bfe_delivery/named.py generate --build <build.json> --guide <guide.md> --evidence <evidence.json> --case <primary> --case <alternate>
+  python -B tools/bfe_delivery/named.py generate --build <build.json> --guide <guide.md> --evidence <evidence.json> --case <case-name>
   python -B tools/bfe_delivery/named.py verify --candidate target/bfe-second-tmp/named-delivery/<run>/candidate.json
   python -B tools/bfe_delivery/named.py install --candidate <candidate.json>
   python -B tools/bfe_delivery/named.py verify --installed
   python -B tools/bfe_delivery/named.py rollback --candidate <candidate.json>
 
 Keep the candidate and its rollback directory. Close the game before changing files.
-The existing Update and Update2 are untouched. Update3 through Update6 are renamed
-in place. Both old Update7s move to rollback, retaining their original relative paths.
-On later runs, only changed 05 packs and their supporting metadata are replaced.
-Use a new managed build for each refresh. Roll back in reverse installation order.
-After rollback, the same inputs can reuse that sealed candidate without rewriting it.
+Update and Update2 stay untouched. Migrate Update3 through Update5 by rename.
+Old switch files are only read to verify the previous installation and moved
+to rollback. New releases use one 05 and have no parked files.
 """
 from contextlib import ExitStack
 from hashlib import sha256
@@ -22,7 +20,8 @@ from pathlib import Path
 import publish as base
 import second
 import trio
-from pac import Archive, require
+from pac import Archive, compare_loose, require
+from voice_groups import check_tooru
 from publish import (BUILD, EXE, MANUAL, ROOT, SWITCH, TARGET, bounded, info, jsonbytes,
                      load, record, rel, textbytes, write_once)
 
@@ -31,20 +30,19 @@ BUILDS = TARGET / "bfe-eight-builds"
 INIT = TARGET / "bhe-init-build"
 NAMED = TARGET / "bfe-second-tmp/named"
 WORK = TARGET / "bfe-second-tmp/named-delivery"
-SCHEMA = "nexas.bfe-eight-named-delivery/v1"
+SCHEMA = "nexas.bfe-eight-named-delivery/v2"
 CONFIG = "Config.pac"
 VOICE = "04ModBfe.pac"
 PATCH = "05ModBfe.pac"
 RENAMES = {"Update3.pac": "01ModBhe.pac", "Update4.pac": "02ModBhe.pac",
-           base.DELTA: "03ModBfe.pac", base.VOICE: VOICE}
+           base.DELTA: "03ModBfe.pac"}
 ORIGINAL = ("Update.pac", "Update2.pac")
 UPDATE2_SHA256 = "9ce06842d8bb279b2b2af745c46102bd6649404aed4bc8cb7345cef8b9383c98"
 UPDATE2_SYSTEM_SHA256 = "7d55a6b96ade5630e23baca0cbf9723002e8c4a371ca93a8a504ac3fcc804ee1"
 NAMED_SYSTEM_SHA256 = "8d37293c26e7df29e0c1b0c0cd059ca9cfb6f2a6ec469f3c5f693758fcaa6da4"
-REPLACE = ("game/" + EXE, "game/" + CONFIG, MANUAL, SWITCH, BUILD)
-OLD_PAIR = ("game/" + trio.PATCH, trio.PATCH)
-NEW_PAIR = ("game/" + PATCH, PATCH)
-METADATA = (MANUAL, SWITCH, BUILD)
+REPLACE = ("game/" + EXE, "game/" + CONFIG, MANUAL, BUILD)
+OLD_PATCH = ("game/" + trio.PATCH,)
+LIVE = "game/" + PATCH
 # Genha v2 replaces exactly these R6 battle assets. The portraits, HUD, shared
 # sounds and other characters remain part of the cumulative 05 contract.
 GENHA_LINES = ("0101 0102 0103 0104 0201 0202 0301 0401 0402 0501 0502 0503 "
@@ -58,8 +56,8 @@ def system_names(files):
     return b"".join(Path(name).stem.encode("ascii") + b"\0" for name in files)
 
 
-OLD_NAMES = system_names((*ORIGINAL, *RENAMES, trio.PATCH))
-NEW_NAMES = system_names((*ORIGINAL, *RENAMES.values(), PATCH))
+OLD_NAMES = system_names((*ORIGINAL, *RENAMES, base.VOICE, trio.PATCH))
+NEW_NAMES = system_names((*ORIGINAL, *RENAMES.values(), VOICE, PATCH))
 
 
 def has_table(data, names):
@@ -74,10 +72,10 @@ def renamed_system(data):
     return data.replace(OLD_NAMES, NEW_NAMES)
 
 
-def check_system_pair(primary, alternate):
+def check_system(*paths):
     """DX reads Config first and then reloads system.dat through the patch chain.
 
-    Both 05 packs must override the official 1.08 table. Otherwise the second
+    The cumulative 05 must override the official 1.08 table. Otherwise the second
     pass searches for Update7..3 and loses the MOD packs it opened on startup.
     """
     official = bounded(base.RELEASE / "game" / "Update2.pac", base.RELEASE)
@@ -89,7 +87,7 @@ def check_system_pair(primary, alternate):
         require(sha256(original).hexdigest() == UPDATE2_SYSTEM_SHA256, "Changed Update2.pac system.dat")
         expected = renamed_system(original)
         require(sha256(expected).hexdigest() == NAMED_SYSTEM_SHA256, "Unexpected 1.08 system.dat replacement")
-        for path in (primary, alternate):
+        for path in paths:
             pack = Archive(bounded(path), stack)
             require("system.dat" in pack.members and pack.read("system.dat") == expected,
                     f"Missing or incorrect 1.08 system.dat in {path}")
@@ -122,39 +120,36 @@ def build_sources(build):
             and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete eight-player build")
     require(data["packageKind"] == "eight" and data["sourceExeSha256"] == second.SECOND_EXE,
             "Unexpected eight-player build or input executable")
-    src = {k: bounded(data[k], run) for k in ("exe", "pac", "alternateVoicePac", "assetRoot")}
-    require(src["exe"].name == EXE and src["pac"].name == PATCH
-            and src["alternateVoicePac"] == src["pac"].parent / "alternate" / PATCH,
-            "Expected paired 05ModBfe archives and BaldrSky.exe")
-    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256"), ("alternateVoicePac", "alternateVoiceSha256")):
+    src = {k: bounded(data[k], run) for k in ("exe", "pac", "assetRoot")}
+    require(src["exe"].name == EXE and src["pac"].name == PATCH and "alternateVoicePac" not in data,
+            "Expected one 05ModBfe archive and BaldrSky.exe")
+    for key, digest in (("exe", "exeSha256"), ("pac", "pacSha256")):
         require(record(src[key])["sha256"] == data[digest], f"Build hash differs for {key}")
     return src
 
 
 def installed_base():
     if "eightUpdate" in load(base.RELEASE / BUILD):
-        return check_installed()
+        return check_installed(allow_legacy=True)
     previous = trio.check_installed()
     files = previous["gameFiles"]
     require(files[EXE]["sha256"] == second.TRIO_EXE and set(ORIGINAL) <= files.keys()
             and not (set(RENAMES.values()) | {PATCH}) & files.keys(), "Expected an installed first trio release")
-    second.verify_pair(previous, previous["trioUpdate"])
+    second.verify_update(previous, previous["trioUpdate"])
     return previous
 
 
 def check_genha_replacement(src, members):
-    """Both voice tables must resolve the new clips and no sheet may point at a removed PNG."""
+    """The voice table must resolve the new clips and no sheet may point at a removed PNG."""
     clips = {f"genha{code}" for code in GENHA_LINES} | {"genhasilent"}
     require({"genha.spm", "genha_021_0001.png"} | {name + ".ogg" for name in clips} <= members.keys(),
             "Incomplete Genha replacement media")
     with ExitStack() as stack:
-        for path in (src["pac"], src["alternateVoicePac"]):
-            archive = Archive(bounded(path), stack)
-            voices = archive.read("batvoice.grp").lower()
-            require(all(name.encode("ascii") + b"\0" in voices for name in clips)
-                    and not any(f"genha{code}_v1".encode("ascii") in voices for code in GENHA_LINES),
-                    f"Stale or missing Genha voice in {path}")
-        # inspect_archives already compared all non-voice members byte for byte.
+        archive = Archive(bounded(src["pac"]), stack)
+        voices = archive.read("batvoice.grp").lower()
+        require(all(name.encode("ascii") + b"\0" in voices for name in clips)
+                and not any(f"genha{code}_v1".encode("ascii") in voices for code in GENHA_LINES),
+                "Stale or missing Genha voice")
         for key in members:
             if key.endswith(".spm"):
                 spm = archive.read(key).lower()
@@ -180,58 +175,26 @@ def inspect(build):
         check_config(base.RELEASE / "game" / CONFIG, src["config"])
         # Migration renames the installed archives instead of copying staged files.
         for original, name in RENAMES.items():
-            expected = previous["tooruVoice"]["alternate"] if name == VOICE else files[original]
+            expected = files[original]
             require(record(bounded(NAMED / name, NAMED)) == expected, f"Rename would change bytes: {name}")
-    check_system_pair(src["pac"], src["alternateVoicePac"])
-    members, alternate_voice = trio.inspect_archives(src, {"batvoice.grp"})
+    check_system(src["pac"])
+    members = compare_loose(src["pac"], src["assetRoot"])
+    check_tooru(src["pac"])
     required = second.REQUIRED | {"leviathan.mek", "leviathan2.mek"} | old["members"].keys()
     if "eightUpdate" in previous and required - members.keys() == GENHA_RETIRED:
         check_genha_replacement(src, members)
         required -= GENHA_RETIRED
+    missing = required - members.keys()
+    if missing and "eightUpdate" in previous and missing <= old["members"].keys() and "secondBuild" in load(build):
+        # The installed 01/02/03 may predate actions now inherited from a full 03.
+        # Only carry forward old bytes also present in the same Java build chain.
+        from verify_assembly import cumulative, full_archive
+        source = primary_path(previous)
+        target = bounded(WORK / build.parent.name / "cumulative" / PATCH, WORK)
+        src["pac"] = cumulative(source, full_archive(load(build)), src["pac"], target)
+        members.update({key: old["members"][key] for key in missing})
     require(required <= members.keys(), "Incomplete cumulative 05ModBfe package")
-    return previous, src, members, alternate_voice
-
-
-def check_cases(names, files, alternate4, alternate5):
-    facts, primary = {}, []
-    for name in names:
-        require(name and Path(name).name == name and name not in (".", "..") and name not in facts,
-                "Invalid or duplicate case name")
-        directory = bounded(base.RUNTIME / name, base.RUNTIME)
-        manifest_path = bounded(directory / "manifest.json", directory)
-        state_path = bounded(directory / "state.json", directory)
-        manifest, state = load(manifest_path), load(state_path)
-        digest = record(manifest_path)["sha256"]
-        require(Path(manifest["case"]) == directory == Path(state["case"]) and state["status"] == "exited"
-                and state["exit_code"] == 0 and state["background_complete"] and not state.get("failure")
-                and not state["guard_violations"] and state["external_write_count"] == 0
-                and state["manifest_sha256"] == digest, f"Incomplete or unsafe runtime case {name}")
-        alternate = VOICE in manifest["game_files"]
-        expected = files.copy()
-        if alternate:
-            expected[VOICE], expected[PATCH] = alternate4, alternate5
-        else:
-            primary.append(name)
-        for actual in (manifest["game_files"], state["game_files"], state["game_files_after"]):
-            changed = sorted((actual.keys() ^ expected.keys()) |
-                             {k for k in actual.keys() & expected.keys() if actual[k] != expected[k]})
-            require(not changed, f"Runtime bytes differ in {name}: {changed}")
-        facts[name] = dict(manifest=rel(manifest_path), manifestSha256=digest, stateSha256=record(state_path)["sha256"],
-                           alternate=alternate, exitCode=0)
-    require(primary and any(c["alternate"] for c in facts.values()), "Both ordinary and alternate cases are required")
-    return primary[0], facts
-
-
-def switch_script(files, alternate4, alternate5):
-    """Retain the tested four renames, file checks, --quiet mode and reverse-on-error logic."""
-    script = trio.switch_script(files[RENAMES[base.DELTA]], alternate4, files[PATCH], alternate5).decode("ascii")
-    for old, new in ((base.DELTA, RENAMES[base.DELTA]), (base.VOICE, VOICE), (trio.PATCH, PATCH)):
-        require(old in script, f"Unexpected switch template: {old}")
-        script = script.replace(old, new)
-    anchor = "Assert-File ([IO.Path]::Combine($game,'03ModBfe.pac'))"
-    require(script.count(anchor) == 1, "Missing switch hash check")
-    config = f"Assert-File ([IO.Path]::Combine($game,'{CONFIG}')) '{files[CONFIG]['sha256']}'; "
-    return textbytes(script.replace(anchor, config + anchor).replace(".trio-swap.tmp", ".named-swap.tmp"))
+    return previous, src, dict(sorted(members.items()))
 
 
 def prepare(build, guide, evidence, cases):
@@ -239,12 +202,10 @@ def prepare(build, guide, evidence, cases):
     require(guide.suffix.lower() == ".md" and evidence.suffix.lower() == ".json"
             and not guide.is_relative_to(base.RELEASE) and not evidence.is_relative_to(base.RELEASE)
             and isinstance(load(evidence), (dict, list)) and load(evidence), "Expected guide and nonempty JSON evidence")
-    previous, src, members, alt_voice = inspect(build)
+    previous, src, members = inspect(build)
     files = {RENAMES.get(k, k): v for k, v in previous["gameFiles"].items() if k != trio.PATCH}
     files[EXE], files[CONFIG], files[PATCH] = record(src["exe"]), record(src["config"]), record(src["pac"])
-    alt4 = previous["tooruVoice"]["alternate"]
-    alt5 = record(src["alternateVoicePac"])
-    primary, facts = check_cases(cases, files, alt4, alt5)
+    primary, facts = base.cases_for(cases, files)
     manual = base.render_guide(guide, evidence)
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
@@ -253,7 +214,6 @@ def prepare(build, guide, evidence, cases):
         if build.parent.parent == INIT / "runs":
             title = "局部更新验收记录" if build.parent.name.startswith("run_local_") else "初始器验收记录"
         manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
-    switch = switch_script(files, alt4, alt5)
     release = dict(previous)
     refresh = "eightUpdate" in previous
     release.pop("trioUpdate", None)
@@ -261,33 +221,33 @@ def prepare(build, guide, evidence, cases):
                    gameplayTestedCases=list(facts), gameFiles=dict(sorted(files.items())), fileCount=len(files),
                    bytes=sum(item["size"] for item in files.values()), manualSha256=info(manual)["sha256"])
     release["incrementalUpdate"] = dict(previous["incrementalUpdate"], file=RENAMES[base.DELTA])
-    release["tooruVoice"] = dict(previous["tooruVoice"], alternateFile=VOICE, switch=info(switch))
-    release["eightUpdate"] = dict(file=PATCH, alternate=alt5, members=members, alternateVoiceSha256=alt_voice,
+    release["tooruVoice"] = check_tooru(src["pac"])
+    release["eightUpdate"] = dict(file=PATCH, members=members,
                                   receipt=rel(build), receiptSha256=record(build)["sha256"],
                                   previousInstallationBuild=previous["sourceBuild"])
     release["eightAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
-    before = METADATA + NEW_PAIR if refresh else REPLACE + OLD_PAIR
+    legacy = refresh and "alternate" in previous["eightUpdate"]
+    before = (MANUAL, BUILD, LIVE) if refresh else REPLACE + OLD_PATCH
+    if legacy:
+        before += (SWITCH, PATCH, "game/" + VOICE if (base.RELEASE / "game" / VOICE).exists() else VOICE)
     inputs = dict(build=rel(build), guide=rel(guide), guideSha256=record(guide)["sha256"], evidence=rel(evidence),
-                  cases=cases, alternate=alternate_active() if refresh else trio.alternate_active(),
-                  before={k: record(base.RELEASE / k) for k in before})
+                  cases=cases, refresh=refresh, before={k: record(base.RELEASE / k) for k in before})
     if refresh:
-        inputs["refresh"] = True  # Preserve existing migration receipts byte for byte.
-    if build.parent.parent == INIT / "runs":
         import mod_zip
         if os.path.lexists(mod_zip.OUTPUT):
             inputs["previousZip"] = mod_zip.pin_default(previous)
-    return dict(schema=SCHEMA, inputs=inputs, release=release), src, manual, switch
+    return dict(schema=SCHEMA, inputs=inputs, release=release), src, manual
 
 
 def generate(build, guide, evidence, cases):
-    data, _, _, _ = prepare(build, guide, evidence, cases)
+    data, _, _ = prepare(build, guide, evidence, cases)
     # Rollback moves the prior archives home and keeps the sealed candidate.
     directory = bounded(WORK / data["release"]["sourceBuild"], WORK)
     backup = bounded(directory / "rollback", directory)
     path = bounded(directory / "candidate.json", directory)
     if backup.exists():
         seal = bounded(backup / "candidate.sha256", backup)
-        require(path.is_file() and seal.is_file() and not any(os.path.lexists(backup / name) for name in OLD_PAIR + NEW_PAIR)
+        require(path.is_file() and seal.is_file() and not any(os.path.lexists(backup / name) for name in (*OLD_PATCH, LIVE, VOICE, "game/" + VOICE, PATCH, SWITCH))
                 and seal.read_bytes() == record(path)["sha256"].encode("ascii")
                 and path.read_bytes() == jsonbytes(data), "Cannot replace or reuse a changed delivery candidate")
         return path
@@ -308,53 +268,63 @@ def verify_candidate(path):
     return result
 
 
-def alternate_active():
-    return (base.RELEASE / "game" / VOICE).exists()
+def primary_path(receipt):
+    """Only migration may need to read a parked default 05."""
+    root = base.RELEASE
+    if "alternate" in receipt["eightUpdate"] and (root / "game" / VOICE).exists():
+        return root / PATCH
+    return root / LIVE
 
 
-def inventory_for(receipt, alternate):
-    files = receipt["gameFiles"].copy()
-    if alternate:
-        files[VOICE] = receipt["tooruVoice"]["alternate"]
-        files[PATCH] = receipt["eightUpdate"]["alternate"]
-    return files
+def check_legacy(data, files):
+    """Recognize the two previous layouts solely for migration and rollback."""
+    root = base.RELEASE
+    voice, update = data["tooruVoice"], data["eightUpdate"]
+    require(voice["alternateFile"] == VOICE and voice["switchFile"] == SWITCH
+            and record(root / SWITCH) == voice["switch"]
+            and {c["alternate"] for c in data["eightAcceptance"]["cases"].values()} == {True, False},
+            "Unexpected legacy voice installation")
+    active = (root / "game" / VOICE).exists()
+    outer = {"game", BUILD, MANUAL, SWITCH, PATCH}
+    if active:
+        files[VOICE] = voice["alternate"]
+        files[PATCH] = update["alternate"]
+    else:
+        outer.add(VOICE)
+        require(record(root / VOICE) == voice["alternate"], "Changed parked 04ModBfe")
+    require(record(root / PATCH) == (data["gameFiles"][PATCH] if active else update["alternate"]),
+            "Changed parked 05ModBfe")
+    require({p.name for p in root.iterdir()} == outer, "Unexpected legacy installation files")
+    check_system(root / LIVE, root / PATCH)
 
 
-def check_installed(expected=None):
-    """The receipt records the primary layout even while the alternate is active."""
+def check_installed(expected=None, *, allow_legacy=False):
     root = base.RELEASE
     data = load(root / BUILD)
     if expected is not None:
         require(data == expected, "Unexpected installation receipt")
-    require(data["entry"] == "game/" + EXE and data["playerManual"] == MANUAL and "eightUpdate" in data
-            and {c["alternate"] for c in data["eightAcceptance"]["cases"].values()} == {True, False},
-            "Expected tested eight-player installation")
-    files, voice, update = data["gameFiles"], data["tooruVoice"], data["eightUpdate"]
-    require({*ORIGINAL, CONFIG, EXE, PATCH, *RENAMES.values()} - {VOICE} <= files.keys()
-            and not {*RENAMES, trio.PATCH, VOICE} & files.keys() and voice["alternateFile"] == VOICE
-            and voice["switchFile"] == SWITCH and update["file"] == PATCH
+    require(data["entry"] == "game/" + EXE and data["playerManual"] == MANUAL
+            and "eightUpdate" in data and data["eightAcceptance"]["cases"], "Expected tested eight-player installation")
+    files, update = data["gameFiles"].copy(), data["eightUpdate"]
+    require({*ORIGINAL, CONFIG, EXE, PATCH, *RENAMES.values()} <= files.keys()
+            and not {*RENAMES, base.VOICE, trio.PATCH, VOICE} & files.keys() and update["file"] == PATCH
             and len(files) == data["fileCount"] and sum(f["size"] for f in files.values()) == data["bytes"],
             "Unexpected named package layout")
-    alternate = alternate_active()
-    outer = {"game", BUILD, MANUAL, SWITCH, PATCH}
-    if not alternate:
-        outer.add(VOICE)
-        require(record(root / VOICE) == voice["alternate"], "Changed parked 04ModBfe")
-    require({p.name for p in root.iterdir()} == outer, "Unexpected installation files")
-    require(record(root / PATCH) == (files[PATCH] if alternate else update["alternate"]),
-            "Changed parked 05ModBfe")
-    require(base.inventory(root / "game") == inventory_for(data, alternate), "Installed game inventory differs")
-    # Standalone verification has no build tree or rollback archive to compare
-    # against. Check both loading passes independently of the local inventory.
+    require(record(root / MANUAL)["sha256"] == data["manualSha256"], "Guide changed")
     with ExitStack() as stack:
         config = Archive(bounded(root / "game" / CONFIG, root), stack)
         require("system.dat" in config.members, "Missing Config.pac system.dat")
         first = config.read("system.dat")
         require(has_table(first, NEW_NAMES) and OLD_NAMES not in first, "Incorrect Config.pac package table")
     require(update["members"].get("system.dat") == NAMED_SYSTEM_SHA256, "Incorrect 05 system.dat receipt")
-    check_system_pair(root / "game" / PATCH, root / PATCH)
-    require(record(root / MANUAL)["sha256"] == data["manualSha256"]
-            and record(root / SWITCH) == voice["switch"], "Guide or voice switch changed")
+    if "alternate" in update:
+        require(allow_legacy, "Migrate the previous voice-switch release first")
+        check_legacy(data, files)
+    else:
+        require({p.name for p in root.iterdir()} == {"game", MANUAL, BUILD}, "Unexpected installation files")
+        check_system(root / LIVE)
+        require(check_tooru(root / LIVE) == data["tooruVoice"], "Incorrect TOORU voice receipt")
+    require(base.inventory(root / "game") == files, "Installed game inventory differs")
     return data
 
 
@@ -390,64 +360,38 @@ def replace(undo, target, before, after):
         undo.callback(base.replace_one, target, after, before)
 
 
-def rename_packs(undo, receipt, original_alternate, current_alternate, *, restore=False):
-    """01..04 never need backup copies. 04 can occupy either folder after a switch."""
-    root = base.RELEASE
+def rename_packs(undo, receipt, *, restore=False):
     for old, new in RENAMES.items():
-        old_folder = root if new == VOICE and not original_alternate else root / "game"
-        new_folder = root if new == VOICE and not current_alternate else root / "game"
-        a, b = old_folder / old, new_folder / new
-        expected = receipt["tooruVoice"]["alternate"] if new == VOICE else receipt["gameFiles"][new]
-        move(undo, b if restore else a, a if restore else b, expected)
-
-
-def pair_records(receipt, alternate):
-    pair = (receipt["gameFiles"][PATCH], receipt["eightUpdate"]["alternate"])
-    return dict(zip(NEW_PAIR, pair[::-1] if alternate else pair, strict=True))
+        game = base.RELEASE / "game"
+        a, b = game / old, game / new
+        move(undo, b if restore else a, a if restore else b, receipt["gameFiles"][new])
 
 
 def changes(args, receipt):
-    """Derive the same small-file, outgoing and incoming archive lists in both directions."""
-    if not args.get("refresh"):
-        return REPLACE, OLD_PAIR, NEW_PAIR
+    """Derive the same small-file and outgoing archive lists for install and rollback."""
+    if not args["refresh"]:
+        return REPLACE, OLD_PATCH, True
     before = args["before"]
-    after = pair_records(receipt, args["alternate"])
-    archives = tuple(name for name in NEW_PAIR if before[name] != after[name])
-    hashes = {MANUAL: receipt["manualSha256"], SWITCH: receipt["tooruVoice"]["switch"]["sha256"]}
-    metadata = tuple(name for name, digest in hashes.items() if before[name]["sha256"] != digest) + (BUILD,)
-    return metadata, archives, archives
-
-
-def restore_voice(undo, receipt, current, backup):
-    """Undo a later voice selection by renaming, including any unchanged 05 bank."""
-    root = base.RELEASE
-    active, parked = root / "game" / VOICE, root / VOICE
-    move(undo, active if current else parked, parked if current else active, receipt["tooruVoice"]["alternate"])
-    live, spare = NEW_PAIR
-    expected = pair_records(receipt, current)
-    temp = bounded(backup / ".voice.tmp", backup)
-    move(undo, root / live, temp, expected[live])
-    move(undo, root / spare, root / live, expected[spare])
-    move(undo, temp, root / spare, expected[live])
+    metadata = (BUILD,) if before[MANUAL]["sha256"] == receipt["manualSha256"] else (MANUAL, BUILD)
+    retired = tuple(name for name in (SWITCH, VOICE, "game/" + VOICE, PATCH) if name in before)
+    replace_live = before[LIVE] != receipt["gameFiles"][PATCH]
+    outgoing = retired + ((LIVE,) if replace_live else ())
+    return metadata, outgoing, replace_live
 
 
 def install(path):
     base.game_closed()
     path = bounded(path, WORK)
-    data, src, manual, switch = verify_candidate(path)
+    data, src, manual = verify_candidate(path)
     args, receipt = data["inputs"], data["release"]
     root, files = base.RELEASE, receipt["gameFiles"]
-    alternate = args["alternate"]
-    replace_files, outgoing, incoming = changes(args, receipt)
-    changed = {MANUAL: manual, SWITCH: switch, BUILD: jsonbytes(receipt)}
-    if not args.get("refresh"):
+    replace_files, outgoing, replace_live = changes(args, receipt)
+    changed = {MANUAL: manual, BUILD: jsonbytes(receipt)}
+    if not args["refresh"]:
         changed["game/" + EXE] = verified_bytes(src["exe"], files[EXE])
         changed["game/" + CONFIG] = verified_bytes(src["config"], files[CONFIG])
         check_config(root / "game" / CONFIG, src["config"])
-    sources = (src["pac"], src["alternateVoicePac"])
-    paths = dict(zip(NEW_PAIR, sources[::-1] if alternate else sources, strict=True))
-    expected = pair_records(receipt, alternate)
-    pair = {name: verified_bytes(paths[name], expected[name]) for name in incoming}
+    patch = verified_bytes(src["pac"], files[PATCH]) if replace_live else None
     before = {name: verified_bytes(root / name, args["before"][name]) for name in replace_files}
     seal = sha256(jsonbytes(data)).hexdigest()
     require(seal == record(path)["sha256"], "Candidate changed before installation")
@@ -459,19 +403,17 @@ def install(path):
         write_once(bounded(backup / name, backup), before[name])
     write_once(bounded(backup / "candidate.sha256", backup), seal.encode("ascii"))
     base.game_closed()
-    # Register each inverse only after a successful operation. Any write, move,
-    # or final verification error unwinds all completed operations in reverse.
+    # Register the inverse of each completed operation, including retired files.
     with ExitStack() as undo:
-        if not args.get("refresh"):
-            rename_packs(undo, receipt, alternate, alternate)
+        if not args["refresh"]:
+            rename_packs(undo, receipt)
         for name in outgoing:
             move(undo, root / name, backup / name, args["before"][name])
-        for name, blob in pair.items():
-            replace(undo, root / name, None, blob)
+        if replace_live:
+            replace(undo, root / LIVE, None, patch)
         for name in replace_files:
             replace(undo, root / name, before[name], changed[name])
         check_installed(receipt)
-        require(alternate_active() == alternate, "Voice selection changed during installation")
         undo.pop_all()
 
 
@@ -485,49 +427,44 @@ def rollback(path):
     require(bounded(backup / "candidate.sha256", backup).read_text(encoding="ascii")
             == record(path)["sha256"] == sha256(jsonbytes(data)).hexdigest(), "Candidate changed since installation")
     check_installed(receipt)
-    current = alternate_active()
-    refresh = args.get("refresh")
-    replace_files, outgoing, incoming = changes(args, receipt)
+    replace_files, outgoing, replace_live = changes(args, receipt)
     original = {name: verified_bytes(backup / name, args["before"][name]) for name in replace_files}
     for name in outgoing:
         require(record(bounded(backup / name, backup)) == args["before"][name], f"Invalid archive backup {name}")
     previous = load(backup / BUILD)
-    if not refresh:
+    if not args["refresh"]:
         check_config(backup / "game" / CONFIG, root / "game" / CONFIG)
     installed = {name: bounded(root / name, root).read_bytes() for name in REPLACE}
     require(info(installed["game/" + CONFIG]) == files[CONFIG] and info(installed["game/" + EXE]) == files[EXE]
-            and info(installed[SWITCH]) == receipt["tooruVoice"]["switch"]
             and info(installed[MANUAL])["sha256"] == receipt["manualSha256"]
             and installed[BUILD] == jsonbytes(receipt), "Installation changed during rollback")
-    expected = pair_records(receipt, args["alternate"] if refresh else current)
     base.game_closed()
     with ExitStack() as undo:
-        if not refresh:
-            rename_packs(undo, receipt, args["alternate"], current, restore=True)
-        elif current != args["alternate"]:
-            restore_voice(undo, receipt, current, backup)
-        for name in incoming:
-            replace(undo, root / name, verified_bytes(root / name, expected[name]), None)
+        if not args["refresh"]:
+            rename_packs(undo, receipt, restore=True)
+        if replace_live:
+            replace(undo, root / LIVE, verified_bytes(root / LIVE, files[PATCH]), None)
         for name in outgoing:
             move(undo, backup / name, root / name, args["before"][name])
         for name in replace_files:
             replace(undo, root / name, installed[name], original[name])
-        verify, active = (check_installed, alternate_active) if refresh else (trio.check_installed, trio.alternate_active)
-        verify(previous)
-        require(active() == args["alternate"], "Failed to restore prior voice selection")
+        if args["refresh"]:
+            check_installed(previous, allow_legacy=True)
+        else:
+            trio.check_installed(previous)
         undo.pop_all()
 
 
 def main():
     args = trio.arguments(__doc__)
     if args.action == "inspect":
-        previous, _, members, _ = inspect(args.build)
-        print(f"Verified {previous['sourceBuild']}, Config.pac, 01..04 and both 05ModBfe packs ({len(members)} members)")
+        previous, src, members = inspect(args.build)
+        print(f"Verified {previous['sourceBuild']}, Config.pac, 01..03 and {src['pac']} ({len(members)} members)")
     elif args.action == "generate":
         print(generate(args.build, args.guide, args.evidence, args.cases))
     elif args.action == "verify" and args.installed:
         receipt = check_installed()
-        print("Verified", receipt["sourceBuild"], "TOORU2" if alternate_active() else "TOORU")
+        print("Verified", receipt["sourceBuild"], "TOORU (TOORU2 reserved)")
     elif args.action == "verify":
         verify_candidate(args.candidate)
         print("Verified candidate", args.candidate)
