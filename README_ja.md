@@ -23,9 +23,11 @@
   <a href="docs/README.md">資料一覧</a>
 </p>
 
+画像を表示せずに作業するには、**NeXASStageStudio-SFW.exe** または **NeXASConverter-SFW.exe** を起動します。**F8** で連動するウィンドウの表示を切り替えられます。座標表やマップ名を確認しながらコードを編集し、**F5** で検証、**Ctrl+Enter** で反映します。[SFW 操作ガイド・40–49（中国語）](docs/sfw.md)
+
 ## Stage Studio で地獄のステージを作る
 
-開発版の **Stage Studio** では、マップ上での配置に加えて、高水準の疑似コードと低水準の命令の両方で同じステージを編集できます。**Names** で表示名を英語と日本語に切り替えられます。**OVERDRIVE** は原作の 100 ステージを残し、BHE の異なるマップで 101～120 を追加します。全ステージが地獄度 101 で、4 種類の敵機が左右対称の陣形で同時に出現します。
+**NeXASStageStudio.exe** では、マップ上での配置に加えて、高水準の疑似コードと低水準の命令の両方で同じステージを編集できます。**Names** で表示名を英語と日本語に切り替えられます。**OVERDRIVE** は原作の 100 ステージを残し、BHE の異なるマップで 101～120 を追加します。全ステージが地獄度 101 で、4 種類の敵機が左右対称の陣形で同時に出現します。
 
 <p align="center">
   <a href="docimages/readme/stage-studio.webp"><img src="docimages/readme/stage-studio.webp" alt="BHE の海上通路に原作ステージ 72 の左右対称の配置を適用したステージ 110" width="100%"></a>
@@ -33,7 +35,7 @@
 
 [番号付き操作ガイド（中国語）](docs/stage-studio.md#主界面) · **01** プロジェクトと保存 · **02** 英語名と日本語名 · **03** ゲームフォルダー · **04** ステージ選択 · **05** 難易度とマップ · **06** 敵機 · **07** 自機の出現位置 · **08** 増援 · **09** スクリプト · **10** 書き出し
 
-Stage Studio は v1.3.0 のリリース後に開発版に追加されました。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
+v1.4.0 には Stage Studio が同梱されています。マップ画像とゲームデータは機体 MOD を導入したローカルの DiveX から読み込みます。 [操作方法とステージ一覧（中国語）](docs/stage-studio.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
 
 ## バルド地獄のステージを編集する
 
@@ -116,7 +118,7 @@ JavaPackager が必要とする JavaFX モジュールを含む JDK を `JAVA_HO
 mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
-依存ライブラリを含む JAR は `target/NeXAS_DX-1.3.0-FULL.jar`、Windows 向けのアプリ名は `NeXASConverter` です。
+依存ライブラリを含む JAR は `target/NeXAS_DX-1.4.0-FULL.jar`、Windows 向けのアプリ名は `NeXASConverter` です。
 
 </details>
 

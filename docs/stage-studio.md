@@ -1,14 +1,16 @@
 # Stage Studio 关卡工坊使用说明
 
+只想看代码和文字，可直接打开 **NeXASStageStudio-SFW.exe**。另见[纯文字模式图解 40–49](sfw.md)，该页不含游戏画面。按 **F8** 可在两种模式间切换。
+
 打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
 
-[01–10 主界面](#主界面) · [11–22 编队与数值](#编队与数值) · [23–25 选图](#选择地图) · [26–36 两种伪代码](#两种伪代码) · [37–39 导出](#导出与安装) · [20 关一览](#overdrive-选关表)
+[01–10 主界面](#主界面) · [11–22 编队与数值](#编队与数值) · [23–25 选图](#选择地图) · [26–36 两种伪代码](#两种伪代码) · [37–39 导出](#导出与安装) · [40–49 纯文字](sfw.md) · [20 关一览](#overdrive-选关表)
 
-本地交付目录中的 `target/NeXASStageStudio/使用说明.html` 可直接双击，支持离线放大图片。
+本地交付目录中的 `target/NeXASStageStudio/使用说明.html` 可直接双击，支持离线放大图片。只看纯文字界面可打开同目录的 `SFW.html`。
 
 **第一次使用**　先用 **01** 另存工程，再选 **04** 中的第 110 关，完成 **12** 的阵形调整，最后点 **10** 导出。想直接玩，见[玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
-工坊在 v1.3.0 发布后加入 `develop`。本地版位于 `target/NeXASStageStudio/NeXASStageStudio.exe`，也可以从开发版转换器顶部打开 **Stage Studio**。程序会查找同级的 `bhe-user-playable/game`，素材来自你本机的组合版游戏。
+[v1.4.0](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) 提供工坊和转换器的常规、SFW 两种启动方式。本地版位于 `target/NeXASStageStudio/NeXASStageStudio.exe`，也可以从转换器顶部打开 **Stage Studio**。程序会查找同级的 `bhe-user-playable/game`，素材来自你本机的组合版游戏。
 
 ## 主界面
 
@@ -178,7 +180,7 @@ when enemies <= 3 wait 90 {
 使用项目的 JDK 17 和 Maven 配置执行 `mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile`。在 IDE 中启动 [StageStudioApplication](../src/main/java/com/giga/nexas/stage/studio/StageStudioApplication.java)，或在转换器顶部打开 **Stage Studio**。可用启动参数 `--game=D:\Games\DiveX\game` 指定本地游戏目录。当前工坊只编译自己的结构化工程，不会改写原版地图地形。
 
 ```powershell
-./tools/Invoke-BheChecks.ps1 -Test 'HellStageCompilerTest,OverdriveTest,HellPilotAiTest,StudioTest,EnglishStudioTest,EncounterScriptTest,NativeStageScriptTest,ScriptDraftTest,BheArenaAssetsTest'
+./tools/Invoke-BheChecks.ps1 -Test 'HellStageCompilerTest,OverdriveTest,HellPilotAiTest,StudioTest,EnglishStudioTest,EncounterScriptTest,NativeStageScriptTest,ScriptDraftTest,SfwModeTest,MainViewFxmlSmokeTest,MainViewHellEditorInteractionTest,BheArenaAssetsTest'
 ```
 
 `StudioTest` 的实包往返测试使用本机试玩目录。没有完整游戏时仍可运行纯工程、历史、编译器和 AI 的基础检查。原始角色素材测试还需要从组合版提取的 MEK/WAZ。发布和验收入口见[关卡版交付](../tools/bfe_delivery/README.md#关卡版交付)。

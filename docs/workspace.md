@@ -4,6 +4,12 @@
 
 桌面窗口标题是 **NeXAS DX Converter**。从 [MainApplication](../src/main/java/com/giga/nexas/MainApplication.java) 启动后，上方的 **Engine** 选择格式分支，**Workspace**、**Hell Script** 和 **BSDX Resources** 切换工作模式。最后一项目前只显示占位提示。
 
+## SFW 纯文字模式
+
+直接运行 `NeXASConverter-SFW.exe` 或 `NeXASStageStudio-SFW.exe`。常规入口可加 `--sfw`。按 **F8** 或点 **SFW**，从转换器打开的工坊会同步切换。独立启动的两个进程各自控制显示。要从第一帧起就不显示游戏图片，请使用 SFW 入口。
+
+**Hell Script** 保留地图名称和资源前缀，**Choose Map** 通过编号或名称搜索，双击文字行或按 **OK** 确认。**Stage Studio** 将画布换成可编辑脚本和坐标表。见[图解 40–49](sfw.md)。切换视图不改游戏文件，工程、角色名及脚本中的文字保持原样。
+
 ## 第一次导出和回写
 
 用仓库中的 [Kou.waz](../src/main/resources/game/bsdx/waz/Kou.waz) 练习时，建议把原始输入、导出的 JSON 和回写的二进制分成三个目录。
@@ -59,3 +65,16 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\your-output\Kou.waz'
 4. 同名文件优先从 `mod/` 读取。需要写入时，[覆盖会话](../src/main/java/com/giga/nexas/controller/model/BsdxOverlayResourceSession.java)在工作目录下维护副本。检查 `mod/` 的变化后，可用 **Package Update4.pac** 生成 `mod/pac/Update4.pac`。打包器只收集 `mod/` 顶层的普通文件并排除 PAC。
 
 这条命令面向关卡编辑。角色组合包使用 [Invoke-ModPipeline.ps1](../tools/Invoke-ModPipeline.ps1)，启动位置、产物名称和验收范围见[构建与交付](../tools/bfe_delivery/README.md)。
+
+## 打包四个 Windows 启动器
+
+使用带 JavaFX 模块的 JDK 17 和 PowerShell 7。从仓库根目录执行下列命令，先按首页的 Maven 打包说明生成带依赖的 JAR。将 JAR 与许可证放在单独的输入目录中，确保目录里没有游戏数据。每次打包使用空的输出目录。
+
+```powershell
+$inputDir = New-Item -ItemType Directory -Path target/desktop-input
+$jar = 'NeXAS_DX-1.4.0-FULL.jar'
+Copy-Item -LiteralPath "target/$jar", 'LICENSE' -Destination $inputDir
+./tools/New-DesktopImage.ps1 -InputDirectory $inputDir.FullName -MainJar $jar
+```
+
+[打包脚本](../tools/New-DesktopImage.ps1) 也接受普通应用 JAR 加同目录运行时依赖的布局，JavaFX 由 JDK 提供。只分发 `target/desktop/NeXASConverter` 整个目录。四个入口共享同一份运行库，SFW 入口设置 `-Dnexas.sfw=true`，传入 `--game=...` 时仍然生效。
