@@ -103,7 +103,7 @@ Set `JAVA_HOME` to a JDK containing the JavaFX modules required by JavaPackager.
 mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
-The shaded JAR is `target/NeXAS_DX-1.2.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
+The shaded JAR is `target/NeXAS_DX-1.3.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
 
 </details>
 

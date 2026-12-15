@@ -103,7 +103,7 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
-带依赖的 JAR 为 `target/NeXAS_DX-1.2.0-FULL.jar`，Windows 打包名称为 `NeXASConverter`。
+带依赖的 JAR 为 `target/NeXAS_DX-1.3.0-FULL.jar`，Windows 打包名称为 `NeXASConverter`。
 
 </details>
 

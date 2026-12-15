@@ -103,7 +103,7 @@ JavaPackager が必要とする JavaFX モジュールを含む JDK を `JAVA_HO
 mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
 ```
 
-依存ライブラリを含む JAR は `target/NeXAS_DX-1.2.0-FULL.jar`、Windows 向けのアプリ名は `NeXASConverter` です。
+依存ライブラリを含む JAR は `target/NeXAS_DX-1.3.0-FULL.jar`、Windows 向けのアプリ名は `NeXASConverter` です。
 
 </details>
 
