@@ -1,5 +1,5 @@
 """Exercise the local Hell delivery on small, private PACs and an isolated six-file export."""
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 from io import StringIO
 from pathlib import Path
 import struct
@@ -8,10 +8,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import bhe_init
 import hell
 import mod_zip
 import named
 import publish as base
+from pac import Archive
 from test_named import RESERVE, voice_table
 from test_trio import archive
 import verify_assembly
@@ -30,6 +32,21 @@ def mek(name, extended):
     ai = struct.pack("<I", 1 + extended) + old_table + (suffix if extended else b"")
     head = struct.pack("<6I", 24, 28, 32, 36, 36 + len(ai), 40 + len(ai))
     return head + b"bodypair" + struct.pack("<I", 1) + ai + b"vocal" + name.encode("ascii")
+
+
+def map_group(lanes=1, *, native=1, value=17, fill=(), sprite=11):
+    def group(resource, count, se_value, padding):
+        # Each active map has an object record and a sprite, SE and voice lane bank.
+        row = struct.pack("<I", 1) + b"Name\0Code\0" + resource + b"\0"
+        row += struct.pack("<6i", 1, 1, 4, 3, 2, 1)
+        row += struct.pack("<3i", 1, 1, sprite)
+        row += struct.pack("<3i", count, 1, se_value)
+        for _ in range(count - 1):
+            row += struct.pack(f"<I{len(padding)}i", len(padding), *padding)
+        return row + struct.pack("<3i", 1, 1, 42)
+
+    return (struct.pack("<II", 4, 0) + group(b"native", native, 9, ())
+            + group(b"bhe_area", lanes, value, fill) + group(b"BHE_already_full", 4, 7, ()))
 
 
 def stage_data(stages, append):
@@ -81,7 +98,8 @@ class HellDeliveryTest(unittest.TestCase):
             path.write_bytes(archive(entries))
             self.base_packs.append(path)
         self.original = {"system.dat": named.renamed_system(official), "BatVoice.grp": voice_table(),
-                         "asset.ogg": b"unchanged"}
+                         "asset.ogg": b"unchanged", "MapGroup.grp": map_group(),
+                         "SeGroup.grp": struct.pack("<5I", 4, 0, 0, 0, 0)}
         self.original.update({"Tooru" + n + ".ogg": b"reserve" for n in RESERVE})
         self.original.update({key.capitalize(): mek(key, False) for key in hell.MEKS})
         self.old = self.root / "previous.pac"
@@ -111,14 +129,15 @@ class HellDeliveryTest(unittest.TestCase):
         self.proof.write_bytes(base.jsonbytes({"case": "test"}))
         self.write()
 
-    def write(self, *, append=True, changes=None, extra=None):
+    def write(self, *, append=True, changes=None, extra=None, stages_only=False):
         data = {k: mek(k, True) for k in hell.MEKS}
         data.update(stage_data(self.stages, append))
         data.update(changes or {})
         members = dict(self.original)
         names = {key.casefold(): key for key in members}
         for name, blob in data.items():
-            (self.assets / name).write_bytes(blob)
+            if not stages_only or name.casefold() not in hell.MEKS:
+                (self.assets / name).write_bytes(blob)
             members[names.get(name, name)] = blob
         members.update(extra or {})
         self.pac.write_bytes(archive(members))
@@ -197,6 +216,215 @@ class HellDeliveryTest(unittest.TestCase):
             self.write(changes={"sou.mek": source.replace(before, after)})
             with self.assertRaises(ValueError):
                 self.prepare()
+
+    def install_fixture(self):
+        previous_zip = base.record(mod_zip.OUTPUT)
+        build = self.prepare()
+        self.case()
+        candidate = named.generate(build, self.guide, self.proof, ["test"])
+        self.assertEqual(previous_zip, named.verify_candidate(candidate)[0]["inputs"]["previousZip"])
+        named.install(candidate)
+        mod_zip.export(replace_verified=True)
+        mod_zip.export(check=True)
+        return candidate
+
+    def test_repeated_stage_refresh_preserves_first_meks_and_rollback_chain(self):
+        mod_zip.export()
+        self.install_fixture()
+        original = named.check_installed()
+        history = []
+        for number, compact in enumerate((True, False), start=1):
+            previous = named.check_installed()
+            before = base.record(mod_zip.OUTPUT)
+            self.assets = self.inputs / f"refresh-{number}"
+            self.assets.mkdir()
+            self.stages[0].update(mapId=number + 30, title=f"再戦{number}")
+            self.project.write_bytes(base.jsonbytes({"stages": self.stages}))
+            code = stage_data(self.stages, True)["HellEX001.bin"] + bytes([number])
+            self.write(changes={"HellEX001.bin": code}, stages_only=compact)
+            self.assertEqual(22 if compact else 42, len(list(self.assets.iterdir())))
+            candidate = self.install_fixture()
+            current = named.check_installed()
+            history.append((candidate, previous, before))
+            self.assertEqual(current["hellUpdate"]["originalMeks"], original["hellUpdate"]["originalMeks"])
+            self.assertEqual(current["eightUpdate"]["previousInstallationBuild"], previous["sourceBuild"])
+            self.assertEqual(current["gameFiles"][named.CONFIG], original["gameFiles"][named.CONFIG])
+            old = previous["eightUpdate"]["members"]
+            new = current["eightUpdate"]["members"]
+            self.assertEqual(old.keys(), new.keys())
+            self.assertEqual({key for key in old if old[key] != new[key]}, {"hellconfig.dat", "hellex001.bin"})
+        self.verify_pipeline()
+        for candidate, previous, before in reversed(history):
+            named.rollback(candidate)
+            mod_zip.restore(candidate)
+            self.assertEqual(previous, named.check_installed())
+            self.assertEqual(before, base.record(mod_zip.OUTPUT))
+
+    def test_stage_refresh_rejects_mek_drift_partial_inputs_and_unrelated_changes(self):
+        full = self.assets
+        self.assets = self.inputs / "stages-only"
+        self.assets.mkdir()
+        self.write(stages_only=True)
+        with self.assertRaises(ValueError):
+            self.prepare()  # A first installation still needs every AI patch.
+        compact = self.assets
+        self.assets = full
+        mod_zip.export()
+        self.install_fixture()
+        before = named.check_installed()
+        altered = mek("sou.mek", True).replace(struct.pack("<I", 500), struct.pack("<I", 501), 1)
+        for folder in (compact, full):
+            self.assets = folder
+            self.write(changes={"sou.mek": altered}, stages_only=folder == compact)
+            with self.assertRaisesRegex(ValueError, "sou.mek"):
+                self.prepare()
+        self.write()
+        (self.assets / "sou.mek").write_bytes(altered)
+        with self.assertRaisesRegex(ValueError, "sou.mek"):
+            self.prepare()
+        self.assets = compact
+        for changes in ({"asset.ogg": b"changed"}, {"extra.dat": b"extra"}):
+            self.write(stages_only=True, extra=changes)
+            with self.assertRaises(ValueError):
+                self.prepare()
+        self.write(stages_only=True)
+        (compact / "sou.mek").write_bytes(mek("sou.mek", True))
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.assertEqual(before, named.check_installed())
+
+    def arena_fixture(self):
+        # One usable arena, one with an occupied bank, and one with a missing foreground.
+        def entry(name, busy):
+            result = struct.pack("<I", 1) + b"Name\0Code\0" + name + b"\0"
+            return (result + struct.pack("<4I", 1, 0, 1, busy) + bytes(4 * busy)
+                    + struct.pack("<6I", 4, 0, 0, 0, 0, 0))
+
+        self.original["MapGroup.grp"] = (struct.pack("<I", 375) + bytes(4 * 372)
+                                         + entry(b"bhe_area", 0) + entry(b"bhe_busy", 1) + entry(b"bhe_bad", 0))
+        scroll = "../../00：オブジェクト素材/20：スクロール背景/".encode("cp932")
+        image = b"bhe_bg.png"
+        source = (b"MAPDATA VER-0.90\0" + struct.pack("<II", 1, 1) + bytes(10 + 6 * 4)
+                  + (b"\0" + bytes(20)) * 4 + scroll + image + b"\0" + bytes(20)
+                  + (b"\0" + bytes(20)) * 3 + bytes(9 * 4) + b"fg.png\0bhe_sprite.spm\0")
+        sprite = (b"SPM VER-2.00\0" + struct.pack("<II", 1, 1) + bytes(36) + struct.pack("<I", 1)
+                  + bytes(28 + 56) + struct.pack("<I", 1) + b"Native.PNG\0" + bytes(8))
+        bank = {"bhe_area.map": source, "fg.png": b"foreground", "bhe_bg.png": b"scroll",
+                "bhe_sprite.spm": sprite, "bhe_busy.map": source.replace(b"bhe_sprite", b"bhe_busy"),
+                "bhe_busy.spm": sprite.replace(b"Native.PNG", b"Private.PNG"),
+                "bhe_bad.map": source.replace(b"fg.png", b"missing.png")}
+        self.base_packs[0].write_bytes(archive(bank))
+        (self.game / named.PATCH).write_bytes(archive(self.original))
+        receipt = base.load(base.RELEASE / base.BUILD)
+        receipt["gameFiles"] = files = base.inventory(self.game)
+        receipt["bytes"] = sum(v["size"] for v in files.values())
+        receipt["eightUpdate"]["members"]["mapgroup.grp"] = base.info(self.original["MapGroup.grp"])["sha256"]
+        (base.RELEASE / base.BUILD).write_bytes(base.jsonbytes(receipt))
+        self.write()
+        mod_zip.export()
+        self.install_fixture()
+        self.assets = self.inputs / "compact-arena"
+        self.assets.mkdir()
+        self.media = self.root / "BHE"
+        self.media.mkdir()
+        image = b"\x89PNG\r\n\x1a\nsample"
+        (self.media / "NATIVE.png").write_bytes(image)
+        (self.media / "private.png").write_bytes(image)
+        return {"bhe_area.map": source.replace(scroll, b""), "native.png": image}
+
+    def test_arena_png_rejects_nested_compression_and_local_overlay_keeps_png_raw(self):
+        extras = self.arena_fixture()
+        data = extras["native.png"] + bytes(1024)
+        (self.media / "NATIVE.png").write_bytes(data)
+        self.write(stages_only=True, extra=extras | {"native.png": data})
+        with self.assertRaisesRegex(ValueError, "uncompressed"):
+            hell.prepare(self.assets, self.pac, self.project, bhe_resources=self.media)
+        overlay = self.inputs / "local.pac"
+        # Editing an image in a subsequent run must not reintroduce a compressed PNG.
+        replacement = data + b"edited"
+        bhe_init.overlay(self.pac, overlay, {"native.png": ("NATIVE.PNG", replacement)})
+        with ExitStack() as stack:
+            patch_file = Archive(overlay, stack)
+            self.assertEqual(patch_file.read("native.png"), replacement)
+            self.assertEqual(patch_file.members["native.png"][2:], (len(replacement), len(replacement)))
+
+    def test_exact_native_arena_images_and_only_scroll_slot_changes(self):
+        extras = self.arena_fixture()
+        before = named.check_installed()
+        for bad in ({"native.png": extras["native.png"]},
+                    {"bhe_area.map": extras["bhe_area.map"]},
+                    extras | {"private.png": extras["native.png"]},
+                    extras | {"native.png": extras["native.png"] + b"change"},
+                    extras | {"bhe_area.map": extras["bhe_area.map"].replace(b"fg.png", b"wrong.png")}):
+            self.write(stages_only=True, extra=bad)
+            with self.assertRaises(ValueError):
+                hell.prepare(self.assets, self.pac, self.project, bhe_resources=self.media)
+        self.write(stages_only=True, extra=extras)
+        with self.assertRaises(ValueError):
+            self.prepare()
+        build = hell.prepare(self.assets, self.pac, self.project, bhe_resources=self.media)
+        _, _, members = named.inspect(build)
+        self.assertEqual(members.keys() - before["eightUpdate"]["members"].keys(), extras.keys())
+        self.case()
+        candidate = named.generate(build, self.guide, self.proof, ["test"])
+        (self.media / "NATIVE.png").write_bytes(b"wrong")
+        with self.assertRaises(ValueError):
+            named.verify_candidate(candidate)
+        (self.media / "NATIVE.png").write_bytes(extras["native.png"])
+        named.install(candidate)
+        mod_zip.export(replace_verified=True)
+        (self.media / "NATIVE.png").unlink()
+        current = named.check_installed()
+        self.assertEqual([372], current["hellUpdate"]["arenaMedia"]["maps"])
+        self.assertEqual({"bhe_area.map": [4]}, current["hellUpdate"]["arenaMedia"]["scrollSlots"])
+        self.assertEqual(members, current["eightUpdate"]["members"])
+        self.assertEqual(members, named.inspect(self.prepare())[2])
+        named.rollback(candidate)
+        mod_zip.restore(candidate)
+        self.assertEqual(before, named.check_installed())
+
+    def test_se_lane_count_uses_last_mounted_bank_when_absent_from_05(self):
+        for count, path in enumerate(self.base_packs, start=1):
+            path.write_bytes(archive({"SeGroup.grp": struct.pack("<I", count) + bytes(count * 4)}))
+        self.pac.write_bytes(archive({"MapGroup.grp": map_group()}))
+        with ExitStack() as stack:
+            mounted = Archive(self.pac, stack)
+            self.assertEqual(3, hell.se_group_count(mounted))
+            self.assertEqual(map_group(lanes=3), hell.padded_maps(map_group(), hell.se_group_count(mounted)))
+
+    def test_map_refresh_accepts_only_empty_bhe_se_lanes_and_keeps_pipeline_comparison(self):
+        mod_zip.export()
+        self.install_fixture()
+        prior = named.check_installed()
+        self.assets = self.inputs / "with-map"
+        self.assets.mkdir()
+        padded = map_group(lanes=4)
+        for wrong in (map_group(lanes=3), map_group(lanes=5), map_group(lanes=4, native=4),
+                      map_group(lanes=4, value=666), map_group(lanes=4, fill=(0,)),
+                      map_group(lanes=4, sprite=12), padded + b"junk"):
+            self.write(changes={"MapGroup.grp": wrong}, stages_only=True)
+            with self.assertRaisesRegex(ValueError, "MapGroup"):
+                self.prepare()
+        self.write(changes={"MapGroup.grp": padded}, stages_only=True)
+        candidate = self.install_fixture()
+        current = named.check_installed()
+        self.assertEqual(current["eightUpdate"]["members"]["mapgroup.grp"], base.info(padded)["sha256"])
+        self.assertEqual(prior["hellUpdate"]["originalMeks"], current["hellUpdate"]["originalMeks"])
+        installed = [*self.base_packs, self.game / named.PATCH]
+        fresh = [*self.base_packs, self.old]
+        with self.assertRaisesRegex(ValueError, "mapgroup.grp"):
+            verify_assembly.compare_layers(installed, fresh, hell_update=current["hellUpdate"])
+        self.old.write_bytes(archive(self.original | {"MapGroup.grp": padded}))
+        verify_assembly.compare_layers(installed, fresh, hell_update=current["hellUpdate"])
+        # A later 22-file update must preserve the repair without needing the original loose MapGroup.
+        self.assets = self.inputs / "next-stage"
+        self.assets.mkdir()
+        self.write(stages_only=True, extra={"MapGroup.grp": padded})
+        next_build = self.prepare()
+        self.assertEqual(named.inspect(next_build)[2]["mapgroup.grp"], base.info(padded)["sha256"])
+        named.rollback(candidate)
+        mod_zip.restore(candidate)
+        self.assertEqual(prior, named.check_installed())
 
     def verify_pipeline(self):
         # The rebuilt Java layers intentionally have no stage files. Build all four linked
