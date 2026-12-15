@@ -4,18 +4,18 @@ import com.giga.nexas.util.PacUtil;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** 真正解包后验收路径集合和内容；验证工作目录永远位于本次输出的父目录。 */
+/** 模式 4 逐项解压比对，其他模式仍通过原生工具解包验证。 */
 public final class PacDeliveryVerifier {
     private PacDeliveryVerifier() { }
 
     public static void verify(Path source, Path pac) throws IOException {
+        if (Mode4Archive.verifyIfSupported(source, pac)) return;
         Path workspace = Files.createTempDirectory(source.toAbsolutePath().normalize().getParent(), ".pac-verification-");
         try {
             Path copy = workspace.resolve("delivery.pac");
