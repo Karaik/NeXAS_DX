@@ -1,0 +1,229 @@
+package com.giga.nexas.stage.studio;
+
+import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.util.StringConverter;
+
+import java.nio.charset.Charset;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.UnaryOperator;
+
+import static com.giga.nexas.stage.studio.StudioControls.*;
+
+/** 按当前选择只显示一组字段。开场机和引擎分配的增援采用不同的编辑表单。 */
+final class StageInspector extends VBox {
+    private final StudioView editor;
+    private final VBox body = new VBox(13);
+    private final ScrollPane scroll = scroll(body);
+    private final Button units;
+    private final Button level;
+    private boolean stageTab, rebuilding;
+
+    StageInspector(StudioView editor) {
+        this.editor = editor;
+        style(this, "inspector");
+        setPrefWidth(300);
+        setMinWidth(267);
+        units = stretch(button("敌方编队", "编辑机体与增援规则", () -> choose(false), "tab-choice"));
+        level = stretch(button("关卡设置", "修改标题、地图和地狱度", () -> choose(true), "tab-choice"));
+        var tabs = style(row(4, units, level), "tabs");
+        body.setPadding(new Insets(14, 17, 18, 17));
+        getChildren().addAll(tabs, scroll);
+    }
+
+    void choose(boolean levelMode) {
+        stageTab = levelMode;
+        scroll.setVvalue(0);
+        refresh();
+    }
+
+    void refresh() {
+        rebuilding = true;
+        try {
+            units.getStyleClass().remove("active");
+            level.getStyleClass().remove("active");
+            (stageTab ? level : units).getStyleClass().add("active");
+            body.getChildren().clear();
+            if (stageTab) stageFields(editor.stage());
+            else unitFields(editor.stage());
+        } finally {
+            rebuilding = false;
+        }
+    }
+
+    private void add(Node... nodes) { body.getChildren().addAll(nodes); }
+
+    private HBox title(String text, String count) {
+        return row(8, label(text, "section-title"), spacer(), label(count, "mono", "subtle"));
+    }
+
+    private void stageFields(HellStage row) {
+        add(title("关卡信息", "STAGE"),
+                string("标题", row.title(), 30, value -> editor.field(e -> e.title = value)),
+                string("任务说明", row.description(), 210, value -> editor.field(e -> e.description = value)),
+                note("游戏使用日文编码。说明里的 @n 表示换行。"),
+                pair(number("关卡序号", row.slot(), v -> editor.field(e -> e.slot = v)),
+                        number("地狱度  0–101", row.level(), v -> editor.field(e -> e.level = v))),
+                pair(number("BGM  0–91", row.bgm(), v -> editor.field(e -> e.bgm = v)),
+                        number("玩家能量  0–200", row.playerEnergy(), v -> editor.field(e -> e.playerEnergy = v))),
+                new Separator(), title("部署中心", "WORLD"),
+                pair(number("中心 X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
+                        number("中心 Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
+                note("玩家使用选人界面选定的机体，出生点在中心正下方 400。拖动玩家标记可整体平移开场阵容。"));
+        var choose = button("选择地图", "显示地图目录", editor::chooseMap);
+        choose.setMaxWidth(Double.MAX_VALUE);
+        add(choose);
+    }
+
+    private void unitFields(HellStage stage) {
+        int wave = editor.wave();
+        if (wave > 0) {
+            var rule = stage.waves().get(wave - 1);
+            var left = button("‹", "提前这一批", () -> editor.moveWave(-1), "compact");
+            var right = button("›", "推迟这一批", () -> editor.moveWave(1), "compact");
+            left.setDisable(wave == 1);
+            right.setDisable(wave == stage.waves().size());
+            add(row(7, label("增援条件", "section-title"), spacer(), left, right,
+                    button("删除波次", "删除本批全部增援", editor::removeWave, "compact", "danger")));
+            var mode = new ComboBox<String>();
+            mode.getItems().addAll("清场后", "仅计时");
+            for (int i = 1; i <= 8; i++) mode.getItems().add("剩余 ≤ " + i);
+            mode.getSelectionModel().select(rule.remaining() == 99 ? 1 :
+                    rule.remaining() == 0 ? 0 : rule.remaining() + 1);
+            mode.setMaxWidth(Double.MAX_VALUE);
+            mode.setOnAction(ev -> {
+                int n = mode.getSelectionModel().getSelectedIndex();
+                int remaining = n == 1 ? 99 : Math.max(0, n - 1);
+                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, rule.delay())));
+            });
+            add(pair(new VBox(4, label("触发时机", "hint"), mode),
+                    number("等待帧数", rule.delay(),
+                            v -> editor.field(e -> e.condition(wave, e.waves.get(wave - 1).remaining(), v)))),
+                    note("增援按顺序排队。满足条件后开始计时，同批同时到场，出生点由游戏分配。"),
+                    new Separator());
+        }
+        var members = editor.members();
+        add(title(wave == 0 ? "开场敌机" : "增援 " + wave, members.size() + " / 8"));
+        var list = new VBox(4);
+        for (int i = 0; i < members.size(); i++) list.getChildren().add(unitRow(i, members.get(i)));
+        add(list);
+        var plus = button("＋  添加敌机", "开场也可双击地图空白处添加", editor::addUnit, "outline");
+        plus.setMaxWidth(Double.MAX_VALUE);
+        plus.setDisable(members.size() == 8);
+        add(plus, new Separator());
+        if (editor.unit() < 0) return;
+        int index = editor.unit();
+        var current = members.get(index);
+        var del = button("移除", "移除所选敌机", editor::removeUnit, "danger", "compact");
+        del.setDisable(members.size() == 1);
+        add(row(6, label("机体 " + (index + 1), "section-title"), spacer(), del));
+        var combo = new ComboBox<Integer>();
+        combo.getItems().setAll(PilotCatalog.ids(editor.library()));
+        if (!combo.getItems().contains(current.mekaId())) combo.getItems().add(current.mekaId());
+        combo.setConverter(new StringConverter<>() {
+            @Override public String toString(Integer id) {
+                return id == null ? "" : "%03d    %s".formatted(id, PilotCatalog.label(editor.library(), id));
+            }
+            @Override public Integer fromString(String value) { throw new UnsupportedOperationException(); }
+        });
+        combo.setValue(current.mekaId());
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setVisibleRowCount(12);
+        combo.setOnAction(e -> {
+            int id = combo.getValue();
+            editor.change(draft -> {
+                var old = draft.units(wave).get(index);
+                draft.enemy(wave, index, new Enemy(id, old.x(), old.y(), old.health(), old.energy()));
+            });
+        });
+        add(combo, pair(number("耐久参数", current.health(), value -> updateUnit(old ->
+                        new Enemy(old.mekaId(), old.x(), old.y(), value, old.energy()))),
+                number("初始能量", current.energy(), value -> updateUnit(old ->
+                        new Enemy(old.mekaId(), old.x(), old.y(), old.health(), value)))));
+        if (wave == 0) {
+            add(pair(number("相对 X", current.x(), v -> updateUnit(old ->
+                            new Enemy(old.mekaId(), v, old.y(), old.health(), old.energy()))),
+                    number("相对 Y", current.y(), v -> updateUnit(old ->
+                            new Enemy(old.mekaId(), old.x(), v, old.health(), old.energy())))));
+        }
+        add(row(8, label("CPU   10", "small-tag"),
+                label(HellPilotAi.supports(current.mekaId()) ? "HELL_EX  ·  专用 AI" : "原生 AI", "hint")));
+    }
+
+    private void updateUnit(UnaryOperator<Enemy> op) {
+        int wave = editor.wave(), index = editor.unit();
+        editor.field(e -> e.enemy(wave, index, op.apply(e.units(wave).get(index))));
+    }
+
+    private HBox unitRow(int index, Enemy unit) {
+        var icon = new ImageView(editor.portrait(unit.mekaId()));
+        icon.setPreserveRatio(true);
+        icon.setFitHeight(27);
+        icon.setFitWidth(40);
+        var key = label("%02d".formatted(index + 1), "mono", "subtle");
+        var name = stretch(label(PilotCatalog.label(editor.library(), unit.mekaId()), "unit-name"));
+        name.setMinWidth(42);
+        var thumbnail = new StackPane(icon);
+        thumbnail.setMinSize(32, 29);
+        var item = style(row(8, key, thumbnail, name, label("" + unit.health(), "mono", "subtle")), "unit-row");
+        if (index == editor.unit()) style(item, "selected");
+        item.setOnMouseClicked(e -> editor.pickUnit(index));
+        return item;
+    }
+
+    private static HBox pair(VBox left, VBox right) {
+        left.setPrefWidth(112);
+        right.setPrefWidth(112);
+        left.setMinWidth(68);
+        right.setMinWidth(68);
+        return row(10, stretch(left), stretch(right));
+    }
+
+    private VBox number(String name, int current, IntConsumer changed) {
+        var field = new TextField(String.valueOf(current));
+        field.setPrefColumnCount(5);
+        style(field, "numeric");
+        commit(field, value -> changed.accept(Integer.parseInt(value.strip())));
+        return new VBox(4, label(name, "hint"), field);
+    }
+
+    private VBox string(String name, String current, int maxBytes, Consumer<String> changed) {
+        TextInputControl field;
+        if (maxBytes > 30) {
+            var area = new TextArea(current);
+            area.setWrapText(true);
+            area.setPrefRowCount(3);
+            area.setPrefColumnCount(13);
+            field = area;
+        } else field = new TextField(current);
+        var count = label("", "mono", "subtle");
+        Runnable update = () -> count.setText(field.getText().getBytes(Charset.forName("windows-31j")).length + "/" + maxBytes);
+        update.run();
+        field.textProperty().addListener((o, a, b) -> update.run());
+        commit(field, text -> changed.accept(text.replace("\r\n", "\n").replace("\n", "@n")));
+        return new VBox(4, row(4, label(name, "hint"), spacer(), count), field);
+    }
+
+    private void commit(TextInputControl input, Consumer<String> apply) {
+        final String[] last = {input.getText()};
+        Runnable submit = () -> {
+            if (rebuilding || last[0].equals(input.getText())) return;
+            try {
+                apply.accept(input.getText());
+                last[0] = input.getText();
+            } catch (IllegalArgumentException ex) {
+                input.setText(last[0]);
+                editor.message(ex instanceof NumberFormatException ? "请输入整数" : ex.getMessage(), true);
+            }
+        };
+        input.focusedProperty().addListener((obs, a, focused) -> { if (!focused) submit.run(); });
+        if (input instanceof TextField field) field.setOnAction(e -> submit.run());
+    }
+}

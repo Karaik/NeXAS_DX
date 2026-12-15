@@ -7,6 +7,8 @@ import com.giga.nexas.controller.model.WorkspaceState;
 import com.giga.nexas.controller.model.WorkspaceTreeNode;
 import com.giga.nexas.controller.support.DirectoryScanner;
 import com.giga.nexas.service.engine.BinaryEngineFactory;
+import com.giga.nexas.stage.studio.StageStudioApplication;
+import javafx.stage.Stage;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
@@ -20,6 +22,25 @@ import lombok.Getter;
 public class MainViewController {
 
     @FXML private BorderPane root;
+    private Stage studioWindow;
+
+    @FXML
+    private void openStageStudio() {
+        if (studioWindow != null && studioWindow.isShowing()) {
+            studioWindow.setIconified(false);
+            studioWindow.toFront();
+            return;
+        }
+        try {
+            studioWindow = new Stage();
+            StageStudioApplication.open(studioWindow, null);
+        } catch (java.io.IOException e) {
+            var alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
+            alert.initOwner(root.getScene().getWindow());
+            alert.showAndWait();
+        }
+    }
+
     @FXML private MenuBar menuBar;
     @FXML private TreeView<WorkspaceTreeNode> tree;
     @FXML private Button inputBrowse;
