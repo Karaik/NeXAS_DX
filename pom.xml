@@ -164,6 +164,18 @@
                     <source>${java.version}</source>
                     <target>${java.version}</target>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- 纯文档包也需要对应的 class，否则每次运行角色流水线都会重编整个模块。 -->
+                    <compilerArgs>
+                        <arg>-Xpkginfo:always</arg>
+                    </compilerArgs>
+                    <!-- 以下三份文件只有历史注释，javac 不产生输出。恢复为源码时一并移除对应排除项。 -->
+                    <excludes>
+                        <exclude>com/giga/nexas/dto/bsdx/bin/consts/BinConstBackup.java</exclude>
+                        <exclude>com/giga/nexas/dto/bhe/waz/wazfactory/wazinfoclass/obj/CEventCounter.java</exclude>
+                    </excludes>
+                    <testExcludes>
+                        <testExclude>com/giga/nexas/bsdx/tmp/TestEditMekaSelectList.java</testExclude>
+                    </testExcludes>
                 </configuration>
             </plugin>
 
