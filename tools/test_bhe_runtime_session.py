@@ -1004,8 +1004,8 @@ console.log('ok');
             path.write_bytes((folder.name + path.name).encode("ascii"))
         return result
 
-    def test_named_pacs_reject_the_original_config_and_unselected_voice_before_launch(self):
-        pacs = self.named_pacs(True)
+    def test_named_pacs_reject_the_original_config_and_unselected_patch_before_launch(self):
+        pacs = self.named_pacs()
         case = self.prepare("named-preflight", pac_paths=pacs)
         manifest_path = case / "manifest.json"
         manifest = json.loads(manifest_path.read_bytes())
@@ -1021,8 +1021,7 @@ console.log('ok');
     def test_named_pac_selection_covers_all_subsets_and_requires_explicit_config(self):
         # 01 is the BHE build, 02 only its historical delta. A full 03 can
         # stand alone, or a matching 03 delta can follow the BHE foundation.
-        allowed = {"1", "12", "3", "34", "35", "345", "13", "134", "135", "1345",
-                   "123", "1234", "1235", "12345"}
+        allowed = {"1", "12", "3", "35", "13", "135", "123", "1235"}
         pacs = self.named_pacs(True)
         for mask in range(1, 1 << len(pacs)):
             selection = [path for i, path in enumerate(pacs) if mask & (1 << i)]
@@ -1036,7 +1035,7 @@ console.log('ok');
 
     def test_named_clean_builds_copy_only_the_selected_layers(self):
         all_pacs = self.named_pacs(True)
-        for digits in ("1", "12", "3", "35", "345", "135", "1345"):
+        for digits in ("1", "12", "3", "35", "135", "1235"):
             selected = [all_pacs[int(index)] for index in "0" + digits]
             case = self.prepare("clean-" + digits, pac_paths=selected)
             manifest = harness.verify_prepared(case, self.runtime)
@@ -1054,24 +1053,26 @@ console.log('ok');
         nested.mkdir()
         (nested / "Update7.pac").write_bytes(b"nested asset")
         before = harness.tree_manifest(self.base)
-        for alternate in (False, True):
-            with self.subTest(alternate=alternate):
-                requested = self.named_pacs(alternate)
-                case = self.prepare("named-" + str(alternate), pac_paths=iter(requested), save_seed_dir=self.seed)
-                manifest = harness.verify_prepared(case, self.runtime)
-                expected = {p.name for p in requested} | {"BaldrSky.exe", "Update2.pac", "nested"}
-                self.assertEqual({p.name for p in (case / "game").iterdir()}, expected)
-                self.assertEqual(set(manifest["excluded_base_pacs"]),
-                                 {"Config.pac"} | {f"Update{i}.pac" for i in range(3, 8)})
-                self.assertEqual((case / "game/nested/Update7.pac").read_bytes(), b"nested asset")
-                for source in requested:
-                    self.assertEqual((case / "game" / source.name).read_bytes(), source.read_bytes())
-                result = harness.remove_verified_input_copies(case, manifest, self.cleanup_state(case), self.runtime)
-                self.assertEqual(set(result["removed"]), set(manifest["game_files"]))
-                self.assertEqual(result["errors"], [])
-                self.assertEqual(result["retained_changed_or_unique"], [])
-                self.assertEqual(harness.tree_manifest(self.base), before)
-                self.assertTrue(all(source.exists() for source in requested))
+        requested = self.named_pacs()
+        case = self.prepare("named-default", pac_paths=iter(requested), save_seed_dir=self.seed)
+        manifest = harness.verify_prepared(case, self.runtime)
+        expected = {p.name for p in requested} | {"BaldrSky.exe", "Update2.pac", "nested"}
+        self.assertEqual({p.name for p in (case / "game").iterdir()}, expected)
+        self.assertEqual(set(manifest["excluded_base_pacs"]),
+                         {"Config.pac"} | {f"Update{i}.pac" for i in range(3, 8)})
+        self.assertEqual((case / "game/nested/Update7.pac").read_bytes(), b"nested asset")
+        for source in requested:
+            self.assertEqual((case / "game" / source.name).read_bytes(), source.read_bytes())
+        result = harness.remove_verified_input_copies(case, manifest, self.cleanup_state(case), self.runtime)
+        self.assertEqual(set(result["removed"]), set(manifest["game_files"]))
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["retained_changed_or_unique"], [])
+        self.assertEqual(harness.tree_manifest(self.base), before)
+        self.assertTrue(all(source.exists() for source in requested))
+
+    def test_rejects_removed_voice_overlay(self):
+        with self.assertRaises(ValueError):
+            self.prepare("named-retired", pac_paths=self.named_pacs(alternate=True))
 
     def test_named_installed_layout_rejects_mixed_incomplete_and_duplicate_sources(self):
         pacs = self.named_pacs()

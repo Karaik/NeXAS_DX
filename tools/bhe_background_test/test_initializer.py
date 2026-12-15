@@ -3,7 +3,6 @@ from pathlib import Path
 import struct
 import sys
 import unittest
-from unittest.mock import patch
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -14,11 +13,15 @@ from bhe_replay_input_fixture import HEADER, parse_replay
 
 
 class InitializerFixtureTest(unittest.TestCase):
-    def test_selects_both_voice_banks_without_switching_the_installation(self):
-        for root, other in ((GAME, GAME.parent), (GAME.parent, GAME)):
-            with patch.object(Path, 'is_file', lambda p: p == root / '04ModBfe.pac'):
-                self.assertEqual(overlays(None, True)[-2:], [root / '04ModBfe.pac', root / '05ModBfe.pac'])
-                self.assertEqual(overlays(None, False)[-1], other / '05ModBfe.pac')
+    def test_overlays_use_one_cumulative_pack_and_reject_parked_variants(self):
+        names = ['Config.pac', '01ModBhe.pac', '02ModBhe.pac', '03ModBfe.pac', '05ModBfe.pac']
+        self.assertEqual(overlays(None), [GAME / name for name in names])
+        candidate = GAME.parent.parent / 'candidate' / '05ModBfe.pac'
+        self.assertEqual(overlays(candidate), [GAME / name for name in names[:-1]] + [candidate])
+        for bad in (GAME / '04ModBfe.pac', GAME.parent / '05ModBfe.pac',
+                    candidate.parent / 'alternate' / '05ModBfe.pac'):
+            with self.assertRaises(ValueError):
+                overlays(bad)
 
     def test_equipment_and_input_pairs(self):
         templates = requests(ACTORS)

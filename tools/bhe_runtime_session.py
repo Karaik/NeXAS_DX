@@ -28,13 +28,13 @@ CRT_OFFSET = 0x2789F8
 SAVE_SUFFIX = Path("GIGA/BALDRSKY_DIVEX/Save")
 LEGACY_OVERLAYS = frozenset(f"update{i}.pac" for i in range(3, 8))
 # 01 is the complete BHE build or the historical base with its 02 delta.
-# A full Tooru 03 needs no BHE layer. Only 03 can take bank 04 or cumulative 05.
+# A full Tooru 03 needs no BHE layer. The optional cumulative 05 includes the reserve voice group.
 BHE_LAYOUTS = (frozenset({"config.pac", "01modbhe.pac"}),
                frozenset({"config.pac", "01modbhe.pac", "02modbhe.pac"}))
 NAMED_LAYOUTS = set(BHE_LAYOUTS) | {
     foundation | {"03modbfe.pac"} | extras
     for foundation in (*BHE_LAYOUTS, frozenset({"config.pac"}))
-    for extras in (set(), {"04modbfe.pac"}, {"05modbfe.pac"}, {"04modbfe.pac", "05modbfe.pac"})
+    for extras in (set(), {"05modbfe.pac"})
 }
 NVIDIA_DRS_SOURCE = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "NVIDIA Corporation/Drs"
 NVIDIA_DRS_COPY = Path("driver-cache/Drs")
@@ -301,7 +301,7 @@ def overlay_exclusions(base, pacs, *, prepared=False):
     named = names in NAMED_LAYOUTS
     if len(names) != len(pacs) or not (named or names <= LEGACY_OVERLAYS):
         raise ValueError("Select unique legacy Update3..7 PACs or Config.pac with 01, 01+02, or full 03. "
-                         "BHE may add 03, and only 03 may add 04 and/or 05.")
+                         "BHE may add 03, and only 03 may add 05.")
     if named:
         config = next(path for path in pacs if path.name.casefold() == "config.pac")
         check_named_config(base / config.name if prepared else config)

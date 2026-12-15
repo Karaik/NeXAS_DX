@@ -113,24 +113,14 @@ def batch_fixture(label, source, actors, solo=False):
     return make_batch_plan(paths, collect_all=True, compact_rounds=list(range(1, len(paths) + 1))), folder
 
 
-def overlays(package, alternate):
+def overlays(package):
     game = session.check_no_links(GAME)
     names = ['Config.pac', '01ModBhe.pac', '02ModBhe.pac', '03ModBfe.pac']
-    files = [game / name for name in names]
-    # 04 travels with the alternate 05 when switching the installed voice bank.
-    banks = [folder for folder in (game, game.parent) if (folder / '04ModBfe.pac').is_file()]
-    require(len(banks) == 1, 'Expected exactly one installed alternate voice bank')
-    voice_root, = banks
-    if alternate:
-        files.append(voice_root / '04ModBfe.pac')
-    selected = game if (voice_root == game) == alternate else game.parent
-    patch = session.check_no_links(package or selected / '05ModBfe.pac')
-    require(patch.name == '05ModBfe.pac' and patch.is_relative_to(session.PROJECT_ROOT),
-            'Expected the named cumulative package in this repository')
-    if package:
-        require((patch.parent.name == 'alternate') == alternate, 'Select the matching main or alternate 05')
-    files.append(patch)
-    return files
+    patch = session.check_no_links(package or game / '05ModBfe.pac')
+    require(patch.name == '05ModBfe.pac' and patch.is_relative_to(session.PROJECT_ROOT)
+            and patch.parent != game.parent and patch.parent.name.casefold() != 'alternate',
+            'Expected the active or newly built cumulative package in this repository')
+    return [game / name for name in names] + [patch]
 
 
 def ensure_idle():
@@ -147,7 +137,7 @@ def launch(args):
     require(not output.exists(), 'A case cannot be reused')
     ensure_idle()
     exe = session.check_no_links(GAME / 'BaldrSky.exe')
-    pacs = overlays(args.pac, args.alternate)
+    pacs = overlays(args.pac)
     profile_for_exe(exe, observe_combat=args.mode != 'preview')
     original = session.check_no_links(args.original_save)
     if args.mode == 'templates':
@@ -184,7 +174,6 @@ def main():
     parser.add_argument('--label', default='plan')
     parser.add_argument('--actors', type=int, nargs='+', choices=ACTORS, default=ACTORS)
     parser.add_argument('--pac', type=Path)
-    parser.add_argument('--alternate', action='store_true')
     parser.add_argument('--solo', action='store_true', help='Only run the isolated B+C activation per actor')
     parser.add_argument('--source')
     parser.add_argument('--original-save', type=Path, default=Path.home() / 'Documents' / session.SAVE_SUFFIX)
