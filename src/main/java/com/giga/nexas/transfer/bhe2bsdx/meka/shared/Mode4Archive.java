@@ -105,7 +105,7 @@ final class Mode4Archive {
     }
 
     /** 先序存储的 Huffman 树。比特取反后从最高位读取，1 为分支，0 后接一个字节。 */
-    private static final class Directory {
+    static final class Directory {
         private record Node(Node zero, Node one, byte value) {}
         private final byte[] bytes;
         private int cursor;

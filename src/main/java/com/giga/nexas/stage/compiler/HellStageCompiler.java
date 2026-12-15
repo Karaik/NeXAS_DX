@@ -152,6 +152,9 @@ public final class HellStageCompiler {
         int count = menu.getData().size();
         HellDispatch.verify(dispatch, count);
         if (append) {
+            if (slots.size() != count - SLOT_COUNT || slots.stream().distinct().count() != slots.size()) {
+                throw new IOException("追加脚本数量与选关表不一致");
+            }
             HellDispatch.extend(source, count - SLOT_COUNT);
             for (int n = 1; n <= count - SLOT_COUNT; n++) {
                 if (!dispatch.getStringTable().get(FIRST_SCRIPT + SLOT_COUNT + n - 1).equals(scriptName(n))) {
@@ -224,7 +227,12 @@ public final class HellStageCompiler {
         return String.format(Locale.ROOT, "HellEX%03d", slot);
     }
 
-    private static Dat loadMenu(Path path, boolean append) throws IOException {
+    /** 按原生的选关表行数识别导出模式，不依赖文件日期、命名或工程副本。 */
+    public boolean isAppended(Path folder) throws IOException {
+        return parseMenu(folder.resolve(MENU)).getData().size() > SLOT_COUNT;
+    }
+
+    private static Dat parseMenu(Path path) throws IOException {
         // 通用 DAT 解码器按列定义循环到 EOF，空列或错误的列类型无法推进读取位置。
         byte[] bytes = Files.readAllBytes(path);
         ByteBuffer header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -239,7 +247,11 @@ public final class HellStageCompiler {
                 throw new IOException("地狱选关表第 " + (i + 1) + " 列类型错误 " + path);
             }
         }
-        Dat menu = new DatParser().parse(bytes, MENU, CHARSET.name());
+        return new DatParser().parse(bytes, MENU, CHARSET.name());
+    }
+
+    private static Dat loadMenu(Path path, boolean append) throws IOException {
+        Dat menu = parseMenu(path);
         int rows = menu.getData().size();
         if (append ? rows <= SLOT_COUNT || rows > SLOT_COUNT + MAX_APPENDED_STAGES : rows != SLOT_COUNT) {
             throw new IOException("BSDX 地狱选关表的行数与编译模式不符 " + path);
