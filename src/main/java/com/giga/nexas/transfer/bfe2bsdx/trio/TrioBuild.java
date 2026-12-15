@@ -116,7 +116,7 @@ public final class TrioBuild {
         });
         var stage = new TrioBuild(baseline, resources, assets, batch);
         stage.assemble();
-        if (batch != Batch.EIGHT) stage.padMaterials(baseline);
+        if (batch != Batch.EIGHT) stage.padMaterials(baseline, tooru);
         if (batch != Batch.TRIO) {
             // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
             try (var files = Files.list(baseline)) {
@@ -134,7 +134,7 @@ public final class TrioBuild {
             var clips = TooruVoiceInstaller.registerReserve(stage.groups.getBatVoiceGrp(), ps2, resources.resolve("voice"));
             for (Path clip : clips) stage.copyNew(clip.getParent(), clip.getFileName().toString());
             // 包含刚覆盖的ゲンハ和本批两机，只给新增声组留空槽，不加载预留录音。
-            stage.padMaterials(assets);
+            stage.padMaterials(assets, tooru);
             // 透以前的资源不在前两批增量里，按原始名字单独覆盖。新鲜 V2 基线也能重复应用。
             AkaoEnhancement.install(tooru, assets);
             MenuOutlines.install(tooru, assets);
@@ -299,7 +299,7 @@ public final class TrioBuild {
         }
     }
 
-    private void padMaterials(Path source) throws IOException {
+    private void padMaterials(Path source, Path tooru) throws IOException {
         var pad = new PadBaselineMekMaterialStep();
         try (var files = Files.list(source)) {
             for (Path file : files.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mek")).toList()) {
@@ -320,6 +320,10 @@ public final class TrioBuild {
             if (map.getExistFlag() == 0) continue;
             while (map.getArray1().size() < sprites) map.getArray1().add(new MapGroupGrp.IntArray());
             while (map.getArray3().size() < voices) map.getArray3().add(new MapGroupGrp.IntArray());
+        }
+        if (batch == Batch.EIGHT) {
+            Path images = Path.of(System.getProperty("bhe.staticResourceRoot", resources.resolveSibling("bhe_resources").toString()));
+            BheArenaAssets.install(maps, groups.getSeGroupGrp().getSeList().size(), tooru, images, assets);
         }
         write("MapGroup.grp", maps);
     }
