@@ -1,6 +1,6 @@
 # NeXAS_DX 文档导航
 
-[English](../README.md) · [中文首页](../README_zh.md) · [桌面端操作](workspace.md) · [玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md)
+[English](../README.md) · [简体中文](../README_zh.md) · [日本語](../README_ja.md) · [桌面端操作](workspace.md) · [玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md)
 
 ## 先选一件要做的事
 

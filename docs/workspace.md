@@ -1,6 +1,6 @@
 # 桌面端操作与格式边界
 
-[文档索引](README.md) · [中文首页](../README_zh.md) · [English](../README.md)
+[文档索引](README.md) · [简体中文](../README_zh.md) · [English](../README.md) · [日本語](../README_ja.md)
 
 桌面窗口标题是 **NeXAS DX Converter**。从 [MainApplication](../src/main/java/com/giga/nexas/MainApplication.java) 启动后，上方的 **Engine** 选择格式分支，**Workspace**、**Hell Script** 和 **BSDX Resources** 切换工作模式。最后一项目前只显示占位提示。
 
