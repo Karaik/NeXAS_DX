@@ -7,6 +7,9 @@ import com.giga.nexas.dto.bsdx.grp.parser.impl.MekaGroupGrpParser;
 import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import java.util.LinkedHashMap;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
 import java.io.IOException;
@@ -41,7 +44,8 @@ public final class GameLibrary {
     private final Path game;
     private final PacIndex mod, bmp, system, update;
     private final List<PacIndex> visuals;
-    private final List<Arena> maps = new ArrayList<>();
+    private final Map<Integer, Arena> maps = new LinkedHashMap<>();
+    private final Map<Integer, String> jpUnits = new ConcurrentHashMap<>();
     private final Map<Integer, Terrain> terrain = new ConcurrentHashMap<>();
     private final List<String> units;
 
@@ -70,27 +74,60 @@ public final class GameLibrary {
                 throw new IOException("The character mod does not match the roster at unit ID " + id);
             }
         }
-        for (int id = 1; id <= 70; id++) {
+        // MapGroup is sparse. Old character packs can advertise BHE maps while still
+        // missing their resources or the SE lanes used by the native loader.
+        int seCount = java.nio.ByteBuffer.wrap(mod.read("SeGroup.grp"))
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+        for (var entry : StageMaps.all()) {
+            int id = entry.id();
+            if (id >= mapGroups.getGroupList().size()) continue;
             var row = mapGroups.getGroupList().get(id);
-            if (row.getExistFlag() == 0) throw new IOException("Missing map " + id);
-            maps.add(new Arena(id, StageLabels.map(id), row.getGroupResourceName()));
+            if (row.getExistFlag() == 0 || !entry.resource().equalsIgnoreCase(row.getGroupResourceName())) continue;
+            if (row.getArray2().size() < seCount || source(entry.resource() + ".map", bmp) == null) continue;
+            maps.put(id, new Arena(id, entry.english(), row.getGroupResourceName()));
         }
+    }
+
+    private PacIndex source(String name, PacIndex fallback) {
+        for (var layer : visuals) if (layer.contains(name)) return layer;
+        return fallback.contains(name) ? fallback : null;
+    }
+
+    String japaneseUnit(int id) {
+        if (id < 0 || id >= units.size()) return "Unit " + id;
+        return jpUnits.computeIfAbsent(id, key -> {
+            String name = units.get(key);
+            String filename = name + ".mek";
+            if (!mod.contains(filename)) return name;
+            try {
+                String original = new MekParser().parse(mod.read(filename), filename, ENCODING).getMekBasicInfo().getMekName();
+                return original == null || original.isBlank() ? name : original;
+            } catch (IOException | RuntimeException ignored) {
+                return name;
+            }
+        });
     }
 
     public Path game() { return game; }
     public PacIndex mod() { return mod; }
     public PacIndex update() { return update; }
-    public List<Arena> maps() { return List.copyOf(maps); }
-    public Arena map(int id) { return maps.get(id - 1); }
+    public List<Arena> maps() { return List.copyOf(maps.values()); }
+    public Arena map(int id) {
+        Arena arena = maps.get(id);
+        if (arena == null) throw new IllegalArgumentException("Map " + id + " is unavailable. Connect the matching BHE stage pack.");
+        return arena;
+    }
     public List<String> units() { return units; }
 
     public byte[] preview(Arena map) throws IOException {
         String name = "T_" + map.key() + ".bmp";
-        return system.contains(name) ? system.read(name) : null;
+        var archive = source(name, system);
+        return archive == null ? null : archive.read(name);
     }
 
     public byte[] background(Terrain data) throws IOException {
-        return bmp.contains(data.image()) ? bmp.read(data.image()) : null;
+        var archive = source(data.image(), bmp);
+        return archive == null ? null : archive.read(data.image());
     }
 
     public byte[] portrait(int id) throws IOException {
@@ -104,7 +141,9 @@ public final class GameLibrary {
         var cached = terrain.get(arena.id());
         if (cached != null) return cached;
         String filename = arena.key() + ".map";
-        var data = new MapDataParser().parse(bmp.read(filename), filename, ENCODING);
+        var archive = source(filename, bmp);
+        if (archive == null) throw new IOException("Missing map file · " + filename);
+        var data = new MapDataParser().parse(archive.read(filename), filename, ENCODING);
         var rect = data.getCameraRectBlock().getEntries().get(0);
         var tiles = new byte[data.getTileRecords().size()];
         var textureX = new int[tiles.length];

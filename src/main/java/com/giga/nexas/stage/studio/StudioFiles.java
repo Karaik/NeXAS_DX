@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.compiler.StageMaps;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -228,6 +229,9 @@ final class StudioFiles {
         var dialog = this.<GameLibrary.Arena>dialog("Choose Map", 745);
         var input = new TextField();
         input.setPromptText("Search by map number, name or filename");
+        var source = new ComboBox<String>();
+        source.getItems().addAll("All maps", "BHE", "DiveX");
+        source.getSelectionModel().select(StageMaps.isBhe(editor.stage().mapId()) ? 1 : 0);
         var choices = new TilePane(10, 10);
         choices.setPrefColumns(4);
         choices.setPadding(new Insets(4));
@@ -235,29 +239,34 @@ final class StudioFiles {
             choices.getChildren().clear();
             String text = input.getText().strip().toLowerCase(Locale.ROOT);
             for (var map : library.maps()) {
-                if (!(map + " " + map.key()).toLowerCase(Locale.ROOT).contains(text)) continue;
+                boolean bhe = StageMaps.isBhe(map.id());
+                int selected = source.getSelectionModel().getSelectedIndex();
+                if (selected == 1 && !bhe || selected == 2 && bhe) continue;
+                if (!(map + " " + NameMode.JP.map(map.id()) + " " + map.key()).toLowerCase(Locale.ROOT).contains(text)) continue;
+                String caption = "%03d   %s".formatted(map.id(), editor.names().map(map.id()));
                 var icon = new ImageView(editor.preview(map.id()));
                 icon.setPreserveRatio(true);
                 icon.setFitHeight(58);
                 icon.setFitWidth(125);
-                var tile = new Button(map.toString(), icon);
+                var tile = new Button(caption, icon);
                 tile.setContentDisplay(ContentDisplay.TOP);
                 tile.setAlignment(Pos.CENTER);
                 tile.setGraphicTextGap(9);
                 tile.setPrefSize(159, 108);
                 tile.setWrapText(true);
                 tile.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-                tile.setTooltip(new Tooltip(map.toString()));
+                tile.setTooltip(new Tooltip((bhe ? "BHE · " : "DiveX · ") + caption));
                 if (editor.stage().mapId() == map.id()) style(tile, "active");
                 tile.setOnAction(e -> { dialog.setResult(map); dialog.close(); });
                 choices.getChildren().add(tile);
             }
         };
         input.textProperty().addListener((o, a, b) -> filter.run());
+        source.setOnAction(e -> filter.run());
         filter.run();
         var scroll = scroll(choices);
         scroll.setPrefViewportHeight(463);
-        dialog.getDialogPane().setContent(new VBox(12, input, scroll,
+        dialog.getDialogPane().setContent(new VBox(12, row(8, stretch(input), source), scroll,
                 note("Changing maps centers the formation. Drag the player marker to adjust its position.")));
         dialog.getDialogPane().getButtonTypes().add(CANCEL);
         dialog.setResultConverter(button -> null);

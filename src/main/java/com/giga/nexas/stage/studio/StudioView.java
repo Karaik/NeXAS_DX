@@ -46,7 +46,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Label sceneTitle = label("", "scene-title");
     private final Label slotLabel = label("", "mono", "stage-no");
     private final Label rank = label("", "rank");
-    private final Button mapButton = button("", "Browse all 70 maps", this::chooseMap, "map-button");
+    private final Button mapButton = button("", "Browse available DiveX and BHE maps", this::chooseMap, "map-button");
     private final Button connect;
     private final Button export;
     private final Button undo = button("↶", "Undo  Ctrl+Z", () -> history(false), "arrow");
@@ -65,6 +65,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private volatile long loadId;
     private int currentMap = -1;
     private boolean append = true;
+    private NameMode names = NameMode.EN;
     private boolean busy;
 
     StudioView(Stage window, StageProject project) {
@@ -115,10 +116,35 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
         var box = style(row(7, branding, menu, button("Open", "Open project  Ctrl+O", files::open), save,
-                undo, redo, spacer(), button("Help", "How to use Stage Studio", files::help, "quiet"), connect, export), "top-bar");
+                undo, redo, spacer(), nameSelector(), button("Help", "How to use Stage Studio", files::help, "quiet"), connect, export), "top-bar");
         export.setId("export");
         return box;
     }
+
+    private HBox nameSelector() {
+        var english = new ToggleButton("EN");
+        var japanese = new ToggleButton("JP");
+        var group = new ToggleGroup();
+        english.setToggleGroup(group);
+        japanese.setToggleGroup(group);
+        english.setSelected(true);
+        english.setOnAction(e -> { english.setSelected(true); names(NameMode.EN); });
+        japanese.setOnAction(e -> { japanese.setSelected(true); names(NameMode.JP); });
+        english.setTooltip(new Tooltip("Show English stage, map and unit names"));
+        japanese.setTooltip(new Tooltip("Show Japanese names. Controls and project data stay unchanged."));
+        return row(4, label("Names", "hint"), english, japanese);
+    }
+
+    NameMode names() { return names; }
+
+    private void names(NameMode value) {
+        if (value == names) return;
+        names = value;
+        refresh(false);
+        message(value == NameMode.JP ? "Japanese display names" : "English display names", false);
+    }
+
+    @Override public String unitName(int id) { return names.unit(library, id); }
 
     private static MenuItem item(String name, Runnable run) {
         var item = new MenuItem(name);
@@ -230,7 +256,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
             connect.setTooltip(new Tooltip(game.toString()));
             refresh(true);
-            message("Game connected    ·    70 maps    ·    " + data.units().size() + " units", false);
+            message("Game connected    ·    " + data.maps().size() + " maps    ·    " + data.units().size() + " units", false);
         });
     }
 
@@ -275,7 +301,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     private String mapName(int id) {
-        return StageLabels.map(id);
+        return names.map(id);
     }
 
     private void list() {
@@ -287,11 +313,11 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             var row = levels.get(i);
             String location = mapName(row.mapId());
             String code = "%03d".formatted(row.slot() + (append ? 100 : 0));
-            if (!(StageLabels.title(row) + " " + row.title() + " " + location + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
+            if (!(StageLabels.title(row) + " " + row.title() + " " + NameMode.JP.map(row.mapId()) + " " + NameMode.EN.map(row.mapId()) + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
             var numeric = label(code, "mono", "entry-id");
             numeric.setMinWidth(30);
-            var name = label(StageLabels.title(row), "entry-name");
-            name.setTooltip(new Tooltip(StageLabels.briefing(row).replace("@n", "\n")));
+            var name = label(names.title(row), "entry-name");
+            name.setTooltip(new Tooltip(names.briefing(row).replace("@n", "\n")));
             var place = label(location, "entry-map");
             var text = stretch(new VBox(4, name, place));
             text.setMinWidth(40);
@@ -470,8 +496,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         title();
         undo.setDisable(!history.canUndo());
         redo.setDisable(!history.canRedo());
-        sceneTitle.setText(StageLabels.title(stage()));
-        sceneTitle.setTooltip(new Tooltip(StageLabels.briefing(stage()).replace("@n", "\n")));
+        sceneTitle.setText(names.title(stage()));
+        sceneTitle.setTooltip(new Tooltip(names.briefing(stage()).replace("@n", "\n")));
         slotLabel.setText("%03d".formatted(stage().slot() + (append ? 100 : 0)));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
         mapButton.setTooltip(new Tooltip("Choose map · " + mapName(stage().mapId())));

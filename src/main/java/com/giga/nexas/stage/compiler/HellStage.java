@@ -7,7 +7,7 @@ import java.util.List;
  * 标题、说明按 Windows-31J 保存，分别最多 30、210 字节。说明中以 {@code @n} 换行。
  * 覆盖模式使用 1～100，追加模式从 1 连续编号并受 {@link HellStageCompiler#MAX_APPENDED_STAGES} 限制。
  * centerX、centerY 为地图上的敌阵中心，玩家使用选机结果，出生在中心向下 400 的位置。
- * 支持原版地图 1～70、曲目 0～91。playerEnergy 为玩家初始能量（0～200）。
+ * 支持原版 1～70 和组合版的 BHE 地图 372～507、曲目 0～91。playerEnergy 为玩家初始能量（0～200）。
  * 开场 1～8 台，后备合计最多 11 台，每关最多 8 种不同机体。
  */
 public record HellStage(

@@ -43,7 +43,9 @@ final class HellStageRules {
             text(errors, name + "Title", stage.title(), 30);
             text(errors, name + "Briefing", stage.description(), 210);
             range(errors, name + "Hell level", stage.level(), 0, 101);
-            range(errors, name + "Map ID", stage.mapId(), 1, 70);
+            if (!StageMaps.isSupported(stage.mapId())) {
+                errors.add(name + "Map ID must be a DiveX or BHE battle map.");
+            }
             range(errors, name + "Music ID", stage.bgm(), 0, 91);
             range(errors, name + "Player energy", stage.playerEnergy(), 0, 200);
             if (stage.centerX() <= 0 || stage.centerY() <= 0 || (long) stage.centerY() + PLAYER_OFFSET_Y > Integer.MAX_VALUE) {

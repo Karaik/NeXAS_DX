@@ -1,0 +1,182 @@
+1	mapPractice_L01_01	Boot Camp	ブートキャンプ
+2	PracticeMAP_L01	Boot Camp 2	ブートキャンプ2
+3	map_PRACTICE_s01	Light Cyberspace	ライト・サイバースペース
+4	mapARENA_L01_01	Arena	アリーナ
+5	mapARENA_L02_01	Seishu Academy Field	星修学園グラウンド
+6	mapARENA_L03_01	Wolf's Garden	狼の庭
+7	mapARENA_L04_01	Colosseum	コロッセオ
+8	mapYOUHEI_L01	Mercenary Camp	傭兵訓練所
+9	map_KASOU_L01	Virtual Practice	仮想プラクティス
+10	mapETC_L07_01	Riverbank	河川敷
+11	mapETC_L04_01	Meadow · Day	現実の草原（昼）
+12	mapETC_L05_01	Meadow · Dusk	現実の草原（夕）
+13	mapETC_L06_01	Meadow · Night	現実の草原（夜）
+14	mapETHER_L01_01	Ether · Outbound	イーサ・アウトワードトリップ
+15	mapETHER_L02_01	Ether · Return	イーサ・リターントリップ
+16	mapETC_L01_01	Fenrir Command	フェンリルベースＣＩＣ
+17	mapArcade_L01	Abandoned Arcade	遺棄されたアーケード
+18	mapES_L02_01	Es Meadow	エスの草原
+19	mapES_L01_01	Sea of Es	エスの海1
+20	mapES_L03_01	Sea of Es · Ark 1	エスの海・アークエリア1
+21	mapES_L04_01	Sea of Es · Ark 2	エスの海・アークエリア2
+22	mapES_L05_01	Es Seascape 1	エスの海・シーケープ1
+23	mapES_L05_02	Es Seascape 2	エスの海・シーケープ2
+24	mapES_L05_03	Es Seascape 3	エスの海・シーケープ3
+25	mapES_L05_04	Es Seascape 4	エスの海・シーケープ4
+26	mapETC_L02_01	Ark Plains 1	アーク・平原1
+27	mapETC_L03_01	Ark Plains 2	アーク・平原2
+28	mapARK_L01_01	Ark Gate	アーク・ゲート
+29	mapARK_L03_01	Ark Iris Valve	アーク・アイリスバルブ
+30	mapARK_L03_02	Ark Iris · Open	アーク・アイリスバルブ解放
+31	mapARK_L01_02	Ark Gate · Ruins	アーク・ゲート破損
+32	mapARK_L05_01	Ark Bulkhead 1	アーク・大型隔壁フロア1
+33	mapARK_L05_02	Ark Bulkhead 2	アーク・大型隔壁フロア2
+34	mapARK_L05_03	Ark Bulkhead 3	アーク・大型隔壁フロア3
+35	mapRoadARK_L01	Ark Gate Control	アークへの道・隔壁制御室
+36	mapMILITARY_L01_01	Old Base · Security	旧軍施設・セキュリティコア
+37	mapMILITARY_L02_01	Old Base · Reactor	旧軍施設・核反応炉制御室
+38	mapMILITARY_L03_01	Auxiliary Reactor	旧軍施設・副動力炉制御室
+39	mapASSEMBLER_L01_01	Facility Gate	施設構造体･ゲート
+40	mapNPC_L02_02	Facility Database	施設構造体･データベース
+41	mapASSEMBLER_L02_01	Suicide Bridge	スーサイド・ブリッジ
+42	mapMUMEI_L01_01	Smackjack Territory	スマックジャックズ・テリトリー
+43	mapNPC_L01_01	NPC Prison	NPC業者・監禁獄
+44	mapNPC_L02_01	NPC Maintenance	NPC業者・メンテナンスルーム
+45	mapNPC_L03_01	NPC Security Core	NPC業者・セキュリティコア
+46	mapNPC_L04_01	NPC Factory	NPC業者・工場
+47	mapDOMINION_L01_01	Dominion Chapel	ドミニオン構造体・礼拝堂
+48	mapDOMINION_L02	Dominion Chapel 2	ドミニオン構造体・礼拝堂2
+49	mapCDF_L01_01	CDF Outer Wall	CDF構造体・外壁
+50	mapCDF_L02_01	CDF Mayor's Office	CDF構造体・市長室前
+51	mapMIDSPIRE_L01_01	Midspire Control	ミッドスパイア・ゲート制御機構
+52	mapMIDSPIRE_L02_01	Midspire Gate	ミッドスパイア・ゲート
+53	mapMIDSPIRE_L03_01	Midspire · Baldr	ミッドスパイア・バルドルフロア
+54	mapMID2_L01_01	Elevator	エレベーター
+55	mapMID2_S01_04	Elevator Terminal	エレベーター（終点）
+56	mapBRAINCHIP_L01_01	Neural Chip · Kou	脳内チップ：甲
+57	mapBRAINCHIP_L01_02	Kou · Partial	脳内チップ：甲（一部）
+58	mapBRAINCHIP_L02_01	Neural Chip · Nanoha	脳内チップ：菜ノ葉
+59	mapBRAINCHIP_L02_02	Nanoha · Partial	脳内チップ：菜ノ葉（一部）
+60	mapBRAINCHIP_L02_01	Nanoha · Cracked	脳内チップ：菜ノ葉（扉脆い）
+61	mapBRAINCHIP_L03_01	Neural Chip · Gil	脳内チップ：ジルベルト
+62	mapBRAINCHIP_L03_02	Gil · Partial	脳内チップ：ジルベルト（一部）
+63	mapBRAINCHIP_L04_01	Neural Chip · Naoki	脳内マップ：直樹
+64	mapBRAINCHIP_L04_02	Naoki · Partial	脳内マップ：直樹（一部）
+65	mapLABO_L01_01	Renaissance Lab	ルネサンス研究所・ラボ
+66	mapLAST_L01_01	Fraying World	綻びる世界
+67	mapLAST_L02_01	Falling World	滅びる世界
+68	mapLAST_L03_01	Fading World	消える世界
+69	mapLAST_L04_01	Ending World	終わる世界
+70	mapLAST_L05_01	World Beyond	続く世界
+373	bhe_mapB06_Kouya01	Wasteland 1	荒野01
+374	bhe_mapB06_KouyaN01	Wasteland 1 · Night	荒野01：夜
+375	bhe_mapB06_Kouya02	Wasteland 2	荒野02
+376	bhe_mapB06_KouyaN02	Wasteland 2 · Night	荒野02：夜
+377	bhe_mapB06_Kouya03	Wasteland 3	荒野03
+378	bhe_mapB06_KouyaN03	Wasteland 3 · Night	荒野03：夜
+379	bhe_mapB06_Kouya04	Wasteland 4	荒野04
+380	bhe_mapB06_KouyaN04	Wasteland 4 · Night	荒野04：夜
+381	bhe_mapB06_Kouya05	Wasteland 5	荒野05
+382	bhe_mapB06_KouyaN05	Wasteland 5 · Night	荒野05：夜
+383	bhe_mapB06_Ruin01	Ruins 1	廃墟01
+384	bhe_mapB06_Ruin02	Ruins 2	廃墟02
+385	bhe_mapB06_Ruin03	Ruins 3	廃墟03
+386	bhe_mapB06_Ruin04	Ruins 4	廃墟04
+387	bhe_mapB06_Ruin05	Ruins 5	廃墟05
+388	bhe_mapB06_Ruin06	Ruins 6	廃墟06
+389	bhe_mapB06_Ruin07	Ruins 7	廃墟07
+390	bhe_mapB06_Ruin08	Ruins 8	廃墟08
+391	bhe_mapB06_Ruin09	Ruins 9	廃墟09
+392	bhe_mapB06_Ruin10	Ruins 10	廃墟10
+394	bhe_mapB06_OutsiderN01	Outsider District 1 · Night	アウトサイダー区画01：夜
+395	bhe_mapB06_Outsider02	Outsider District 2	アウトサイダー区画02
+396	bhe_mapB06_OutsiderE02	Outsider District 2 · Dusk	アウトサイダー区画02：夕方
+397	bhe_mapB06_OutsiderN02	Outsider District 2 · Night	アウトサイダー区画02：夜
+398	bhe_mapB06_Outsider03	Outsider District 3	アウトサイダー区画03
+399	bhe_mapB06_OutsiderE03	Outsider District 3 · Dusk	アウトサイダー区画03：夕方
+400	bhe_mapB06_OutsiderN03	Outsider District 3 · Night	アウトサイダー区画03：夜
+401	bhe_mapB06_Outsider04	Outsider District 4	アウトサイダー区画04
+402	bhe_mapB06_OutsiderE04	Outsider District 4 · Dusk	アウトサイダー区画04：夕方
+403	bhe_mapB06_OutsiderN04	Outsider District 4 · Night	アウトサイダー区画04：夜
+404	bhe_mapB06_Outsider05	Outsider District 5	アウトサイダー区画05
+405	bhe_mapB06_OutsiderN05	Outsider District 5 · Night	アウトサイダー区画05：夜
+406	bhe_mapB06_Outsider06	Outsider District 6	アウトサイダー区画06
+407	bhe_mapB06_OutsiderN06	Outsider District 6 · Night	アウトサイダー区画06：夜
+408	bhe_mapB06_Outsider07	Outsider District 7	アウトサイダー区画07
+409	bhe_mapB06_OutsiderN07	Outsider District 7 · Night	アウトサイダー区画07：夜
+410	bhe_mapB06_Scrap01	Scrap Plaza 1	屑鉄広場01
+411	bhe_mapB06_ScrapN01	Scrap Plaza 1 · Night	屑鉄広場01：夜
+412	bhe_mapB06_Scrap02	Scrap Plaza 2	屑鉄広場02
+413	bhe_mapB06_ScrapN02	Scrap Plaza 2 · Night	屑鉄広場02：夜
+414	bhe_mapB06_Scrap03	Scrap Plaza 3	屑鉄広場03
+415	bhe_mapB06_ScrapN03	Scrap Plaza 3 · Night	屑鉄広場03：夜
+416	bhe_mapB06_Scrap04	Scrap Plaza 4	屑鉄広場04
+417	bhe_mapB06_ScrapN04	Scrap Plaza 4 · Night	屑鉄広場04：夜
+418	bhe_mapB06_Scrap05	Battleship Approach	屑鉄広場05：戦艦前
+419	bhe_mapB06_ScrapN05	Battleship Approach · Night	屑鉄広場05：戦艦前：夜
+420	bhe_mapB06_Scrap06	Upper Deck	屑鉄広場06：戦艦上
+421	bhe_mapB06_ScrapN06	Upper Deck · Night	屑鉄広場06：戦艦上：夜
+422	bhe_mapB06_Scrap08	Upper Deck · Fusion	屑鉄広場06：戦艦上：亡者融合
+423	bhe_mapB06_Scrap07	Scrap Plaza · Hideout	屑鉄広場07：テロリスト拠点
+424	bhe_mapB06_ScrapN07	Scrap Plaza · Night Raid	屑鉄広場07：テロリスト拠点：夜
+425	bhe_mapB06_BoltConnect01	Bolt Junction	屑鉄広場08：ボルト接続部
+426	bhe_mapB06_SeaBase01	Offshore Walkway 1	海上通路01
+427	bhe_mapB06_SeaBaseN01	Offshore Walkway 1 · Night	海上通路01：夜
+428	bhe_mapB06_SeaBase02	Offshore Walkway 2	海上通路02
+429	bhe_mapB06_SeaBaseN02	Offshore Walkway 2 · Night	海上通路02：夜
+430	bhe_mapB06_SeaBase03	Offshore Walkway 3	海上通路03
+431	bhe_mapB06_SeaBaseN03	Offshore Walkway 3 · Night	海上通路03：夜
+432	bhe_mapB06_SeaBase04	Offshore Walkway 4	海上通路04
+433	bhe_mapB06_SeaBaseN04	Offshore Walkway 4 · Night	海上通路04：夜
+434	bhe_mapB06_SeaBase05	Offshore Walkway 5	海上通路05
+435	bhe_mapB06_SeaBaseN05	Offshore Walkway 5 · Night	海上通路05：夜
+436	bhe_mapB06_SeaBase06	Offshore Walkway 6	海上通路06
+437	bhe_mapB06_SeaBaseN06	Offshore Walkway 6 · Night	海上通路06：夜
+438	bhe_mapB06_SeaBase07	Offshore Walkway 7	海上通路07
+439	bhe_mapB06_SeaBaseN07	Offshore Walkway 7 · Night	海上通路07：夜
+441	bhe_mapB06_SeaBaseN08	Offshore Walkway 8 · Night	海上通路08：夜
+442	bhe_mapB06_SeaBase09	Offshore Walkway 9	海上通路09
+443	bhe_mapB06_SeaBaseN09	Offshore Walkway 9 · Night	海上通路09：夜
+445	bhe_mapB06_BioFactoryGateN	Bio Lab Gate · Night	バイオ施設入口：夜
+448	bhe_mapB06_BioFactory02	Bio Lab 2	バイオ施設02
+449	bhe_mapB06_BioFactory03	Bio Lab 3	バイオ施設03
+452	bhe_mapB06_BioFactory06	Bio Lab 6	バイオ施設06
+454	bhe_mapB06_Battleship01	Battleship 1	戦艦01
+455	bhe_mapB06_Battleship08	Battleship 1 · Fusion	戦艦01：亡者融合
+456	bhe_mapB06_Battleship02	Battleship 2	戦艦02
+457	bhe_mapB06_Battleship03	Battleship 3	戦艦03
+458	bhe_mapB06_Battleship09	Battleship 3 · Fusion	戦艦03：亡者融合
+460	bhe_mapB06_Battleship05	Battleship 5	戦艦05
+461	bhe_mapB06_Battleship06	Battleship 6	戦艦06
+462	bhe_mapB06_Battleship07	Battleship 7	戦艦07
+463	bhe_mapB06_KoukaDead_A	Ship Interior	戦艦内部
+464	bhe_mapB06_Reincarnatior	Reincarnator	リンカネーター
+465	bhe_mapB06_HugakuBase01	Fugaku Base 1	府嶽施設01
+466	bhe_mapB06_HugakuBaseN01	Fugaku Base 1 · Night	府嶽施設01：夜
+467	bhe_mapB06_Nogami01	Nogami Sanatorium 1	野神サナトリウム01
+468	bhe_mapB06_NogamiN01	Nogami Sanatorium 1 · Night	野神サナトリウム01：夜
+469	bhe_mapB06_Nogami02	Nogami Sanatorium 2	野神サナトリウム02
+470	bhe_mapB06_NogamiN02 	Nogami Sanatorium 2 · Night	野神サナトリウム02：夜
+471	bhe_mapB06_Nogami03	Nogami Sanatorium 3	野神サナトリウム03
+472	bhe_mapB06_NogamiN03	Nogami Sanatorium 3 · Night	野神サナトリウム03：夜
+473	bhe_mapB06_Nogami04	Nogami Sanatorium 4	野神サナトリウム04
+474	bhe_mapB06_Nogami05	Nogami Sanatorium 5	野神サナトリウム05
+475	bhe_mapB06_Nogami06	Nogami Sanatorium 6	野神サナトリウム06
+480	bhe_mapB06_Zitaku03	Home Construct 3	自宅構造体03
+483	bhe_mapB06_Prison03	Detention Facility 3	収容施設03
+484	bhe_mapB06_WadatsumiCore01	Wadatsumi Core 1	海神の中枢01
+485	bhe_mapB06_WadatsumiCore02	Wadatsumi Core 2	海神の中枢02
+486	bhe_mapB06_BaldrSystem	Baldr System	バルドルシステム
+487	bhe_mapB06_Hospital01	Hospital	病院
+492	bhe_mapB06_Harbor01	Harbor 1	港01
+493	bhe_mapB06_Harbor02	Harbor 2	港02
+494	bhe_mapB6_ES01	Sea of Es 1	ESの海01
+495	bhe_mapB6_ES02_01	Sea of Es 2	ESの海02
+496	bhe_mapB06_Harbor04	Ship Construct 1	船構造体01
+497	bhe_mapB06_Harbor05	Ship Construct 2	船構造体02
+498	bhe_mapB06_Harbor06	Ship Construct 3	船構造体03
+499	bhe_mapB06_Teitaku01	Koichiro Manor 1	航一郎の邸宅01
+500	bhe_mapB06_Teitaku02	Koichiro Manor 2	航一郎の邸宅02
+501	bhe_mapB06_Sougen	Grassland	草原
+504	bhe_mapB06_Amagahara02	Amagahara · Fusion	天ヶ原：亡者融合
+505	bhe_mapB06_HellGate01	Hell Gate	地獄の門

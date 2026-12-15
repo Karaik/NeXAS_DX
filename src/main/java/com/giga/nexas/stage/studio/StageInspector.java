@@ -66,13 +66,13 @@ final class StageInspector extends VBox {
 
     private void stageFields(HellStage row) {
         add(title("Stage details", "STAGE"));
-        var title = StageLabels.title(row);
-        var briefing = StageLabels.briefing(row);
+        var title = editor.names().title(row);
+        var briefing = editor.names().briefing(row);
         var preview = new VBox(7, label(title, "section-title"), note(briefing.replace("@n", "\n")));
         var original = new VBox(9, string("In-game title", row.title(), 30, value -> editor.field(e -> e.title = value)),
                 string("In-game briefing", row.description(), 210, value -> editor.field(e -> e.description = value)),
                 note("Use @n for a line break. The game uses Windows-31J."));
-        if (!row.title().equals(title) || !row.description().equals(briefing)) {
+        if (!row.title().equals(StageLabels.title(row)) || !row.description().equals(StageLabels.briefing(row))) {
             var edit = button("Edit in-game text", "Edit the original title and briefing stored in the game", () -> {
                 body.getChildren().set(body.getChildren().indexOf(preview), original);
             }, "outline");
@@ -143,7 +143,7 @@ final class StageInspector extends VBox {
         if (!combo.getItems().contains(current.mekaId())) combo.getItems().add(current.mekaId());
         combo.setConverter(new StringConverter<>() {
             @Override public String toString(Integer id) {
-                return id == null ? "" : "%03d    %s".formatted(id, PilotCatalog.label(editor.library(), id));
+                return id == null ? "" : "%03d    %s".formatted(id, editor.unitName(id));
             }
             @Override public Integer fromString(String value) { throw new UnsupportedOperationException(); }
         });
@@ -182,7 +182,7 @@ final class StageInspector extends VBox {
         icon.setFitHeight(27);
         icon.setFitWidth(40);
         var key = label("%02d".formatted(index + 1), "mono", "subtle");
-        var name = stretch(label(PilotCatalog.label(editor.library(), unit.mekaId()), "unit-name"));
+        var name = stretch(label(editor.unitName(unit.mekaId()), "unit-name"));
         name.setMinWidth(42);
         var thumbnail = new StackPane(icon);
         thumbnail.setMinSize(32, 29);

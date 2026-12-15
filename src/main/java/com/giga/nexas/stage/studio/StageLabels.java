@@ -12,73 +12,48 @@ import java.util.Map;
 final class StageLabels {
     private StageLabels() {}
 
-    // MapGroup slot zero is unused. Resource keys stay intact for texture lookup.
-    private static final List<String> MAPS = List.of(
-            "Boot Camp", "Boot Camp 2", "Light Cyberspace", "Arena",
-            "Seishu Academy Field", "Wolf's Garden", "Colosseum", "Mercenary Camp",
-            "Virtual Practice", "Riverbank", "Meadow · Day", "Meadow · Dusk",
-            "Meadow · Night", "Ether · Outbound", "Ether · Return", "Fenrir Command",
-            "Abandoned Arcade", "Es Meadow", "Sea of Es", "Sea of Es · Ark 1",
-            "Sea of Es · Ark 2", "Es Seascape 1", "Es Seascape 2", "Es Seascape 3",
-            "Es Seascape 4", "Ark Plains 1", "Ark Plains 2", "Ark Gate",
-            "Ark Iris Valve", "Ark Iris · Open", "Ark Gate · Ruins", "Ark Bulkhead 1",
-            "Ark Bulkhead 2", "Ark Bulkhead 3", "Ark Gate Control", "Old Base · Security",
-            "Old Base · Reactor", "Auxiliary Reactor", "Facility Gate", "Facility Database",
-            "Suicide Bridge", "Smackjack Territory", "NPC Prison", "NPC Maintenance",
-            "NPC Security Core", "NPC Factory", "Dominion Chapel", "Dominion Chapel 2",
-            "CDF Outer Wall", "CDF Mayor's Office", "Midspire Control", "Midspire Gate",
-            "Midspire · Baldr", "Elevator", "Elevator Terminal", "Neural Chip · Kou",
-            "Kou · Partial", "Neural Chip · Nanoha", "Nanoha · Partial", "Nanoha · Cracked",
-            "Neural Chip · Gil", "Gil · Partial", "Neural Chip · Naoki", "Naoki · Partial",
-            "Renaissance Lab", "Fraying World", "Falling World", "Fading World",
-            "Ending World", "World Beyond");
-
-    static String map(int id) {
-        return id >= 1 && id <= MAPS.size() ? MAPS.get(id - 1) : "Map " + id;
-    }
-
     private record Caption(String title, String briefing) {}
     private static final List<Caption> SAMPLE = List.of(
             new Caption("Point Blank",
-                    "Tooru blocks the front as Naoto flanks you. Two more units arrive when only one enemy remains."),
+                    "Tooru and Naoto hold the wasteland. Defeat one to draw out Yuri, then clear the field for Tsukuyomi."),
             new Caption("Cherry Blossom Trap",
-                    "Enemies close in from both sides of Ouka. The second wave arrives with two foes still standing."),
+                    "Face Tsukuyomi and Yuri in the evening streets. Nagi and Motoki arrive after both fall."),
             new Caption("Wolf Pack",
-                    "Keep moving after you dodge Genha. The first reinforcements arrive on a timer."),
+                    "Genha and Kato close in together. Once one falls, the next attackers join one at a time."),
             new Caption("Crossfire",
-                    "The enemy has split along the riverbank. Break one flank to create an escape route."),
+                    "Break through two pairs of ranged fighters on the offshore walkway."),
             new Caption("White Night Echo",
-                    "Every Nagi you chase leads to another. Each wave arrives sooner than the last."),
+                    "Nagi and Misaki guard the sanatorium at night. Yuri replaces the first loss. Kato waits for a clear field."),
             new Caption("Barrage Overload",
-                    "Fire comes from three directions. Two more units enter the training ground after eight seconds."),
+                    "Dodge Freja and Motoki in the wasteland. Misaki and Naoto enter together after the first pair falls."),
             new Caption("Running Game",
-                    "Stay ahead of the pursuit. New hunters take over whenever you bring down Shiden."),
+                    "Stop Naoto and Kato in the ruins. Their pursuers join as enemies fall."),
             new Caption("No Return",
-                    "Misaki covers the perimeter. Take out the rear guard before the next pair blocks your path."),
+                    "Break the line in the bio lab. Sou joins after one defeat. Clear the field for a duel with Kato."),
             new Caption("Retake the Bridge",
-                    "Yagisawa alternates vanguard and support units. Two commanders await in the final wave."),
+                    "Defeat Yagisawa and Ayane inside the ship. Tsukina and Quwon then block the bridge."),
             new Caption("Knuckle Carnival",
-                    "There is no escape from the Colosseum. Fight through four close-range units and defeat the champion."),
+                    "Kato and Naoto advance side by side. Genha enters after one defeat. Tsukuyomi fights alone at the end."),
             new Caption("Auxiliary Power",
-                    "Cutting the main power will not stop the reinforcements. Hold off the pursuers one at a time."),
+                    "Break the pair guarding the system core. Reinforcements arrive one at a time when at most one foe remains."),
             new Caption("Break the Canopy",
-                    "Motoki controls the air above the gate. Clear the center before the next squad arrives."),
+                    "Cross the deck under fire from Motoki and Freja. Nagi and Naoto form the second pair."),
             new Caption("Masquerade",
-                    "Bachelor changes the lineup on cue. Familiar silhouettes can still surprise you."),
+                    "Bachelor and Tooru open the fight. Genha follows the first defeat. Quwon closes the match."),
             new Caption("Prison Guards",
-                    "Each time a single foe remains, new guards arrive. Defeat them all to open the last door."),
+                    "Fight the two pairs guarding the Reincarnator. Quwon and Yagisawa go first, then Ayane and Bachelor."),
             new Caption("Scarlet Grace",
-                    "Get past Ayane's flanks and prepare for the next squad. Reinforcements arrive in under ten seconds."),
-            new Caption("Moonlit Chapel",
-                    "Tsukina shifts forms as the battle unfolds. Face two opponents at once in the last wave."),
+                    "Break Ayane and Tsukina's formation aboard the battleship. Their allies join one at a time."),
+            new Caption("Moonlit Sanatorium",
+                    "Face Tsukina and Ayane in the sanatorium. Defeat them both to face Quwon and Tooru."),
             new Caption("Sisters of the Deep",
-                    "Break Reika and Ren's formation. Leaving one of them alive will not stop the reinforcements."),
+                    "Separate Reika and Ren at the Wadatsumi core. Quwon follows the first loss. Tsukina appears last."),
             new Caption("Threads of Ruin",
-                    "Ren casts threads through a rift in the world. Two waves arrive while two enemies are still standing."),
+                    "Dodge Ren's threads at sea. Tooru and Genha arrive after both sisters fall."),
             new Caption("Azure Finale",
-                    "Break through Sou's vanguard and stop the ranged squad. Thin their ranks before the last trio arrives."),
+                    "Sou and Nagi block the path. Freja and Kato replace fallen enemies one at a time."),
             new Caption("The World Goes On",
-                    "Akao, Tooru and Tsukuyomi bring three worlds together. Repel every wave and defeat the last enemy."));
+                    "Akao and Tooru guard the gates of Hell. Tsukuyomi joins after one defeat. Clear the field to face Sou."));
 
     // Match source text, not the current slot. Renumbering and copying retain the
     // preview, while a user's own title or briefing appears exactly as entered.

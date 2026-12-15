@@ -18,6 +18,7 @@ import java.util.function.IntFunction;
 /** 始终使用开场的真实世界坐标。援军走引擎分配，不在图中虚构坐标。 */
 final class DeploymentCanvas extends Region {
     interface Actions {
+        String unitName(int id);
         void select(int index);
         void move(int index, int x, int y);
         void addAt(int x, int y);
@@ -281,8 +282,8 @@ final class DeploymentCanvas extends Region {
         double side = self ? -1 : 1;
         g.fillPolygon(new double[]{x - 5, x + 5, x},
                 new double[]{y + side * (r + 4), y + side * (r + 4), y + side * (r + 12)}, 3);
-        String label = self ? "Player spawn" : "%02d   %s".formatted(index + 1, PilotCatalog.label(library, id));
-        double w = self ? 104 : Math.min(146, 44 + PilotCatalog.label(library, id).length() * 7.3);
+        String label = self ? "Player spawn" : "%02d   %s".formatted(index + 1, actions.unitName(id));
+        double w = self ? 104 : Math.min(146, 44 + actions.unitName(id).length() * 7.3);
         if (compact) {
             label = self ? "Player" : "%02d".formatted(index + 1);
             w = self ? 62 : 34;

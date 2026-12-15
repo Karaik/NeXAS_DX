@@ -56,7 +56,7 @@ class StudioTest {
         var result = edit.freeze();
         assertEquals(prototype.opening(), result.opening());
         assertEquals(prototype.waves().get(1), result.waves().get(0));
-        assertEquals(added, result.waves().get(1).enemies().get(2));
+        assertEquals(added, result.waves().get(1).enemies().get(prototype.waves().get(0).enemies().size()));
         assertEquals(133, result.waves().get(1).delay());
         assertEquals(2, result.waves().get(1).remaining());
         assertTrue(new HellStageCompiler().validate(List.of(result)).isEmpty());
@@ -94,10 +94,19 @@ class StudioTest {
         assumeTrue(Files.isRegularFile(game.resolve("05ModBfe.pac")));
         var library = GameLibrary.open(game);
         var example = StageProject.example();
-        assertEquals(70, library.maps().size());
+        if (!library.mod().contains("bhe_mapB06_HellGate01.map")) {
+            // Previous character releases allow stock projects but lack the fixed BHE media.
+            assertEquals(70, library.maps().size());
+            assertThrows(IllegalArgumentException.class, () -> library.map(373));
+            return;
+        }
+        assertEquals(182, library.maps().size());
+        assertEquals(112, library.maps().stream().filter(a -> a.id() >= 372).count());
         for (var stage : example.stages()) {
             var map = library.map(stage.mapId());
+            assertTrue(map.key().toLowerCase(java.util.Locale.ROOT).startsWith("bhe_"));
             assertNotNull(library.preview(map));
+            assertNotNull(library.background(library.terrain(map)));
             assertTrue(library.terrain(map).contains(stage.centerX(), stage.centerY() + 400));
             for (var unit : stage.opening()) {
                 assertTrue(library.terrain(map).contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));

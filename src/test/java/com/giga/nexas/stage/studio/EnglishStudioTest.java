@@ -53,6 +53,24 @@ class EnglishStudioTest {
     }
 
     @Test
+    void displayNameSwitchDoesNotRewriteGameTextOrEngineIds() throws Exception {
+        var row = StageProject.example().stages().get(0);
+        var original = row.title();
+        assertEquals("Point Blank", NameMode.EN.title(row));
+        assertEquals("零距離の挨拶", NameMode.JP.title(row));
+        assertEquals("Wasteland 1", NameMode.EN.map(373));
+        assertEquals("荒野01", NameMode.JP.map(373));
+        assertEquals("Genha", NameMode.EN.unit(null, 77));
+        assertEquals("ゲンハ", NameMode.JP.unit(null, 77));
+        assertEquals(373, row.mapId());
+        assertEquals(original, row.title());
+        var custom = new StageEdit(row);
+        custom.title = "My new stage";
+        assertEquals(custom.title, NameMode.JP.title(custom.freeze()));
+        assertEquals(custom.title, NameMode.EN.title(custom.freeze()));
+    }
+
+    @Test
     void installedMapAndUnitNamesUseEnglish() throws Exception {
         Path game = Path.of("target/bhe-user-playable/game");
         org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(game.resolve("05ModBfe.pac")));
