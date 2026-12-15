@@ -26,7 +26,7 @@
 
 对启用的地图条目，`array1`、`array2`、`array3` 的容量同样分别对应 SpriteGroup、SeGroup、BatVoice。原版 BSDX 的 372 个条目和 138／38／30 组数是特定版本的数据。组合版允许更宽的继承数组，例如部分 BHE 地图已有 208 个精灵槽。扩宽时保留原有前缀，不要将它们截到本轮组数。
 
-组合结果可用 [EightPlayerIntegrationTest](../../src/test/java/com/giga/nexas/transfer/bfe2bsdx/trio/EightPlayerIntegrationTest.java) 核对机体、地图、素材表以及两套语音包。该测试依赖已完成的[四段构建](../../tools/bfe_delivery/README.md)。
+组合结果可用 [EightPlayerIntegrationTest](../../src/test/java/com/giga/nexas/transfer/bfe2bsdx/trio/EightPlayerIntegrationTest.java) 核对机体、地图、素材表和独立声组。八机版的声组数为 51。相馬透使用第 41 组，其他八台使用 42～49 组。第 50 组 `TOORU2` 单独登记，机体对应素材槽留空。该测试依赖已完成的[四段构建](../../tools/bfe_delivery/README.md)。
 
 ## 图片缺失与结构错误
 

@@ -4,7 +4,7 @@
 
 ## 现在用哪一版
 
-- 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包为六个默认文件，完整试玩目录还保留透的备用语音包和切换脚本。
+- 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包只含六件文件。透的选人和战斗均使用第 41 组。[独立预留声组](相馬透移植.md#语音)只供后续开发使用。
 - 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[相馬透移植](相馬透移植.md)。组合顺序为赤緒、十台 BHE、透、其余八台 BFE。共 20 台移植机体，其中蒼保留隐藏初始器。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
@@ -14,7 +14,8 @@
 | --- | --- |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
-| 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [主备安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
+| 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [12 月 14 日旧版安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
+| 透的语音 | [第 41 与 50 组](相馬透移植.md#语音) · [本次选人、装备预览与训练记录](../../../src/test/resources/bhe-runtime-evidence-20261215/tooru-groups.json) |
 | 旧版 | [九角色使用说明](使用说明.md) · [实施账本](progress.md) · [10 月实机文本归档](../../../src/test/resources/bhe-runtime-evidence-20261030/README.md) |
 
 ## 按角色查历史回归

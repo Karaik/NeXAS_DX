@@ -39,7 +39,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\your-output\Kou.waz'
 | --- | --- |
 | `*.waz`、`Tama.dat` | 动作与公共弹体 |
 | `EquipmentInfo.dat` | 装备说明 |
-| `Tooru.dat`、`Tooru2.dat` | 两套语音映射 |
+| `Tooru.dat`、`Tooru2.dat` | 两张 PS2 原盘语音映射表。组合版使用 `TOORU`，`TOORU2` 独立登记供以后使用 |
 | `Tooru.spr`、`Tooru.mzx` | 精灵及配套动作、图块和判定数据 |
 | `*.cpu`、`*.grp` | AI 与已支持的 GRP 结构，样本范围见 [BFE 格式说明](../tools/bfe_source/README.md) |
 

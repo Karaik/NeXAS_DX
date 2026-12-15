@@ -1,6 +1,6 @@
 # BSDX后台静音测试
 
-从[本地交付说明](../bfe_delivery/README.md)确定主备包和候选版本，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+从[本地交付说明](../bfe_delivery/README.md)确定本次验收的候选包，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
 用户授权Frida后台实操后新增的专用测试工具。专用控制器与测试源码在此目录，`tools/bhe_runtime_session.py`仅增加显式opt-in接入；运行实例使用`target/bhe-playable-runtime/frida-background-*`，继续接受现有输入保护、使用锁、生命周期及退出回收。小报告独立写入`target/bhe-background-tests`。不复制或修改仓库外内容，不提交游戏/PAC/存档/Replay。
 
@@ -40,7 +40,7 @@ python -B tools/bhe_background_test/run.py run --case frida-background-sou-previ
 
 ## 初始化器语音、姿势与放射线
 
-`initializer.py` 沿用后台静音与私有存档保护。以下例子用当前主包验证 104 和 108。模板在游戏内生成，104～112 使用录像槽 41～49，赤緒、透和其余八名 BFE 角色使用 50～59。生成前检查原存档对应槽位为空。每次启动都要使用新标签。
+`initializer.py` 沿用后台静音与私有存档保护。以下例子用当前安装包验证 104 和 108。模板在游戏内生成，104～112 使用录像槽 41～49，赤緒、透和其余八名 BFE 角色使用 50～59。生成前检查原存档对应槽位为空。每次启动都要使用新标签。
 
 ```powershell
 python -B tools/bhe_background_test/initializer.py templates --label init-ui --actors 104 108
@@ -49,7 +49,7 @@ python -B tools/bhe_background_test/initializer.py batch --label init-pair --sou
 python -B tools/bhe_background_test/initializer.py report --label init-pair
 ```
 
-可用 `--pac` 指定构建目录的 `05ModBfe.pac`，候选备用包使用 `--alternate --pac <构建目录>/alternate/05ModBfe.pac`。工具按 04 所在位置选取对应语音包，保留玩家当前切换状态。批量录像保留游戏原生前两块，只替换普通按键输入。104～112 每人先单发 B+C，再对 A、B、C 各做一次插入 B+C 和省略 B+C 的同键对照。其余角色只做单发。加 `--solo` 可对两名以上角色只跑单发。
+可用 `--pac` 指定构建目录的 `05ModBfe.pac`。不指定时使用 `game` 下的 05。透只使用第 41 组，后台运行拒绝挂载旧 04。批量录像保留游戏原生前两块，只替换普通按键输入。104～112 每人先单发 B+C，再对 A、B、C 各做一次插入 B+C 和省略 B+C 的同键对照。其余角色只做单发。加 `--solo` 可对两名以上角色只跑单发。
 
 完整事件保存在 `target/bhe-playable-runtime/frida-background-init-<标签>`，摘要在 `target/bhe-init-runtime/<标签>.json`。语音按同一机体的直接请求、样本加载和静音 Play 成功关联。放射线记录原生管理器参数和计数归零。姿势记录原生解算后的动作组、子帧和方向图块变化，不能据此判断最终画面的美观程度。已有案例可单独用 `report` 复查，无需启动游戏。
 
@@ -83,9 +83,9 @@ python -B tools/bhe_background_test/run.py prepare-templates --case frida-backgr
 
 `prepare-template`复用指定受管case的构建输入及私有Save，创建新后台case。可用显式`--exe <新构建EXE> --pac <新构建PAC>`覆盖源case已退役的构建路径，多个PAC重复传入`--pac`，仍由现有`prepare_case`验证新资源；基底与Save继续继承源case。`--replay`指定1～100的空训练录像槽，默认23，文件名唯一决定plan中的槽号；准备复制之前和启动之前都会拒绝覆盖已有目标Replay。
 
-新版 MOD 的每份输入都要显式传入一次 `--pac`，包括配套的 `Config.pac`。迁移自旧版的八机试玩目录使用 01、02、03、05。独立新构建可用透的全量 03 加 05，或完整 BHE 01 加透增量 03 和 05。单独验证 BHE 可以使用 01，历史差分另加 02。透的备用语音另加 `04ModBfe.pac`，八机版还要把 05 换成同一构建的 `alternate/05ModBfe.pac`。完整文件名和构建来源见[交付说明](../bfe_delivery/README.md)。
+新版 MOD 的每份输入都要显式传入一次 `--pac`，包括配套的 `Config.pac`。迁移自旧版的八机试玩目录使用 01、02、03、05。独立新构建可用透的全量 03 加 05，或完整 BHE 01 加透增量 03 和 05。单独验证 BHE 可以使用 01，历史差分另加 02。完整文件名和构建来源见[交付说明](../bfe_delivery/README.md)。
 
-工具检查配置包中的包名表和文件名组合。03 是全量还是增量、04 和 05 是否配对仍要按构建回执核对。私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
+工具检查配置包中的包名表和文件名组合。03 是全量还是增量、05 是否属于同一构建链仍要按构建回执核对。私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
 
 `--actor`支持Tooru10、Ayane33、Leviathan2 (35)、Tukina39、Leviathan (53)、Quwon56、Bachelor65、Yagisawa76、Genha77、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
 

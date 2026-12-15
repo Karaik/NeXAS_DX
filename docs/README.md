@@ -20,7 +20,7 @@
 | [主源码](../src/main/java/com/giga/nexas) | JavaFX 窗口、格式解析与生成、移植算法、资源重绑、菜单、封包和解压校验 |
 | [测试源码](../src/test/java/com/giga/nexas/bhe2bsdx/byJinki) | 受管构建、阶段顺序、续接点、清单及回收。完整组装由 `TestModPipeline#assemble` 启动 |
 | [PowerShell](../tools/Invoke-ModPipeline.ps1) | 完整组装、选择起点、局部资源导出和候选生成 |
-| [Python 工具](../tools/bfe_delivery) | 已安装版成员提取、双语音差分、成品对照与六件版 ZIP |
+| [Python 工具](../tools/bfe_delivery) | 已安装版成员提取、声组检查、成品对照与六件版 ZIP |
 
 `Workspace` 的转换、`Hell Script` 的 `mod/pac/Update4.pac` 和组合角色的命名包分属三个入口。打开桌面程序无需运行角色移植。执行移植需要本地原版与外部素材，详见上表。
 

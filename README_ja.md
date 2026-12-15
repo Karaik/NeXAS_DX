@@ -48,7 +48,7 @@
 
 ## DiveX に集まる 20 機
 
-**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 9 機**を移植。BHE の 9 人にはそれぞれ 6 種類の武装を追加しました。フル版では相馬透のボイスを 2 種類から選べます。
+**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 9 機**を移植。BHE の 9 人にはそれぞれ 6 種類の武装を追加しました。相馬透には機体選択から戦闘まで、PS2 版の感情豊かなボイスを使用しています。
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒から憐まで、MOD の機体選択用グラフィック 20 機分" width="100%"></a>
@@ -116,7 +116,7 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackag
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-`-From Sou` や `-From Eight` で開始位置を指定できます。導入済みの MOD を部分的に調整する場合は、`-Actor Tsukuyomi` で月詠のファイルを書き出し、編集後に `-PackEdited` を追加して候補を作成します。[入力と出力、ボイスの切り替え（中国語）](tools/bfe_delivery/README.md)
+`-From Sou` や `-From Eight` で開始位置を指定できます。導入済みの MOD を部分的に調整する場合は、`-Actor Tsukuyomi` で月詠のファイルを書き出し、編集後に `-PackEdited` を追加して候補を作成します。[入出力とボイスグループ（中国語）](tools/bfe_delivery/README.md)
 
 `-VerifyInstalled` を追加すると、導入済みのファイルを変更せずにビルド結果を照合できます。[処理時間と検証記録（中国語）](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 

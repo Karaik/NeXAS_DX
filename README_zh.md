@@ -48,7 +48,7 @@
 
 ## 20 台机体，同一个选人界面
 
-移植流水线整合了 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 9 台**。其中九名 BHE 角色各追加六招，完整试玩目录还可以切换相馬透的两套语音。
+移植流水线整合了 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 9 台**。其中九名 BHE 角色各追加六招。相馬透从选人到战斗都使用 PS2 版有感情的语音。
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到憐，按菜单顺序排列的二十台机体选中图" width="100%"></a>
@@ -116,7 +116,7 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackag
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-指定 `-From Sou` 或 `-From Eight` 可以续跑。基于已有安装版试改时，用 `-Actor Tsukuyomi` 导出月詠的资源，编辑后再加 `-PackEdited` 生成候选包。[输入、产物与双语音说明](tools/bfe_delivery/README.md)
+指定 `-From Sou` 或 `-From Eight` 可以续跑。基于已有安装版试改时，用 `-Actor Tsukuyomi` 导出月詠的资源，编辑后再加 `-PackEdited` 生成候选包。[输入、产物与声组说明](tools/bfe_delivery/README.md)
 
 加 `-VerifyInstalled` 可以和已有安装版逐项比对，原试玩目录保持不变。[性能和成品验收](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 

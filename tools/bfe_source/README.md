@@ -68,7 +68,7 @@ python -B tools/bfe_source/upscale_meka.py --publish
 | `C_Tooru.spm` | PS2 `MEKAPNL.GRP` 首格，制作两帧小机体。 |
 | `G_Tooru.spm`、`M_Tooru.spm` | 从同一半身图裁出大小眼部头像和暗色脸图，复用 DX 甲的页和裁切矩形。 |
 
-原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，主包和备用包分别采用 4 条，覆盖选机、初始化器、锁定和增援。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
+原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，4 条供第 41 组选机、初始器、锁定和增援使用，另有 4 条只在第 50 组登记。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
 
 ## 透以后的八台机体
 
@@ -142,7 +142,7 @@ python -B tools/bfe_source/test_genha_v2.py
 
 动作脚本依赖 `target/classes` 中的 Java 编解码器。等 Maven 结束再运行脚本，避免重新编译期间读到不完整的类。每次转换的中间 JSON 与二进制都在独立临时目录里处理，正常或异常返回时自动清理。显式请求 `--preview` 时保留本次预览成品。
 
-四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，主备包只有 `BatVoice.grp` 不同。后续见[本地交付与回退](../bfe_delivery/README.md)。
+四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，并在 `BatVoice.grp` 的第 50 组单独登记 `TOORU2`。第 41 组 `TOORU` 的 24 条录音仍在 03 中，预留组的 9 条机械声与 4 条剧情短句放在 05 中。后续见[本地交付与回退](../bfe_delivery/README.md)。
 
 ## 格式参考
 

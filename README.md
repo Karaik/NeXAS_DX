@@ -48,7 +48,7 @@ Use **ASM** for instruction-level edits and **Pseudo** to follow the calls. Pres
 
 ## 20 machines in one DiveX roster
 
-The porting pipeline combines **1 JINKI**, **10 BALDR HEART EXE** and **9 BALDR FORCE EXE** machines. Nine BHE pilots have six additional moves each. Tooru has two selectable voice banks in the full playable installation.
+The porting pipeline combines **1 JINKI**, **10 BALDR HEART EXE** and **9 BALDR FORCE EXE** machines. Nine BHE pilots have six additional moves each. Tooru uses the expressive PS2 recordings for both character selection and combat.
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="Twenty selection sprites from the installed MOD, in menu order from Akao through Ren" width="100%"></a>
@@ -116,7 +116,7 @@ Prepare the [local source data](tools/bfe_source/README.md) first. The PowerShel
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-Use `-From Sou` or `-From Eight` to resume. To edit an existing installation, export one actor with `-Actor Tsukuyomi`, then add `-PackEdited` after editing. [Inputs, output paths and both voice banks](tools/bfe_delivery/README.md)
+Use `-From Sou` or `-From Eight` to resume. To edit an existing installation, export one actor with `-Actor Tsukuyomi`, then add `-PackEdited` after editing. [Build inputs, output paths and voice groups](tools/bfe_delivery/README.md)
 
 Add `-VerifyInstalled` to compare a rebuild with an existing release. The command leaves the installed game untouched. [Performance and verification results](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 
