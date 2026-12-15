@@ -27,7 +27,7 @@ class StudioTest {
         history.replace(0, edit.freeze());
         assertEquals(77, history.current().stages().get(0).opening().get(0).mekaId());
         assertEquals(10, original.stages().get(0).opening().get(0).mekaId());
-        assertEquals(3, history.current().stages().get(0).waves().size());
+        assertEquals(original.stages().get(0).waves().size() + 1, history.current().stages().get(0).waves().size());
         history.undo();
         assertEquals(original, history.current());
         history.redo();
@@ -46,8 +46,39 @@ class StudioTest {
     }
 
     @Test
+    void originalFourUnitPresetsRestoreTheCampaignWithoutChangingTheLineup() throws Exception {
+        var levels = StageProject.example().stages();
+        int[] sources = {86, 75, 72, 90, 77, 83, 86, 75, 83, 72, 90, 86, 77, 83, 90, 75, 86, 77, 72, 83};
+        for (var stage : levels) {
+            var draft = new StageEdit(stage);
+            draft.addWave();
+            var wave = draft.freeze().waves();
+            var preset = java.util.Arrays.stream(Formation.values())
+                    .filter(f -> f.sourceSlot() == sources[stage.slot() - 1]).findFirst().orElseThrow();
+            for (Formation f : Formation.values()) {
+                f.arrange(draft);
+                for (int i = 0; i < stage.opening().size(); i++) {
+                    var before = stage.opening().get(i);
+                    var after = draft.opening.get(i);
+                    assertEquals(before.mekaId(), after.mekaId());
+                    assertEquals(before.energy(), after.energy());
+                    assertEquals(before.health(), after.health());
+                }
+            }
+            preset.arrange(draft);
+            assertEquals(stage.opening(), draft.opening);
+            assertEquals(wave, draft.freeze().waves());
+        }
+        var one = new StageEdit(StageEdit.empty(1));
+        assertThrows(IllegalArgumentException.class, () -> Formation.BOX.arrange(one));
+    }
+
+    @Test
     void waveEditingChangesOnlyTheRequestedWave() throws Exception {
-        var prototype = StageProject.example().stages().get(2);
+        var source = new StageEdit(StageProject.example().stages().get(2));
+        source.addWave();
+        source.addWave();
+        var prototype = source.freeze();
         var edit = new StageEdit(prototype);
         var added = new HellStage.Enemy(106, 0, 0, 580, 188);
         edit.addEnemy(1, added);

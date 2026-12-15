@@ -32,33 +32,22 @@ class OverdriveTest {
             assertTrue(stage.title().getBytes(charset).length <= 30);
             assertTrue(stage.description().getBytes(charset).length <= 210);
             assertTrue(stage.mapId() >= 372 && stage.mapId() <= 507, stage.title());
-            assertEquals(2, stage.opening().size(), stage.title());
+            assertEquals(4, stage.opening().size(), stage.title());
+            assertTrue(stage.waves().isEmpty(), "OVERDRIVE has no additional reinforcements.");
             assertTrue(captains.add(stage.opening().get(0).mekaId()));
-            var a = stage.opening().get(0);
-            var b = stage.opening().get(1);
-            double separation = Math.hypot(a.x() - b.x(), a.y() - b.y());
-            assertTrue(separation >= 100 && separation <= 165, stage.title());
-            assertFalse(stage.waves().isEmpty());
-            var positions = new HashSet<String>();
             var types = new HashSet<Integer>();
-            for (var enemy : stage.opening()) {
-                assertTrue(types.add(enemy.mekaId()), stage.title());
-                assertTrue(positions.add(enemy.x() + "," + enemy.y()));
-            }
-            int prepared = 0;
-            for (var wave : stage.waves()) {
-                assertTrue(wave.delay() > 0);
-                assertTrue(wave.remaining() <= 1, "The player must defeat an enemy before reinforcements.");
-                assertTrue(wave.remaining() + wave.enemies().size() <= 2, stage.title());
-                for (var enemy : wave.enemies()) {
-                    assertTrue(types.add(enemy.mekaId()), stage.title());
-                    assertEquals(0, enemy.x());
-                    assertEquals(0, enemy.y());
-                    prepared++;
+            for (int first = 0; first < stage.opening().size(); first++) {
+                var a = stage.opening().get(first);
+                assertTrue(types.add(a.mekaId()), "Repeated enemy in " + stage.title());
+                assertTrue(stage.opening().stream().anyMatch(b -> b.x() == -a.x() && b.y() == a.y()),
+                        "Missing mirrored position in " + stage.title());
+                assertTrue(Math.abs(a.x()) <= 100, stage.title());
+                for (int other = 0; other < first; other++) {
+                    var b = stage.opening().get(other);
+                    double separation = Math.hypot(a.x() - b.x(), a.y() - b.y());
+                    assertTrue(separation >= 70 && separation <= 200, "Formation spacing in " + stage.title());
                 }
             }
-            assertEquals(4, types.size(), stage.title());
-            assertEquals(2, prepared, stage.title());
         }
         assertEquals(Set.of(10, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113,
                 77, 76, 65, 56, 33, 39, 53, 35), captains);

@@ -131,7 +131,22 @@ final class StageInspector extends VBox {
         var plus = button("+ Add Enemy", "Double-click empty space to add a starting enemy", editor::addUnit, "outline");
         plus.setMaxWidth(Double.MAX_VALUE);
         plus.setDisable(members.size() == 8);
-        add(plus, new Separator());
+        if (wave == 0 && members.size() == 4) {
+            var formations = new MenuButton("Formation");
+            formations.setTooltip(new Tooltip("Apply a mirrored DiveX layout to the four starting enemies."));
+            for (var layout : Formation.values()) {
+                var item = new MenuItem(layout.toString());
+                item.setOnAction(e -> {
+                    editor.change(layout::arrange);
+                    editor.fitMap();
+                });
+                formations.getItems().add(item);
+            }
+            add(row(7, stretch(plus), formations));
+        } else {
+            add(plus);
+        }
+        add(new Separator());
         if (editor.unit() < 0) return;
         int index = editor.unit();
         var current = members.get(index);

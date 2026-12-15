@@ -4,7 +4,7 @@
     {
       "slot": 1,
       "title": "零距離の挨拶",
-      "description": "荒野で透と紫電が待ち構える。@n一機倒すとユーリ、続いて桜火が現れる。",
+      "description": "荒野で透と紫電が間合いを詰める。@n後方のユーリと桜火にも警戒せよ。",
       "level": 101,
       "mapId": 373,
       "centerX": 1784,
@@ -12,30 +12,17 @@
       "bgm": 48,
       "playerEnergy": 60,
       "opening": [
-        { "mekaId": 10, "x": -64, "y": 46, "health": 680, "energy": 200 },
-        { "mekaId": 109, "x": 68, "y": 6, "health": 405, "energy": 200 }
+        { "mekaId": 10, "x": -75, "y": 50, "health": 680, "energy": 200 },
+        { "mekaId": 109, "x": 75, "y": 50, "health": 405, "energy": 200 },
+        { "mekaId": 105, "x": 50, "y": -25, "health": 410, "energy": 200 },
+        { "mekaId": 104, "x": -50, "y": -25, "health": 520, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 105, "x": 0, "y": 0, "health": 410, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 104, "x": 0, "y": 0, "health": 520, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 2,
       "title": "桜花包囲網",
-      "description": "夕暮れの街で桜火とユーリを迎え撃て。@n二機を倒すと凪と礎が合流する。",
+      "description": "夕暮れの街に桜火を先頭とする四機。@n両翼の間を抜け、背後の礎を狙え。",
       "level": 101,
       "mapId": 399,
       "centerX": 1800,
@@ -43,24 +30,17 @@
       "bgm": 81,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 104, "x": 66, "y": 52, "health": 715, "energy": 200 },
-        { "mekaId": 105, "x": -66, "y": 12, "health": 410, "energy": 200 }
+        { "mekaId": 104, "x": 0, "y": 75, "health": 715, "energy": 200 },
+        { "mekaId": 105, "x": -100, "y": 25, "health": 410, "energy": 200 },
+        { "mekaId": 107, "x": 100, "y": 25, "health": 405, "energy": 200 },
+        { "mekaId": 112, "x": 0, "y": -15, "health": 390, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 105,
-          "enemies": [
-            { "mekaId": 107, "x": 0, "y": 0, "health": 405, "energy": 200 },
-            { "mekaId": 112, "x": 0, "y": 0, "health": 390, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 3,
       "title": "狼の食卓",
-      "description": "ゲンハとカトウが同時に間合いを詰める。@n一機ずつ現れる後続にも注意しろ。",
+      "description": "ゲンハとカトウが同時に間合いを詰める。@n直翔とクーウォンに退路を断たれるな。",
       "level": 101,
       "mapId": 423,
       "centerX": 2024,
@@ -68,30 +48,17 @@
       "bgm": 46,
       "playerEnergy": 40,
       "opening": [
-        { "mekaId": 77, "x": -52, "y": 96, "health": 820, "energy": 200 },
-        { "mekaId": 110, "x": 60, "y": 28, "health": 480, "energy": 200 }
+        { "mekaId": 77, "x": -50, "y": 50, "health": 820, "energy": 200 },
+        { "mekaId": 110, "x": 50, "y": 50, "health": 480, "energy": 200 },
+        { "mekaId": 109, "x": -100, "y": 0, "health": 415, "energy": 200 },
+        { "mekaId": 56, "x": 100, "y": 0, "health": 575, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 109, "x": 0, "y": 0, "health": 415, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 1,
-          "delay": 100,
-          "enemies": [
-            { "mekaId": 56, "x": 0, "y": 0, "health": 575, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 4,
       "title": "堤防の交差点",
-      "description": "海上通路で二組の射撃部隊と交戦。@n射線を外し、二機ずつ切り崩せ。",
+      "description": "海上通路で四機の射線が重なる。@n側面に回り込み、包囲を崩せ。",
       "level": 101,
       "mapId": 428,
       "centerX": 1880,
@@ -99,24 +66,17 @@
       "bgm": 46,
       "playerEnergy": 80,
       "opening": [
-        { "mekaId": 105, "x": -72, "y": 15, "health": 700, "energy": 200 },
-        { "mekaId": 106, "x": 68, "y": 72, "health": 445, "energy": 200 }
+        { "mekaId": 105, "x": -50, "y": 0, "health": 700, "energy": 200 },
+        { "mekaId": 106, "x": 50, "y": 0, "health": 445, "energy": 200 },
+        { "mekaId": 108, "x": -100, "y": 75, "health": 420, "energy": 200 },
+        { "mekaId": 107, "x": 100, "y": 75, "health": 500, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 112,
-          "enemies": [
-            { "mekaId": 108, "x": 0, "y": 0, "health": 420, "energy": 200 },
-            { "mekaId": 107, "x": 0, "y": 0, "health": 500, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 5,
       "title": "白夜の残響",
-      "description": "夜の療養所で凪とみさきが待つ。@n一機を倒すとユーリが、最後にカトウが登場。",
+      "description": "夜の療養所で凪とみさきが待つ。@nユーリとカトウの追撃を振り切れ。",
       "level": 101,
       "mapId": 468,
       "centerX": 1112,
@@ -124,30 +84,17 @@
       "bgm": 69,
       "playerEnergy": 50,
       "opening": [
-        { "mekaId": 107, "x": 60, "y": 92, "health": 760, "energy": 200 },
-        { "mekaId": 108, "x": -52, "y": 6, "health": 440, "energy": 200 }
+        { "mekaId": 107, "x": 0, "y": -25, "health": 760, "energy": 200 },
+        { "mekaId": 108, "x": 100, "y": 50, "health": 440, "energy": 200 },
+        { "mekaId": 105, "x": -100, "y": 50, "health": 430, "energy": 200 },
+        { "mekaId": 110, "x": 0, "y": 150, "health": 480, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 100,
-          "enemies": [
-            { "mekaId": 105, "x": 0, "y": 0, "health": 430, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 110, "x": 0, "y": 0, "health": 480, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 6,
       "title": "弾幕測定不能",
-      "description": "荒野でフレイアと礎の射線をかわせ。@n両機を倒すとみさきと直翔が到着する。",
+      "description": "荒野でフレイアと礎が弾幕を張る。@nみさきと直翔の間を抜けて背後へ回れ。",
       "level": 101,
       "mapId": 381,
       "centerX": 1800,
@@ -155,24 +102,17 @@
       "bgm": 46,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 106, "x": -68, "y": -4, "health": 685, "energy": 200 },
-        { "mekaId": 112, "x": 68, "y": 0, "health": 460, "energy": 200 }
+        { "mekaId": 106, "x": -50, "y": -50, "health": 685, "energy": 200 },
+        { "mekaId": 112, "x": 50, "y": -50, "health": 460, "energy": 200 },
+        { "mekaId": 108, "x": -50, "y": 50, "health": 465, "energy": 200 },
+        { "mekaId": 109, "x": 50, "y": 50, "health": 410, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 120,
-          "enemies": [
-            { "mekaId": 108, "x": 0, "y": 0, "health": 465, "energy": 200 },
-            { "mekaId": 109, "x": 0, "y": 0, "health": 410, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 7,
       "title": "疾走遊戯",
-      "description": "廃墟を抜ける直翔とカトウを止めろ。@n追撃役は戦力が減るたびに合流する。",
+      "description": "廃墟を抜ける直翔とカトウを止めろ。@n宗次とユーリが後ろに控えている。",
       "level": 101,
       "mapId": 388,
       "centerX": 1336,
@@ -180,30 +120,17 @@
       "bgm": 47,
       "playerEnergy": 50,
       "opening": [
-        { "mekaId": 109, "x": -56, "y": 82, "health": 660, "energy": 200 },
-        { "mekaId": 110, "x": 60, "y": 44, "health": 475, "energy": 200 }
+        { "mekaId": 109, "x": -75, "y": 50, "health": 660, "energy": 200 },
+        { "mekaId": 110, "x": 75, "y": 50, "health": 475, "energy": 200 },
+        { "mekaId": 76, "x": 50, "y": -25, "health": 540, "energy": 200 },
+        { "mekaId": 105, "x": -50, "y": -25, "health": 425, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 76,
-          "enemies": [
-            { "mekaId": 76, "x": 0, "y": 0, "health": 540, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 1,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 105, "x": 0, "y": 0, "health": 425, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 8,
       "title": "帰還禁止",
-      "description": "バイオ施設の守備隊を崩せ。@n一機撃破で蒼が現れ、最後はカトウとの一騎打ち。",
+      "description": "バイオ施設にみさきと桜火が集結。@n蒼とカトウの両翼を突破せよ。",
       "level": 101,
       "mapId": 448,
       "centerX": 1784,
@@ -211,25 +138,12 @@
       "bgm": 45,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 108, "x": 56, "y": 0, "health": 760, "energy": 200 },
-        { "mekaId": 104, "x": -64, "y": 85, "health": 495, "energy": 200 }
+        { "mekaId": 108, "x": 0, "y": 75, "health": 760, "energy": 200 },
+        { "mekaId": 104, "x": -100, "y": 25, "health": 495, "energy": 200 },
+        { "mekaId": 113, "x": 100, "y": 25, "health": 475, "energy": 200 },
+        { "mekaId": 110, "x": 0, "y": -15, "health": 435, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 100,
-          "enemies": [
-            { "mekaId": 113, "x": 0, "y": 0, "health": 475, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 120,
-          "enemies": [
-            { "mekaId": 110, "x": 0, "y": 0, "health": 435, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 9,
@@ -242,24 +156,17 @@
       "bgm": 48,
       "playerEnergy": 75,
       "opening": [
-        { "mekaId": 76, "x": -68, "y": 8, "health": 740, "energy": 200 },
-        { "mekaId": 33, "x": 72, "y": 48, "health": 445, "energy": 200 }
+        { "mekaId": 76, "x": -50, "y": -50, "health": 740, "energy": 200 },
+        { "mekaId": 33, "x": 50, "y": -50, "health": 445, "energy": 200 },
+        { "mekaId": 39, "x": -50, "y": 50, "health": 435, "energy": 200 },
+        { "mekaId": 56, "x": 50, "y": 50, "health": 535, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 110,
-          "enemies": [
-            { "mekaId": 39, "x": 0, "y": 0, "health": 435, "energy": 200 },
-            { "mekaId": 56, "x": 0, "y": 0, "health": 535, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 10,
       "title": "拳闘祭",
-      "description": "海上の闘技場でカトウと直翔が迫る。@n次はゲンハ、最後に桜火が挑んでくる。",
+      "description": "海上の闘技場でカトウと直翔が迫る。@nゲンハと桜火を含む四機を倒せ。",
       "level": 101,
       "mapId": 434,
       "centerX": 2232,
@@ -267,30 +174,17 @@
       "bgm": 57,
       "playerEnergy": 55,
       "opening": [
-        { "mekaId": 110, "x": -64, "y": 80, "health": 745, "energy": 200 },
-        { "mekaId": 109, "x": 64, "y": 80, "health": 460, "energy": 200 }
+        { "mekaId": 110, "x": -50, "y": 50, "health": 745, "energy": 200 },
+        { "mekaId": 109, "x": 50, "y": 50, "health": 460, "energy": 200 },
+        { "mekaId": 77, "x": -100, "y": 0, "health": 515, "energy": 200 },
+        { "mekaId": 104, "x": 100, "y": 0, "health": 450, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 77, "x": 0, "y": 0, "health": 515, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 90,
-          "enemies": [
-            { "mekaId": 104, "x": 0, "y": 0, "health": 450, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 11,
       "title": "補助電源、全開",
-      "description": "システム中枢を守る二機を崩せ。@n援軍は敵が一機以下になるたびに加わる。",
+      "description": "システム中枢を守る四機を崩せ。@n前衛の奥からフレイアとユーリが狙う。",
       "level": 101,
       "mapId": 486,
       "centerX": 2728,
@@ -298,30 +192,17 @@
       "bgm": 48,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 111, "x": 70, "y": 40, "health": 810, "energy": 200 },
-        { "mekaId": 112, "x": -70, "y": -8, "health": 450, "energy": 200 }
+        { "mekaId": 111, "x": -50, "y": 0, "health": 810, "energy": 200 },
+        { "mekaId": 112, "x": 50, "y": 0, "health": 450, "energy": 200 },
+        { "mekaId": 106, "x": -100, "y": 75, "health": 450, "energy": 200 },
+        { "mekaId": 105, "x": 100, "y": 75, "health": 390, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 106, "x": 0, "y": 0, "health": 450, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 1,
-          "delay": 108,
-          "enemies": [
-            { "mekaId": 105, "x": 0, "y": 0, "health": 390, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 12,
       "title": "天蓋突破",
-      "description": "甲板で礎とフレイアの弾幕を抜けろ。@n第二陣は凪と直翔の二機。",
+      "description": "甲板の中央で礎とフレイアが待つ。@n凪と直翔を引き離して弾幕を抜けろ。",
       "level": 101,
       "mapId": 420,
       "centerX": 1592,
@@ -329,24 +210,17 @@
       "bgm": 55,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 112, "x": 72, "y": 12, "health": 790, "energy": 200 },
-        { "mekaId": 106, "x": -72, "y": 32, "health": 465, "energy": 200 }
+        { "mekaId": 112, "x": -75, "y": 50, "health": 790, "energy": 200 },
+        { "mekaId": 106, "x": 75, "y": 50, "health": 465, "energy": 200 },
+        { "mekaId": 107, "x": 50, "y": -25, "health": 455, "energy": 200 },
+        { "mekaId": 109, "x": -50, "y": -25, "health": 510, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 108,
-          "enemies": [
-            { "mekaId": 107, "x": 0, "y": 0, "health": 455, "energy": 200 },
-            { "mekaId": 109, "x": 0, "y": 0, "health": 510, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 13,
       "title": "仮面舞踏会",
-      "description": "仮面の奥に潜むのはバチェラと透。@n一機を倒せばゲンハ、最後はクーウォン。",
+      "description": "仮面の奥に潜むのはバチェラと透。@n背後にはゲンハとクーウォンが控える。",
       "level": 101,
       "mapId": 480,
       "centerX": 1448,
@@ -354,30 +228,17 @@
       "bgm": 46,
       "playerEnergy": 60,
       "opening": [
-        { "mekaId": 65, "x": -60, "y": 16, "health": 765, "energy": 200 },
-        { "mekaId": 10, "x": 56, "y": 92, "health": 475, "energy": 200 }
+        { "mekaId": 65, "x": 0, "y": -25, "health": 765, "energy": 200 },
+        { "mekaId": 10, "x": 100, "y": 50, "health": 475, "energy": 200 },
+        { "mekaId": 77, "x": -100, "y": 50, "health": 485, "energy": 200 },
+        { "mekaId": 56, "x": 0, "y": 150, "health": 610, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 120,
-          "enemies": [
-            { "mekaId": 77, "x": 0, "y": 0, "health": 485, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 108,
-          "enemies": [
-            { "mekaId": 56, "x": 0, "y": 0, "health": 610, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 14,
       "title": "監獄の番人",
-      "description": "リンカネーターを守る二組の番人を倒せ。@n最初はクーウォンと宗次、次は彩音とバチェラ。",
+      "description": "リンカネーターを守る四人の番人。@nクーウォン、宗次、彩音、バチェラを倒せ。",
       "level": 101,
       "mapId": 464,
       "centerX": 1800,
@@ -385,24 +246,17 @@
       "bgm": 45,
       "playerEnergy": 40,
       "opening": [
-        { "mekaId": 56, "x": 60, "y": 72, "health": 855, "energy": 200 },
-        { "mekaId": 76, "x": -72, "y": 42, "health": 505, "energy": 200 }
+        { "mekaId": 56, "x": -50, "y": -50, "health": 855, "energy": 200 },
+        { "mekaId": 76, "x": 50, "y": -50, "health": 505, "energy": 200 },
+        { "mekaId": 33, "x": -50, "y": 50, "health": 465, "energy": 200 },
+        { "mekaId": 65, "x": 50, "y": 50, "health": 455, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 33, "x": 0, "y": 0, "health": 465, "energy": 200 },
-            { "mekaId": 65, "x": 0, "y": 0, "health": 455, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 15,
       "title": "緋色の猶予",
-      "description": "戦艦で彩音と月菜の連携を崩せ。@n一機ずつ合流する後続に隙を見せるな。",
+      "description": "戦艦で彩音と月菜の連携を崩せ。@n宗次とバチェラに隙を見せるな。",
       "level": 101,
       "mapId": 457,
       "centerX": 1896,
@@ -410,30 +264,17 @@
       "bgm": 46,
       "playerEnergy": 75,
       "opening": [
-        { "mekaId": 33, "x": -66, "y": 56, "health": 785, "energy": 200 },
-        { "mekaId": 39, "x": 72, "y": 16, "health": 535, "energy": 200 }
+        { "mekaId": 33, "x": -50, "y": 0, "health": 785, "energy": 200 },
+        { "mekaId": 39, "x": 50, "y": 0, "health": 535, "energy": 200 },
+        { "mekaId": 76, "x": -100, "y": 75, "health": 520, "energy": 200 },
+        { "mekaId": 65, "x": 100, "y": 75, "health": 490, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 84,
-          "enemies": [
-            { "mekaId": 76, "x": 0, "y": 0, "health": 520, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 1,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 65, "x": 0, "y": 0, "health": 490, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 16,
       "title": "月下の療養所",
-      "description": "療養所で月菜と彩音が待つ。@n二機を倒すとクーウォンと透が登場。",
+      "description": "療養所で月菜と彩音の連携をかわし、@nクーウォンと透の守りを崩せ。",
       "level": 101,
       "mapId": 473,
       "centerX": 3256,
@@ -441,24 +282,17 @@
       "bgm": 57,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 39, "x": 62, "y": 28, "health": 860, "energy": 200 },
-        { "mekaId": 33, "x": -62, "y": 68, "health": 530, "energy": 200 }
+        { "mekaId": 39, "x": 0, "y": 75, "health": 860, "energy": 200 },
+        { "mekaId": 33, "x": -100, "y": 25, "health": 530, "energy": 200 },
+        { "mekaId": 56, "x": 100, "y": 25, "health": 565, "energy": 200 },
+        { "mekaId": 10, "x": 0, "y": -15, "health": 525, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 120,
-          "enemies": [
-            { "mekaId": 56, "x": 0, "y": 0, "health": 565, "energy": 200 },
-            { "mekaId": 10, "x": 0, "y": 0, "health": 525, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 17,
       "title": "深淵の姉妹",
-      "description": "海神の中枢で玲佳と憐を引き離せ。@n援軍はクーウォン、最後は月菜。",
+      "description": "海神の中枢で玲佳と憐を引き離せ。@nクーウォンと月菜が二人を援護する。",
       "level": 101,
       "mapId": 485,
       "centerX": 1336,
@@ -466,30 +300,17 @@
       "bgm": 82,
       "playerEnergy": 85,
       "opening": [
-        { "mekaId": 53, "x": -74, "y": 32, "health": 845, "energy": 200 },
-        { "mekaId": 35, "x": 74, "y": 32, "health": 710, "energy": 200 }
+        { "mekaId": 53, "x": -75, "y": 50, "health": 845, "energy": 200 },
+        { "mekaId": 35, "x": 75, "y": 50, "health": 710, "energy": 200 },
+        { "mekaId": 56, "x": 50, "y": -25, "health": 540, "energy": 200 },
+        { "mekaId": 39, "x": -50, "y": -25, "health": 535, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 108,
-          "enemies": [
-            { "mekaId": 56, "x": 0, "y": 0, "health": 540, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 120,
-          "enemies": [
-            { "mekaId": 39, "x": 0, "y": 0, "health": 535, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 18,
       "title": "綻びの糸",
-      "description": "海に広がる憐の糸をかわせ。@n憐と玲佳を退けると透とゲンハが来る。",
+      "description": "海に広がる憐の糸をかわせ。@n玲佳、透、ゲンハが両側から迫る。",
       "level": 101,
       "mapId": 495,
       "centerX": 1576,
@@ -497,24 +318,17 @@
       "bgm": 67,
       "playerEnergy": 70,
       "opening": [
-        { "mekaId": 35, "x": 60, "y": 68, "health": 875, "energy": 200 },
-        { "mekaId": 53, "x": -60, "y": -8, "health": 720, "energy": 200 }
+        { "mekaId": 35, "x": 0, "y": -25, "health": 875, "energy": 200 },
+        { "mekaId": 53, "x": 100, "y": 50, "health": 720, "energy": 200 },
+        { "mekaId": 10, "x": -100, "y": 50, "health": 510, "energy": 200 },
+        { "mekaId": 77, "x": 0, "y": 150, "health": 510, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 0,
-          "delay": 108,
-          "enemies": [
-            { "mekaId": 10, "x": 0, "y": 0, "health": 510, "energy": 200 },
-            { "mekaId": 77, "x": 0, "y": 0, "health": 510, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 19,
       "title": "蒼き終末",
-      "description": "蒼と凪が立ち塞がる。@n一機倒すごとにフレイア、カトウの順で加わる。",
+      "description": "崩壊する天ヶ原で蒼と凪が立ち塞がる。@nフレイアとカトウの連携を崩せ。",
       "level": 101,
       "mapId": 504,
       "centerX": 1288,
@@ -522,30 +336,17 @@
       "bgm": 65,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 113, "x": -68, "y": 8, "health": 925, "energy": 200 },
-        { "mekaId": 107, "x": 68, "y": 64, "health": 535, "energy": 200 }
+        { "mekaId": 113, "x": -50, "y": 50, "health": 925, "energy": 200 },
+        { "mekaId": 107, "x": 50, "y": 50, "health": 535, "energy": 200 },
+        { "mekaId": 106, "x": -100, "y": 0, "health": 530, "energy": 200 },
+        { "mekaId": 110, "x": 100, "y": 0, "health": 475, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 106, "x": 0, "y": 0, "health": 530, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 1,
-          "delay": 96,
-          "enemies": [
-            { "mekaId": 110, "x": 0, "y": 0, "health": 475, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     },
     {
       "slot": 20,
       "title": "世界の続き",
-      "description": "地獄の門で赤緒と透が待ち構える。@n一機倒すと桜火が合流し、最後に蒼が現れる。",
+      "description": "地獄の門に集う赤緒、透、桜火、蒼。@n四機をすべて撃破し、世界の続きを見届けろ。",
       "level": 101,
       "mapId": 505,
       "centerX": 2344,
@@ -553,25 +354,12 @@
       "bgm": 82,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 103, "x": 62, "y": 75, "health": 945, "energy": 200 },
-        { "mekaId": 10, "x": -68, "y": 55, "health": 675, "energy": 200 }
+        { "mekaId": 103, "x": -50, "y": -50, "health": 945, "energy": 200 },
+        { "mekaId": 10, "x": 50, "y": -50, "health": 675, "energy": 200 },
+        { "mekaId": 104, "x": -50, "y": 50, "health": 675, "energy": 200 },
+        { "mekaId": 113, "x": 50, "y": 50, "health": 620, "energy": 200 }
       ],
-      "waves": [
-        {
-          "remaining": 1,
-          "delay": 88,
-          "enemies": [
-            { "mekaId": 104, "x": 0, "y": 0, "health": 675, "energy": 200 }
-          ]
-        },
-        {
-          "remaining": 0,
-          "delay": 126,
-          "enemies": [
-            { "mekaId": 113, "x": 0, "y": 0, "health": 620, "energy": 200 }
-          ]
-        }
-      ]
+      "waves": []
     }
   ]
 }

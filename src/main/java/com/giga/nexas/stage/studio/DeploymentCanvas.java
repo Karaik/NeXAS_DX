@@ -247,6 +247,16 @@ final class DeploymentCanvas extends Region {
         boolean compact = view.scale < .48;
         boolean small = view.scale < .26;
         double r = small ? 10 : compact ? (focus ? 21 : 18) : (focus ? 28 : 23);
+        int verticalNeighbor = 0;
+        if (!self) {
+            for (int j = 0; j < stage.opening().size(); j++) {
+                if (j == index) continue;
+                double dx = view.px(j == drag ? targetX : x(j)) - x;
+                double dy = view.py(j == drag ? targetY : y(j)) - y;
+                r = Math.min(r, Math.max(9, Math.hypot(dx, dy) * .38));
+                if (Math.abs(dx) < 30 && Math.abs(dy) < 130) verticalNeighbor += dy > 0 ? 1 : -1;
+            }
+        }
         Color accent = self ? PLAYER : focus ? SELECTED : ENEMY;
         if (terrain != null && !terrain.contains(wx, wy)) accent = Color.RED;
         g.setFill(Color.web("#000000", .38));
@@ -288,23 +298,24 @@ final class DeploymentCanvas extends Region {
             label = self ? "Player" : "%02d".formatted(index + 1);
             w = self ? 62 : 34;
         }
-        double top = self ? y + r + 8 : y - r - 34;
+        // Keep names outside tight pairs. Centerline units in diamond formations
+        // use opposite edges, leaving both silhouettes and their exact centers visible.
+        double labelX = x;
+        double top;
+        if (self) {
+            top = y + r + 8;
+        } else if (wx == stage.centerX()) {
+            top = verticalNeighbor < 0 ? y + r + 16 : y - r - 34;
+        } else {
+            double sign = Math.signum(wx - stage.centerX());
+            labelX += sign * (r + 10 + w / 2);
+            top = y - 12;
+            g.setLineWidth(1);
+            g.setStroke(accent);
+            g.strokeLine(x + sign * (r + 3), y, x + sign * (r + 10), y);
+        }
         top = Math.max(2, Math.min(view.height - 26, top));
         if (x + r < 0 || x - r > view.width || y + r < 0 || y - r > view.height) return;
-        // Compact formations can put two captions on the same baseline. Spread
-        // only the labels, never the world coordinates or the drag targets.
-        double labelX = x;
-        if (!self && !compact) {
-            for (int other = 0; other < stage.opening().size(); other++) {
-                if (other == index) continue;
-                double otherX = view.px(other == drag ? targetX : x(other));
-                double otherY = view.py(other == drag ? targetY : y(other));
-                if (Math.abs(otherY - y) > 31) continue;
-                double mid = (x + otherX) / 2;
-                if (x < otherX || x == otherX && index < other) labelX = Math.min(labelX, mid - w / 2 - 3);
-                else labelX = Math.max(labelX, mid + w / 2 + 3);
-            }
-        }
         labelX = Math.max(w / 2 + 2, Math.min(view.width - w / 2 - 2, labelX));
         g.setFill(Color.web("#0d1620", .94));
         g.fillRoundRect(labelX - w / 2, top, w, 24, 7, 7);
