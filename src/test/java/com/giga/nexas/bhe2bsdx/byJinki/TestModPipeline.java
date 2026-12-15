@@ -12,11 +12,11 @@ class TestModPipeline {
         for (String stage : ModPipelinePlan.from(System.getProperty("mod.from", "Jinki"))) {
             long start = System.nanoTime();
             switch (stage) {
-                case "JINKI" -> new TestBfeByBheRunner().testRunBfeByBhe();
+                case "TOORU" -> new TestBfeByBheRunner().resumeFromTooru();
                 case "TRIO" -> batches.testBuildBfeTrio();
                 case "SECOND" -> batches.testBuildSecond();
                 case "EIGHT" -> batches.testBuildEight();
-                default -> throw new IllegalArgumentException(stage);
+                default -> new TestBfeByBheRunner().testRunBfeByBhe();
             }
             log.info("阶段 {} 完成，耗时 {} ms", stage, (System.nanoTime() - start) / 1_000_000);
         }

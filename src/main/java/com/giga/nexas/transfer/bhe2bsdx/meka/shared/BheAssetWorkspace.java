@@ -38,7 +38,8 @@ public final class BheAssetWorkspace {
         Path source = request.getJinkiGeneratedAssetDir();
         if (source != null) source = source.toAbsolutePath().normalize();
         Path output = workspace == null ? Files.createDirectories(standaloneDirectory) : workspace.directory;
-        boolean reuse = workspace != null && workspace.started;
+        // 续跑时已先把上一份快照恢复到了这次新建的目录。
+        boolean reuse = workspace != null && (workspace.started || output.equals(source));
         if (reuse && (!output.equals(source) || !Files.isDirectory(output) || !output.toRealPath().equals(output))) {
             throw new IOException("上一阶段资源不属于本次串行构建: " + source);
         }

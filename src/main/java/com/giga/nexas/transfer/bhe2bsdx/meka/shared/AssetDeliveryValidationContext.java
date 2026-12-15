@@ -39,6 +39,13 @@ public final class AssetDeliveryValidationContext {
         mekFiles.add(mainMek);
         fullWazFiles.add(request.getWazFileName());
     }
+    /** 续跑时恢复上一阶段的验收范围，后续角色仍会逐文件读取实际产物。 */
+    public AssetDeliveryValidationContext(TsukuyomiBsdxBaselineBundle baseline, Set<String> meks, Set<String> actions) {
+        this.baseline = baseline;
+        mekFiles.addAll(meks);
+        fullWazFiles.addAll(actions);
+    }
+
     public TsukuyomiBsdxBaselineBundle baseline() { return baseline; }
     public Set<String> mekFiles() { return Set.copyOf(mekFiles); }
     public Set<String> fullWazFiles() { return Set.copyOf(fullWazFiles); }

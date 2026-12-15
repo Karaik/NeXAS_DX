@@ -23,7 +23,6 @@ import com.giga.nexas.transfer.bhe2bsdx.model.motoki.MotokiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.naoto.NaotoGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.nagi.NagiGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.sou.SouGraftRequest;
-import com.giga.nexas.transfer.bhe2bsdx.model.sou.SouGraftResult;
 import com.giga.nexas.transfer.bhe2bsdx.model.wilhelm.WilhelmGraftRequest;
 import com.giga.nexas.transfer.bhe2bsdx.model.yuri.YuriGraftRequest;
 import com.giga.nexas.transfer.jinki2bsdx.model.AkaoGraftRequest;
@@ -63,7 +62,7 @@ public class TestBheByJinkiRunner {
 
     @FunctionalInterface
     interface AfterSou {
-        void finish(ManagedPlayableBuild build, SouGraftResult sou, Path original, String originalHash) throws Exception;
+        void finish(ManagedPlayableBuild build, TsukuyomiGraftResult sou, Path original, String originalHash) throws Exception;
     }
 
     private void runBheByJinki(boolean includeSou) throws Exception {
@@ -155,6 +154,9 @@ public class TestBheByJinkiRunner {
         private final BheAssetWorkspace workspace;
         private final String lastActor;
         private final boolean packFinal;
+        private final String startAt;
+        private final String inputs;
+        private boolean reusing;
         private TsukuyomiGraftResult previous;
 
         BheChain(Path root, AkaoGraftResult jinki, String lastActor, boolean packFinal) throws java.io.IOException {
@@ -163,12 +165,27 @@ public class TestBheByJinkiRunner {
             this.lastActor = lastActor;
             this.packFinal = packFinal;
             Path finalStage = Files.createDirectory(root.resolve(lastActor));
-            workspace = BheAssetWorkspace.create(finalStage.resolve("assets"));
+            Path assets = finalStage.resolve("assets");
+            workspace = BheAssetWorkspace.create(assets);
+            startAt = System.getProperty("mod.from", "Jinki").toUpperCase(Locale.ROOT);
+            if (!packFinal && ModPipelinePlan.BHE.indexOf(startAt) > 0) {
+                inputs = BheCheckpoint.inputs(startAt, jinki.getImportedAssetSet().getOutputRootDir());
+                previous = BheCheckpoint.loadPrevious(root, assets, startAt, inputs);
+                reusing = previous != null;
+                log.info("{} 续接点{}", startAt, reusing ? "已复用" : "不可用，将重建前序角色");
+            } else {
+                inputs = null;
+            }
         }
 
         <Q extends TsukuyomiGraftRequest, R extends TsukuyomiGraftResult>
-        R append(Q request, MenuOverrideSpec menu, Function<Q, R> transfer) {
+        TsukuyomiGraftResult append(Q request, MenuOverrideSpec menu, Function<Q, R> transfer) throws java.io.IOException {
             String name = request.getMekaCodeName().toLowerCase(Locale.ROOT);
+            if (startAt.equalsIgnoreCase(name)) {
+                if (!reusing && inputs != null) BheCheckpoint.save(root.resolve("resume.zip"), startAt, inputs, previous);
+                reusing = false;
+            }
+            if (reusing) return previous;
             request.setExeOutputDir(root.resolve(name));
             request.setWorkspace(workspace);
             request.setInheritedJinkiResult(jinki);

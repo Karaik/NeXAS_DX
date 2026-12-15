@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Jinki', 'Trio', 'Second', 'Eight')]
+    [ValidateSet('Jinki', 'Tsukuyomi', 'Yuri', 'Freja', 'Nagi', 'Misaki', 'Naoto', 'Katou', 'Wilhelm',
+                 'Motoki', 'Sou', 'Tooru', 'Trio', 'Second', 'Eight')]
     [string]$From = 'Jinki',
     [switch]$VerifyInstalled
 )
