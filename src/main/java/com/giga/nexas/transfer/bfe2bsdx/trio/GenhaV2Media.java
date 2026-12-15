@@ -63,7 +63,7 @@ public final class GenhaV2Media {
         }
     }
 
-    /** The caller owns table serialization, including the separate Tooru alternate voice bank. */
+    /** The caller writes the table after all actors have been registered. */
     public static Mapping register(Path donor, Path output, SpriteGroupGrp sprites, SeGroupGrp sounds,
                                    BatVoiceGrp voices) throws IOException {
         Path source = donor.toRealPath(), target = output.toAbsolutePath().normalize();

@@ -49,7 +49,7 @@ final class GenhaV2 {
         step.write("SpriteGroup.grp", groups.getSpriteGroupGrp());
         step.write("SeGroup.grp", groups.getSeGroupGrp());
         step.write("WazaGroup.grp", groups.getWazaGroupGrp());
-        // BatVoice 由外层在切换透的第 41 组之后各写一次。
+        // BatVoice 由外层登记 TOORU2 后统一写出。
     }
 
     private void installActor(WazaGroupGrp groups) throws IOException {

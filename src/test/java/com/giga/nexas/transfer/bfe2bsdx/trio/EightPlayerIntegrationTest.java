@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
-import com.giga.nexas.dto.bsdx.grp.parser.GrpParser;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
@@ -127,46 +126,48 @@ class EightPlayerIntegrationTest {
     }
 
     @Test
-    void bothArchivesContainTheSameGameAndSwitchOnlyToorusBank() throws Exception {
-        Path main = file(build, "pac"), alternate = file(build, "alternateVoicePac");
+    void oneArchiveKeepsTooruAndTooru2InSeparateGroups() throws Exception {
+        Path main = file(build, "pac");
         assertEquals(out.resolveSibling("05ModBfe.pac"), main);
-        assertEquals(main.getParent().resolve("alternate/05ModBfe.pac"), alternate);
         assertEquals(build.required("exeSha256").asText(), hash(file(build, "exe")));
         assertEquals(build.required("pacSha256").asText(), hash(main));
-        assertEquals(build.required("alternateVoiceSha256").asText(), hash(alternate));
-
-        // Read both actual PACs without unpacking a second copy into the managed tree.
-        // stdout carries only the alternate BatVoice.grp back to the Java DX parser.
+        for (var stage : List.of(tooruBuild, build)) {
+            assertFalse(stage.has("alternateVoicePac"));
+            assertFalse(stage.has("alternateVoiceSha256"));
+            assertTrue(Files.notExists(file(stage, "pac").getParent().resolve("alternate")));
+        }
+        // 由独立的 Python 读包器核对最终 PAC 的全部成员。
         String script = """
-                from contextlib import ExitStack
-                from hashlib import sha256
                 from pathlib import Path
                 import sys
                 sys.path.insert(0, 'tools/bfe_delivery')
-                from pac import Archive, compare_loose, require
-                main, other, assets = map(Path, sys.argv[1:])
-                members = compare_loose(main, assets)
-                with ExitStack() as stack:
-                    alt = Archive(other, stack)
-                    require(alt.members.keys() == members.keys(), 'alternate member set differs')
-                    differences = {k for k in members if sha256(alt.read(k)).hexdigest() != members[k]}
-                    require(differences == {'batvoice.grp'}, f'changed members: {differences}')
-                    sys.stdout.buffer.write(alt.read('batvoice.grp'))
+                from pac import compare_loose
+                compare_loose(Path(sys.argv[1]), Path(sys.argv[2]))
                 """;
-        var process = new ProcessBuilder("python", "-B", "-c", script, main.toString(), alternate.toString(),
+        var process = new ProcessBuilder("python", "-B", "-c", script, main.toString(),
                 out.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
-        byte[] bytes = process.getInputStream().readAllBytes();
         assertEquals(0, process.waitFor(), "PAC inventory or bytes differ");
-        var alt = (BatVoiceGrp) new GrpParser().parse(bytes, "batvoice", ENCODING);
         var normal = read(tooru, "BatVoice.grp", BatVoiceGrp.class);
-        var other = read(file(tooruBuild, "alternateVoicePac").resolveSibling("voice"), "BatVoice.grp", BatVoiceGrp.class);
-        assertEquals(50, voices.getVoiceList().size());
-        assertEquals(voices.getVoiceTypeList(), alt.getVoiceTypeList());
+        assertEquals(51, voices.getVoiceList().size());
+        assertEquals(normal.getVoiceTypeList(), voices.getVoiceTypeList());
         assertEquals(normal.getVoiceList(), voices.getVoiceList().subList(0, 42));
-        assertEquals(other.getVoiceList().get(41), alt.getVoiceList().get(41));
-        assertNotEquals(voices.getVoiceList().get(41), alt.getVoiceList().get(41));
-        assertEquals(voices.getVoiceList().subList(0, 41), alt.getVoiceList().subList(0, 41));
-        assertEquals(voices.getVoiceList().subList(42, 50), alt.getVoiceList().subList(42, alt.getVoiceList().size()));
+        var pilot = voices.getVoiceList().get(41);
+        assertEquals("TOORU", pilot.getCharacterCodeName());
+        var clips = pilot.getVoices();
+        assertEquals(24, clips.size());
+        assertEquals("TooruStory500008", clips.get(20).getVoiceFileName());
+        for (var clip : clips) assertTrue(Files.isRegularFile(tooru.resolve(clip.getVoiceFileName() + ".ogg")));
+        var reserve = voices.getVoiceList().get(50);
+        assertEquals("TOORU2", reserve.getCharacterCodeName());
+        assertEquals(List.of("Tooru0111", "Tooru0211", "Tooru0311", "Tooru0411", "Tooru0511",
+                "Tooru0611", "Tooru0711", "Tooru0911", "Tooru0811", "TooruStory630062",
+                "TooruStory538030", "TooruStory646022", "TooruStory674000"),
+                reserve.getVoices().stream().map(BatVoiceGrp.BatVoice::getVoiceFileName).toList());
+        for (var clip : reserve.getVoices()) {
+            String file = clip.getVoiceFileName() + ".ogg";
+            assertTrue(Files.isRegularFile(out.resolve(file)), file);
+            assertTrue(Files.notExists(tooru.resolve(file)), file);
+        }
         // Config supplies the first lookup. The archive must supply the same names
         // for the second lookup, otherwise Update2 silently drops the MOD tables.
         assertEquals(List.of("Update", "Update2", "01ModBhe", "02ModBhe", "03ModBfe", "04ModBfe", "05ModBfe"),
@@ -194,7 +195,7 @@ class EightPlayerIntegrationTest {
         assertEquals(-1L, Files.mismatch(MEDIA.resolve("genha-v2/genha_eft.spm"), out.resolve("Genha_eft.spm")));
         var program = read(out, "ProgramMaterial.grp", ProgramMaterialGrp.class);
         assertEquals(161, program.getArray1().size());
-        assertEquals(50, program.getArray3().size());
+        assertEquals(51, program.getArray3().size());
         var oldMaps = read(tooru, "MapGroup.grp", MapGroupGrp.class).getGroupList();
         var maps = read(out, "MapGroup.grp", MapGroupGrp.class).getGroupList();
         assertEquals(oldMaps.size(), maps.size());
@@ -208,7 +209,7 @@ class EightPlayerIntegrationTest {
             assertEquals(Math.max(161, before.getArray1().size()), map.getArray1().size(), map.getGroupName());
             assertEquals(before.getArray1(), map.getArray1().subList(0, before.getArray1().size()));
             assertEquals(before.getArray2(), map.getArray2());
-            assertEquals(Math.max(50, before.getArray3().size()), map.getArray3().size(), map.getGroupName());
+            assertEquals(Math.max(51, before.getArray3().size()), map.getArray3().size(), map.getGroupName());
             assertEquals(before.getArray3(), map.getArray3().subList(0, before.getArray3().size()));
         }
         Set<Integer> replaced = new HashSet<>();
@@ -223,11 +224,14 @@ class EightPlayerIntegrationTest {
             String name = roster.get(id).getMekaName();
             var mek = read(out, name + ".mek", Mek.class);
             var materials = mek.getMekMaterialBlock().getEntries();
+            for (var entry : materials) {
+                assertEquals(51, entry.getVoiceGroups().size(), name);
+                assertEquals(0, entry.getVoiceGroups().get(50).length, name);
+            }
             if (replaced.contains(id)) {
                 assertEquals(oldBudget.get(10), budget.get(id), name);
                 for (var entry : materials) {
                     assertEquals(161, entry.getSpriteGroups().size(), name);
-                    assertEquals(50, entry.getVoiceGroups().size(), name);
                     assertEquals(82, entry.getSeGroups().size(), name);
                 }
             } else {
@@ -244,7 +248,7 @@ class EightPlayerIntegrationTest {
                     var a = existing.get(row);
                     var b = materials.get(row);
                     unchangedLanes(a.getSpriteGroups(), b.getSpriteGroups(), 161, name);
-                    unchangedLanes(a.getVoiceGroups(), b.getVoiceGroups(), 50, name);
+                    unchangedLanes(a.getVoiceGroups(), b.getVoiceGroups(), 51, name);
                     unchangedLanes(a.getSeGroups(), b.getSeGroups(), 82, name);
                 }
             }

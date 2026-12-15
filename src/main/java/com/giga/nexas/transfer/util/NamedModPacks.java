@@ -13,14 +13,14 @@ import java.util.List;
 
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 
-/** 保留官方的前两个更新包，后五个位置依次为 BHE、BHE、透、透备用语音、八机。 */
+/** 保留官方的前两个更新包，后五个位置依次为 BHE、BHE、透、预留、八机。 */
 public final class NamedModPacks {
     private static final String SYSTEM_108 = "7d55a6b96ade5630e23baca0cbf9723002e8c4a371ca93a8a504ac3fcc804ee1";
     private static final List<String> MODS = List.of("01ModBhe", "02ModBhe", "03ModBfe", "04ModBfe", "05ModBfe");
     // 02 只给真实的 BHE 差分使用。重新生成完整包时不复用旧差分。
     public static final String BHE = MODS.get(0) + ".pac";
     public static final String TOORU = MODS.get(2) + ".pac";
-    public static final String ALTERNATE = MODS.get(3) + ".pac";
+    // 保持 DX 两次读取的包名和顺序一致。04 槽空置，无需单独的 PAC。
     public static final String CUMULATIVE = MODS.get(4) + ".pac";
 
     private NamedModPacks() {}

@@ -32,15 +32,14 @@ public final class TooruVoiceInstaller {
     private static final List<Integer> SUPER = List.of(8, 9);
     // 20 选机、21 初始化器、22 锁定、23 增援。提取方法见 tools/bfe_source/story_voice.py。
     private static final List<String> STORY = List.of("500008", "604020", "633004", "743018");
-    private static final List<String> STORY_ALT = List.of("630062", "538030", "646022", "674000");
+    private static final List<String> STORY_RESERVE = List.of("630062", "538030", "646022", "674000");
 
     private TooruVoiceInstaller() {}
 
-    public static List<Path> install(Mek mek, Waz waz, BatVoiceGrp voices, Path bfeInputs, Path audioDir,
-                                     boolean alternate) throws IOException {
+    public static List<Path> install(Mek mek, Waz waz, BatVoiceGrp voices, Path bfeInputs, Path audioDir) throws IOException {
         var source = BfeWaz.read(bfeInputs.resolve("waz/TOORU.WAZ"));
-        var files = switchBank(voices, bfeInputs, audioDir, alternate);
-        int group = groupIndex(voices);
+        var files = register(voices, bfeInputs, audioDir);
+        int group = groupIndex(voices, CODE);
         var block = mek.getMekMaterialBlock();
         for (var entry : block.getEntries()) {
             // v1.1.0 的 2、7、8、9 行还预载着模板甲的声音。
@@ -74,11 +73,18 @@ public final class TooruVoiceInstaller {
         return files;
     }
 
-    /** 第二套每类只有一条，保留第一套的本地编号。切换包只需要 BatVoice.grp 和返回的 OGG。 */
-    public static List<Path> switchBank(BatVoiceGrp voices, Path bfeInputs, Path audioDir,
-                                        boolean alternate) throws IOException {
-        var primary = BfeVoiceBank.read(bfeInputs.resolve("dat/TOORU.DAT")).getSlots();
-        var active = alternate ? BfeVoiceBank.read(bfeInputs.resolve("dat/TOORU2.DAT")).getSlots() : primary;
+    /** 0～19 为战斗语音，20～23 为剧情短句。只有这一组参与演出。 */
+    public static List<Path> register(BatVoiceGrp voices, Path bfeInputs, Path audioDir) throws IOException {
+        return registerGroup(voices, bfeInputs, audioDir, CODE, "相馬　透", 20, STORY);
+    }
+
+    /** 单独登记机械声和原来配给它的剧情短句。由最终合包调用，不占用后续机体的组号。 */
+    public static List<Path> registerReserve(BatVoiceGrp voices, Path bfeInputs, Path audioDir) throws IOException {
+        return registerGroup(voices, bfeInputs, audioDir, "TOORU2", "相馬　透（予備）", 9, STORY_RESERVE);
+    }
+
+    private static List<Path> registerGroup(BatVoiceGrp voices, Path bfeInputs, Path audioDir, String code,
+                                            String name, int battleCount, List<String> story) throws IOException {
         var index = new ObjectMapper().readTree(bfeInputs.resolve("voice-index.json").toFile());
         var audio = new HashMap<String, String>();
         for (var clip : index.required("clips")) {
@@ -86,50 +92,54 @@ public final class TooruVoiceInstaller {
         }
         var character = new BatVoiceGrp.BatVoiceGroup();
         character.setExistFlag(1);
-        character.setCharacterName("相馬　透");
-        character.setCharacterCodeName(CODE);
+        character.setCharacterName(name);
+        character.setCharacterCodeName(code);
         var files = new LinkedHashSet<Path>();
-        // PS2 类别 7 是登场，9 是 KO。录音文件的 09、08 顺序与之相反。
-        int[] counts = {4, 2, 2, 2, 2, 2, 2, 2, 0, 2, 0, 0};
-        for (int category = 0; category < counts.length; category++) {
-            for (int choice = 0; choice < counts[category]; choice++) {
-                int slot = category * 4 + choice;
-                var alias = active.get(alternate ? category * 4 : slot);
-                var name = audio.get(alias);
-                if (name == null || !Files.isRegularFile(audioDir.resolve(name))) {
-                    throw new IOException("Missing Tooru voice " + category + "/" + choice + " " + alias);
-                }
-                files.add(audioDir.resolve(name));
-                var voice = new BatVoiceGrp.BatVoice();
-                voice.setExistFlag(1);
-                voice.setVoice(alias);
-                voice.setVoiceCodeName(primary.get(slot).replace(".wav", ""));
-                voice.setVoiceFileName(name.replace(".ogg", ""));
-                character.getVoices().add(voice);
-            }
-        }
-        for (String id : alternate ? STORY_ALT : STORY) {
-            String name = "TooruStory" + id;
-            Path file = audioDir.resolve("story").resolve(name + ".ogg");
-            if (!Files.isRegularFile(file)) throw new IOException("Missing Tooru story voice " + file);
-            files.add(file);
-            var voice = new BatVoiceGrp.BatVoice();
-            voice.setExistFlag(1);
-            voice.setVoice(name);
-            voice.setVoiceCodeName(name);
-            voice.setVoiceFileName(name);
-            character.getVoices().add(voice);
-        }
-        int group = groupIndex(voices);
+        // 原盘两张表按事件分类排序。第 7 类登场使用 09，第 9 类 KO 使用 08。
+        registerBattle(character, files, audioDir, bfeInputs.resolve("dat/" + code + ".DAT"), audio, battleCount);
+        registerStory(character, files, audioDir, story);
+
+        int group = groupIndex(voices, code);
         if (group == voices.getVoiceList().size()) voices.getVoiceList().add(character);
         else voices.getVoiceList().set(group, character);
         return List.copyOf(files);
     }
 
-    private static int groupIndex(BatVoiceGrp voices) {
+    private static void registerBattle(BatVoiceGrp.BatVoiceGroup character, Set<Path> files, Path audioDir,
+                                       Path table, java.util.Map<String, String> audio, int expected) throws IOException {
+        int start = files.size();
+        for (var alias : BfeVoiceBank.read(table).getSlots()) {
+            if (alias.isEmpty()) continue;
+            var file = audio.get(alias);
+            if (file == null) throw new IOException("Missing Tooru voice mapping " + alias);
+            addClip(character, files, audioDir.resolve(file), alias, alias.replace(".wav", ""));
+        }
+        if (files.size() - start != expected) throw new IOException("Unexpected Tooru voice count in " + table);
+    }
+
+    private static void registerStory(BatVoiceGrp.BatVoiceGroup character, Set<Path> files, Path audioDir,
+                                      List<String> story) throws IOException {
+        for (String id : story) {
+            String name = "TooruStory" + id;
+            addClip(character, files, audioDir.resolve("story").resolve(name + ".ogg"), name, name);
+        }
+    }
+
+    private static void addClip(BatVoiceGrp.BatVoiceGroup character, Set<Path> files, Path file,
+                                String alias, String codeName) throws IOException {
+        if (!Files.isRegularFile(file) || !files.add(file)) throw new IOException("Missing or repeated Tooru clip " + file);
+        var voice = new BatVoiceGrp.BatVoice();
+        voice.setExistFlag(1);
+        voice.setVoice(alias);
+        voice.setVoiceCodeName(codeName);
+        voice.setVoiceFileName(file.getFileName().toString().replace(".ogg", ""));
+        character.getVoices().add(voice);
+    }
+
+    private static int groupIndex(BatVoiceGrp voices, String code) {
         var groups = voices.getVoiceList();
         for (int i = 0; i < groups.size(); i++) {
-            if (CODE.equalsIgnoreCase(groups.get(i).getCharacterCodeName())) return i;
+            if (code.equalsIgnoreCase(groups.get(i).getCharacterCodeName())) return i;
         }
         return groups.size();
     }

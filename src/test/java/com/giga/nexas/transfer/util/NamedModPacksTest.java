@@ -18,7 +18,6 @@ class NamedModPacksTest {
             @org.junit.jupiter.api.io.TempDir Path assets) throws IOException {
         assertEquals("01ModBhe.pac", NamedModPacks.BHE);
         assertEquals("03ModBfe.pac", NamedModPacks.TOORU);
-        assertEquals("04ModBfe.pac", NamedModPacks.ALTERNATE);
         assertEquals("05ModBfe.pac", NamedModPacks.CUMULATIVE);
         Path system = assets.resolve("system.dat");
         NamedModPacks.install(assets);

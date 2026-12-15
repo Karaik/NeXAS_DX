@@ -246,7 +246,7 @@ public class TestBheByJinkiRunner {
         var characters = new java.util.ArrayList<>(List.of("tsukuyomi", "yuri", "freja", "nagi", "misaki", "naoto",
                 "katou", "wilhelm", "motoki"));
         if (includeSou) characters.add("sou");
-        if (extension.containsKey("alternateVoicePac")) {
+        if (extension.containsKey("packageKind")) {
             characters.add("tooru");
             if (List.of("trio", "second", "eight").contains(extension.get("packageKind"))) {
                 characters.addAll(List.of("genha", "yagisawa", "bachelor"));

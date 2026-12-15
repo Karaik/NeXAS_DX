@@ -83,8 +83,6 @@ public class TestBfeByBheRunner {
                         "souAssetRoot", previous.assets().toAbsolutePath().normalize().toString(),
                         "souExe", previous.exe().toAbsolutePath().normalize().toString(),
                         "souExeSha256", TestBheByJinkiRunner.sha256(previous.exe()),
-                        "alternateVoicePac", result.alternate().toString(),
-                        "alternateVoiceSha256", TestBheByJinkiRunner.sha256(result.alternate()),
                         "weaponSourceMap", result.sourceMap().toString()));
     }
 }

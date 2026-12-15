@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /** Build the player overlay from a completed Tooru stage. Meka IDs and player button count stay fixed. */
 public final class TrioBuild {
-    public record Result(Path exe, Path assets, Path pac, Path alternate) {}
+    public record Result(Path exe, Path assets, Path pac) {}
     private record Player(int id, String previous, String name) {}
 
     /** 每批只替换已有机体。技能、图像和语音按上一批的实际表尾接续。 */
@@ -85,19 +85,20 @@ public final class TrioBuild {
     }
 
     public static Result build(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.TRIO, null);
+        return build(baseline, sourceExe, resources, output, Batch.TRIO, null, null);
     }
 
     public static Result buildSecond(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.SECOND, null);
+        return build(baseline, sourceExe, resources, output, Batch.SECOND, null, null);
     }
 
-    public static Result buildEight(Path baseline, Path sourceExe, Path resources, Path output, Path tooru) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath());
+    public static Result buildEight(Path baseline, Path sourceExe, Path resources, Path output,
+                                    Path tooru, Path ps2) throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath(), ps2.toRealPath());
     }
 
     private static Result build(Path baseline, Path sourceExe, Path resources, Path output, Batch batch,
-                                Path tooru) throws IOException {
+                                Path tooru, Path ps2) throws IOException {
         Path root = output.toAbsolutePath().normalize();
         Path target = Path.of("target").toRealPath();
         if (!root.startsWith(target) || !root.getParent().toRealPath().equals(root.getParent())
@@ -115,6 +116,7 @@ public final class TrioBuild {
         });
         var stage = new TrioBuild(baseline, resources, assets, batch);
         stage.assemble();
+        if (batch != Batch.EIGHT) stage.padMaterials(baseline);
         if (batch != Batch.TRIO) {
             // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
             try (var files = Files.list(baseline)) {
@@ -128,23 +130,19 @@ public final class TrioBuild {
         if (batch == Batch.EIGHT) {
             // 最终版只替换ゲンハ的实际战斗资源，其余七人的公共动作前缀和选机图保持原样。
             GenhaV2.install(resources.resolve("genha-v2"), assets, stage.groups);
+            // 41 是透的默认组，42～49 都是玩家组。预留组独立编号，不能改变这些引用。
+            var clips = TooruVoiceInstaller.registerReserve(stage.groups.getBatVoiceGrp(), ps2, resources.resolve("voice"));
+            for (Path clip : clips) stage.copyNew(clip.getParent(), clip.getFileName().toString());
+            // 包含刚覆盖的ゲンハ和本批两机，只给新增声组留空槽，不加载预留录音。
+            stage.padMaterials(assets);
             // 透以前的资源不在前两批增量里，按原始名字单独覆盖。新鲜 V2 基线也能重复应用。
             AkaoEnhancement.install(tooru, assets);
             MenuOutlines.install(tooru, assets);
         }
         // 每个独立验收入口都可能是当前最后一个包，均须覆盖第二轮包名。
         NamedModPacks.install(assets);
-        // Keep only one loose asset tree. Both archives differ only in Tooru's voice bank.
-        var voices = stage.groups.getBatVoiceGrp();
-        var original = voices.getVoiceList().get(41);
-        TooruVoiceInstaller.switchBank(voices, Path.of("src/main/resources/game/bfe/ps2"),
-                resources.resolve("voice"), true);
-        stage.write("BatVoice.grp", voices);
-        Path alternate = stage.pack(Files.createDirectory(root.resolve("alternate")));
-        voices.getVoiceList().set(41, original);
-        stage.write("BatVoice.grp", voices);
-        Path pac = stage.pack(root);
-        return new Result(exe, assets, pac, alternate);
+        stage.write("BatVoice.grp", stage.groups.getBatVoiceGrp());
+        return new Result(exe, assets, stage.pack(root));
     }
 
     private void assemble() throws IOException {
@@ -177,7 +175,6 @@ public final class TrioBuild {
         write("WazaGroup.grp", groups.getWazaGroupGrp());
         write("SpriteGroup.grp", groups.getSpriteGroupGrp());
         write("SeGroup.grp", groups.getSeGroupGrp());
-        padMaterials();
         int[] ids = players.stream().mapToInt(Player::id).toArray();
         Path media = trio.resolve("media");
         switch (batch) {
@@ -302,23 +299,23 @@ public final class TrioBuild {
         }
     }
 
-    private void padMaterials() throws IOException {
+    private void padMaterials(Path source) throws IOException {
         var pad = new PadBaselineMekMaterialStep();
-        try (var files = Files.list(baseline)) {
+        try (var files = Files.list(source)) {
             for (Path file : files.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mek")).toList()) {
                 String name = file.getFileName().toString();
-                Mek mek = read(baseline, name, Mek.class);
+                Mek mek = read(source, name, Mek.class);
                 pad.padMaterialBlock(mek, groups);
                 write(name, mek);
             }
         }
         int sprites = groups.getSpriteGroupGrp().getSpriteList().size();
         int voices = groups.getBatVoiceGrp().getVoiceList().size();
-        var program = read(baseline, "ProgramMaterial.grp", ProgramMaterialGrp.class);
+        var program = read(source, "ProgramMaterial.grp", ProgramMaterialGrp.class);
         while (program.getArray1().size() < sprites) program.getArray1().add(new ProgramMaterialGrp.IntArray());
         while (program.getArray3().size() < voices) program.getArray3().add(new ProgramMaterialGrp.IntArray());
         write("ProgramMaterial.grp", program);
-        var maps = read(baseline, "MapGroup.grp", MapGroupGrp.class);
+        var maps = read(source, "MapGroup.grp", MapGroupGrp.class);
         for (var map : maps.getGroupList()) {
             if (map.getExistFlag() == 0) continue;
             while (map.getArray1().size() < sprites) map.getArray1().add(new MapGroupGrp.IntArray());

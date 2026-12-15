@@ -54,7 +54,7 @@ public final class TooruGraftPipeline {
         for (var entry : merger.shared().entrySet()) write(output, entry.getKey(), entry.getValue());
 
         var clips = TooruVoiceInstaller.install(mek, waz, groups.getBatVoiceGrp(),
-                ps2, resources.resolve("voice"), false);
+                ps2, resources.resolve("voice"));
         for (var clip : clips) Files.copy(clip, output.resolve(clip.getFileName()));
         write(output, "BatVoice.grp", groups.getBatVoiceGrp());
         write(output, "MekaGroup.grp", groups.getMekaGroupGrp());
@@ -85,15 +85,6 @@ public final class TooruGraftPipeline {
             }
             Files.copy(file, output.resolve(filename));
         }
-    }
-
-    public void writeAlternateBank(Path overlay, Path resources, Path ps2, Path output) throws IOException {
-        Files.createDirectory(output);
-        var voices = read(overlay, "BatVoice.grp", BatVoiceGrp.class);
-        for (Path clip : TooruVoiceInstaller.switchBank(voices, ps2, resources.resolve("voice"), true)) {
-            Files.copy(clip, output.resolve(clip.getFileName()));
-        }
-        write(output, "BatVoice.grp", voices);
     }
 
     private boolean registerActor(MekaGroupGrp table, Path donor) throws IOException {

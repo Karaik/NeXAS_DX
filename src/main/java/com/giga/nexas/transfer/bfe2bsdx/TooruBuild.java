@@ -18,7 +18,7 @@ import java.util.List;
 /** A fresh job owns all of its output. Its inputs are the already composed DX files and EXE. */
 public final class TooruBuild {
     public record Request(Path baseline, Path exe, Path resources, Path ps2, Path output) {}
-    public record Result(Path exe, Path assets, Path pac, Path alternate, Path sourceMap) {}
+    public record Result(Path exe, Path assets, Path pac, Path sourceMap) {}
     record WeaponSource(int dxRow, String name, int dxAction, Integer bfeAction, String bfeName,
                         Integer descriptionRow, String descriptionOrigin) {}
 
@@ -43,10 +43,6 @@ public final class TooruBuild {
         Files.writeString(sourceMap, report.replace("\r\n", "\n").replace("\n", "\r\n") + "\r\n");
         Path exe = output.resolve("BaldrSky.exe");
         Files.write(exe, TooruVoiceEligibility.apply(Files.readAllBytes(request.exe())));
-        Path other = Files.createDirectory(output.resolve("alternate"));
-        Path bank = other.resolve("voice");
-        pipeline.writeAlternateBank(assets, request.resources(), request.ps2(), bank);
-        Path alternate = pack(bank, NamedModPacks.ALTERNATE);
         if (full) {
             try (var paths = Files.list(request.baseline())) {
                 for (Path input : paths.filter(Files::isRegularFile).toList()) {
@@ -57,7 +53,7 @@ public final class TooruBuild {
         }
         // 整包内含 BHE 基线，差分包依赖同一版 BHE，二者是互斥的 03 来源。
         NamedModPacks.install(assets);
-        return new Result(exe, assets, pack(assets, NamedModPacks.TOORU), alternate, sourceMap);
+        return new Result(exe, assets, pack(assets, NamedModPacks.TOORU), sourceMap);
     }
 
     static List<WeaponSource> weaponSources(Mek actor, Path ps2) throws IOException {

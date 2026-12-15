@@ -62,9 +62,9 @@ class TooruVoiceInstallerTest {
     }
 
     @Test
-    void bothBanksKeepTheSameLocalIdsAndDoNotModifyInheritedGroups() throws Exception {
+    void activeGroupKeepsItsOwnTwentyFourClipsAndIndices() throws Exception {
         byte[] inherited = bankBytes();
-        var first = TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, false);
+        var first = TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         assertEquals(24, new HashSet<>(first).size());
         var original = bankBytes();
         var voices = readBank(original).getVoiceList().get(group).getVoices();
@@ -74,37 +74,43 @@ class TooruVoiceInstallerTest {
         assertEquals("Tooru0101A", voices.get(0).getVoiceFileName());
         assertEquals("Tooru0901", voices.get(16).getVoiceFileName());
         assertEquals("Tooru0801A", voices.get(18).getVoiceFileName());
-        var second = TooruVoiceInstaller.switchBank(bank, PS2, AUDIO, true);
-        assertEquals(13, second.size());
-        assertTrue(second.stream().allMatch(Files::isRegularFile));
-        var alternate = readBank(bankBytes()).getVoiceList().get(group).getVoices();
-        assertEquals(24, alternate.size());
-        assertEquals("TooruStory630062", alternate.get(20).getVoiceFileName());
-        assertTrue(second.contains(AUDIO.resolve("story/TooruStory630062.ogg")));
-        for (int i = 0; i < 20; i++) {
-            String expected = voices.get(i).getVoiceFileName().substring(0, 7) + "11";
-            assertEquals(expected, alternate.get(i).getVoiceFileName());
-            assertTrue(second.contains(AUDIO.resolve(expected + ".ogg")));
-        }
-        assertEquals(first, TooruVoiceInstaller.switchBank(bank, PS2, AUDIO, false));
+        assertEquals(24, voices.stream().map(BatVoiceGrp.BatVoice::getVoiceCodeName).distinct().count());
+        assertTrue(first.stream().allMatch(Files::isRegularFile));
+        assertEquals(first, TooruVoiceInstaller.register(bank, PS2, AUDIO));
         assertArrayEquals(original, bankBytes());
         bank.getVoiceList().remove(group);
         assertArrayEquals(inherited, bankBytes());
     }
 
     @Test
+    void reserveRegistrationDoesNotOverwriteThePlayerOrDuplicateGroups() throws Exception {
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
+        var original = bankBytes();
+        var files = TooruVoiceInstaller.registerReserve(bank, PS2, AUDIO);
+        assertEquals(13, files.size());
+        var registered = bankBytes();
+        assertEquals("TOORU2", readBank(registered).getVoiceList().get(group + 1).getCharacterCodeName());
+        assertEquals(files, TooruVoiceInstaller.registerReserve(bank, PS2, AUDIO));
+        TooruVoiceInstaller.register(bank, PS2, AUDIO);
+        assertThrows(IOException.class, () -> TooruVoiceInstaller.registerReserve(bank, PS2, work));
+        assertArrayEquals(registered, bankBytes());
+        bank.getVoiceList().remove(group + 1);
+        assertArrayEquals(original, bankBytes());
+    }
+
+    @Test
     void missingRecordingDoesNotReplaceTheExistingBank() throws Exception {
-        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, false);
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         byte[] before = bankBytes();
-        assertThrows(IOException.class, () -> TooruVoiceInstaller.switchBank(bank, PS2, work, true));
+        assertThrows(IOException.class, () -> TooruVoiceInstaller.register(bank, PS2, work));
         assertArrayEquals(before, bankBytes());
-        assertEquals(13, TooruVoiceInstaller.switchBank(bank, PS2, AUDIO, true).size());
+        assertEquals(24, TooruVoiceInstaller.register(bank, PS2, AUDIO).size());
         assertEquals(group + 1, bank.getVoiceList().size());
     }
 
     @Test
     void nativeSlotsAndMaterialReplaceEveryKouDependencyAfterBinaryRoundTrip() throws IOException {
-        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, false);
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         var file = work.resolve("Tooru.mek");
         new MekGenerator().generate(file.toString(), mek, ENCODING);
         var parsed = new MekParser().parse(Files.readAllBytes(file), "Tooru.mek", ENCODING);
@@ -117,6 +123,7 @@ class TooruVoiceInstallerTest {
         for (var entry : block.getEntries()) {
             var groups = entry.getVoiceGroups();
             assertEquals(group + 1, groups.size());
+            for (int id : groups.get(group)) assertTrue(id >= 0 && id < 24, "reserved voice preloaded " + id);
             for (int i = 0; i < group; i++) assertEquals(0, groups.get(i).length);
         }
         int[] firstLine = {10, 12, 14, 18, 4, 6};
@@ -149,7 +156,7 @@ class TooruVoiceInstallerTest {
 
     @Test
     void gravityFieldSpeaksOnlyInTheSharedAirAndGroundPhase() throws IOException {
-        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, false);
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         var calls = calls(62);
         assertEquals(1, calls.size());
         var shared = waz.getSkillList().get(74).getPhasesInfo().get(2);
@@ -165,7 +172,7 @@ class TooruVoiceInstallerTest {
 
     @Test
     void remapsSourcePhasesAndSpecialChoicesAndKeepsEachSuperOutsideItsLoops() throws Exception {
-        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, false);
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         var path = work.resolve("Tooru.waz");
         new WazGenerator().generate(path.toString(), waz, ENCODING);
         byte[] first = Files.readAllBytes(path);
@@ -208,7 +215,7 @@ class TooruVoiceInstallerTest {
         assertEquals(1, calls(20).size());
         for (int row : List.of(23, 24, 46, 65)) assertEquals(Set.of(0, 1, 2, 3), ids(calls(row).get(0)));
         for (int row : List.of(56, 57)) assertEquals(Set.of(6, 7), ids(calls(row).get(0)));
-        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO, true);
+        TooruVoiceInstaller.install(mek, waz, bank, PS2, AUDIO);
         new WazGenerator().generate(path.toString(), waz, ENCODING);
         assertArrayEquals(first, Files.readAllBytes(path));
         assertEquals(group + 1, bank.getVoiceList().size());

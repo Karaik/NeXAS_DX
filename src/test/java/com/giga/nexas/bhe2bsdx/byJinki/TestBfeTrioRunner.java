@@ -71,15 +71,14 @@ public class TestBfeTrioRunner {
                         SouBaseline.fromReceipt(full);
                         Path assets = Path.of(json.readTree(full.toFile()).required("assetRoot").asText()).toRealPath();
                         assertTrue(assets.startsWith(tooru));
-                        yield TrioBuild.buildEight(baseline, source, media, destination, assets);
+                        yield TrioBuild.buildEight(baseline, source, media, destination, assets,
+                                Path.of("src/main/resources/game/bfe/ps2"));
                     }
                 };
                 TestBheByJinkiRunner.finishBuild(build, source, hash, result.assets(), result.exe(),
                         result.pac(), true, Map.of(
                                 "packageKind", kind,
-                                prior.equals("full") ? "tooruBuild" : prior + "Build", owner.toString(),
-                                "alternateVoicePac", result.alternate().toString(),
-                                "alternateVoiceSha256", TestBheByJinkiRunner.sha256(result.alternate())));
+                                prior.equals("full") ? "tooruBuild" : prior + "Build", owner.toString()));
             } catch (Exception | Error failure) {
                 try { build.failed(failure); }
                 catch (Exception cleanup) { failure.addSuppressed(cleanup); }

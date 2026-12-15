@@ -8,7 +8,6 @@ import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVoice;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -144,9 +143,8 @@ public class TrioMediaTest {
         assertEquals(45, result.getVoiceList().size());
         assertEquals(table.getVoiceList(), result.getVoiceList());
         assertEquals(read(base, "BatVoice.grp", BatVoiceGrp.class).getVoiceList(), result.getVoiceList().subList(0, 42));
-        TooruVoiceInstaller.switchBank(result, Path.of("src/main/resources/game/bfe/ps2"),
-                MEDIA.getParent().getParent().resolve("voice"), true);
-        assertEquals("TooruStory630062", result.getVoiceList().get(41).getVoices().get(20).getVoiceFileName());
+        assertEquals("TooruStory500008", result.getVoiceList().get(41).getVoices().get(20).getVoiceFileName());
+        assertEquals(24, result.getVoiceList().get(41).getVoices().size());
         assertEquals(table.getVoiceList().subList(42, 45), result.getVoiceList().subList(42, 45));
     }
 
