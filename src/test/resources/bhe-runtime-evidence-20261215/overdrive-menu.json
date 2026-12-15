@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-15",
+  "case": "frida-background-stage-installed-transition2",
+  "patch": {
+    "size": 88072249,
+    "sha256": "e27c7597eda6860ef99e1f407ae985bacee6467123fefe3a1b5ef57f4e99a775"
+  },
+  "description": "Installed game. Normal Hell selection from the last stock row to the last appended row, including a pilot change. The player was idle during battle.",
+  "stages": [
+    {
+      "menu": {
+        "row": 99,
+        "title": "悪夢・ゼロ",
+        "rank": 101,
+        "map": 18,
+        "unlock": -1,
+        "count": 120,
+        "history": [
+          256,
+          256
+        ]
+      },
+      "playerMeka": 104,
+      "loads": [
+        {
+          "entry": 1000,
+          "loaded": true,
+          "script": "Hell801：悪夢_03.bin"
+        },
+        {
+          "entry": 1002,
+          "loaded": true,
+          "script": "Hell801：悪夢_03.bin"
+        }
+      ],
+      "reason": "returned_to_menu"
+    },
+    {
+      "menu": {
+        "row": 119,
+        "title": "世界の続き",
+        "rank": 101,
+        "map": 70,
+        "unlock": -1,
+        "count": 120,
+        "history": [
+          256,
+          256
+        ]
+      },
+      "playerMeka": 10,
+      "loads": [
+        {
+          "entry": 1003,
+          "loaded": true,
+          "script": "Hell801：悪夢_03.bin"
+        },
+        {
+          "entry": 1000,
+          "loaded": true,
+          "script": "HellEX020.bin"
+        },
+        {
+          "entry": 1002,
+          "loaded": true,
+          "script": "HellEX020.bin"
+        }
+      ],
+      "reason": "returned_to_menu"
+    }
+  ],
+  "focus": [
+    {
+      "type": "background_stage_refocus",
+      "row": 119,
+      "command": 675,
+      "selectedRow": 99,
+      "page": 112,
+      "next": 668
+    },
+    {
+      "type": "background_stage_refocus",
+      "row": 119,
+      "command": 675,
+      "selectedRow": 112,
+      "page": 112,
+      "next": 675
+    }
+  ],
+  "foregroundSamples": 8601,
+  "ownForegroundSamples": 0,
+  "mutedPlays": 5795,
+  "externalWrites": 0,
+  "originalSaveUnchanged": true,
+  "exitCode": 0
+}

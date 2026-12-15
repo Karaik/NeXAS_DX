@@ -83,6 +83,14 @@ assert.equal(typeof hooks.stage_start,'function','A mid-function probe must not 
 assert.equal(typeof hooks.stage_choose.onLeave,'function');
 assert.equal(env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1},120),null);
 assert.throws(()=>env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1}));
+// The last button can remain highlighted while a scroll rebinds it from 100 to 120.
+const page=Array.from({length:8},(_,i)=>({row:112+i,command:668+i,available:true,unlockId:-1,unlockState:0}));
+const intended={row:119,unlock:-1,count:120};
+assert.equal(env.stageRefocus(page,112,intended,675,true,99),668);
+assert.equal(env.stageRefocus(page,112,intended,675,false,112),675);
+assert.equal(env.stageRefocus(page,112,intended,675,true,119),null);
+assert.equal(env.stageRefocus(page,110,intended,675,true,99),null);
+assert.equal(env.stageRefocus(page.map(r=>({...r,available:false})),112,intended,675,true,99),null);
 assert.equal(actors[0].y,1000);
 assert.equal(actors[1].x,720);
 assert.equal(actors[2].x,880);

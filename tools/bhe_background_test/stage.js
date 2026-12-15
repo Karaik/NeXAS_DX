@@ -127,6 +127,17 @@ function bgStageSelect(sys,now) {
     }
   }
 }
+// Reusing the same visible button after scrolling can leave its highlight bound
+// to the previous record. Re-enter through a different, enabled row. No confirm
+// is sent to that row. The next frame rechecks the full target identity.
+function stageRefocus(rows,page,menu,command,focused,selectedRow) {
+  const action=hellStageChoice(rows,page,{stage_row:menu.row,stage_unlock_id:menu.unlock},menu.count);
+  if(!action||action.kind!=='row'||action.command!==command) return null;
+  if(!focused) return command;
+  if(selectedRow===menu.row) return null;
+  const other=rows.find(item=>item.command!==command&&item.available&&item.unlockState===0);
+  return other?other.command:null;
+}
 function bgStageConfirm(sys,now) {
   const command=bgHellState.command,{row,unlock}=bgStageResult.menu;
   const selected=()=>{
@@ -135,7 +146,22 @@ function bgStageConfirm(sys,now) {
       menu.add(0x100).readS32()===row&&button.add(0x1B8).readS32()===row&&
       button.add(0x1C0).readS32()===unlock&&(unlock===-1||bgHellUnlockState(unlock)===0);
   };
-  if(selected()) bgHellPulse(0x100,selected,'hell_wait_battle',now);
+  if(selected()) {
+    bgHellPulse(0x100,selected,'hell_wait_battle',now);
+    return;
+  }
+  const menu=bgPointer(0xBE8628);
+  if(!bgHellMenuIs(0x200000000)||menu.isNull()) return;
+  const record=bgStageResult.menu;
+  if(!bgStageResult.refocusAfter) bgStageResult.refocusAfter=now+400;
+  if(now<bgStageResult.refocusAfter) return;
+  const page=bgU32(0x8774CC),selectedRow=menu.add(0x100).readS32();
+  const next=stageRefocus(bgHellStageRows(),page,record,command,bgTemplateSelected(sys,command),selectedRow);
+  bgStageResult.refocusAfter=now+350;
+  if(next!==null) {
+    bgQueueNative('focus',sys,next);
+    bgEmit('background_stage_refocus',{row,command,selectedRow,page,next});
+  }
 }
 // Kind 13 asks whether to save the just-finished Hell recording. Only decline.
 function bgStageDecline(now) {
