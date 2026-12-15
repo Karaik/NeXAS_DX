@@ -35,7 +35,7 @@ public final class EncounterScript {
         var out = new StringBuilder("// Relative positions. Wave delays are in frames.\n");
         out.append("map ").append(stage.mapId()).append(" at (").append(stage.centerX()).append(", ")
                 .append(stage.centerY()).append(")\nlevel ").append(stage.level()).append("\nmusic ")
-                .append(stage.bgm()).append("\nplayer energy ").append(stage.playerEnergy()).append("\n\nopening {\n");
+                .append(stage.bgm()).append("\nenemy attack ").append(stage.enemyAttackPercent()).append("\nplayer energy ").append(stage.playerEnergy()).append("\n\nopening {\n");
         for (var unit : stage.opening()) writeUnit(out, unit, true);
         out.append("}\n");
         for (var wave : stage.waves()) {
@@ -136,11 +136,12 @@ public final class EncounterScript {
         private HellStage parse(HellStage original) throws IOException {
             var fields = new java.util.HashSet<String>();
             int map = 0, level = 0, music = 0, energy = 0;
+            int attackPercent = original.enemyAttackPercent();
             Point center = new Point(0, 0);
             while (!accept("opening")) {
                 if (accept("let")) { define(); continue; }
                 String key = peek().toLowerCase(Locale.ROOT);
-                if (!HEADER.contains(key)) throw error("Expected map, level, music, player energy or opening.");
+                if (!HEADER.contains(key) && !key.equals("enemy")) throw error("Expected map, level, music, enemy attack, player energy or opening.");
                 if (!fields.add(key)) throw error("Duplicate '" + key + "' setting.");
                 index++;
                 switch (key) {
@@ -155,6 +156,10 @@ public final class EncounterScript {
                     }
                     case "level" -> level = number("Hell level", 0, 101);
                     case "music" -> music = number("Music ID", 0, 91);
+                    case "enemy" -> {
+                        need("attack");
+                        attackPercent = number("Enemy attack (%)", 0, 200);
+                    }
                     case "player" -> {
                         need("energy");
                         energy = number("Player energy", 0, 200);
@@ -179,7 +184,7 @@ public final class EncounterScript {
                 waves.add(new Wave(remaining, delay, group(false)));
             }
             var result = new HellStage(original.slot(), original.title(), original.description(), level,
-                    map, center.x(), center.y(), music, energy, opening, List.copyOf(waves));
+                    map, center.x(), center.y(), music, energy, opening, List.copyOf(waves), attackPercent);
             var errors = HellStageRules.validate(List.of(result));
             if (!errors.isEmpty()) throw error(String.join("\n", errors));
             return result;

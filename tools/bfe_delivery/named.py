@@ -201,7 +201,7 @@ def inspect(build):
     return previous, src, dict(sorted(members.items()))
 
 
-def prepare(build, guide, evidence, cases):
+def prepare(build, guide, evidence, cases, *, no_runtime=False):
     build, guide, evidence = bounded(build), bounded(guide), bounded(evidence)
     require(guide.suffix.lower() == ".md" and evidence.suffix.lower() == ".json"
             and not guide.is_relative_to(base.RELEASE) and not evidence.is_relative_to(base.RELEASE)
@@ -209,14 +209,21 @@ def prepare(build, guide, evidence, cases):
     previous, src, members = inspect(build)
     files = {RENAMES.get(k, k): v for k, v in previous["gameFiles"].items() if k != trio.PATCH}
     files[EXE], files[CONFIG], files[PATCH] = record(src["exe"]), record(src["config"]), record(src["pac"])
-    primary, facts = base.cases_for(cases, files)
+    if no_runtime:
+        require(not cases and build.parent.parent == HELL and "hellUpdate" in src and "hellUpdate" in previous,
+                "No-runtime delivery is limited to local Hell stage refreshes")
+        require(record(evidence)["sha256"] == src["hellUpdate"]["projectSha256"],
+                "Provide the exact source project as --evidence when skipping runtime")
+        primary, facts = None, {}
+    else:
+        primary, facts = base.cases_for(cases, files)
     manual = base.render_guide(guide, evidence)
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
         title = "八机验收记录"
         if build.parent.parent == HELL:
-            title = "地狱关卡验收记录"
+            title = "关卡工程（本版未实测）" if no_runtime else "地狱关卡验收记录"
         elif build.parent.parent == INIT / "runs":
             title = "局部更新验收记录" if build.parent.name.startswith("run_local_") else "初始器验收记录"
         manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
@@ -231,7 +238,11 @@ def prepare(build, guide, evidence, cases):
     release["eightUpdate"] = dict(file=PATCH, members=members,
                                   receipt=rel(build), receiptSha256=record(build)["sha256"],
                                   previousInstallationBuild=previous["sourceBuild"])
-    release["eightAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
+    if no_runtime:
+        release["eightAcceptance"] = dict(runtime="not-run", project=rel(evidence),
+                                           sha256=record(evidence)["sha256"], cases={})
+    else:
+        release["eightAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
     if "hellUpdate" in src:
         release["hellUpdate"] = src["hellUpdate"]
     legacy = refresh and "alternate" in previous["eightUpdate"]
@@ -240,6 +251,8 @@ def prepare(build, guide, evidence, cases):
         before += (SWITCH, PATCH, "game/" + VOICE if (base.RELEASE / "game" / VOICE).exists() else VOICE)
     inputs = dict(build=rel(build), guide=rel(guide), guideSha256=record(guide)["sha256"], evidence=rel(evidence),
                   cases=cases, refresh=refresh, before={k: record(base.RELEASE / k) for k in before})
+    if no_runtime:
+        inputs["noRuntime"] = True
     if refresh:
         import mod_zip
         if os.path.lexists(mod_zip.OUTPUT):
@@ -247,8 +260,8 @@ def prepare(build, guide, evidence, cases):
     return dict(schema=SCHEMA, inputs=inputs, release=release), src, manual
 
 
-def generate(build, guide, evidence, cases):
-    data, _, _ = prepare(build, guide, evidence, cases)
+def generate(build, guide, evidence, cases, *, no_runtime=False):
+    data, _, _ = prepare(build, guide, evidence, cases, no_runtime=no_runtime)
     # Rollback moves the prior archives home and keeps the sealed candidate.
     directory = bounded(WORK / data["release"]["sourceBuild"], WORK)
     backup = bounded(directory / "rollback", directory)
@@ -271,7 +284,8 @@ def read_candidate(path):
 def verify_candidate(path):
     candidate = read_candidate(path)
     args = candidate["inputs"]
-    result = prepare(*(ROOT / args[k] for k in ("build", "guide", "evidence")), args["cases"])
+    result = prepare(*(ROOT / args[k] for k in ("build", "guide", "evidence")), args["cases"],
+                     no_runtime=args.get("noRuntime", False))
     require(result[0] == candidate, "Build, evidence or installed files changed after preparation")
     return result
 
@@ -311,8 +325,13 @@ def check_installed(expected=None, *, allow_legacy=False):
     data = load(root / BUILD)
     if expected is not None:
         require(data == expected, "Unexpected installation receipt")
+    acceptance = data["eightAcceptance"]
+    local = (acceptance.get("runtime") == "not-run" and "hellUpdate" in data
+             and data["sourceBuild"].startswith("run_hell_") and not acceptance["cases"]
+             and data["testedCase"] is None and data["gameplayTestedCase"] is None
+             and not data["gameplayTestedCases"] and acceptance["sha256"] == data["hellUpdate"]["projectSha256"])
     require(data["entry"] == "game/" + EXE and data["playerManual"] == MANUAL
-            and "eightUpdate" in data and data["eightAcceptance"]["cases"], "Expected tested eight-player installation")
+            and "eightUpdate" in data and (local or acceptance["cases"]), "Expected an eight-player installation receipt")
     files, update = data["gameFiles"].copy(), data["eightUpdate"]
     require({*ORIGINAL, CONFIG, EXE, PATCH, *RENAMES.values()} <= files.keys()
             and not {*RENAMES, base.VOICE, trio.PATCH, VOICE} & files.keys() and update["file"] == PATCH
@@ -468,15 +487,15 @@ def rollback(path):
 
 
 def main():
-    args = trio.arguments(__doc__)
+    args = trio.arguments(__doc__, allow_local_hell=True)
     if args.action == "inspect":
         previous, src, members = inspect(args.build)
         print(f"Verified {previous['sourceBuild']}, Config.pac, 01..03 and {src['pac']} ({len(members)} members)")
     elif args.action == "generate":
-        print(generate(args.build, args.guide, args.evidence, args.cases))
+        print(generate(args.build, args.guide, args.evidence, args.cases, no_runtime=args.no_runtime))
     elif args.action == "verify" and args.installed:
         receipt = check_installed()
-        print("Verified", receipt["sourceBuild"], "TOORU (TOORU2 reserved)")
+        print("Verified", receipt["sourceBuild"], "TOORU (TOORU2 reserved)", receipt["eightAcceptance"].get("runtime", ""))
     elif args.action == "verify":
         verify_candidate(args.candidate)
         print("Verified candidate", args.candidate)

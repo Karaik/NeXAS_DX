@@ -21,7 +21,7 @@ import static com.giga.nexas.stage.compiler.HellStageRules.*;
 /** 只接受本编译器产生的直线脚本，从实际 VM 参数还原可编辑的战斗数据。 */
 final class HellScriptReader {
     private static final Set<Operand> FIELDS = Set.of(LoadMap, InitDeployMek, SetMekHealthHellDefault,
-            CreateMekWithoutDeploy, SetMekHealthByLevelATimes10, SetMekEnergy, MidDeployPreparedMek, BGMPlay);
+            CreateMekWithoutDeploy, SetMekHealthByLevelATimes10, SetMekEnergy, SetMekBuff, MidDeployPreparedMek, BGMPlay);
 
     private HellScriptReader() {
     }
@@ -34,6 +34,7 @@ final class HellScriptReader {
         List<int[]> queue = new ArrayList<>();
         int map = -1;
         int bgm = -1;
+        int attackPercent = 100;
         List<Instruction> code = script.getInstructions();
         for (int i = 0; i < code.size(); i++) {
             Instruction ins = code.get(i);
@@ -52,6 +53,9 @@ final class HellScriptReader {
                     case InitDeployMek -> deployed.add(args);
                     case SetMekHealthHellDefault, SetMekHealthByLevelATimes10 -> hp.put(args[0], args[1]);
                     case SetMekEnergy -> energy.put(args[0], args[1]);
+                    // The full instruction comparison below also checks that every enemy
+                    // has the matching pair of modifiers and that slot zero is untouched.
+                    case SetMekBuff -> attackPercent = 100 + args[2];
                     case CreateMekWithoutDeploy -> reserves.put(args[0], args[2]);
                     case MidDeployPreparedMek -> queue.add(args);
                     default -> throw new IOException("Unknown stage parameter " + field);
@@ -83,7 +87,7 @@ final class HellScriptReader {
             waves.add(new Wave(lead[0], lead[1], List.copyOf(units)));
         }
         HellStage result = new HellStage(slot, title, description, level, map, x, y, bgm,
-                energy.get(0), List.copyOf(opening), List.copyOf(waves));
+                energy.get(0), List.copyOf(opening), List.copyOf(waves), attackPercent);
         List<String> errors = HellStageRules.validate(List.of(result));
         if (!errors.isEmpty()) {
             throw new IOException(String.join("，", errors));
@@ -107,7 +111,7 @@ final class HellScriptReader {
             case MidDeployPreparedMek -> 6;
             case BGMPlay -> 5;
             case CreateMekWithoutDeploy -> 4;
-            case LoadMap -> 3;
+            case LoadMap, SetMekBuff -> 3;
             default -> 2;
         };
         int start = pc - 2 * arity;

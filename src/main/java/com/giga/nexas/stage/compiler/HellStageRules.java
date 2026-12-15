@@ -48,6 +48,7 @@ final class HellStageRules {
             }
             range(errors, name + "Music ID", stage.bgm(), 0, 91);
             range(errors, name + "Player energy", stage.playerEnergy(), 0, 200);
+            range(errors, name + "Enemy attack (%)", stage.enemyAttackPercent(), 0, 200);
             if (stage.centerX() <= 0 || stage.centerY() <= 0 || (long) stage.centerY() + PLAYER_OFFSET_Y > Integer.MAX_VALUE) {
                 errors.add(name + "Use positive center coordinates and leave 400 units below the formation for the player.");
             }

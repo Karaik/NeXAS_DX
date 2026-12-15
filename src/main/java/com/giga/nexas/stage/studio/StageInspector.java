@@ -87,6 +87,7 @@ final class StageInspector extends VBox {
                         number("Hell level  0–101", row.level(), v -> editor.field(e -> e.level = v))),
                 pair(number("BGM  0–91", row.bgm(), v -> editor.field(e -> e.bgm = v)),
                         number("Player EN  0–200", row.playerEnergy(), v -> editor.field(e -> e.playerEnergy = v))),
+                number("Enemy attack (%)", row.enemyAttackPercent(), v -> editor.field(e -> e.enemyAttackPercent = v)),
                 new Separator(), title("Formation center", "MAP"),
                 pair(number("Center X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
                         number("Center Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),

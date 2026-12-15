@@ -10,7 +10,7 @@ import java.util.List;
 
 /** 一次操作的临时工作副本。只在落下鼠标或提交字段时生成历史记录。 */
 final class StageEdit {
-    int slot, level, mapId, centerX, centerY, bgm, playerEnergy;
+    int slot, level, mapId, centerX, centerY, bgm, playerEnergy, enemyAttackPercent;
     String title, description;
     final List<Enemy> opening;
     final List<Wave> waves;
@@ -25,6 +25,7 @@ final class StageEdit {
         centerY = source.centerY();
         bgm = source.bgm();
         playerEnergy = source.playerEnergy();
+        enemyAttackPercent = source.enemyAttackPercent();
         opening = new ArrayList<>(source.opening());
         waves = new ArrayList<>();
         for (var wave : source.waves()) {
@@ -35,12 +36,12 @@ final class StageEdit {
     HellStage freeze() {
         var copies = waves.stream().map(w -> new Wave(w.remaining(), w.delay(), List.copyOf(w.enemies()))).toList();
         return new HellStage(slot, title, description, level, mapId, centerX, centerY, bgm,
-                playerEnergy, List.copyOf(opening), copies);
+                playerEnergy, List.copyOf(opening), copies, enemyAttackPercent);
     }
 
     static HellStage empty(int slot) {
         return new HellStage(slot, "New Stage", "Defeat all enemies.", 101, 4, 1744, 1900, 48, 100,
-                List.of(new Enemy(10, 0, 0, 600, 200)), List.of());
+                List.of(new Enemy(10, 0, 0, 600, 0)), List.of(), 70);
     }
 
     // 编辑器把开场阵容视为第 0 波。后续增援的位置完全由游戏分配。

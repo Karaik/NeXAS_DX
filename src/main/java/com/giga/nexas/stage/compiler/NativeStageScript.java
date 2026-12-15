@@ -26,7 +26,7 @@ import static com.giga.nexas.stage.compiler.HellStageRules.TIMED;
  */
 public final class NativeStageScript {
     private static final Map<Operand, Integer> ARITY = Map.of(
-            LoadMap, 3, InitDeployMek, 8, SetMekEnergy, 2, SetMekHealthHellDefault, 2,
+            LoadMap, 3, InitDeployMek, 8, SetMekEnergy, 2, SetMekBuff, 3, SetMekHealthHellDefault, 2,
             CreateMekWithoutDeploy, 4, SetMekHealthByLevelATimes10, 2, MidDeployPreparedMek, 6, BGMPlay, 5);
     private static final Map<Integer, Operand> METHODS = ARITY.keySet().stream()
             .collect(Collectors.toUnmodifiableMap(op -> op.code, Function.identity()));
@@ -43,6 +43,7 @@ public final class NativeStageScript {
                 // Keep unit IDs consecutive. Edit one call per line using decimal integers.
                 // Comments are regenerated from the stage. Change the first LoadMap argument to select a map.
                 """);
+        text.append("// SetMekBuff(slot, 3/4, delta) adjusts melee/ranged attack. Use the same delta for every enemy.\n");
         text.append("entry ").append(COMBAT_BANK).append('\n');
         boolean reserves = false;
         boolean queue = false;
@@ -136,7 +137,7 @@ public final class NativeStageScript {
         }
 
         HellStage result = new HellStage(original.slot(), original.title(), original.description(), original.level(),
-                map, x, y, music, energy, List.copyOf(opening), List.copyOf(waves));
+                map, x, y, music, energy, List.copyOf(opening), List.copyOf(waves), source.attackPercent);
         List<String> errors = HellStageRules.validate(List.of(result));
         if (!errors.isEmpty()) throw new IOException(String.join("\n", errors));
         verifyReversible(calls, emitted(result));
@@ -251,6 +252,7 @@ public final class NativeStageScript {
     private static final class Cursor {
         private final List<Call> calls;
         private int index;
+        private int attackPercent = 100;
 
         Cursor(List<Call> calls) {
             this.calls = calls;
@@ -279,6 +281,15 @@ public final class NativeStageScript {
         Enemy enemy(Call spawn, Operand healthMethod, int x, int y) throws IOException {
             int hp = unit(healthMethod, spawn.arg(0)).arg(1);
             int energy = unit(SetMekEnergy, spawn.arg(0)).arg(1);
+            if (at(SetMekBuff)) {
+                Call melee = unit(SetMekBuff, spawn.arg(0));
+                Call ranged = unit(SetMekBuff, spawn.arg(0));
+                if (melee.arg(1) != HellScriptEmitter.MELEE_ATTACK || ranged.arg(1) != HellScriptEmitter.RANGED_ATTACK
+                        || melee.arg(2) != ranged.arg(2)) {
+                    throw error(melee.line, "Use matching attack adjustments for melee (3) and ranged (4).");
+                }
+                attackPercent = 100 + melee.arg(2);
+            }
             return new Enemy(spawn.arg(2), x, y, hp, energy);
         }
     }

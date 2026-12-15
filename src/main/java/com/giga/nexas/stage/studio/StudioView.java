@@ -569,7 +569,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         wave = 0;
         int n = stage().opening().size();
         int id = stage().opening().get(Math.max(0, Math.min(n - 1, unit))).mekaId();
-        change(edit -> edit.addEnemy(0, new Enemy(id, x - edit.centerX, y - edit.centerY, 500, 200)));
+        change(edit -> edit.addEnemy(0, new Enemy(id, x - edit.centerX, y - edit.centerY, 500, 0)));
         if (stage().opening().size() > n) pickUnit(n);
     }
 

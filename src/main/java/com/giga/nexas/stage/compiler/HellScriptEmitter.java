@@ -32,6 +32,10 @@ final class HellScriptEmitter {
     private static final int PLAYER = 0;
     private static final int PLAYER_TEAM = 1;
     private static final int ENEMY_TEAM = 2;
+    // 0x24A 写入战场机体的独立修正层。3、4 分别是打击和射击攻击力，
+    // 基准值 100，脚本参数为加减值。只处理敌机槽，玩家使用相同机体时不受影响。
+    static final int MELEE_ATTACK = 3;
+    static final int RANGED_ATTACK = 4;
     private static final int SELECTED_MEKA = -1;
     private static final int PLAYER_CONTROL = 16;
     private static final int RESOURCE_MASK = 127;
@@ -58,7 +62,7 @@ final class HellScriptEmitter {
 
         begin(COMBAT_BANK);
         deployOpening(stage);
-        deployReserves(stage.waves());
+        deployReserves(stage.waves(), stage.enemyAttackPercent());
         // 原版 0x29F：第 0 组为歼灭全部敌军，第 50 组为玩家被击破。
         call(SetCondition, 0, 0, 6, UNSPECIFIED, UNSPECIFIED, 50);
         call(SetCondition, 50, 0, 5, PLAYER, UNSPECIFIED, 50);
@@ -103,25 +107,29 @@ final class HellScriptEmitter {
         call(SetMekEnergy, PLAYER, stage.playerEnergy());
         slot = 1;
         for (Enemy enemy : stage.opening()) {
-            configure(slot++, enemy, SetMekHealthHellDefault);
+            configure(slot++, enemy, SetMekHealthHellDefault, stage.enemyAttackPercent());
         }
     }
 
-    private void configure(int slot, Enemy enemy, Operand healthCommand) {
+    private void configure(int slot, Enemy enemy, Operand healthCommand, int attackPercent) {
         int profile = profile(enemy.mekaId());
         if (profile >= 0) {
             call(SetMekAi, slot, profile);
         }
         call(healthCommand, slot, enemy.health());
         call(SetMekEnergy, slot, enemy.energy());
+        if (attackPercent != 100) {
+            call(SetMekBuff, slot, MELEE_ATTACK, attackPercent - 100);
+            call(SetMekBuff, slot, RANGED_ATTACK, attackPercent - 100);
+        }
     }
 
-    private void deployReserves(List<Wave> waves) {
+    private void deployReserves(List<Wave> waves, int attackPercent) {
         int slot = FIRST_RESERVE;
         for (Wave wave : waves) {
             for (Enemy enemy : wave.enemies()) {
                 call(CreateMekWithoutDeploy, slot, ENEMY_TEAM, enemy.mekaId(), CPU_LEVEL);
-                configure(slot++, enemy, SetMekHealthByLevelATimes10);
+                configure(slot++, enemy, SetMekHealthByLevelATimes10, attackPercent);
             }
         }
         // 0x29E 与 0x2A0 固定包围整张登场表。普通关卡也发送这对零参数调用。

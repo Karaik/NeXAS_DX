@@ -33,7 +33,14 @@ public record StageProject(String name, List<HellStage> stages) {
 
     public static StageProject read(Path path) throws IOException {
         if (Files.size(path) > 4 * 1024 * 1024) throw new IOException("This file is too large. Choose a JSON stage project.");
-        return JSON.readValue(path.toFile(), StageProject.class).checked();
+        var root = JSON.readTree(path.toFile());
+        // Before enemy attack was editable the game used the unmodified base value.
+        for (var stage : root.path("stages")) {
+            if (stage instanceof com.fasterxml.jackson.databind.node.ObjectNode row && !row.has("enemyAttackPercent")) {
+                row.put("enemyAttackPercent", 100);
+            }
+        }
+        return JSON.treeToValue(root, StageProject.class).checked();
     }
 
     public StageProject checked() {

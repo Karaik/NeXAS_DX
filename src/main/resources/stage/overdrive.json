@@ -12,12 +12,13 @@
       "bgm": 48,
       "playerEnergy": 60,
       "opening": [
-        { "mekaId": 10, "x": -75, "y": 50, "health": 680, "energy": 200 },
-        { "mekaId": 109, "x": 75, "y": 50, "health": 405, "energy": 200 },
-        { "mekaId": 105, "x": 50, "y": -25, "health": 410, "energy": 200 },
-        { "mekaId": 104, "x": -50, "y": -25, "health": 520, "energy": 200 }
+        { "mekaId": 10, "x": -75, "y": 50, "health": 680, "energy": 0 },
+        { "mekaId": 109, "x": 75, "y": 50, "health": 405, "energy": 0 },
+        { "mekaId": 105, "x": 50, "y": -25, "health": 410, "energy": 0 },
+        { "mekaId": 104, "x": -50, "y": -25, "health": 520, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 2,
@@ -30,12 +31,13 @@
       "bgm": 81,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 104, "x": 0, "y": 75, "health": 715, "energy": 200 },
-        { "mekaId": 105, "x": -100, "y": 25, "health": 410, "energy": 200 },
-        { "mekaId": 107, "x": 100, "y": 25, "health": 405, "energy": 200 },
-        { "mekaId": 112, "x": 0, "y": -15, "health": 390, "energy": 200 }
+        { "mekaId": 104, "x": 0, "y": 75, "health": 715, "energy": 0 },
+        { "mekaId": 105, "x": -100, "y": 25, "health": 410, "energy": 0 },
+        { "mekaId": 107, "x": 100, "y": 25, "health": 405, "energy": 0 },
+        { "mekaId": 112, "x": 0, "y": -15, "health": 390, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 3,
@@ -48,12 +50,13 @@
       "bgm": 46,
       "playerEnergy": 40,
       "opening": [
-        { "mekaId": 77, "x": -50, "y": 50, "health": 820, "energy": 200 },
-        { "mekaId": 110, "x": 50, "y": 50, "health": 480, "energy": 200 },
-        { "mekaId": 109, "x": -100, "y": 0, "health": 415, "energy": 200 },
-        { "mekaId": 56, "x": 100, "y": 0, "health": 575, "energy": 200 }
+        { "mekaId": 77, "x": -50, "y": 50, "health": 820, "energy": 0 },
+        { "mekaId": 110, "x": 50, "y": 50, "health": 480, "energy": 0 },
+        { "mekaId": 109, "x": -100, "y": 0, "health": 415, "energy": 0 },
+        { "mekaId": 56, "x": 100, "y": 0, "health": 575, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 4,
@@ -66,12 +69,13 @@
       "bgm": 46,
       "playerEnergy": 80,
       "opening": [
-        { "mekaId": 105, "x": -50, "y": 0, "health": 700, "energy": 200 },
-        { "mekaId": 106, "x": 50, "y": 0, "health": 445, "energy": 200 },
-        { "mekaId": 108, "x": -100, "y": 75, "health": 420, "energy": 200 },
-        { "mekaId": 107, "x": 100, "y": 75, "health": 500, "energy": 200 }
+        { "mekaId": 105, "x": -50, "y": 0, "health": 700, "energy": 0 },
+        { "mekaId": 106, "x": 50, "y": 0, "health": 445, "energy": 0 },
+        { "mekaId": 108, "x": -100, "y": 75, "health": 420, "energy": 0 },
+        { "mekaId": 107, "x": 100, "y": 75, "health": 500, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 5,
@@ -84,12 +88,13 @@
       "bgm": 69,
       "playerEnergy": 50,
       "opening": [
-        { "mekaId": 107, "x": 0, "y": -25, "health": 760, "energy": 200 },
-        { "mekaId": 108, "x": 100, "y": 50, "health": 440, "energy": 200 },
-        { "mekaId": 105, "x": -100, "y": 50, "health": 430, "energy": 200 },
-        { "mekaId": 110, "x": 0, "y": 150, "health": 480, "energy": 200 }
+        { "mekaId": 107, "x": 0, "y": -25, "health": 760, "energy": 0 },
+        { "mekaId": 108, "x": 100, "y": 50, "health": 440, "energy": 0 },
+        { "mekaId": 105, "x": -100, "y": 50, "health": 430, "energy": 0 },
+        { "mekaId": 110, "x": 0, "y": 150, "health": 480, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 6,
@@ -102,12 +107,13 @@
       "bgm": 46,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 106, "x": -50, "y": -50, "health": 685, "energy": 200 },
-        { "mekaId": 112, "x": 50, "y": -50, "health": 460, "energy": 200 },
-        { "mekaId": 108, "x": -50, "y": 50, "health": 465, "energy": 200 },
-        { "mekaId": 109, "x": 50, "y": 50, "health": 410, "energy": 200 }
+        { "mekaId": 106, "x": -50, "y": -50, "health": 685, "energy": 0 },
+        { "mekaId": 112, "x": 50, "y": -50, "health": 460, "energy": 0 },
+        { "mekaId": 108, "x": -50, "y": 50, "health": 465, "energy": 0 },
+        { "mekaId": 109, "x": 50, "y": 50, "health": 410, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 7,
@@ -120,12 +126,13 @@
       "bgm": 47,
       "playerEnergy": 50,
       "opening": [
-        { "mekaId": 109, "x": -75, "y": 50, "health": 660, "energy": 200 },
-        { "mekaId": 110, "x": 75, "y": 50, "health": 475, "energy": 200 },
-        { "mekaId": 76, "x": 50, "y": -25, "health": 540, "energy": 200 },
-        { "mekaId": 105, "x": -50, "y": -25, "health": 425, "energy": 200 }
+        { "mekaId": 109, "x": -75, "y": 50, "health": 660, "energy": 0 },
+        { "mekaId": 110, "x": 75, "y": 50, "health": 475, "energy": 0 },
+        { "mekaId": 76, "x": 50, "y": -25, "health": 540, "energy": 0 },
+        { "mekaId": 105, "x": -50, "y": -25, "health": 425, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 8,
@@ -138,12 +145,13 @@
       "bgm": 45,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 108, "x": 0, "y": 75, "health": 760, "energy": 200 },
-        { "mekaId": 104, "x": -100, "y": 25, "health": 495, "energy": 200 },
-        { "mekaId": 113, "x": 100, "y": 25, "health": 475, "energy": 200 },
-        { "mekaId": 110, "x": 0, "y": -15, "health": 435, "energy": 200 }
+        { "mekaId": 108, "x": 0, "y": 75, "health": 760, "energy": 0 },
+        { "mekaId": 104, "x": -100, "y": 25, "health": 495, "energy": 0 },
+        { "mekaId": 113, "x": 100, "y": 25, "health": 475, "energy": 0 },
+        { "mekaId": 110, "x": 0, "y": -15, "health": 435, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 9,
@@ -156,12 +164,13 @@
       "bgm": 48,
       "playerEnergy": 75,
       "opening": [
-        { "mekaId": 76, "x": -50, "y": -50, "health": 740, "energy": 200 },
-        { "mekaId": 33, "x": 50, "y": -50, "health": 445, "energy": 200 },
-        { "mekaId": 39, "x": -50, "y": 50, "health": 435, "energy": 200 },
-        { "mekaId": 56, "x": 50, "y": 50, "health": 535, "energy": 200 }
+        { "mekaId": 76, "x": -50, "y": -50, "health": 740, "energy": 0 },
+        { "mekaId": 33, "x": 50, "y": -50, "health": 445, "energy": 0 },
+        { "mekaId": 39, "x": -50, "y": 50, "health": 435, "energy": 0 },
+        { "mekaId": 56, "x": 50, "y": 50, "health": 535, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 10,
@@ -174,12 +183,13 @@
       "bgm": 57,
       "playerEnergy": 55,
       "opening": [
-        { "mekaId": 110, "x": -50, "y": 50, "health": 745, "energy": 200 },
-        { "mekaId": 109, "x": 50, "y": 50, "health": 460, "energy": 200 },
-        { "mekaId": 77, "x": -100, "y": 0, "health": 515, "energy": 200 },
-        { "mekaId": 104, "x": 100, "y": 0, "health": 450, "energy": 200 }
+        { "mekaId": 110, "x": -50, "y": 50, "health": 745, "energy": 0 },
+        { "mekaId": 109, "x": 50, "y": 50, "health": 460, "energy": 0 },
+        { "mekaId": 77, "x": -100, "y": 0, "health": 515, "energy": 0 },
+        { "mekaId": 104, "x": 100, "y": 0, "health": 450, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 11,
@@ -192,12 +202,13 @@
       "bgm": 48,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 111, "x": -50, "y": 0, "health": 810, "energy": 200 },
-        { "mekaId": 112, "x": 50, "y": 0, "health": 450, "energy": 200 },
-        { "mekaId": 106, "x": -100, "y": 75, "health": 450, "energy": 200 },
-        { "mekaId": 105, "x": 100, "y": 75, "health": 390, "energy": 200 }
+        { "mekaId": 111, "x": -50, "y": 0, "health": 810, "energy": 0 },
+        { "mekaId": 112, "x": 50, "y": 0, "health": 450, "energy": 0 },
+        { "mekaId": 106, "x": -100, "y": 75, "health": 450, "energy": 0 },
+        { "mekaId": 105, "x": 100, "y": 75, "health": 390, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 12,
@@ -210,12 +221,13 @@
       "bgm": 55,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 112, "x": -75, "y": 50, "health": 790, "energy": 200 },
-        { "mekaId": 106, "x": 75, "y": 50, "health": 465, "energy": 200 },
-        { "mekaId": 107, "x": 50, "y": -25, "health": 455, "energy": 200 },
-        { "mekaId": 109, "x": -50, "y": -25, "health": 510, "energy": 200 }
+        { "mekaId": 112, "x": -75, "y": 50, "health": 790, "energy": 0 },
+        { "mekaId": 106, "x": 75, "y": 50, "health": 465, "energy": 0 },
+        { "mekaId": 107, "x": 50, "y": -25, "health": 455, "energy": 0 },
+        { "mekaId": 109, "x": -50, "y": -25, "health": 510, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 13,
@@ -228,12 +240,13 @@
       "bgm": 46,
       "playerEnergy": 60,
       "opening": [
-        { "mekaId": 65, "x": 0, "y": -25, "health": 765, "energy": 200 },
-        { "mekaId": 10, "x": 100, "y": 50, "health": 475, "energy": 200 },
-        { "mekaId": 77, "x": -100, "y": 50, "health": 485, "energy": 200 },
-        { "mekaId": 56, "x": 0, "y": 150, "health": 610, "energy": 200 }
+        { "mekaId": 65, "x": 0, "y": -25, "health": 765, "energy": 0 },
+        { "mekaId": 10, "x": 100, "y": 50, "health": 475, "energy": 0 },
+        { "mekaId": 77, "x": -100, "y": 50, "health": 485, "energy": 0 },
+        { "mekaId": 56, "x": 0, "y": 150, "health": 610, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 14,
@@ -246,12 +259,13 @@
       "bgm": 45,
       "playerEnergy": 40,
       "opening": [
-        { "mekaId": 56, "x": -50, "y": -50, "health": 855, "energy": 200 },
-        { "mekaId": 76, "x": 50, "y": -50, "health": 505, "energy": 200 },
-        { "mekaId": 33, "x": -50, "y": 50, "health": 465, "energy": 200 },
-        { "mekaId": 65, "x": 50, "y": 50, "health": 455, "energy": 200 }
+        { "mekaId": 56, "x": -50, "y": -50, "health": 855, "energy": 0 },
+        { "mekaId": 76, "x": 50, "y": -50, "health": 505, "energy": 0 },
+        { "mekaId": 33, "x": -50, "y": 50, "health": 465, "energy": 0 },
+        { "mekaId": 65, "x": 50, "y": 50, "health": 455, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 15,
@@ -264,12 +278,13 @@
       "bgm": 46,
       "playerEnergy": 75,
       "opening": [
-        { "mekaId": 33, "x": -50, "y": 0, "health": 785, "energy": 200 },
-        { "mekaId": 39, "x": 50, "y": 0, "health": 535, "energy": 200 },
-        { "mekaId": 76, "x": -100, "y": 75, "health": 520, "energy": 200 },
-        { "mekaId": 65, "x": 100, "y": 75, "health": 490, "energy": 200 }
+        { "mekaId": 33, "x": -50, "y": 0, "health": 785, "energy": 0 },
+        { "mekaId": 39, "x": 50, "y": 0, "health": 535, "energy": 0 },
+        { "mekaId": 76, "x": -100, "y": 75, "health": 520, "energy": 0 },
+        { "mekaId": 65, "x": 100, "y": 75, "health": 490, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 16,
@@ -282,12 +297,13 @@
       "bgm": 57,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 39, "x": 0, "y": 75, "health": 860, "energy": 200 },
-        { "mekaId": 33, "x": -100, "y": 25, "health": 530, "energy": 200 },
-        { "mekaId": 56, "x": 100, "y": 25, "health": 565, "energy": 200 },
-        { "mekaId": 10, "x": 0, "y": -15, "health": 525, "energy": 200 }
+        { "mekaId": 39, "x": 0, "y": 75, "health": 860, "energy": 0 },
+        { "mekaId": 33, "x": -100, "y": 25, "health": 530, "energy": 0 },
+        { "mekaId": 56, "x": 100, "y": 25, "health": 565, "energy": 0 },
+        { "mekaId": 10, "x": 0, "y": -15, "health": 525, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 17,
@@ -300,12 +316,13 @@
       "bgm": 82,
       "playerEnergy": 85,
       "opening": [
-        { "mekaId": 53, "x": -75, "y": 50, "health": 845, "energy": 200 },
-        { "mekaId": 35, "x": 75, "y": 50, "health": 710, "energy": 200 },
-        { "mekaId": 56, "x": 50, "y": -25, "health": 540, "energy": 200 },
-        { "mekaId": 39, "x": -50, "y": -25, "health": 535, "energy": 200 }
+        { "mekaId": 53, "x": -75, "y": 50, "health": 845, "energy": 0 },
+        { "mekaId": 35, "x": 75, "y": 50, "health": 710, "energy": 0 },
+        { "mekaId": 56, "x": 50, "y": -25, "health": 540, "energy": 0 },
+        { "mekaId": 39, "x": -50, "y": -25, "health": 535, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 18,
@@ -318,12 +335,13 @@
       "bgm": 67,
       "playerEnergy": 70,
       "opening": [
-        { "mekaId": 35, "x": 0, "y": -25, "health": 875, "energy": 200 },
-        { "mekaId": 53, "x": 100, "y": 50, "health": 720, "energy": 200 },
-        { "mekaId": 10, "x": -100, "y": 50, "health": 510, "energy": 200 },
-        { "mekaId": 77, "x": 0, "y": 150, "health": 510, "energy": 200 }
+        { "mekaId": 35, "x": 0, "y": -25, "health": 875, "energy": 0 },
+        { "mekaId": 53, "x": 100, "y": 50, "health": 720, "energy": 0 },
+        { "mekaId": 10, "x": -100, "y": 50, "health": 510, "energy": 0 },
+        { "mekaId": 77, "x": 0, "y": 150, "health": 510, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 19,
@@ -336,12 +354,13 @@
       "bgm": 65,
       "playerEnergy": 90,
       "opening": [
-        { "mekaId": 113, "x": -50, "y": 50, "health": 925, "energy": 200 },
-        { "mekaId": 107, "x": 50, "y": 50, "health": 535, "energy": 200 },
-        { "mekaId": 106, "x": -100, "y": 0, "health": 530, "energy": 200 },
-        { "mekaId": 110, "x": 100, "y": 0, "health": 475, "energy": 200 }
+        { "mekaId": 113, "x": -50, "y": 50, "health": 925, "energy": 0 },
+        { "mekaId": 107, "x": 50, "y": 50, "health": 535, "energy": 0 },
+        { "mekaId": 106, "x": -100, "y": 0, "health": 530, "energy": 0 },
+        { "mekaId": 110, "x": 100, "y": 0, "health": 475, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     },
     {
       "slot": 20,
@@ -354,12 +373,13 @@
       "bgm": 82,
       "playerEnergy": 100,
       "opening": [
-        { "mekaId": 103, "x": -50, "y": -50, "health": 945, "energy": 200 },
-        { "mekaId": 10, "x": 50, "y": -50, "health": 675, "energy": 200 },
-        { "mekaId": 104, "x": -50, "y": 50, "health": 675, "energy": 200 },
-        { "mekaId": 113, "x": 50, "y": 50, "health": 620, "energy": 200 }
+        { "mekaId": 103, "x": -50, "y": -50, "health": 945, "energy": 0 },
+        { "mekaId": 10, "x": 50, "y": -50, "health": 675, "energy": 0 },
+        { "mekaId": 104, "x": -50, "y": 50, "health": 675, "energy": 0 },
+        { "mekaId": 113, "x": 50, "y": 50, "health": 620, "energy": 0 }
       ],
-      "waves": []
+      "waves": [],
+      "enemyAttackPercent": 70
     }
   ]
 }
