@@ -29,26 +29,26 @@ class TrioBuildTest {
     }
 
     @Test
-    void preservesCapacityAndExistingPlayers() throws IOException {
+    void appendsThreeIdsAndKeepsExistingPlayers() throws IOException {
         var build = json.readTree(Path.of("target/bfe-trio-builds/latest.json").toFile());
         var before = json.readTree(Path.of(build.required("tooruBuild").asText()).resolve("build.json").toFile());
         Path in = Path.of(before.required("assetRoot").asText());
         Path out = Path.of(build.required("assetRoot").asText());
-        var expected = Map.of(77, "Genha", 76, "Yagisawa", 65, "Bachelor");
+        var expected = Map.of(115, "Genha", 116, "Yagisawa", 117, "Bachelor");
         var original = read(in, "MekaGroup.grp", MekaGroupGrp.class).getMekaList();
         var roster = read(out, "MekaGroup.grp", MekaGroupGrp.class).getMekaList();
         var prevGear = read(in, "WeaponEquip.dat", Dat.class).getData();
         var gear = read(out, "WeaponEquip.dat", Dat.class).getData();
         var menu = read(out, "SelectMekaMenu.dat", Dat.class).getData();
         var pilots = read(out, "MekaPilot.dat", Dat.class).getData();
-        assertEquals(114, roster.size());
-        assertEquals(original.size(), roster.size());
-        assertEquals(prevGear.size(), gear.size());
-        assertEquals(70, pilots.size());
-        assertEquals(99, menu.size());
+        assertEquals(118, roster.size());
+        assertEquals(original.size() + 3, roster.size());
+        assertEquals(prevGear.size() + 3, gear.size());
+        assertEquals(85, pilots.size());
+        assertEquals(114, menu.size());
         assertEquals(menu.size(), menu.stream().map(row -> row.get(0)).distinct().count());
         assertEquals(pilots.stream().map(row -> row.get(0)).map(Integer.class::cast).sorted().toList(),
-                menu.subList(0, 70).stream().map(row -> row.get(0)).map(Integer.class::cast).sorted().toList());
+                menu.subList(0, 85).stream().map(row -> row.get(0)).map(Integer.class::cast).sorted().toList());
         var sprites = read(out, "SpriteGroup.grp", SpriteGroupGrp.class).getSpriteList();
         var actions = read(out, "WazaGroup.grp", WazaGroupGrp.class).getWazaList();
         var voices = read(out, "BatVoice.grp", BatVoiceGrp.class).getVoiceList();
@@ -104,7 +104,7 @@ class TrioBuildTest {
         byte[] source = Files.readAllBytes(Path.of(before.required("exe").asText()));
         byte[] patched = Files.readAllBytes(Path.of(build.required("exe").asText()));
         assertEquals(source.length, patched.length);
-        assertArrayEquals(TrioDefaultGear.apply(TrioVoiceEligibility.apply(source)), patched);
+        assertArrayEquals(com.giga.nexas.transfer.bfe2bsdx.BfeRoster.expand(source, 115, 118), patched);
     }
 
     private static void assertPadded(List<int[]> old, List<int[]> current, int width, String name) {

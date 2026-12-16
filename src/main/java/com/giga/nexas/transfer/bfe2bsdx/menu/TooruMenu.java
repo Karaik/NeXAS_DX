@@ -3,6 +3,7 @@ package com.giga.nexas.transfer.bfe2bsdx.menu;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.transfer.bfe2bsdx.TooruGraftPipeline;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -14,12 +15,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Merge only the player selection slot. The original opponent and its resources stay registered. */
+/** Append the donor artwork to the expanded DX roster without changing any existing player. */
 public final class TooruMenu {
-    private static final int TOORU = 10;
-    private static final int SENTENCE = 67;
-    private static final int MENU_ROW = 35;
-    private static final int PILOT_ROW = 26;
+    private static final int DONOR = TooruGraftPipeline.DONOR_ID;
     private static final String ENCODING = "windows-31j";
     private static final List<String> PORTRAITS = List.of("TOORU_STAND.png", "TOORU_MEKA.png");
     private static final String PILOT = "相馬　透";
@@ -44,15 +42,20 @@ public final class TooruMenu {
         BsdxBinService io = new BsdxBinService();
         Dat meka = dat(io, baseline, "Meka.dat");
         Dat equip = dat(io, baseline, "WeaponEquip.dat");
-        Dat selection = dat(io, baseline, "SelectMekaMenu.dat");
-        Dat pilots = dat(io, baseline, "MekaPilot.dat");
-        Spm menu = spm(io, baseline, "SelectMekaMenuMeka.spm");
-        Spm portraits = spm(io, baseline, "MekaPilot.spm");
+        var base = PlayerMenu.read(io, baseline);
+        boolean installed = base.icons().getImageData().stream()
+                .anyMatch(im -> THUMBNAILS.get(0).equalsIgnoreCase(im.getImageName()));
+        int id = equip.getData().size() - (installed ? 1 : 0);
+        var target = installed ? base : base.appendToVanilla(io, id);
+        Dat selection = target.menu();
+        Dat pilots = target.pilots();
+        Spm menu = target.icons();
+        Spm portraits = target.portraits();
         Spm source = spm(io, donor, "SelectMekaMenuMeka.spm");
-        List<Object> donorMeka = uniqueRow(dat(io, donor, "Meka.dat"), TOORU);
-        List<Object> donorMenu = uniqueRow(dat(io, donor, "SelectMekaMenu.dat"), TOORU);
-        List<Object> donorEquip = dat(io, donor, "WeaponEquip.dat").getData().get(TOORU);
-        require(donorMeka.equals(List.of(TOORU, 150)) && donorMenu.get(2).equals(-1), "unexpected donor layout");
+        List<Object> donorMeka = uniqueRow(dat(io, donor, "Meka.dat"), DONOR);
+        List<Object> donorMenu = uniqueRow(dat(io, donor, "SelectMekaMenu.dat"), DONOR);
+        List<Object> donorEquip = dat(io, donor, "WeaponEquip.dat").getData().get(DONOR);
+        require(donorMeka.equals(List.of(DONOR, 150)) && donorMenu.get(2).equals(-1), "unexpected donor layout");
         require(donorEquip.size() == 14 && donorEquip.get(12).equals(66) && donorEquip.get(13).equals(87),
                 "unexpected donor loadout");
         BufferedImage pilotImage = readImage(imageDir.resolve(PORTRAITS.get(0)));
@@ -62,36 +65,20 @@ public final class TooruMenu {
 
         int sourceAnim = (Integer) donorMenu.get(1);
         require(images(source, sourceAnim).equals(THUMBNAILS), "unexpected donor thumbnails");
-        List<Object> slot = selection.getData().get(MENU_ROW);
-        boolean installed = slot.get(0).equals(TOORU);
-        int expected = installed ? TOORU : SENTENCE;
-        require(uniqueRow(selection, expected) == slot && uniqueRow(pilots, expected) == pilots.getData().get(PILOT_ROW),
-                "selection and pilot indices no longer match");
-        uniqueRow(meka, SENTENCE);
-        if (!installed) {
-            require(slot.equals(List.of(SENTENCE, 67, 119)), "occupied menu slot");
-            require(!contains(selection, TOORU) && !contains(pilots, TOORU), "duplicate Tooru slot");
-        }
-        if (contains(meka, TOORU)) {
-            require(uniqueRow(meka, TOORU).equals(donorMeka), "occupied Meka.dat entry");
-        } else {
-            meka.addRow(new ArrayList<>(donorMeka));
-        }
-        List<Object> current = equip.getData().get(TOORU);
-        require(current.equals(donorEquip) || (current.size() == 14 && current.stream().allMatch(v -> v.equals(-1))),
-                "occupied WeaponEquip.dat entry");
-        equip.getData().set(TOORU, new ArrayList<>(donorEquip));
-
         if (installed) {
-            require(slot.get(2).equals(-1) && images(menu, (Integer) slot.get(1)).equals(THUMBNAILS),
-                    "existing Tooru menu binding differs");
-            require(images(portraits, PILOT_ROW).equals(PORTRAITS),
-                    "existing Tooru pilot binding differs");
+            var slot = uniqueRow(selection, id);
+            int pilot = pilots.getData().indexOf(List.of(id));
+            require(slot.get(2).equals(-1) && images(menu, (Integer) slot.get(1)).equals(THUMBNAILS)
+                    && pilot >= 0 && images(portraits, pilot).equals(PORTRAITS)
+                    && uniqueRow(meka, id).equals(List.of(id, 150)) && equip.getData().get(id).equals(donorEquip),
+                    "existing Tooru registration differs");
         } else {
-            int animation = menu.getAnimData().size();
-            appendMenuAnimation(menu, source, sourceAnim);
-            selection.getData().set(MENU_ROW, List.of(TOORU, animation, -1));
-            pilots.getData().set(PILOT_ROW, List.of(TOORU));
+            require(!contains(meka, id) && !contains(selection, id) && !contains(pilots, id), "duplicate Tooru ID");
+            meka.addRow(List.of(id, donorMeka.get(1)));
+            equip.addRow(new ArrayList<>(donorEquip));
+            int animation = PlayerMenu.copyAnimation(menu, source, sourceAnim);
+            selection.getData().add(pilots.getData().size(), List.of(id, animation, -1));
+            pilots.addRow(List.of(id));
             installPortrait(portraits, pilotImage, mekaImage);
         }
         Files.createDirectories(output);
@@ -133,26 +120,8 @@ public final class TooruMenu {
         io.generate(target.toString(), panel, ENCODING);
     }
 
-    private static void appendMenuAnimation(Spm target, Spm source, int index) {
-        require(target.getSpmVersion().equals(source.getSpmVersion()), "menu SPM version mismatch");
-        Spm.SPMAnimData animation = source.getAnimData().get(index);
-        for (Spm.SPMPatData pattern : animation.getPatData()) {
-            Spm.SPMPageData page = source.getPageData().get(pattern.getPageNo().get(0));
-            Spm.SPMChipData chip = page.getChipData().get(0);
-            String name = source.getImageData().get(chip.getImageNo()).getImageName();
-            chip.setImageNo(appendImage(target, name));
-            pattern.setPageNo(List.of(target.getPageData().size()));
-            target.getPageData().add(page);
-        }
-        target.getAnimData().add(animation);
-        updateCounts(target);
-    }
-
     private static void installPortrait(Spm portraits, BufferedImage stand, BufferedImage meka) {
-        Spm.SPMAnimData pilot = portraits.getAnimData().get(PILOT_ROW);
-        require(pilot.getPatData().size() == 2 && pilot.getAnimName().contains("センテンス"),
-                "pilot animation no longer belongs to Sentence");
-        pilot.setAnimName(PILOT);
+        var pilot = PlayerMenu.newPortrait(portraits, PILOT);
         // 透面朝左。眼睛在原图 (300, 115) 附近，让半身像底边略低于菜单下缘。
         addPortraitPage(portraits, pilot.getPatData().get(0), PORTRAITS.get(0), stand, rect(-316, -464, 540, 474));
         // 机体向左前方俯冲。对准面罩和胸甲，右侧伸出的手臂可以出框。

@@ -59,10 +59,10 @@ class EightPlayerIntegrationTest {
     }
 
     private static final List<Player> PLAYERS = List.of(
-            new Player(77, "Genha", "trio", 152, 27), new Player(76, "Yagisawa", "trio", 153, 34),
-            new Player(65, "Bachelor", "trio", 154, 35), new Player(56, "Quwon", "second", 156, 36),
-            new Player(33, "Ayane", "second", 157, 37), new Player(39, "Tukina", "second", 158, 28),
-            new Player(53, "Leviathan", "leviathan", 159, 38), new Player(35, "Leviathan2", "leviathan", 160, 43));
+            new Player(115, "Genha", "trio", 152, 82), new Player(116, "Yagisawa", "trio", 153, 83),
+            new Player(117, "Bachelor", "trio", 154, 84), new Player(118, "Quwon", "second", 156, 85),
+            new Player(119, "Ayane", "second", 157, 86), new Player(120, "Tukina", "second", 158, 87),
+            new Player(121, "Leviathan", "leviathan", 159, 88), new Player(122, "Leviathan2", "leviathan", 160, 89));
 
     private <T> T read(Path dir, String file, Class<T> type) throws IOException {
         Path path = dir.resolve(file);
@@ -186,9 +186,9 @@ class EightPlayerIntegrationTest {
         var oldBudget = rows(tooru, "BQMekaMemory.dat");
         var stats = rows(out, "Meka.dat");
         var oldStats = rows(tooru, "Meka.dat");
-        assertEquals(114, roster.size());
-        assertEquals(114, gear.size());
-        assertEquals(114, budget.size());
+        assertEquals(123, roster.size());
+        assertEquals(123, gear.size());
+        assertEquals(123, budget.size());
         assertEquals(161, sprites.size());
         assertEquals(130, actions.size());
         assertEquals("TrioEft.spm", sprites.get(155).getSpriteFileName());
@@ -237,7 +237,7 @@ class EightPlayerIntegrationTest {
                 assertEquals(0, entry.getVoiceGroups().get(50).length, name);
             }
             if (replaced.contains(id)) {
-                assertEquals(oldBudget.get(10), budget.get(id), name);
+                assertEquals(oldBudget.get(114), budget.get(id), name);
                 for (var entry : materials) {
                     assertEquals(161, entry.getSpriteGroups().size(), name);
                     assertEquals(82, entry.getSeGroups().size(), name);
@@ -362,7 +362,7 @@ class EightPlayerIntegrationTest {
             // DX 对第 10 行按伤害档直接下标访问。武装预览已经回到待机后仍可能发出请求。
             assertEquals("COMBOEND", voices.getVoiceTypeList().get(10).getVoiceTypeCodeName());
             var endings = mek.getMekVoiceInfo().getTable().get(10);
-            assertEquals(player.id == 77 ? 1 : 3, endings.size());
+            assertEquals(player.id == 115 ? 1 : 3, endings.size());
             for (var choices : endings) {
                 assertEquals(4, choices.size(), player.name);
                 for (var choice : choices) {
@@ -371,7 +371,7 @@ class EightPlayerIntegrationTest {
                 }
             }
             assertEquals(List.of(21, 15, 22, 16, 16, 25, 15, 14).get(i).intValue(), bank.getVoices().size());
-            Path audio = player.id == 77 ? MEDIA.resolve("genha-v2") : player.source().resolve("media").resolve(player.name);
+            Path audio = player.id == 115 ? MEDIA.resolve("genha-v2") : player.source().resolve("media").resolve(player.name);
             for (var voice : bank.getVoices()) {
                 String file = voice.getVoiceFileName() + ".ogg";
                 assertEquals(-1L, Files.mismatch(audio.resolve(file),
@@ -379,12 +379,12 @@ class EightPlayerIntegrationTest {
             }
             String atlas = sprites.get(player.sprite).getSpriteFileName();
             assertEquals(player.name + ".spm", atlas);
-            Path original = player.id == 77 ? MEDIA.resolve("genha-v2") : player.source().resolve("sprites").resolve(player.code());
+            Path original = player.id == 115 ? MEDIA.resolve("genha-v2") : player.source().resolve("sprites").resolve(player.code());
             assertEquals(-1L, Files.mismatch(original.resolve(atlas), out.resolve(atlas)));
             var spm = read(out, atlas, Spm.class);
             for (var sheet : spm.getImageData()) {
                 String name = sheet.getImageName();
-                assertEquals(-1L, Files.mismatch((player.id == 77 ? original : original.resolve("png")).resolve(name),
+                assertEquals(-1L, Files.mismatch((player.id == 115 ? original : original.resolve("png")).resolve(name),
                         out.resolve(name)), name);
             }
             int count = spec.required("weapons").size();
@@ -408,7 +408,7 @@ class EightPlayerIntegrationTest {
                 } else {
                     var item = spec.required("weapons").get(row);
                     assertEquals(item.required("name").asText(), weapon.getWeaponName(), label);
-                    assertEquals(player.id == 77 ? String.format(Locale.ROOT, "GENHA%02d", row)
+                    assertEquals(player.id == 115 ? String.format(Locale.ROOT, "GENHA%02d", row)
                             : item.required("code").asText(), skill.getSkillNameEnglish(), label);
                     assertEquals(weapon.getWeaponName(), skill.getSkillNameJapanese(), label);
                     assertEquals(item.required("fc").asBoolean() ? 1 : 0, weapon.getWeaponCategory(), label);
@@ -461,32 +461,31 @@ class EightPlayerIntegrationTest {
     }
 
     @Test
-    void pickerAndPortraitTablesKeepSeventyButtonsAndBothStates() throws IOException {
+    void pickerAndPortraitTablesAppendTwentyPlayersAndPreserveBothStates() throws IOException {
         var original = rows(tooru, "SelectMekaMenu.dat");
         var menu = rows(out, "SelectMekaMenu.dat");
         var pilots = rows(out, "MekaPilot.dat");
         var grid = read(out, "SelectMekaMenuMeka.spm", Spm.class);
         var portraits = read(out, "MekaPilot.spm", Spm.class);
-        assertEquals(70, pilots.size());
-        assertEquals(70, portraits.getAnimData().size());
-        assertEquals(100, menu.size());
+        assertEquals(90, pilots.size());
+        assertEquals(90, portraits.getAnimData().size());
+        assertEquals(119, menu.size());
         assertEquals(menu.size(), menu.stream().map(r -> r.get(0)).distinct().count());
         assertEquals(pilots.stream().map(r -> (Integer) r.get(0)).sorted().toList(),
-                menu.subList(0, 70).stream().map(r -> (Integer) r.get(0)).sorted().toList());
-        // Seven displaced choices take the corresponding opponent rows. ID 35
-        // had no menu entry, so the former ID 57 survives beyond the old tail.
+                menu.subList(0, 90).stream().map(r -> (Integer) r.get(0)).sorted().toList());
+        var stock = rows(DX.resolve("dat"), "SelectMekaMenu.dat");
+        assertEquals(stock.subList(0, 70), menu.subList(0, 70));
+        assertEquals(stock.subList(70, 99), menu.subList(90, 119));
+        assertEquals(rows(DX.resolve("dat"), "MekaPilot.dat"), pilots.subList(0, 70));
+        for (int i = 0; i < 20; i++) {
+            assertEquals(103 + i, menu.get(70 + i).get(0));
+            assertEquals(List.of(103 + i), pilots.get(70 + i));
+        }
         var expected = new ArrayList<>(original);
         for (int i = 0; i < PLAYERS.size(); i++) {
             var player = PLAYERS.get(i);
-            int row = 36 + i;
-            var previous = original.stream().filter(r -> r.get(0).equals(player.id)).findFirst();
-            if (player.id == 35) {
-                assertTrue(previous.isEmpty());
-                expected.add(original.get(row));
-            } else {
-                expected.set(original.indexOf(previous.orElseThrow()), original.get(row));
-            }
-            expected.set(row, List.of(player.id, 99 + i, -1));
+            int row = 82 + i;
+            expected.add(row, List.of(player.id, 110 + i, -1));
             assertEquals(List.of(player.id), pilots.get(player.pilot));
             var media = player.source().resolve("media").resolve(player.name);
             for (int state = 0; state < 2; state++) {
@@ -499,15 +498,15 @@ class EightPlayerIntegrationTest {
         // Resolve the installed image with the actual overlay order. The 22
         // inherited Akao/BHE pictures already had borders. The 18 BFE pictures
         // must resolve in the new pack, including Tooru from the oldest stage.
-        for (int row = 24; row < 44; row++) {
+        for (int row = 70; row < 90; row++) {
             int animation = (Integer) menu.get(row).get(1);
             for (int state = 0; state < 2; state++) {
                 String name = picture(grid, animation, state);
                 Path effective = Files.exists(out.resolve(name)) ? out.resolve(name) : tooru.resolve(name);
-                if (row < 35) {
+                if (row < 81) {
                     assertEquals(-1L, Files.mismatch(tooru.resolve(name), effective), name);
                 } else {
-                    String code = row == 35 ? "tooru" : PLAYERS.get(row - 36).lower();
+                    String code = row == 81 ? "tooru" : PLAYERS.get(row - 82).lower();
                     assertEquals("s_" + code + "_" + (state + 1) + ".png", name);
                     assertEquals(out.resolve(name), effective);
                 }
@@ -521,25 +520,19 @@ class EightPlayerIntegrationTest {
     }
 
     @Test
-    void allEnemyPoolChangesResolveToSurvivingNonPlayerSlots() throws IOException {
-        var common = Map.of(77, 75, 76, 79, 65, 98, 56, 59, 33, 32, 39, 38, 53, 41, 35, 88);
-        var matches = Map.of(77, 75, 76, 79, 65, 98, 56, 36, 33, 31, 39, 34, 53, 41, 35, 88);
+    void originalEnemyPoolsAreNotRedirected() throws IOException {
         for (String file : List.of("SurvivalMekaZako.dat", "SurvivalMekaRare.dat", "TournamentMekaData.dat", "BQUnit.dat")) {
-            var previous = rows(Files.exists(tooru.resolve(file)) ? tooru : DX.resolve("dat"), file);
-            var redirect = file.startsWith("Survival") ? common : matches;
-            var current = rows(out, file);
-            assertEquals(previous.size(), current.size(), file);
-            for (int i = 0; i < previous.size(); i++) {
-                var expected = new ArrayList<>(previous.get(i));
-                for (int col : file.equals("BQUnit.dat") ? List.of(0, 19) : List.of(0)) {
-                    Integer substitute = redirect.get(expected.get(col));
-                    if (substitute == null) continue;
-                    expected.set(col, substitute);
-                    assertFalse(redirect.containsKey(substitute));
-                    assertTrue(Files.isRegularFile(out.resolve(roster.get(substitute).getMekaName() + ".mek")));
+            for (Path layer : List.of(tooru, out)) {
+                if (Files.exists(layer.resolve(file))) {
+                    assertEquals(rows(DX.resolve("dat"), file), rows(layer, file), file);
                 }
-                assertEquals(expected, current.get(i), file + "/" + i);
             }
+        }
+        assertEquals(read(DX.resolve("grp"), "MekaGroup.grp", MekaGroupGrp.class).getMekaList(),
+                roster.subList(0, 103));
+        for (String file : List.of("WeaponEquip.dat", "BQMekaMemory.dat", "Meka.dat")) {
+            var vanilla = rows(DX.resolve("dat"), file);
+            assertEquals(vanilla, rows(out, file).subList(0, vanilla.size()), file);
         }
     }
 }

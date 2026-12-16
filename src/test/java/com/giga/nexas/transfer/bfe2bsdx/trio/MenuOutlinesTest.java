@@ -52,27 +52,24 @@ class MenuOutlinesTest {
         Path second = assets("second");
         var menu = (Dat) codec.parse(second.resolve(SELECT).toString(), ENCODING).getData();
         var grid = (Spm) codec.parse(second.resolve(GRID).toString(), ENCODING).getData();
-        assertEquals(105, grid.getAnimData().size());
+        assertEquals(116, grid.getAnimData().size());
         var sources = new LinkedHashMap<String, Path>();
-        for (int row = 24; row < 42; row++) {
+        for (int row = 70; row < 88; row++) {
             int animation = (Integer) menu.getData().get(row).get(1);
             for (int state = 0; state < 2; state++) {
                 var name = filename(grid, animation, state);
-                var path = (row < 36 ? baseline : second).resolve(name);
+                var path = (row < 82 ? baseline : second).resolve(name);
                 sources.put(name, path);
-                if (row >= 36) Files.copy(path, output.resolve(name));
+                if (row >= 82) Files.copy(path, output.resolve(name));
             }
         }
         // The last two pairs have the same 72/80 by 96 rectangles as the first six.
         for (int index = 0; index < 2; index++) {
             String role = index == 0 ? "Leviathan" : "Leviathan2";
-            int id = index == 0 ? 53 : 35;
-            int row = 42 + index;
-            // ID 53 had an opponent row, ID 35 was absent from the previous menu.
-            if (index == 0) menu.getData().set(90, menu.getData().get(row));
-            else menu.getData().add(menu.getData().get(row));
-            menu.getData().set(row, List.of(id, grid.getAnimData().size(), -1));
-            var animation = JSON.convertValue(grid.getAnimData().get(99), Spm.SPMAnimData.class);
+            int id = 121 + index;
+            int row = 88 + index;
+            menu.getData().add(row, List.of(id, grid.getAnimData().size(), -1));
+            var animation = JSON.convertValue(grid.getAnimData().get(110), Spm.SPMAnimData.class);
             for (int state = 0; state < 2; state++) {
                 String name = "s_" + role.toLowerCase(Locale.ROOT) + "_" + (state + 1) + ".png";
                 var path = MEDIA.resolve(role).resolve(name);

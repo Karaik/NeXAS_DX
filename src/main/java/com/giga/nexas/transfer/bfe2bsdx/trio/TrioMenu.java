@@ -3,6 +3,8 @@ package com.giga.nexas.transfer.bfe2bsdx.trio;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.dat.Dat;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
+import com.giga.nexas.transfer.bfe2bsdx.menu.PlayerMenu;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.service.BsdxBinService;
 
@@ -19,40 +21,40 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Replace existing player choices without increasing the 70-button selection screen. */
+/** Insert new players after the previous visible group and before the original opponent records. */
 public final class TrioMenu {
     private static final String ENCODING = "windows-31j";
     private static final String SELECT = "SelectMekaMenu.dat", PILOT = "MekaPilot.dat";
     private static final String GRID = "SelectMekaMenuMeka.spm", PORTRAITS = "MekaPilot.spm";
-    private record Slot(String name, String pilot, int pilotIndex, List<Integer> previous) {}
+    private record Slot(String name, String pilot) {}
     private static final List<Slot> SLOTS = List.of(
-            new Slot("Genha", "ゲンハ", 27, List.of(43, 35, 120)),
-            new Slot("Yagisawa", "八木澤 宗次", 34, List.of(87, 34, 121)),
-            new Slot("Bachelor", "バチェラ", 35, List.of(99, 65, 122)));
+            new Slot("Genha", "ゲンハ"),
+            new Slot("Yagisawa", "八木澤 宗次"),
+            new Slot("Bachelor", "バチェラ"));
     private static final List<Slot> SECOND = List.of(
-            new Slot("Quwon", "クーウォン", 36, List.of(68, 55, 123)),
-            new Slot("Ayane", "紫藤 彩音", 37, List.of(66, 27, 124)),
-            new Slot("Tukina", "笹桐 月菜", 28, List.of(64, 56, 125)));
+            new Slot("Quwon", "クーウォン"),
+            new Slot("Ayane", "紫藤 彩音"),
+            new Slot("Tukina", "笹桐 月菜"));
     private static final List<Slot> LEVIATHANS = List.of(
-            new Slot("Leviathan", "橘 玲佳", 38, List.of(72, 75, 126)),
-            new Slot("Leviathan2", "水坂 憐", 43, List.of(57, 39, 127)));
+            new Slot("Leviathan", "橘 玲佳"),
+            new Slot("Leviathan2", "水坂 憐"));
 
     private TrioMenu() {}
 
     public static void install(Path baseline, Path output, Path media, int[] ids) throws IOException {
-        install(baseline, output, media, ids, SLOTS, 36, "Tooru");
+        install(baseline, output, media, ids, SLOTS, "Tooru");
     }
 
     static void installSecond(Path baseline, Path output, Path media, int[] ids) throws IOException {
-        install(baseline, output, media, ids, SECOND, 39, "Genha");
+        install(baseline, output, media, ids, SECOND, "Genha");
     }
 
     static void installLeviathans(Path baseline, Path output, Path media, int[] ids) throws IOException {
-        install(baseline, output, media, ids, LEVIATHANS, 42, "Genha");
+        install(baseline, output, media, ids, LEVIATHANS, "Genha");
     }
 
     private static void install(Path baseline, Path output, Path media, int[] ids, List<Slot> slots,
-                                int firstRow, String panelTemplate) throws IOException {
+                                String panelTemplate) throws IOException {
         require(ids.length == slots.size() && Arrays.stream(ids).distinct().count() == ids.length,
                 "expected distinct player IDs for this batch");
         for (String file : List.of(SELECT, PILOT, GRID, PORTRAITS)) {
@@ -67,28 +69,20 @@ public final class TrioMenu {
         var pilots = (Dat) io.parse(baseline.resolve(PILOT).toString(), ENCODING).getData();
         var grid = spm(io, baseline, GRID);
         var portraits = spm(io, baseline, PORTRAITS);
-        require(menu.getData().get(35).equals(List.of(10, 98, -1)) && pilots.getData().get(26).equals(List.of(10))
-                && grid.getAnimData().size() == 99 + firstRow - 36
-                && pilots.getData().size() == portraits.getAnimData().size(),
-                "expected Tooru selection and pilot rows");
+        int firstRow = pilots.getData().size();
+        int tooru = BfeRoster.VANILLA_PLAYERS + BfeRoster.TOORU - BfeRoster.VANILLA_COUNT;
+        require(firstRow == BfeRoster.VANILLA_PLAYERS + ids[0] - BfeRoster.VANILLA_COUNT
+                && menu.getData().get(tooru).get(0).equals(BfeRoster.TOORU)
+                && pilots.getData().get(tooru).equals(List.of(BfeRoster.TOORU))
+                && firstRow == portraits.getAnimData().size(), "expected appended Tooru and pilot rows");
         Map<String, Spm> panels = new LinkedHashMap<>();
         List<Path> images = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
             Slot slot = slots.get(i);
             int id = ids[i], row = firstRow + i;
-            int opponent = -1;
-            for (int j = 0; j < menu.getData().size(); j++) {
-                if (!menu.getData().get(j).get(0).equals(id)) continue;
-                require(opponent == -1 && j >= pilots.getData().size() && menu.getData().get(j).get(2).equals(-1),
-                        "occupied or duplicate player ID " + id);
-                opponent = j;
-            }
-            // 原机体 35 没有选机表记录。其余机体必须来自非玩家行。
-            require((id == 35 ? opponent == -1 : opponent >= 0) && !pilots.getData().contains(List.of(id)),
-                    "expected opponent-only ID " + id);
-            require(menu.getData().get(row).equals(slot.previous)
-                    && pilots.getData().get(slot.pilotIndex).equals(List.of(slot.previous.get(0))),
-                    "unexpected selection or pilot row for " + slot.name);
+            require(id == ids[0] + i && row == pilots.getData().size()
+                    && menu.getData().stream().noneMatch(v -> v.get(0).equals(id))
+                    && !pilots.getData().contains(List.of(id)), "Duplicate or out-of-order player " + id);
 
             Path dir = media.resolve(slot.name);
             JsonNode index = new ObjectMapper().readTree(dir.resolve("media.json").toFile());
@@ -110,14 +104,9 @@ public final class TrioMenu {
                 require(image.getWidth() == width && image.getHeight() == 96, "bad thumbnail " + path);
                 page(grid, selection, p, path, image, rect(-width / 2, -48, width, 96));
             }
-            // Move the entire old choice to the vacated opponent-only row, including its original unlock field.
-            if (opponent >= 0) menu.getData().set(opponent, menu.getData().get(row));
-            else menu.addRow(new ArrayList<>(menu.getData().get(row))); // 保留 57 的敌机图，追加行不创建玩家按钮。
-            menu.getData().set(row, List.of(id, animation, -1));
-            pilots.getData().set(slot.pilotIndex, List.of(id));
-            var pilot = portraits.getAnimData().get(slot.pilotIndex);
-            require(pilot.getPatData().size() == 2, "unexpected pilot layout " + slot.pilotIndex);
-            pilot.setAnimName(slot.pilot);
+            menu.getData().add(row, List.of(id, animation, -1));
+            pilots.addRow(List.of(id));
+            var pilot = PlayerMenu.newPortrait(portraits, slot.pilot);
             for (int p = 0; p < 2; p++) {
                 String kind = p == 0 ? "stand" : "meka";
                 var frame = index.required(kind);

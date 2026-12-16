@@ -2,6 +2,7 @@ package com.giga.nexas.transfer.bfe2bsdx.trio;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.Bsdx;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
@@ -27,21 +28,21 @@ import java.util.Locale;
 /** Build the player overlay from a completed Tooru stage. Meka IDs and player button count stay fixed. */
 public final class TrioBuild {
     public record Result(Path exe, Path assets, Path pac) {}
-    private record Player(int id, String previous, String name) {}
+    private record Player(int id, String name) {}
 
-    /** 每批只替换已有机体。技能、图像和语音按上一批的实际表尾接续。 */
+    /** 各批同时追加机体、配装、预算及素材。原版 ID 与各模式的敌机配置保持不动。 */
     public enum Batch {
         TRIO("trio", 122, 152, 42, "BFE3_", List.of(
-                new Player(77, "Zako113a", "Genha"),
-                new Player(76, "Zako112a", "Yagisawa"),
-                new Player(65, "Zako001a", "Bachelor"))),
+                new Player(BfeRoster.GENHA, "Genha"),
+                new Player(BfeRoster.YAGISAWA, "Yagisawa"),
+                new Player(BfeRoster.BACHELOR, "Bachelor"))),
         SECOND("second", 125, 156, 45, "BFE4_", List.of(
-                new Player(56, "Zako011c", "Quwon"),
-                new Player(33, "Zako009c", "Ayane"),
-                new Player(39, "Zako020a", "Tukina"))),
+                new Player(BfeRoster.QUWON, "Quwon"),
+                new Player(BfeRoster.AYANE, "Ayane"),
+                new Player(BfeRoster.TUKINA, "Tukina"))),
         EIGHT("leviathan", 128, 159, 48, "BFE5_", List.of(
-                new Player(53, "Zako202a", "Leviathan"),
-                new Player(35, "Zako026a", "Leviathan2")));
+                new Player(BfeRoster.LEVIATHAN, "Leviathan"),
+                new Player(BfeRoster.LEVIATHAN2, "Leviathan2")));
 
         final String source, soundPrefix;
         final int wazBase, spriteBase, voiceBase;
@@ -109,11 +110,8 @@ public final class TrioBuild {
         Path assets = Files.createDirectory(root.resolve("assets"));
         Path exe = root.resolve("BaldrSky.exe");
         byte[] source = Files.readAllBytes(sourceExe);
-        Files.write(exe, switch (batch) {
-            case TRIO -> TrioDefaultGear.apply(TrioVoiceEligibility.apply(source));
-            case SECOND -> SecondCompatibility.apply(source);
-            case EIGHT -> LeviathanCompatibility.apply(source);
-        });
+        int before = batch.players.get(0).id();
+        Files.write(exe, BfeRoster.expand(source, before, before + batch.players.size()));
         var stage = new TrioBuild(baseline, resources, assets, batch);
         stage.assemble();
         if (batch != Batch.EIGHT) stage.padMaterials(baseline, tooru);
@@ -151,7 +149,8 @@ public final class TrioBuild {
         groups.setSpriteGroupGrp(read(baseline, "SpriteGroup.grp", SpriteGroupGrp.class));
         groups.setSeGroupGrp(read(baseline, "SeGroup.grp", SeGroupGrp.class));
         groups.setBatVoiceGrp(read(baseline, "BatVoice.grp", BatVoiceGrp.class));
-        require(groups.getMekaGroupGrp().getMekaList().size() == 114
+        int expected = batch.players.get(0).id();
+        require(groups.getMekaGroupGrp().getMekaList().size() == expected
                 && groups.getWazaGroupGrp().getWazaList().size() == batch.wazBase
                 && groups.getSpriteGroupGrp().getSpriteList().size() == batch.spriteBase
                 && groups.getBatVoiceGrp().getVoiceList().size() == batch.voiceBase, "Unexpected BFE input layout");
@@ -161,7 +160,7 @@ public final class TrioBuild {
         Dat meka = read(baseline, "Meka.dat", Dat.class);
         Dat gear = read(baseline, "WeaponEquip.dat", Dat.class);
         Dat budget = read(baseline, "BQMekaMemory.dat", Dat.class);
-        require(gear.getData().size() == 114 && budget.getData().size() == 114, "Unexpected actor tables");
+        require(gear.getData().size() == expected && budget.getData().size() == expected, "Unexpected actor tables");
         var players = batch.players;
         for (Player player : players) {
             JsonNode actor = catalog.required("characters").required(player.name.toLowerCase(Locale.ROOT));
@@ -178,40 +177,27 @@ public final class TrioBuild {
         int[] ids = players.stream().mapToInt(Player::id).toArray();
         Path media = trio.resolve("media");
         switch (batch) {
-            case TRIO -> {
-                TrioMenu.install(baseline, assets, media, ids);
-                TrioOpponents.install(baseline, assets);
-            }
-            case SECOND -> {
-                TrioMenu.installSecond(baseline, assets, media, ids);
-                SecondOpponents.install(baseline, assets);
-            }
-            case EIGHT -> {
-                TrioMenu.installLeviathans(baseline, assets, media, ids);
-                LeviathanOpponents.install(baseline, assets);
-            }
+            case TRIO -> TrioMenu.install(baseline, assets, media, ids);
+            case SECOND -> TrioMenu.installSecond(baseline, assets, media, ids);
+            case EIGHT -> TrioMenu.installLeviathans(baseline, assets, media, ids);
         }
     }
 
     private void installPlayer(Player player, JsonNode actor, Dat gear, Dat meka, Dat budget) throws IOException {
         int id = player.id;
         String name = player.name;
-        var row = groups.getMekaGroupGrp().getMekaList().get(id);
-        // 这三个 NPC 有原厂配装。输入常量用于识别旧表，绝不拿玩家存档当构建输入。
-        var oldGear = switch (id) {
-            case 39 -> List.of(-1,-1,-1,-1,-1,-1,-1,-1,-1,0,1,2,-1,-1);
-            case 53 -> List.of(-1,-1,-1,-1,-1,-1,0,-1,-1,1,3,2,-1,-1);
-            case 35 -> List.of(0,-1,-1,1,3,2,5,-1,-1,4,6,7,8,-1);
-            default -> java.util.Collections.nCopies(14, -1);
-        };
-        require(player.previous.equalsIgnoreCase(row.getMekaName())
-                && gear.getData().get(id).equals(oldGear), "Occupied player slot " + id);
+        var actors = groups.getMekaGroupGrp().getMekaList();
+        require(actors.size() == id && gear.getData().size() == id && budget.getData().size() == id,
+                "Noncontiguous player ID " + id);
+        require(actors.stream().noneMatch(r -> name.equalsIgnoreCase(r.getMekaName()))
+                && meka.getData().stream().noneMatch(r -> r.get(0).equals(id)), "Duplicate actor " + name);
+        var row = new MekaGroupGrp.MekaGroup();
+        row.setExistFlag(1);
         row.setMekaName(name);
         row.setMekaCodeName(name.toUpperCase(Locale.ROOT));
-        var matches = meka.getData().stream().filter(r -> r.get(0).equals(id)).toList();
-        require(matches.size() == 1, "Missing or duplicate Meka row " + id);
-        matches.get(0).set(1, 150);
-        budget.getData().set(id, new ArrayList<>(budget.getData().get(10)));
+        actors.add(row);
+        meka.addRow(List.of(id, 150));
+        budget.addRow(new ArrayList<>(budget.getData().get(BfeRoster.TOORU)));
 
         var waza = groups.getWazaGroupGrp().getWazaList();
         var voices = groups.getBatVoiceGrp();
@@ -241,7 +227,7 @@ public final class TrioBuild {
             require(weapon != null && weapon.getWeaponCategory() == Math.max(0, i - 11),
                     "Invalid initial equipment " + name + " slot " + i);
         }
-        gear.getData().set(id, equip);
+        gear.addRow(equip);
         write(name + ".mek", mek);
         InitializerRadialLines.addMissing(name + ".waz", waz);
         write(name + ".waz", waz);

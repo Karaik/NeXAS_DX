@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.bfe2bsdx.trio;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.service.BsdxBinService;
@@ -24,8 +25,7 @@ import java.util.Set;
 /** Match the DX picker outline on both states of the imported player icons. */
 public final class MenuOutlines {
     private static final String ENCODING = "windows-31j";
-    private static final int[] IDS = {103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 10,
-            77, 76, 65, 56, 33, 39, 53, 35};
+    private static final int FIRST_BFE_SLOT = BfeRoster.VANILLA_PLAYERS + BfeRoster.TOORU - BfeRoster.VANILLA_COUNT;
     private static final List<String> BFE = List.of("tooru", "genha", "yagisawa", "bachelor", "quwon",
             "ayane", "tukina", "leviathan", "leviathan2");
 
@@ -39,16 +39,16 @@ public final class MenuOutlines {
         var rows = ((Dat) io.parse(out.resolve("SelectMekaMenu.dat").toString(), ENCODING).getData()).getData();
         var grid = (Spm) io.parse(out.resolve("SelectMekaMenuMeka.spm").toString(), ENCODING).getData();
         var portraits = (Spm) io.parse(out.resolve("MekaPilot.spm").toString(), ENCODING).getData();
-        require(rows.size() >= 44 && grid.getPatPageNum() == 1, "unexpected menu layout");
+        require(rows.size() >= FIRST_BFE_SLOT + BFE.size() && grid.getPatPageNum() == 1, "unexpected menu layout");
         Set<String> occupied = new HashSet<>();
         for (var image : portraits.getImageData()) occupied.add(image.getImageName().toLowerCase(Locale.ROOT));
         Map<Path, byte[]> replacements = new LinkedHashMap<>();
         // Follow the actual DAT -> animation -> page -> chip references. Only these
         // forty standalone pictures are eligible. No SPM geometry is rewritten.
-        for (int i = 0; i < IDS.length; i++) {
-            int row = 24 + i;
+        for (int id = BfeRoster.VANILLA_COUNT; id < BfeRoster.CAPACITY; id++) {
+            int row = BfeRoster.VANILLA_PLAYERS + id - BfeRoster.VANILLA_COUNT;
             var selection = rows.get(row);
-            require(selection.get(0).equals(IDS[i]), "unexpected player at row " + row);
+            require(selection.get(0).equals(id), "unexpected player at row " + row);
             int animation = (Integer) selection.get(1);
             var patterns = grid.getAnimData().get(animation).getPatData();
             require(patterns.size() == 2, "expected normal and selected states at row " + row);
@@ -58,11 +58,11 @@ public final class MenuOutlines {
                 var chip = page.getChipData().get(0);
                 String name = grid.getImageData().get(chip.getImageNo()).getImageName();
                 String key = name.toLowerCase(Locale.ROOT);
-                boolean known = row < 35 ? key.matches("mod_001_selectmekamenumeka_[a-z0-9_]+_00" + (state + 1) + "\\.png")
-                        : key.equals("s_" + BFE.get(row - 35) + "_" + (state + 1) + ".png");
+                boolean known = row < FIRST_BFE_SLOT ? key.matches("mod_001_selectmekamenumeka_[a-z0-9_]+_00" + (state + 1) + "\\.png")
+                        : key.equals("s_" + BFE.get(row - FIRST_BFE_SLOT) + "_" + (state + 1) + ".png");
                 require(known && occupied.add(key), "unexpected or shared menu bitmap " + name);
                 Path target = out.resolve(name);
-                Path source = row < 36 && Files.notExists(target, LinkOption.NOFOLLOW_LINKS) ? base.resolve(name) : target;
+                Path source = row <= FIRST_BFE_SLOT && Files.notExists(target, LinkOption.NOFOLLOW_LINKS) ? base.resolve(name) : target;
                 require(Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS), "missing or linked icon " + source);
                 var image = read(source);
                 var crop = chip.getSrcRect();
