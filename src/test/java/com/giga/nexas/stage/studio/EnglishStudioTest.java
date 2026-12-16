@@ -21,7 +21,7 @@ class EnglishStudioTest {
         english(stage.title());
         english(stage.description());
         for (int id : PilotCatalog.ids(null)) english(PilotCatalog.label(null, id));
-        assertEquals("Genha", PilotCatalog.label(null, 77));
+        assertEquals("Genha", PilotCatalog.label(null, 115));
     }
 
     @Test
@@ -60,8 +60,8 @@ class EnglishStudioTest {
         assertEquals("零距離の挨拶", NameMode.JP.title(row));
         assertEquals("Wasteland 1", NameMode.EN.map(373));
         assertEquals("荒野01", NameMode.JP.map(373));
-        assertEquals("Genha", NameMode.EN.unit(null, 77));
-        assertEquals("ゲンハ", NameMode.JP.unit(null, 77));
+        assertEquals("Genha", NameMode.EN.unit(null, 115));
+        assertEquals("ゲンハ", NameMode.JP.unit(null, 115));
         assertEquals(373, row.mapId());
         assertEquals(original, row.title());
         var custom = new StageEdit(row);

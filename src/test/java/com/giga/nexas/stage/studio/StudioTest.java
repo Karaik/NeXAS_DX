@@ -22,11 +22,11 @@ class StudioTest {
         var original = StageProject.example();
         var history = new ProjectHistory(original);
         var edit = new StageEdit(original.stages().get(0));
-        edit.enemy(0, 0, new HellStage.Enemy(77, 80, 46, 633, 145));
+        edit.enemy(0, 0, new HellStage.Enemy(115, 80, 46, 633, 145));
         edit.addWave();
         history.replace(0, edit.freeze());
-        assertEquals(77, history.current().stages().get(0).opening().get(0).mekaId());
-        assertEquals(10, original.stages().get(0).opening().get(0).mekaId());
+        assertEquals(115, history.current().stages().get(0).opening().get(0).mekaId());
+        assertEquals(114, original.stages().get(0).opening().get(0).mekaId());
         assertEquals(original.stages().get(0).waves().size() + 1, history.current().stages().get(0).waves().size());
         history.undo();
         assertEquals(original, history.current());
@@ -102,6 +102,23 @@ class StudioTest {
         assertThrows(IllegalArgumentException.class, () -> bad.save(file));
         assertEquals("previous", Files.readString(file));
         assertThrows(IOException.class, () -> StageProject.read(file));
+    }
+
+    @Test
+    void replacementIdsAreMigratedOnceInOldJsonIncludingReinforcements() throws Exception {
+        var before = new StageEdit(StageEdit.empty(1));
+        before.opening.set(0, new HellStage.Enemy(10, 0, 0, 500, 0));
+        before.addWave();
+        before.enemy(1, 0, new HellStage.Enemy(35, 0, 0, 500, 0));
+        var project = new StageProject("Legacy", List.of(before.freeze()));
+        var path = temp.resolve("sample.json");
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        json.writeValue(path.toFile(), project);
+        var upgraded = StageProject.read(path).stages().get(0);
+        assertEquals(114, upgraded.opening().get(0).mekaId());
+        assertEquals(122, upgraded.waves().get(0).enemies().get(0).mekaId());
+        project.save(path);
+        assertEquals(project, StageProject.read(path), "new 10 and 35 remain original DX units");
     }
 
     @Test

@@ -2,6 +2,9 @@ package com.giga.nexas.stage.studio;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
 
@@ -14,6 +17,7 @@ import java.util.List;
 
 /** 关卡的可读工程文件。游戏脚本、PAC 和图片不进 JSON。 */
 public record StageProject(String name, List<HellStage> stages) {
+    private static final int APPENDED_ROSTER = 2;
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
             .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
@@ -27,20 +31,41 @@ public record StageProject(String name, List<HellStage> stages) {
     public static StageProject example() throws IOException {
         try (var in = StageProject.class.getResourceAsStream("/stage/overdrive.json")) {
             if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
-            return JSON.readValue(in, StageProject.class).checked();
+            return decode(JSON.readTree(in));
         }
     }
 
     public static StageProject read(Path path) throws IOException {
         if (Files.size(path) > 4 * 1024 * 1024) throw new IOException("This file is too large. Choose a JSON stage project.");
-        var root = JSON.readTree(path.toFile());
+        return decode(JSON.readTree(path.toFile()));
+    }
+
+    private static StageProject decode(JsonNode tree) throws IOException {
+        if (!(tree instanceof ObjectNode root)) throw new IOException("Expected a stage project object.");
+        // Stage Studio 1.4 保存的无版本工程使用九个替换 ID。新版原机体也能直接参战，不能二次升级。
+        var format = root.remove("rosterVersion");
+        if (format != null && (!format.isInt() || format.intValue() != APPENDED_ROSTER)) {
+            throw new IOException("Unsupported project roster version.");
+        }
         // Before enemy attack was editable the game used the unmodified base value.
         for (var stage : root.path("stages")) {
-            if (stage instanceof com.fasterxml.jackson.databind.node.ObjectNode row && !row.has("enemyAttackPercent")) {
+            if (format == null) {
+                upgradeEnemies(stage.path("opening"));
+                for (var wave : stage.path("waves")) upgradeEnemies(wave.path("enemies"));
+            }
+            if (stage instanceof ObjectNode row && !row.has("enemyAttackPercent")) {
                 row.put("enemyAttackPercent", 100);
             }
         }
         return JSON.treeToValue(root, StageProject.class).checked();
+    }
+
+    private static void upgradeEnemies(JsonNode enemies) {
+        for (var node : enemies) {
+            if (node instanceof ObjectNode enemy && enemy.path("mekaId").isInt()) {
+                enemy.put("mekaId", BfeRoster.fromReplacementRoster(enemy.get("mekaId").intValue()));
+            }
+        }
     }
 
     public StageProject checked() {
@@ -50,7 +75,9 @@ public record StageProject(String name, List<HellStage> stages) {
     }
 
     public void save(Path path) throws IOException {
-        String text = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(checked());
+        ObjectNode project = JSON.valueToTree(checked());
+        project.put("rosterVersion", APPENDED_ROSTER);
+        String text = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(project);
         Path target = path.toAbsolutePath().normalize();
         Path temp = Files.createTempFile(target.getParent(), ".stage-", ".json");
         try {

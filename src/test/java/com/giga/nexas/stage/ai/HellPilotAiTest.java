@@ -24,13 +24,13 @@ class HellPilotAiTest {
 
     @Test
     void scriptIndicesLeaveExistingTablesInTheirOriginalSlots() {
-        assertEquals(Set.of(10, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113,
-                77, 76, 65, 56, 33, 39, 53, 35), HellPilotAi.mekaIds());
+        assertEquals(Set.of(103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113,
+                114, 115, 116, 117, 118, 119, 120, 121, 122), HellPilotAi.mekaIds());
         assertFalse(HellPilotAi.supports(-1));
         assertFalse(HellPilotAi.supports(0));
         assertThrows(IllegalArgumentException.class, () -> HellPilotAi.profileIndex(0));
         assertEquals(1, HellPilotAi.profileIndex(103));
-        assertEquals(2, HellPilotAi.profileIndex(10));
+        assertEquals(2, HellPilotAi.profileIndex(114));
         assertEquals(3, HellPilotAi.profileIndex(113));
     }
 
@@ -38,9 +38,9 @@ class HellPilotAiTest {
     void resolvesMekRowsByActionNotByEquipmentSlotOrWazIndex() {
         Mek mek = quwon();
         var legacy = List.copyOf(mek.getMekAiInfoList());
-        int index = HellPilotAi.apply(56, mek);
+        int index = HellPilotAi.apply(118, mek);
         assertEquals(2, index);
-        assertEquals(index, HellPilotAi.apply(56, mek));
+        assertEquals(index, HellPilotAi.apply(118, mek));
         assertEquals(3, mek.getMekAiInfoList().size());
         assertSame(legacy.get(0), mek.getMekAiInfoList().get(0));
         assertSame(legacy.get(1), mek.getMekAiInfoList().get(1));
@@ -58,10 +58,10 @@ class HellPilotAiTest {
         var other = new Mek.MekAiInfo();
         other.setAiTypeEnglish("OTHER");
         mek.getMekAiInfoList().add(other);
-        assertThrows(IllegalArgumentException.class, () -> HellPilotAi.apply(56, mek));
+        assertThrows(IllegalArgumentException.class, () -> HellPilotAi.apply(118, mek));
         assertSame(other, mek.getMekAiInfoList().remove(2));
         mek.getMekWeaponInfoMap().get(13).setWeaponCategory(2);
-        assertThrows(IllegalArgumentException.class, () -> HellPilotAi.apply(56, mek));
+        assertThrows(IllegalArgumentException.class, () -> HellPilotAi.apply(118, mek));
         assertEquals(2, mek.getMekAiInfoList().size());
     }
 

@@ -48,8 +48,8 @@ class EncounterScriptTest {
         assertEquals(original.description(), stage.description());
         assertEquals(100, stage.level());
         assertEquals(80, stage.playerEnergy());
-        assertEquals(List.of(new HellStage.Enemy(10, -60, 32, 640, 180),
-                new HellStage.Enemy(77, 60, 32, 640, 180)), stage.opening());
+        assertEquals(List.of(new HellStage.Enemy(114, -60, 32, 640, 180),
+                new HellStage.Enemy(115, 60, 32, 640, 180)), stage.opening());
         assertEquals(new HellStage.Wave(1, 90, List.of(new HellStage.Enemy(104, 0, 0, 400, 140))), stage.waves().get(0));
         assertEquals(113, stage.waves().get(1).enemies().get(0).mekaId());
         var nativeText = NativeStageScript.format(stage);

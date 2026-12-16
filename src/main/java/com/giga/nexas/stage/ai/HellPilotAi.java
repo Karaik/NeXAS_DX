@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.ai;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.io.BinaryWriter;
@@ -25,10 +26,10 @@ public final class HellPilotAi {
 
     // 文件名来自发布版 MekaGroup。保留 DEFAULT、PARTNER、WARP、NONE 等旧表的顺序。
     enum Pilot {
-        TOORU(10, 2), AKAO(103, 1), TSUKUYOMI(104, 2), YURI(105, 2), FREJA(106, 1),
+        TOORU(BfeRoster.TOORU, 2), AKAO(103, 1), TSUKUYOMI(104, 2), YURI(105, 2), FREJA(106, 1),
         NAGI(107, 2), MISAKI(108, 3), NAOTO(109, 2), KATOU(110, 2), WILHELM(111, 2),
-        MOTOKI(112, 2), SOU(113, 3), GENHA(77, 2), YAGISAWA(76, 2), BACHELOR(65, 2),
-        QUWON(56, 2), AYANE(33, 2), TUKINA(39, 2), LEVIATHAN(53, 2), LEVIATHAN2(35, 2);
+        MOTOKI(112, 2), SOU(113, 3), GENHA(BfeRoster.GENHA, 2), YAGISAWA(BfeRoster.YAGISAWA, 2), BACHELOR(BfeRoster.BACHELOR, 2),
+        QUWON(BfeRoster.QUWON, 2), AYANE(BfeRoster.AYANE, 2), TUKINA(BfeRoster.TUKINA, 2), LEVIATHAN(BfeRoster.LEVIATHAN, 2), LEVIATHAN2(BfeRoster.LEVIATHAN2, 2);
 
         final int id;
         final int index;

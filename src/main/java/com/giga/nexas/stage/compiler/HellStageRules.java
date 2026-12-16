@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.compiler;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
 
@@ -100,7 +101,7 @@ final class HellStageRules {
                 continue;
             }
             types.add(enemy.mekaId());
-            range(errors, unit + "Unit ID", enemy.mekaId(), 0, 113);
+            range(errors, unit + "Unit ID", enemy.mekaId(), 0, BfeRoster.CAPACITY - 1);
             range(errors, unit + "Durability", enemy.health(), 1, 999);
             range(errors, unit + "Starting energy", enemy.energy(), 0, 200);
             if (reserve) {
