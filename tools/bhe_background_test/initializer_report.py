@@ -11,7 +11,7 @@ from bhe_runtime_session import check_no_links, file_record, write_json
 
 RADIAL = [0, 0, 0, 100, 0, 700, 5, 156, 1, 255, 255, 255]
 GROUPS = {a: a + 7 for a in range(103, 113)}
-GROUPS.update({a: 121 + n for n, a in enumerate((10, 77, 76, 65, 56, 33, 39, 53, 35))})
+GROUPS.update({a: 121 + n for n, a in enumerate(range(114, 123))})
 
 
 def journal(case):

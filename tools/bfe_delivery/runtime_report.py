@@ -10,7 +10,7 @@ from publish import RUNTIME, bounded, load, require, record
 
 def expected(roster="original"):
     require(roster in ("original", "eight", "all"), "Unknown roster")
-    rows = {10: [*range(63), *range(65, 88)]}
+    rows = {114: [*range(63), *range(65, 88)]}
     for actor, count in enumerate([22, 25, 21, 23, 24, 27, 26, 26, 23, 23, 153], 103):
         rows[actor] = list(range(count))
     if roster == "eight":
@@ -18,7 +18,7 @@ def expected(roster="original"):
     if roster != "original":
         # Equipment indices are dense for these eight actors. Include the last
         # initializer, even though its successful activation deals no damage.
-        for actor, count in ((77, 25), (76, 33), (65, 30), (56, 15), (33, 25), (39, 41), (53, 17), (35, 19)):
+        for actor, count in ((115, 25), (116, 33), (117, 30), (118, 15), (119, 25), (120, 41), (121, 17), (122, 19)):
             rows[actor] = range(count)
     return {(actor, item) for actor, weapons in rows.items() for item in weapons}
 

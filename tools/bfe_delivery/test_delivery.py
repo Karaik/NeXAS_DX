@@ -46,7 +46,7 @@ class DeliveryTest(unittest.TestCase):
     def test_eight_roster_includes_every_initializer_without_counting_tooru_again(self):
         roster = runtime_report.expected("eight")
         self.assertEqual(205, len(roster))
-        for actor, last in ((77, 24), (76, 32), (65, 29), (56, 14), (33, 24), (39, 40), (53, 16), (35, 18)):
+        for actor, last in ((115, 24), (116, 32), (117, 29), (118, 14), (119, 24), (120, 40), (121, 16), (122, 18)):
             self.assertEqual(set(range(last + 1)), {w for a, w in roster if a == actor})
         original = runtime_report.expected()
         self.assertEqual(479, len(original))

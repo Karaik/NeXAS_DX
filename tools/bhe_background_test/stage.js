@@ -178,6 +178,7 @@ function bgStageDecline(now) {
     selected.add(0x9C).readS32()===command;
   bgHellPulse(command===666?0x100:0x04,check,command===666?'stage_return':'stage_result',now);
 }
+let bgRosterInspected=false;
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
@@ -204,8 +205,22 @@ function bgStageDecision(sys,now) {
     const command=hellStartCommand([3,32].filter(bgButtonAvailable));
     if(command!==null) bgHellFocus(sys,command,'hell_start_focus',now);
   } else if(stage==='stage_actor_menu') {
-    if(bgTemplateActorMenu().isNull()) return;
-    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&
+    const menu=bgTemplateActorMenu();
+    if(!menu.isNull() && bgButtonAvailable(697) && !bgRosterInspected) {
+      const rowCount=menu.add(0x164).readPointer().sub(menu.add(0x160).readPointer()).toInt32()/12;
+      const buttons=[];
+      for(let command=697;command<=786;command++) {
+        const item=bgTemplateButton(command);
+        if(item.isNull() || !item.readPointer().equals(bgGlobal(0x7E8194))) continue;
+        const field=offset=>item.add(offset).readS32();
+        buttons.push({command,actor:field(0x1A0),unlock:field(0x1A4),x:field(0xA0),y:field(0xA4),
+          ready:bgButtonAvailable(command)});
+      }
+      bgEmit('background_roster_grid',{rowCount,buttons});
+      bgRosterInspected=true;
+    }
+    if(menu.isNull()) return;
+    const command=bgTemplateFindButton(697,786,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&
       button.add(0x1A0).readS32()===bgStagePlan().player);
     if(command!==null) bgHellFocus(sys,command,'stage_actor_focus',now);
   } else if(stage==='stage_actor_focus') {

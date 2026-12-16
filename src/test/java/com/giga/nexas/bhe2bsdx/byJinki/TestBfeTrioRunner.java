@@ -1,6 +1,8 @@
 package com.giga.nexas.bhe2bsdx.byJinki;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.stage.studio.StageExporter;
+import com.giga.nexas.stage.studio.StageProject;
 import com.giga.nexas.transfer.bfe2bsdx.SouBaseline;
 import com.giga.nexas.transfer.bfe2bsdx.trio.TrioBuild;
 import org.junit.jupiter.api.Test;
@@ -75,6 +77,10 @@ public class TestBfeTrioRunner {
                                 Path.of("src/main/resources/game/bfe/ps2"));
                     }
                 };
+                if (batch == TrioBuild.Batch.EIGHT) {
+                    StageExporter.writeCampaign(root.resolve("src/main/resources/game/bsdx"), result.assets(),
+                            StageProject.example(), destination.resolve("overdrive"));
+                }
                 TestBheByJinkiRunner.finishBuild(build, source, hash, result.assets(), result.exe(),
                         result.pac(), true, Map.of(
                                 "packageKind", kind,

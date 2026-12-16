@@ -119,8 +119,14 @@ def build_sources(build):
             and Path(owner["projectRoot"]) == ROOT and Path(owner["buildsRoot"]) == BUILDS
             and owner["runName"] == run.name and Path(data["buildRoot"]) == run
             and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete eight-player build")
-    require(data["packageKind"] == "eight" and data["sourceExeSha256"] == second.SECOND_EXE,
-            "Unexpected eight-player build or input executable")
+    require(data["packageKind"] == "eight", "Unexpected eight-player build")
+    if data["sourceExeSha256"] != second.SECOND_EXE:
+        require("secondBuild" in data, "Unexpected eight-player build or input executable")
+        from verify_assembly import upstream
+        prior = upstream(data, "secondBuild", "second")
+        require(data["sourceExeSha256"] == prior["exeSha256"]
+                and record(bounded(prior["exe"], Path(prior["buildRoot"])))["sha256"] == prior["exeSha256"],
+                "Unexpected input executable")
     src = {k: bounded(data[k], run) for k in ("exe", "pac", "assetRoot")}
     require(src["exe"].name == EXE and src["pac"].name == PATCH and "alternateVoicePac" not in data,
             "Expected one 05ModBfe archive and BaldrSky.exe")
@@ -169,6 +175,9 @@ def inspect(build):
     previous = installed_base()
     files = previous["gameFiles"]
     src = build_sources(build)
+    if "eightUpdate" in previous and (src["assetRoot"].parent / "overdrive").is_dir():
+        import roster
+        return roster.inspect(build, src, previous)
     if "eightUpdate" in previous:
         old = previous["eightUpdate"]
         require(record(src["exe"]) == files[EXE], "A 05-only refresh cannot change the EXE")
@@ -247,6 +256,9 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
         release["hellUpdate"] = src["hellUpdate"]
     legacy = refresh and "alternate" in previous["eightUpdate"]
     before = (MANUAL, BUILD, LIVE) if refresh else REPLACE + OLD_PATCH
+    if refresh and files[EXE] != previous["gameFiles"][EXE]:
+        require("hellUpdate" in src and build.parent.parent == BUILDS, "Expected a matched roster and program")
+        before += ("game/" + EXE,)
     if legacy:
         before += (SWITCH, PATCH, "game/" + VOICE if (base.RELEASE / "game" / VOICE).exists() else VOICE)
     inputs = dict(build=rel(build), guide=rel(guide), guideSha256=record(guide)["sha256"], evidence=rel(evidence),
@@ -404,6 +416,8 @@ def changes(args, receipt):
         return REPLACE, OLD_PATCH, True
     before = args["before"]
     metadata = (BUILD,) if before[MANUAL]["sha256"] == receipt["manualSha256"] else (MANUAL, BUILD)
+    if "game/" + EXE in before:
+        metadata += ("game/" + EXE,)
     retired = tuple(name for name in (SWITCH, VOICE, "game/" + VOICE, PATCH) if name in before)
     replace_live = before[LIVE] != receipt["gameFiles"][PATCH]
     outgoing = retired + ((LIVE,) if replace_live else ())
@@ -418,8 +432,9 @@ def install(path):
     root, files = base.RELEASE, receipt["gameFiles"]
     replace_files, outgoing, replace_live = changes(args, receipt)
     changed = {MANUAL: manual, BUILD: jsonbytes(receipt)}
-    if not args["refresh"]:
+    if "game/" + EXE in replace_files:
         changed["game/" + EXE] = verified_bytes(src["exe"], files[EXE])
+    if not args["refresh"]:
         changed["game/" + CONFIG] = verified_bytes(src["config"], files[CONFIG])
         check_config(root / "game" / CONFIG, src["config"])
     patch = verified_bytes(src["pac"], files[PATCH]) if replace_live else None

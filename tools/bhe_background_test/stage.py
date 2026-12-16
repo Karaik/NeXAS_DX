@@ -8,6 +8,7 @@ multiple stages per launch. No incoming replay, save edits or combat inputs.
 import argparse
 import json
 import os
+import struct
 from pathlib import Path
 import sys
 
@@ -33,6 +34,12 @@ def number(value, lower=0, upper=2**31 - 1):
     return value
 
 
+def available_players():
+    """Only entries in the original player list and the appended roster can be selected."""
+    original = session.PROJECT_ROOT / "src/main/resources/game/bsdx/dat/MekaPilot.dat"
+    return tuple(i for i, in struct.iter_unpack("<i", original.read_bytes()[8:])) + MENU_ACTORS
+
+
 def stage_spec(source):
     """Keep the editor's one-based slot and offsets. Compute absolute deploy coordinates in the observer."""
     slot = number(source['slot'], 1, 100)
@@ -48,7 +55,7 @@ def stage_spec(source):
                   enemies=[dict(mekaId=number(enemy['mekaId'])) for enemy in wave['enemies']])
              for wave in source.get('waves', [])]
     player = source.get('player')
-    require(player is None or (type(player) is int and player in MENU_ACTORS), 'Unknown playable actor')
+    require(player is None or (type(player) is int and player in available_players()), 'Unknown playable actor')
     row = number(source.get('row', slot - 1))
     return dict(slot=slot, row=row, player=player, script=script, title=title, level=number(source['level']), mapId=number(source['mapId']),
                 centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
@@ -132,10 +139,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--label', required=True, help='A fresh managed case suffix')
     parser.add_argument('--spec', type=Path, default=DEFAULT_SPEC)
+    parser.add_argument('--seed', type=Path, help='Optional private Save input under target, e.g. a migrated Config.dat folder')
+    parser.add_argument('--exe', type=Path, help='Matching roster build inside target, used only in the isolated copy')
     parser.add_argument('--pac', type=Path, help='A repository candidate named 05ModBfe.pac')
     parser.add_argument('--slots', type=int, nargs='+', help='One-based menu slots in the order to play')
     parser.add_argument('--row-offset', type=int, default=0, help='Number of original Hell entries before slot 1')
-    parser.add_argument('--players', type=int, nargs='+', choices=MENU_ACTORS,
+    parser.add_argument('--players', type=int, nargs='+', choices=available_players(),
                         help='One actor per selected slot, chosen through the Hell equipment menu')
     parser.add_argument('--frames', type=int, default=0, help='Stop after this many observed frames in a single stage')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
@@ -148,13 +157,19 @@ def main():
         return report(case)
     require(not case.exists(), 'A case cannot be reused')
     plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset)
-    exe = session.check_no_links(GAME / 'BaldrSky.exe')
+    exe = session.check_no_links(args.exe or GAME / 'BaldrSky.exe')
+    require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target'),
+            'Expected the installed or staged BaldrSky.exe under target')
     pacs = overlays(args.pac)
     from bhe_background_test.controller import script_for_case
     script_for_case(exe, None, plan)
     ensure_idle()
+    seed = session.check_no_links(args.seed) if args.seed else None
+    if seed is not None:
+        require(seed.is_relative_to(session.PROJECT_ROOT / 'target') and (seed / 'Config.dat').is_file(),
+                'Expected a separate configuration under target')
     session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
-                         save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX)
+                         save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX, save_seed_dir=seed)
     session.write_json(case / 'background-plan.json', plan)
     ensure_idle()
     session.launch_case(case, timeout=plan['timeout_ms'] / 1000 + 30, observe_gameplay=True, background_plan=plan)

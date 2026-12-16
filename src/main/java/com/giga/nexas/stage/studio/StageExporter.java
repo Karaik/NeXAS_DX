@@ -17,6 +17,22 @@ import java.util.Locale;
 public final class StageExporter {
     private StageExporter() {}
 
+    /** 流水线使用与工坊相同的编译器和 AI。散件归本次构建所有，避免从旧试玩包混入已迁移的机体号。 */
+    public static void writeCampaign(Path stock, Path actors, StageProject project, Path output) throws IOException {
+        var compiler = new HellStageCompiler();
+        var stages = project.stages();
+        compiler.compileAppended(stock, output, stages);
+        var ids = stages.stream().map(HellStage::slot).toList();
+        if (!stages.equals(compiler.readBackAppended(stock, output, ids))) {
+            throw new IOException("Campaign readback differs from the project");
+        }
+        for (int id : HellPilotAi.mekaIds()) {
+            String name = HellPilotAi.fileName(id);
+            byte[] updated = HellPilotAi.patch(id, Files.readAllBytes(actors.resolve(name)));
+            Files.write(output.resolve(name), updated, java.nio.file.StandardOpenOption.CREATE_NEW);
+        }
+    }
+
     public static Path export(GameLibrary game, StageProject project, Path directory, boolean append) throws IOException {
         var compiler = new HellStageCompiler();
         var rows = project.stages();
