@@ -79,6 +79,8 @@
 
 ## 20 台机体，同一个选人界面
 
+当前 MOD 保留原版 70 个选项，20 台新增机体排在第 8、9 行。请成套使用 EXE 和五个 PAC。123 ID 版需使用本次源码对应的工坊，v1.4.0 发布包仍采用旧 BFE 编号。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
+
 移植流水线整合了 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 9 台**。其中九名 BHE 角色各追加六招。相馬透从选人到战斗都使用 PS2 版有感情的语音。
 
 <p align="center">

@@ -79,6 +79,8 @@ In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears a
 
 ## 20 machines in one DiveX roster
 
+The current MOD keeps the original 70 choices and adds the 20 machines in rows 8 and 9. Use the matching EXE and all five PACs together. The 123-ID roster needs the updated Stage Studio from this checkout. The v1.4.0 release uses the older BFE IDs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
+
 The porting pipeline combines **1 JINKI**, **10 BALDR HEART EXE** and **9 BALDR FORCE EXE** machines. Nine BHE pilots have six additional moves each. Tooru uses the expressive PS2 recordings for both character selection and combat.
 
 <p align="center">

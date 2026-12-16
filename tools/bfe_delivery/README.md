@@ -70,9 +70,25 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 - 没有改动时不生成新 PAC。存在改动时，命令输出一份候选 05 的 `build.json` 路径，可交给下文的 `named.py inspect`。只有变化的成员会重压，其他 05 成员保留原压缩数据。局部检查覆盖表规模、主要绑定和读写完整性，发布前仍需针对修改进行实机验收。
 - 局部试改不会自动写回移植源码。需要长期保留的效果要落实到相应的角色定制或原始资源，然后重新完整构建。清理 `target` 前务必保存要保留的编辑内容。
 
-## 当前八机版
+## 123 个机体 ID 的完整交付
 
-在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 114 台机体使用。
+当前从赤緒到憐按 103～122 连续追加。原版 0～102 和 70 个玩家位置保持原样，选机界面为 10 列、9 行。首次升级须重建 EXE 与累计 05，按相同构建验收和回退。原有 01～03 的差额由 05 补齐，旧 05 的生存、竞技场及 BQ 敌机替换不再继承。
+
+在已安装的命名版上运行完整流水线或从 **Tooru** 恢复，确认最新回执含同一条链的 `overdrive` 散件。使用 `named.py inspect` 输出的最终 05 和该批 EXE 做隔离验收。示例命令见下方「迁移已安装的三机版或更新已命名版」。只有同一批文件的成功记录才能发布。
+
+### 旧配装迁移
+
+仅适用于仍为 114 个 ID 且使用旧 BFE 替换表的 `Config.dat`。退出游戏，另存原始 Save 目录。运行以下命令会在仓库中另存迁移结果，原件保持不变。
+
+```powershell
+python -B tools/bfe_delivery/migrate_roster.py --source "$env:USERPROFILE\Documents\GIGA\BALDRSKY_DIVEX\Save\Config.dat"
+```
+
+输出为 `target/BFE-roster-save/Config.dat`。若已有输出，使用 `--output target/另一目录/Config.dat`。迁移会重排五组统计、当前所选机体、工作配装及 20 个预设。原厂 NPC 配装、空配装或无效配置按新机体默认值处理。原 ID 重新使用原厂配置。只建议把与自己备份对应的迁移文件用于游戏。旧回放和其他模式的进度文件不转换，回退应还原完整备份。
+
+### 当前八机版
+
+在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 123 台机体使用。
 
 | 文件 | 来源和用途 |
 | --- | --- |
@@ -102,7 +118,7 @@ python -B tools/bfe_delivery/prepare_named.py --standalone --check
 
 ### 迁移已安装的三机版或更新已命名版
 
-下列命令使用 `target/bhe-user-playable`。首次迁移会改名三个旧包。暂存的 01～03 是硬链接，请勿原地改写。更新已命名版时保留 EXE 和基础包。旧版无论启用哪个语音包，安装器都会先验证原回执，再把切换脚本、04 和备用 05 移至回退目录。安装完成后只使用 `game` 下的一份 05。
+下列命令使用 `target/bhe-user-playable`。首次迁移会改名三个旧包。暂存的 01～03 是硬链接，请勿原地改写。旧版仅改 05 时保留原 EXE。扩容交付必须成套替换 EXE 和 05，基础包保持原样。旧版无论启用哪个语音包，安装器都会先验证原回执，再把切换脚本、04 和备用 05 移至回退目录。安装完成后只使用 `game` 下的一份 05。
 
 ```powershell
 python -B tools/bfe_delivery/prepare_named.py
@@ -112,11 +128,11 @@ $build = Join-Path $run 'build.json'
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-`inspect` 输出实测应挂载的 05 路径。如果旧版 05 还有新全量 03 已包含的覆盖，脚本先核对内容相同，再生成 `cumulative/05ModBfe.pac` 供旧基础包使用。当前分层版保留 11 个动作覆盖。用输出路径做[后台测试](../bhe_background_test/README.md)，把 `$caseName` 设为 `target/bhe-playable-runtime` 下已正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
+`inspect` 输出实测应挂载的 05 路径。123 ID 版从新构建重新生成累计包，核对已安装基础包与新编译的 EXE、角色及 20 关。按[后台测试](../bhe_background_test/README.md)同时传入 `--exe` 和 `--pac`。将 `$caseName` 设为 `target/bhe-playable-runtime` 下正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
 
 ```powershell
 $guide = 'docs/project-deep-dive/bhe-playable-rework/玩家指南.md'
-$proof = 'src/test/resources/bhe-runtime-evidence-20261215/tooru-groups.json'  # 以透的声组验收为例
+$proof = 'src/test/resources/bhe-runtime-evidence-20261216/roster-123.json'
 python -B tools/bfe_delivery/named.py generate --build $build --guide $guide --evidence $proof --case $caseName
 $candidate = Join-Path 'target/bfe-second-tmp/named-delivery' (Join-Path (Split-Path $run -Leaf) 'candidate.json')
 python -B tools/bfe_delivery/named.py verify --candidate $candidate

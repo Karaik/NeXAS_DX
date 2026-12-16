@@ -79,6 +79,8 @@ Stage Studio で **F8** を押すと、マップとコードの表示が切り�
 
 ## DiveX に集まる 20 機
 
+現在の MOD は原作の 70 枠を残し、追加 20 機を 8 行目と 9 行目に配置します。EXE と 5 個の PAC を同じビルドから導入してください。123 ID 版にはこのソースに対応する Stage Studio が必要です。v1.4.0 の配布版は旧 BFE 番号を使用します。[移行手順（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
+
 **JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 9 機**を移植。BHE の 9 人にはそれぞれ 6 種類の武装を追加しました。相馬透には機体選択から戦闘まで、PS2 版の感情豊かなボイスを使用しています。
 
 <p align="center">

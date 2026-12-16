@@ -1,5 +1,7 @@
 # Stage Studio 关卡工坊使用说明
 
+**版本对应**　当前本地工坊匹配 123 ID 组合包，选机界面保留前 70 格并追加 20 格。此前的 v1.4.0 安装包使用旧机体编号，不能直接编辑新版游戏。读取旧版工程后另存一份新版 JSON，旧工程留作回退。
+
 只想看代码和文字，可直接打开 **NeXASStageStudio-SFW.exe**。另见[纯文字模式图解 40–49](sfw.md)，该页不含游戏画面。按 **F8** 可在两种模式间切换。
 
 打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
@@ -189,4 +191,6 @@ when enemies <= 3 wait 90 {
 
 ## 版本说明
 
-本次四机镜像版在最后一次降低敌方攻击力、清空初始能量后未做实机测试。前代原版地图的[多批增援记录](../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)和[跨页选择记录](../src/test/resources/bhe-runtime-evidence-20261215/overdrive-menu.json)仅供历史对照。
+123 ID 版工坊将 BFE 机体登记为 114～122，原版 ID 0～102 保留。新工程写入 `rosterVersion: 2`，读取旧版无版本工程时会迁移开场和增援里的九个旧 BFE 编号，重新保存不会二次迁移。独立脚本文本中的数字仍按当前 ID 解释。建议在高级脚本中使用机体代号。
+
+[当前 20 关实机记录](../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)覆盖 20 名玩家和 80 台敌机。此前的[多批增援记录](../src/test/resources/bhe-runtime-evidence-20261215/overdrive.json)和[跨页记录](../src/test/resources/bhe-runtime-evidence-20261215/overdrive-menu.json)仅供历史对照。

@@ -75,8 +75,9 @@ def inspect(build, src, previous):
         merged = mounted([full, fresh], stack)
         require(not prior.keys() - merged.keys(), "Installed base contains extra members")
         verify_roster(lambda k: merged[k].read(k))
-        originals = {k: base.info(merged[k].read(k)) for k in hell.MEKS}
-        changed = {k: sha256(value).hexdigest() for k, value in contents.items()}
+        # The rollback seal compares bytes across processes. A set or filesystem order is unstable.
+        originals = {k: base.info(merged[k].read(k)) for k in sorted(hell.MEKS)}
+        changed = {k: sha256(value).hexdigest() for k, value in sorted(contents.items())}
         update = dict(menuOffset=offset, projectSha256=base.record(project)["sha256"], members=changed,
                       originalMeks=originals)
         if not target.exists():
