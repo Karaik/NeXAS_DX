@@ -91,6 +91,7 @@ public final class TooruMenu {
         for (String file : PORTRAITS) {
             Files.copy(imageDir.resolve(file), output.resolve(file), StandardCopyOption.REPLACE_EXISTING);
         }
+        RosterGrid.writePanel(io, output);
         // DX loads these small panels by mecha name, independently of the selection grid.
         installPanel(io, imageDir, output, "C", List.of("C_TOORU.png"));
         installPanel(io, imageDir, output, "G", List.of("SG_Tooru.png", "MG_Tooru.png"));

@@ -1,5 +1,6 @@
 package com.giga.nexas.transfer.bfe2bsdx;
 
+import com.giga.nexas.transfer.bfe2bsdx.menu.RosterGrid;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchBytesVerifier;
 
@@ -49,6 +50,8 @@ public final class BfeRoster {
             }
             System.arraycopy(site.getTargetBytes(), 0, output, site.getOffset(), site.getTargetBytes().length);
         }
+        int visible = before == TOORU ? VANILLA_PLAYERS : VANILLA_PLAYERS + before - VANILLA_COUNT;
+        RosterGrid.expand(output, visible, VANILLA_PLAYERS + after - VANILLA_COUNT);
         return output;
     }
 }
