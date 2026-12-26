@@ -54,6 +54,7 @@ final class PilotCatalog {
     static List<Integer> ids(GameLibrary game) {
         var ids = new ArrayList<>(PILOTS.keySet());
         if (game != null) {
+            ids.removeIf(id -> id >= game.units().size());
             for (int id = 0; id < game.units().size(); id++) {
                 if (!ids.contains(id) && !game.units().get(id).isBlank()) ids.add(id);
             }

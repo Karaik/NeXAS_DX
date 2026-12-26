@@ -40,7 +40,7 @@ class StudioTest {
         history.undo();
         history.add(0, true);
         assertFalse(history.canRedo());
-        assertEquals(21, history.current().stages().get(1).slot());
+        assertEquals(original.stages().size() + 1, history.current().stages().get(1).slot());
         history.remove(1);
         assertEquals(original, history.current());
     }
@@ -48,13 +48,18 @@ class StudioTest {
     @Test
     void originalFourUnitPresetsRestoreTheCampaignWithoutChangingTheLineup() throws Exception {
         var levels = StageProject.example().stages();
-        int[] sources = {86, 75, 72, 90, 77, 83, 86, 75, 83, 72, 90, 86, 77, 83, 90, 75, 86, 77, 72, 83};
+        var used = java.util.EnumSet.noneOf(Formation.class);
         for (var stage : levels) {
             var draft = new StageEdit(stage);
             draft.addWave();
             var wave = draft.freeze().waves();
             var preset = java.util.Arrays.stream(Formation.values())
-                    .filter(f -> f.sourceSlot() == sources[stage.slot() - 1]).findFirst().orElseThrow();
+                    .filter(f -> {
+                        var arranged = new StageEdit(stage);
+                        f.arrange(arranged);
+                        return arranged.opening.equals(stage.opening());
+                    }).findFirst().orElseThrow(() -> new AssertionError(stage.title()));
+            used.add(preset);
             for (Formation f : Formation.values()) {
                 f.arrange(draft);
                 for (int i = 0; i < stage.opening().size(); i++) {
@@ -69,6 +74,7 @@ class StudioTest {
             assertEquals(stage.opening(), draft.opening);
             assertEquals(wave, draft.freeze().waves());
         }
+        assertEquals(java.util.EnumSet.allOf(Formation.class), used);
         var one = new StageEdit(StageEdit.empty(1));
         assertThrows(IllegalArgumentException.class, () -> Formation.BOX.arrange(one));
     }
@@ -155,11 +161,19 @@ class StudioTest {
             assertTrue(map.key().toLowerCase(java.util.Locale.ROOT).startsWith("bhe_"));
             assertNotNull(library.preview(map));
             assertNotNull(library.background(library.terrain(map)));
-            assertTrue(library.terrain(map).contains(stage.centerX(), stage.centerY() + 400));
+            var terrain = library.terrain(map);
+            assertTrue(terrain.contains(stage.centerX(), stage.centerY() + 400));
+            // Overdrive starts in clear terrain. A flagged formation can
+            // walk but never acquire a shot (observed on the upper deck).
+            assertEquals(0, terrain.flag(stage.centerX(), stage.centerY() + 400), stage.title());
             for (var unit : stage.opening()) {
-                assertTrue(library.terrain(map).contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));
+                assertTrue(terrain.contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));
+                assertEquals(0, terrain.flag(stage.centerX() + unit.x(), stage.centerY() + unit.y()), stage.title());
             }
         }
+        var bio = library.terrain(library.map(452));
+        assertEquals(bio.width(), bio.right());
+        assertEquals(bio.height(), bio.bottom());
         Path out = temp.resolve("test");
         Path pac = StageExporter.export(library, example, out, false);
         try (var files = Files.list(out)) {

@@ -41,7 +41,7 @@ final class StageEdit {
     }
 
     static HellStage empty(int slot) {
-        return new HellStage(slot, "New Stage", "Defeat all enemies.", 101, 4, 1744, 1900, 48, 100,
+        return new HellStage(slot, "New Stage", "Defeat all enemies.", 32, 4, 1744, 1900, 48, 100,
                 List.of(new Enemy(BfeRoster.TOORU, 0, 0, 600, 0)), List.of(), 70);
     }
 

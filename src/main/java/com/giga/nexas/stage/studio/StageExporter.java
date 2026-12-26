@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
@@ -40,6 +41,10 @@ public final class StageExporter {
         var rows = project.stages();
         List<String> issues = append ? compiler.validateAppended(rows) : compiler.validate(rows);
         if (!issues.isEmpty()) throw new IllegalArgumentException(String.join("\n", issues));
+        if (append && rows.size() > HellStageCompiler.LEGACY_APPENDED_STAGES
+                && game.units().size() < BfeRoster.CAPACITY) {
+            throw new IllegalArgumentException("Stages after 139 require the matching 127-unit mod and game executable.");
+        }
         validateMapBounds(game, rows);
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
@@ -95,6 +100,11 @@ public final class StageExporter {
 
     static void validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
         for (var stage : rows) {
+            var units = java.util.stream.Stream.concat(stage.opening().stream(),
+                    stage.waves().stream().flatMap(w -> w.enemies().stream()));
+            if (units.anyMatch(e -> e.mekaId() >= game.units().size())) {
+                throw new IllegalArgumentException("Stage " + stage.slot() + " needs a unit missing from this game.");
+            }
             var t = game.terrain(game.map(stage.mapId()));
             if (!t.contains(stage.centerX(), stage.centerY() + 400)) {
                 throw new IllegalArgumentException("Stage " + stage.slot() + " · Player spawn lies outside the map.");

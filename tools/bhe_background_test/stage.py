@@ -42,7 +42,7 @@ def available_players():
 
 def stage_spec(source):
     """Keep the editor's one-based slot and offsets. Compute absolute deploy coordinates in the observer."""
-    slot = number(source['slot'], 1, 100)
+    slot = number(source['slot'], 1, 156)
     script = source.get('script', f'HellEX{slot:03d}').removesuffix('.bin')
     require(script.startswith('Hell') and not set(script).intersection('/\\:\0')
             and len(script.encode('cp932')) < 60, 'Expected a Hell script basename')
@@ -56,7 +56,7 @@ def stage_spec(source):
              for wave in source.get('waves', [])]
     player = source.get('player')
     require(player is None or (type(player) is int and player in available_players()), 'Unknown playable actor')
-    row = number(source.get('row', slot - 1))
+    row = number(source.get('row', slot - 1), 0, 255)
     return dict(slot=slot, row=row, player=player, script=script, title=title, level=number(source['level']), mapId=number(source['mapId']),
                 centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
 

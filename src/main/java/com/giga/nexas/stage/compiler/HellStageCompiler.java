@@ -28,9 +28,10 @@ import static com.giga.nexas.util.ParserUtil.*;
  * 读取和写入只使用 BSDX 底层编解码器，不需要 JavaFX 或旧编辑器会话。
  */
 public final class HellStageCompiler {
-    // 原生 6FF150/6FF190 和 6FF1E0/6FF220 只在零基行号减 79 不超过 0x3B 时
-    // 才会同步两组全局成绩。每台机体虽有 256 个位置，保全这两组成绩只能到第 139 关。
-    public static final int MAX_APPENDED_STAGES = 80 + 0x3B - SLOT_COUNT;
+    // 6FF190/6FF220 原生全局表到第 139 关为止。特典版的更高行号只汇总
+    // 每台机体各自保存的两个 256 项向量，绝不扩写旧全局变量的相邻区域。
+    public static final int LEGACY_APPENDED_STAGES = 80 + 0x3B - SLOT_COUNT;
+    public static final int MAX_APPENDED_STAGES = 256 - SLOT_COUNT;
     private static final String MENU = "HellConfig.dat";
     private static final String DISPATCH = "Hell.bin";
     private static final int TITLE = 0;
@@ -43,15 +44,20 @@ public final class HellStageCompiler {
 
     /** 收集所有可以在编辑期发现的问题。空列表表示通过。 */
     public List<String> validate(List<HellStage> stages) {
+        return HellStageRules.validate(stages, SLOT_COUNT);
+    }
+
+    /** 工程可在导出时选择追加或覆盖。保存时允许追加模式的全部编号。 */
+    public List<String> validateProject(List<HellStage> stages) {
         return HellStageRules.validate(stages);
     }
 
-    /** 追加到原版末尾时使用连续项目编号，保证每个新增行号都能保存两组全局成绩。 */
+    /** 追加到原版末尾时使用连续项目编号，保留原版 100 关的成绩索引。 */
     public List<String> validateAppended(List<HellStage> stages) {
-        List<String> errors = new ArrayList<>(validate(stages));
+        List<String> errors = new ArrayList<>(validateProject(stages));
         if (stages != null && !stages.isEmpty()) {
             if (stages.size() > MAX_APPENDED_STAGES) {
-                errors.add("The original score table supports up to " + MAX_APPENDED_STAGES + " additional stages.");
+                errors.add("Player history supports up to " + MAX_APPENDED_STAGES + " additional stages.");
             }
             if (stages.stream().anyMatch(stage -> stage != null && stage.slot() > stages.size())) {
                 errors.add("Use consecutive slots starting at 1. Choose Project → Renumber in List Order to fix gaps.");
@@ -98,7 +104,8 @@ public final class HellStageCompiler {
         for (HellStage stage : stages) {
             int row = stage.slot() - 1;
             int targetRow = append ? SLOT_COUNT + row : row;
-            menu.getData().set(targetRow, rowFor(stage, menu.getData().get(row)));
+            // 101..156 号工程项沿用原版 1..56 的对话框样式。
+            menu.getData().set(targetRow, rowFor(stage, menu.getData().get(row % SLOT_COUNT)));
             dispatch.getStringTable().set(FIRST_SCRIPT + targetRow, scriptName(stage.slot()));
             output.add(outputDir.resolve(scriptName(stage.slot()) + ".bin"));
         }
@@ -194,7 +201,7 @@ public final class HellStageCompiler {
             } catch (IOException e) {
                 throw new IOException(name + ".bin " + e.getMessage(), e);
             }
-            if (!row.equals(rowFor(stage, original.getData().get(slot - 1)))) {
+            if (!row.equals(rowFor(stage, original.getData().get((slot - 1) % SLOT_COUNT)))) {
                 throw new IOException("Stage " + slot + " has different menu and deployment data.");
             }
             stages.add(stage);

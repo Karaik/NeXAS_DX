@@ -100,7 +100,31 @@ function bgStageMenu(menu) {
     return vector.add(16).readPointer().sub(vector.add(12).readPointer()).toInt32()/2;
   });
   stageAssert(history.every(length=>length>=count),'Player history cannot represent the stage menu: '+history);
-  return {row,title,rank,map,unlock,count,history};
+  const readHistory=offset=>{
+    const v=players.add(player*4336+offset);
+    return v.add(12).readPointer().add(2*row).readU16();
+  };
+  const perPlayer=[readHistory(4224),readHistory(4248)];
+  let totals=null;
+  if(row>=139) {
+    // Overflow rows have no writable global table. Read both native getters
+    // and independently sum the word vectors the game actually persisted.
+    const n=endPlayers.sub(players).toInt32()/4336;
+    stageAssert(Number.isInteger(n)&&n===127&&count<=256,'Unexpected extended Hell layout');
+    totals=[0x6FF190,0x6FF220].map((address,k)=>{
+      const getter=new NativeFunction(bgGlobal(address),'uint32',['uint32'],'mscdecl');
+      const value=getter(row);
+      let expected=0;
+      for(let i=0;i<n;i++) {
+        const vec=players.add(i*4336+[4224,4248][k]);
+        const start=vec.add(12).readPointer(),end=vec.add(16).readPointer();
+        if(!start.isNull()&&end.sub(start).toInt32()>row*2) expected+=start.add(row*2).readU16();
+      }
+      stageAssert(expected===value,'Extended Hell score mismatch at row '+row);
+      return value;
+    });
+  }
+  return {row,title,rank,map,unlock,count,history,perPlayer,totals};
 }
 function bgStageSelect(sys,now) {
   const menu=bgPointer(0xBE8628);

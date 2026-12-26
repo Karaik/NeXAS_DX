@@ -21,13 +21,13 @@ public final class EncounterScript {
     private static final Map<String, Integer> PILOTS = new HashMap<>();
 
     static {
-        for (int id : HellPilotAi.mekaIds()) PILOTS.put(alias(id), id);
+        for (int id : HellPilotAi.allIds()) PILOTS.put(alias(id), id);
     }
 
     private EncounterScript() {}
 
     public static String alias(int id) {
-        if (!HellPilotAi.supports(id)) return Integer.toString(id);
+        if (!HellPilotAi.allIds().contains(id)) return Integer.toString(id);
         String filename = HellPilotAi.fileName(id);
         return filename.substring(0, filename.lastIndexOf('.'));
     }

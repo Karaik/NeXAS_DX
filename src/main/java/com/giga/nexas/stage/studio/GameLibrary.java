@@ -8,6 +8,7 @@ import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import java.util.LinkedHashMap;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -69,7 +70,10 @@ public final class GameLibrary {
         var mapGroups = (MapGroupGrp) new MapGroupGrpParser().parse(new BinaryReader(mod.read("MapGroup.grp"), ENCODING));
         var meka = (MekaGroupGrp) new MekaGroupGrpParser().parse(new BinaryReader(mod.read("MekaGroup.grp"), ENCODING));
         units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
-        for (int id : HellPilotAi.mekaIds()) {
+        // Older 123-ID installations can still open their original projects.
+        var supported = units.size() == BfeRoster.SHINDOU
+                ? HellPilotAi.mekaIds() : HellPilotAi.allIds();
+        for (int id : supported) {
             if (units.size() <= id || !HellPilotAi.fileName(id).equalsIgnoreCase(units.get(id) + ".mek")) {
                 throw new IOException("The character mod does not match the roster at unit ID " + id);
             }
@@ -144,7 +148,10 @@ public final class GameLibrary {
         var archive = source(filename, bmp);
         if (archive == null) throw new IOException("Missing map file · " + filename);
         var data = new MapDataParser().parse(archive.read(filename), filename, ENCODING);
-        var rect = data.getCameraRectBlock().getEntries().get(0);
+        // BHE BioFactory06 has no camera rectangle. A missing viewport
+        // does not imply a missing tile map. Use the actual tile bounds.
+        var cameras = data.getCameraRectBlock().getEntries();
+        var rect = cameras.isEmpty() ? null : cameras.get(0);
         var tiles = new byte[data.getTileRecords().size()];
         var textureX = new int[tiles.length];
         var textureY = new int[tiles.length];
@@ -154,8 +161,10 @@ public final class GameLibrary {
             textureY[i] = t.getPackedValue1();
             tiles[i] = (byte) (t.getByte0() | t.getByte1() << 4);
         }
-        var result = new Terrain(data.getWidth(), data.getHeight(), rect.getLeft(), rect.getTop(),
-                rect.getRight(), rect.getBottom(), tiles, data.getForegroundImage(),
+        var result = new Terrain(data.getWidth(), data.getHeight(),
+                rect == null ? 0 : rect.getLeft(), rect == null ? 0 : rect.getTop(),
+                rect == null ? data.getWidth() * 16 : rect.getRight(),
+                rect == null ? data.getHeight() * 16 : rect.getBottom(), tiles, data.getForegroundImage(),
                 textureX, textureY);
         terrain.put(arena.id(), result);
         return result;

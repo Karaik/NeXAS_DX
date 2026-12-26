@@ -47,7 +47,8 @@ assert.throws(()=>step(94,0,94));
         plan = stage.make_plan([scene(3), scene(1)])
         self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])
         self.assertEqual(plan, stage.checked_plan(plan))
-        for bad in [[], [scene(0)], [scene(101)], [scene(1), scene(1)], [scene(True)],
+        self.assertEqual(255, stage.make_plan([dict(scene(156), row=255)])["stages"][0]["row"])
+        for bad in [[], [scene(0)], [scene(157)], [dict(scene(1), row=256)], [scene(1), scene(1)], [scene(True)],
                     [dict(scene(1), script='Hell/other')], [dict(scene(1), opening=[])]]:
             with self.assertRaises(ValueError):
                 stage.make_plan(bad)

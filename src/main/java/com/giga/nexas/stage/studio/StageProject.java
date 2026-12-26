@@ -69,7 +69,7 @@ public record StageProject(String name, List<HellStage> stages) {
     }
 
     public StageProject checked() {
-        var issues = new HellStageCompiler().validate(stages);
+        var issues = new HellStageCompiler().validateProject(stages);
         if (!issues.isEmpty()) throw new IllegalArgumentException(String.join("\n", issues));
         return this;
     }

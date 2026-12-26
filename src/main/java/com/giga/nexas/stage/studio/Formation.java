@@ -7,6 +7,8 @@ import com.giga.nexas.stage.compiler.HellStage.Enemy;
 enum Formation {
     CHEVRON(72, "Chevron", -50, 50, 50, 50, -100, 0, 100, 0),
     DIAMOND(75, "Diamond", 0, 75, -100, 25, 100, 25, 0, -15),
+    // Same DX 75 coordinates, with the two large shells assigned to the wings.
+    WIDE(75, "Diamond · Wide leads", -100, 25, 100, 25, 0, 75, 0, -15),
     SPEAR(77, "Spearhead", 0, -25, 100, 50, -100, 50, 0, 150),
     BOX(83, "Box", -50, -50, 50, -50, -50, 50, 50, 50),
     TRAPEZOID(86, "Trapezoid", -75, 50, 75, 50, 50, -25, -50, -25),

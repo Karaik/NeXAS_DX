@@ -2,8 +2,8 @@
 
   python -B tools/bfe_delivery/hell.py prepare --assets <flat-dir> --pac <05ModBfe.pac> --project <project.json>
 
-The first install takes 22 stages/menu files and 20 patched MEKs. Later refreshes
-can supply just the 22 stage files. Any supplied MEK must match the installed AI.
+The first install takes the complete project, both menu files and 20 AI overrides.
+Later refreshes can supply just the scripts and both menus. Any supplied MEK must match the installed AI.
 Optional MapGroup.grp may only fill missing BHE sound lanes with empty arrays.
 Pass --bhe-resources <flat BHE media directory> for the shared map graphics update.
 Keep these inputs until named.py install. The installation receipt includes the
@@ -85,8 +85,23 @@ def original_mek(key, data, size):
     return bytes(original)
 
 
+def stage_files(keys):
+    """Infer a contiguous project from its actual member names.
+
+    Old receipts have 20 levels. Current campaigns and editor exports can
+    contain more. Never accept a missing script or an unrelated Hell entry.
+    """
+    actual = {name for name in keys if name.startswith("hellex") and name.endswith(".bin")}
+    require(1 <= len(actual) <= 156, "Unexpected number of HellEX scripts")
+    expected = {f"hellex{i:03}.bin" for i in range(1, len(actual) + 1)}
+    require(actual == expected, "Nonconsecutive HellEX stage names")
+    return expected | {"hell.bin", "hellconfig.dat"}
+
+
 def menu_offset(assets, project=None):
-    """The same HellEX001..020 filenames can occupy rows 1..20 or 101..120."""
+    """Resolve the actual project count separately from the original 100."""
+    count_extra = len(stage_files(assets)) - 2
+    slots = range(1, count_extra + 1)
     menu = assets["hellconfig.dat"]
     header = struct.pack("<24I", 23, 1, *([2] * 21), 1)
     require(menu.startswith(header), "Wrong HellConfig.dat schema")
@@ -100,7 +115,8 @@ def menu_offset(assets, project=None):
         end = menu.index(0, pos)
         rows.append((title, level, area, menu[pos:end]))
         pos = end + 1
-    require(len(rows) in (BASE_STAGES, BASE_STAGES + len(SLOTS)), "Unexpected HellConfig.dat stage count")
+    require(len(rows) == BASE_STAGES + count_extra or len(rows) == BASE_STAGES and count_extra <= BASE_STAGES,
+            "Unexpected HellConfig.dat stage count")
     offset = BASE_STAGES if len(rows) > BASE_STAGES else 0
     dispatch = assets["hell.bin"]
     pos = 8 + uint(dispatch, 4) * 8
@@ -110,13 +126,14 @@ def menu_offset(assets, project=None):
     require(len(names) == count + 1, "Truncated Hell.bin strings")
     if project is not None:
         stages = project["stages"]
-        require(len(stages) == len(SLOTS) and {s["slot"] for s in stages} == set(SLOTS),
-                "Expected twenty project stages numbered 1..20")
+        require(len(stages) == count_extra and {s["slot"] for s in stages} == set(slots),
+                f"Expected project stages numbered 1..{count_extra}")
         for stage in stages:
             row = offset + stage["slot"] - 1
             require(rows[row] == (stage["title"].encode("cp932"), stage["level"], stage["mapId"],
                                   stage["description"].encode("cp932")), f"Project differs at row {row + 1}")
-    for slot, name in SCRIPTS.items():
+    for slot in slots:
+        name = f"HellEX{slot:03}"
         row = offset + slot - 1
         require(names[row + 3] == name.encode("ascii"), f"Missing dispatch for {name}")
         script = assets[name.casefold() + ".bin"]
@@ -293,11 +310,13 @@ def read_assets(folder, *, refresh=False):
     result = {}
     for entry in folder.iterdir():
         key = entry.name.casefold()
-        require(checked(entry).is_file() and (key in ASSETS or key == MAP_GROUP) and key not in result,
+        require(checked(entry).is_file() and (key in MEKS or key == MAP_GROUP or key.startswith("hell")) and key not in result,
                 f"Unexpected Hell asset {entry}")
         result[key] = entry.read_bytes()
     keys = result.keys() - {MAP_GROUP}
-    require(keys == ASSETS or refresh and keys == STAGES, f"Missing Hell assets: {sorted(ASSETS - keys)}")
+    stages = stage_files(keys)
+    require(keys == MEKS | stages or refresh and keys == stages,
+            f"Missing or unexpected Hell assets: {sorted(keys ^ (MEKS | stages))}")
     return result
 
 
@@ -310,7 +329,7 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
     old_members = previous["eightUpdate"]["members"]
     refresh = "hellUpdate" in previous
     if refresh:
-        require(ASSETS <= old_members.keys(), "Incomplete installed Hell 05")
+        require((MEKS | stage_files(old_members)) <= old_members.keys(), "Incomplete installed Hell 05")
         # Retain the pre-AI identities for compare_layers, including after several updates.
         originals = previous["hellUpdate"]["originalMeks"]
     else:
@@ -318,6 +337,8 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
         originals = {}
     contents = read_assets(assets, refresh=refresh)
     stages_only = MEKS.isdisjoint(contents)
+    stages = stage_files(contents)
+    retired = stage_files(old_members) - stages if refresh else set()
     require(MAP_GROUP not in contents or MAP_GROUP in old_members, "Missing original MapGroup.grp")
     offset = menu_offset(contents, base.load(project))
     named.check_system(pac)
@@ -334,10 +355,13 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
             if source is None:
                 require(additions.items() <= old_members.items(), "BHE media changed without original inputs")
         require(old.members.keys() == old_members.keys()
-                and new.members.keys() == old_members.keys() | STAGES | additions.keys(),
+                and new.members.keys() == (old_members.keys() - retired) | stages | additions.keys(),
                 "Unexpected cumulative Hell 05 member set")
         for key in sorted(old.members):
             prior = old.read(key)
+            if key in retired:
+                require(sha256(prior).hexdigest() == old_members[key], f"Stale retired script {key}")
+                continue
             require(old.members[key][0] == new.members[key][0] and sha256(prior).hexdigest() == old_members[key],
                     f"Renamed or stale previous 05 member {key}")
             if key in MEKS:
@@ -350,7 +374,7 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
             elif key == MAP_GROUP and key in contents:
                 require(contents[key] == padded_maps(prior, se_group_count(old)),
                         "MapGroup.grp must only pad the BHE sound lanes to SeGroup.grp")
-            elif key not in STAGES:
+            elif key not in stages:
                 require(new.read(key) == prior, f"Unrelated 05 member changed: {key}")
         for key, data in contents.items():
             require(new.read(key) == data, f"05 and loose Hell asset differ: {key}")
@@ -396,7 +420,8 @@ def inspect(build, previous):
 
 def installed_originals(update, read):
     """Check the installed stage files and restore the 20 baseline MEKs in memory only."""
-    require(update["members"].keys() - {MAP_GROUP} == ASSETS and update["originalMeks"].keys() == MEKS
+    project_files = stage_files(update["members"])
+    require(update["members"].keys() - {MAP_GROUP} == (MEKS | project_files) and update["originalMeks"].keys() == MEKS
             and update["menuOffset"] in (0, BASE_STAGES), "Unexpected Hell receipt")
     originals, stages = {}, {}
     for key, digest in update["members"].items():
@@ -407,7 +432,7 @@ def installed_originals(update, read):
             prior = original_mek(key, data, expected["size"])
             require(base.info(prior) == expected, f"Original MEK differs: {key}")
             originals[key] = prior
-        elif key in STAGES:
+        elif key in project_files:
             stages[key] = data
     require(menu_offset(stages) == update["menuOffset"], "Installed Hell slot range differs from receipt")
     return originals

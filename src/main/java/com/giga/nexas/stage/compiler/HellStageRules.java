@@ -25,6 +25,10 @@ final class HellStageRules {
     }
 
     static List<String> validate(List<HellStage> stages) {
+        return validate(stages, HellStageCompiler.MAX_APPENDED_STAGES);
+    }
+
+    static List<String> validate(List<HellStage> stages, int maximumSlot) {
         if (stages == null || stages.isEmpty()) {
             return List.of("A project needs at least one stage.");
         }
@@ -40,7 +44,7 @@ final class HellStageRules {
             if (!slots.add(stage.slot())) {
                 errors.add(name + "This stage slot is already in use.");
             }
-            range(errors, name + "Stage slot", stage.slot(), 1, SLOT_COUNT);
+            range(errors, name + "Stage slot", stage.slot(), 1, maximumSlot);
             text(errors, name + "Title", stage.title(), 30);
             text(errors, name + "Briefing", stage.description(), 210);
             range(errors, name + "Hell level", stage.level(), 0, 101);

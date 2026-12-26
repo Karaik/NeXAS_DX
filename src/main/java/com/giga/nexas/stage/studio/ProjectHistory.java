@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -52,7 +53,7 @@ final class ProjectHistory {
 
     void add(int after, boolean duplicate) {
         var stages = new ArrayList<>(current.stages());
-        int slot = IntStream.rangeClosed(1, 100).filter(id -> stages.stream().noneMatch(s -> s.slot() == id))
+        int slot = IntStream.rangeClosed(1, HellStageCompiler.MAX_APPENDED_STAGES).filter(id -> stages.stream().noneMatch(s -> s.slot() == id))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("No free stage slots remain."));
         var edit = new StageEdit(duplicate ? stages.get(after) : StageEdit.empty(slot));
         edit.slot = slot;
