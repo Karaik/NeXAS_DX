@@ -29,7 +29,7 @@
 | `io/BinaryReader`、`io/BinaryWriter`、`util/ParserUtil` | 二进制读写和 DAT 列类型 |
 | `transfer/jinki2bsdx/v2` | 赤緒基线、索引重绑、菜单与 EXE 适配 |
 | `transfer/bhe2bsdx/meka` | 月詠、Followup、角色定制、素材继承和校验 |
-| `transfer/bfe2bsdx` | 透和后续三批八台机体的资源装配 |
+| `transfer/bfe2bsdx` | 透和后续四批十二台机体的资源装配，含双页选机和早期退场 |
 | `src/test/java/com/giga/nexas/bhe2bsdx/byJinki` | 跨角色次序、续接点、清单、回收、局部变更校验 |
 | `tools/bfe_delivery`、`tools/bfe_source`、`tools/bhe_background_test` | 单份 05 候选、输入准备与后台实机测试 |
 | [协议笔记](docs/protocol-notes/index.md) | 组号、组内编号、素材容量和缺图语义 |
@@ -60,7 +60,7 @@
 | 操作 | 命令 | 范围 |
 | --- | --- | --- |
 | 定向回归 | `./tools/Invoke-BheChecks.ps1 -Test 'LayeredAssetDeliveryTest,BheAssetWorkspaceTest'` | 资源分层、缺图与串行目录 |
-| 完整重建 | `./tools/Invoke-ModPipeline.ps1` | JINKI V2 → BHE 十台 → 透 → Trio → Second → Eight |
+| 完整重建 | `./tools/Invoke-ModPipeline.ps1` | JINKI V2 → BHE 十台 → 透 → Trio → Second → Eight → Neko |
 | 对照已安装版 | `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled` | 重新构建并比较 EXE、有效成员、独立声组和现有六件 ZIP |
 | 从角色或批次续跑 | `./tools/Invoke-ModPipeline.ps1 -From Sou` | 前序结果缺失时重建。公共输入、外部媒体变更用完整入口 |
 | 局部试改 | `./tools/Invoke-ModPipeline.ps1 -Actor Tsukuyomi` | 导出 edit 目录。修改后加 `-PackEdited` 生成候选 |
