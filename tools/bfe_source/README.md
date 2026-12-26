@@ -70,19 +70,30 @@ python -B tools/bfe_source/upscale_meka.py --publish
 
 原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，4 条供第 41 组选机、初始器、锁定和增援使用，另有 4 条只在第 50 组登记。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
 
-## 透以后的八台机体
+## 透以后的十二台机体
 
-透的供体包从 ID 10 读取动作和配装，在 DX 组合版登记为独立 ID 114。下表依次新增 115～122。原版、赤緒和 BHE 保留原编号，选人格按 70 + 20 排列。供体包和早期验收材料中的编号不适用于新版。
+透的供体包从 ID 10 读取动作和配装，在 DX 组合版登记为独立 ID 114。下表依次新增 115～126。原版、赤緒和 BHE 保留原编号，选机界面分为 70 格原版和 24 格追加两页。供体包和早期验收材料中的编号不适用于新版。
 
-游戏素材留在 `D:\BDY\NeXAS_Resources\bfe_resources`。首次转换需要本机的 SLPM-65904 原盘、`D:\Code\BsdxModKit\tools`、仓库编译好的 Java 编解码器、FFmpeg 和上述放大模型。原盘和工具库只读。三个阶段各自使用 `sprites`、`media`、`actions` 子目录。
+游戏素材留在 `D:\BDY\NeXAS_Resources\bfe_resources`。首次转换需要本机的 SLPM-65904 原盘、`D:\Code\BsdxModKit\tools`、仓库编译好的 Java 编解码器、FFmpeg 和上述放大模型。原盘和工具库只读。各批次使用 `sprites`、`media`、`actions` 子目录。
 
-| 阶段 | 角色及占用的旧编号 | 武装数，不含初始化器 | 动作组 | 图组 | 语音组 |
+| 阶段 | 角色及新战斗 ID | 武装数，不含初始化器 | 动作组 | 图组 | 语音组 |
 | --- | --- | --- | --- | --- | --- |
 | `trio` | ゲンハ 115、八木澤 116、バチェラ 117 | 24、32、29 | 122～124 | 152～154 | 42～44 |
 | `second` | クーウォン 118、彩音 119、月菜 120 | 14、24、40 | 125～127 | 156～158 | 45～47 |
 | `leviathan` | 玲佳 121、憐 122 | 16、18 | 128～129 | 159～160 | 48～49 |
+| `neko` | やかま進藤 123、清香 124、まじかるひよりん 125、ファウ 126 | 每人 85 | 130～133 | 161～164 | 51～54 |
 
-图组 155 是三批共用的 `TrioEft.spm`。战斗图从原盘 SPR、MZX、GRP 和 WAZ 生成，按八个朝向保留原始帧、裁片、判定和发射点。月菜四套动作按 10、11、3、16 招合并，首领形态保留原始比例。两台リバイアサン单独把战斗裁片、判定和发射点按 3/8 缩放，选机图仍取原始大图。最终打包时从选人表定位两种状态，在透和八台机体的 18 张缩略图外围补白边。
+图组 155 是前三批共用的 `TrioEft.spm`。战斗图从原盘 SPR、MZX、GRP 和 WAZ 生成，按八个朝向保留原始帧、裁片、判定和发射点。月菜四套动作按 10、11、3、16 招合并，首领形态保留原始比例。13 台 BFE 机体的普通、选中缩略图均有白边。
+
+### 两台利维坦
+
+Eight 调用 [leviathan_boss.py](leviathan_boss.py)，从原盘裁片生成 216 × 222 的战斗图，主体为 144 × 144。全图、碰撞框和射击原点统一按 3/4 缩放。旧 3/8 图集不用于二次放大。超过 1024 像素宽的纹理沿实际列边界拆分。基础耐久 820 / 850，常驻装甲参数为 18。普通近战、FC 直接攻击、普通弹和线状攻击分别按旧版的 1.65、1.50、1.80、1.65 倍调整。地狱模式会另设开场耐久。
+
+### PS2 特典四人
+
+Neko 调用 [neko_bundle.py](neko_bundle.py)，从 SLPM-65904 原盘取得四份可操作角色资源。图组 165 为独立的 `NekoEft.spm`。选机图使用原盘片头的角色画面和战斗图，语音按 59、32、37、33 条单独注册。保留第 50 组 `TOORU2`。武装 0～63 为普通武装，64～84 为 FC，85 是带集中线的初始器。清香的卫星炮使用完整的线状激光父段、子段与末端，避免靠墙时反复创建末端。
+
+`target/bfe-neko-input/inputs.json` 记录原盘信息、输入指纹和缓存清单。命中时仍逐项核对文件，内容有变化时保留现场并报错。原盘、外部转换工具和持久素材只读。临时解码目录、未压缩帧和中间 JSON 只在转换时存在。
 
 ### ゲンハ的 v2.0.0 供体
 
@@ -134,17 +145,18 @@ python -B tools/bfe_source/trio_actions.py
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildBfeTrio'
 python -B tools/bfe_source/second_actions.py
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildSecond'
-python -B tools/bfe_source/leviathan_actions.py
+# Eight 自动重建两台利维坦，Neko 使用前一批的实际索引。
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildEight'
-./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest'
+./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildNeko'
+./tools/Invoke-BheChecks.ps1 -Test 'EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest,AppendedRosterTest,QuickExitPluginTest,LeviathanBossTest'
 python -B tools/bfe_source/test_genha_v2.py
 ```
 
-只调整最后两机时，从 `leviathan_actions.py` 开始即可。只调整赤緒强化差分、白边或语音装配时，可直接运行 `testBuildEight`。前一批改动了公共动作时，要顺序更新所有下游动作与封包。每次对照 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀，避免新弹体引用到旧编号。
+只调整两台利维坦时使用 `./tools/Invoke-ModPipeline.ps1 -From Eight`。只改特典四人、早期退场或关卡输入时，从 `-From Neko` 续跑。更改上游公共表后应重建受影响的下游，检查 `Tama02.waz`、`Tama04.waz`、`Laser.waz` 的原始前缀和所有新增引用。
 
 动作脚本依赖 `target/classes` 中的 Java 编解码器。等 Maven 结束再运行脚本，避免重新编译期间读到不完整的类。每次转换的中间 JSON 与二进制都在独立临时目录里处理，正常或异常返回时自动清理。显式请求 `--preview` 时保留本次预览成品。
 
-四份回执依次位于 `target/bfe-playable-builds`、`target/bfe-trio-builds`、`target/bfe-second-builds`、`target/bfe-eight-builds` 下的 `latest.json`。每层成功后仅回收本层旧的受管构建。最终 `05ModBfe.pac` 已含前两批内容，并在 `BatVoice.grp` 的第 50 组单独登记 `TOORU2`。第 41 组 `TOORU` 的 24 条录音仍在 03 中，预留组的 9 条机械声与 4 条剧情短句放在 05 中。后续见[本地交付与回退](../bfe_delivery/README.md)。
+五份回执依次位于 `target/bfe-{playable,trio,second,eight,neko}-builds` 各自的 `latest.json`。每层成功后仅回收本层上一份受管构建。最终 05 以 Neko 累计包为基础。03 中保留第 41 组 `TOORU` 的 24 条录音，05 中独立登记第 50 组 `TOORU2` 的 9 条机械声和 4 条剧情短句。后续见[本地交付与回退](../bfe_delivery/README.md)。
 
 ## 格式参考
 
