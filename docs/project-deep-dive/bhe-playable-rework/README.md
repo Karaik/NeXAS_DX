@@ -7,18 +7,47 @@
 [工坊图文使用说明](../../stage-studio.md#主界面) · [新增机体编号位置图](玩家指南.md#选机位置图) · [四机镜像关卡表](../../stage-studio.md#overdrive-选关表)
 
 - 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包只含六件文件。透的选人和战斗均使用第 41 组。[独立预留声组](相馬透移植.md#语音)只供后续开发使用。
-- 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[相馬透移植](相馬透移植.md)。组合顺序为赤緒、十台 BHE、透、其余八台 BFE。共 20 台移植机体，其中蒼保留隐藏初始器。
+- 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[组合构建](../../../tools/bfe_delivery/README.md)。按赤緒、十台 BHE、透、其余八台 BFE、四台 PS2 特典机的顺序追加 24 台。蒼的初始器仍然隐藏。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
 ## 交付与证据
 
 | 范围 | 记录 |
 | --- | --- |
+| 127 ID、94 格、50 关 | [实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
 | 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [12 月 14 日旧版安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
 | 透的语音 | [第 41 与 50 组](相馬透移植.md#语音) · [本次选人、装备预览与训练记录](../../../src/test/resources/bhe-runtime-evidence-20261215/tooru-groups.json) |
 | 旧版 | [九角色使用说明](使用说明.md) · [实施账本](progress.md) · [10 月实机文本归档](../../../src/test/resources/bhe-runtime-evidence-20261030/README.md) |
+
+## 武装预览实测
+
+127 ID 版的 **24 台新增机体**共检查了 **1,028 项**可见武装。每台机体单独启动一次，按菜单编号依次选中并等待实际发动。全部 24 次都正常退出，未观察到闪退。蒼检查到编号 152，即第 153 项。四名 PS2 特典角色的 344 项全部自动收尾。
+
+| 检查项 | 结果 |
+| --- | ---: |
+| 选中武装与游戏实际发动的机体、编号一致 | 1,028 / 1,028 |
+| 双方回到待机且没有弹体或脚本残留 | 1,020 / 1,028 |
+| 75 秒内未清场，角色已收招且下一项成功发动 | 8 / 1,028 |
+| 可见初始器出现集中线并复位 | 23 / 23 |
+
+下表的装备编号从 0 开始。八项超时都发生在角色收招之后。数量取自下一次预览请求前的记录，保留了追击和持续效果的实际状态。
+
+| 角色 | 编号 | 武装 | 观察到的留场物 | 数量 | 下一项 |
+| --- | ---: | --- | --- | ---: | ---: |
+| ユーリ | 16 | アサシンダガー・速刺 | 命中后留在目标身上的追击匕首 | 1 | 17 |
+| 凪 | 4 | 防壁展開 | 防壁 | 4 | 5 |
+| みさき | 12 | 本気：血水晶のカンオケ | 血水晶 | 10 | 13 |
+| みさき | 17 | 本気：呪い：走行 | 诅咒效果 | 1 | 18 |
+| ヴィルヘルム | 5 | 冷却ビット | 冷却浮游机 | 1 | 6 |
+| 礎 | 5 | 妨害ミサイル | 妨害弹 | 2 | 6 |
+| 蒼 | 121 | アタック・プロクター | 防护装置 | 6 | 122 |
+| 蒼 | 122 | ブースト・プロクター | 防护对象和持续效果 | 2 | 123 |
+
+单独复查「アサシンダガー・速刺」时，`Tama05.waz` 中编号 330 的「アサシンダガー」仍在目标处运行。切换武装后可以继续预览。装备菜单的结果只反映当前预览条件下的发动与收尾，不能据此推断实战命中、连段或不同存档的表现。
+
+[逐人计数与超时记录](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [50 关的 CPU、雷达和退场记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json)
 
 ## 按角色查历史回归
 

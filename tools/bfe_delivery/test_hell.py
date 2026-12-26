@@ -348,6 +348,32 @@ class HellDeliveryTest(unittest.TestCase):
             self.assertEqual(patch_file.read("native.png"), replacement)
             self.assertEqual(patch_file.members["native.png"][2:], (len(replacement), len(replacement)))
 
+    def test_combat_radar_requires_its_own_spm_and_both_uncompressed_images(self):
+        # The menu BMP and the main map do not satisfy the R_/S_ lookups.
+        source = base.ROOT / "src/main/resources/game/bhe/spm/r_mapb06_kouya01.spm"
+        resource = "bhe_mapb06_kouya01"
+        sprite = source.read_bytes().replace(b"mapB06_Kouya01", b"bhe_mapB06_Kouya01")
+
+        def image(width, height):
+            return b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", width, height)
+
+        files = {f"r_{resource}.spm": sprite, f"r_{resource}.png": image(48, 79),
+                 f"s_{resource}.png": image(44, 75)}
+        path = self.root / "radar.pac"
+
+        def check(entries):
+            path.write_bytes(archive(entries))
+            with ExitStack() as stack:
+                return hell.radar_hashes(Archive(path, stack), resource)
+
+        self.assertEqual(files.keys(), check(files).keys())
+        for name in files:
+            with self.assertRaises(ValueError):
+                check({k: v for k, v in files.items() if k != name})
+        for bad in [image(48, 79), image(44, 75) + bytes(200)]:
+            with self.assertRaises(ValueError):
+                check({**files, f"s_{resource}.png": bad})
+
     def test_exact_native_arena_images_and_only_scroll_slot_changes(self):
         extras = self.arena_fixture()
         before = named.check_installed()

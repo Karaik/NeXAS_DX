@@ -7,19 +7,26 @@ from pathlib import Path
 
 from publish import RUNTIME, bounded, load, require, record
 
+ROSTERS = ("original", "eight", "neko", "through-eight", "all")
+
 
 def expected(roster="original"):
-    require(roster in ("original", "eight", "all"), "Unknown roster")
-    rows = {10: [*range(63), *range(65, 88)]}
+    require(roster in ROSTERS, "Unknown roster")
+    rows = {114: [*range(63), *range(65, 88)]}
     for actor, count in enumerate([22, 25, 21, 23, 24, 27, 26, 26, 23, 23, 153], 103):
         rows[actor] = list(range(count))
-    if roster == "eight":
+    if roster in ("eight", "neko"):
         rows.clear()
-    if roster != "original":
+    if roster in ("eight", "through-eight", "all"):
         # Equipment indices are dense for these eight actors. Include the last
         # initializer, even though its successful activation deals no damage.
-        for actor, count in ((77, 25), (76, 33), (65, 30), (56, 15), (33, 25), (39, 41), (53, 17), (35, 19)):
+        for actor, count in ((115, 25), (116, 33), (117, 30), (118, 15), (119, 25), (120, 41), (121, 17), (122, 19)):
             rows[actor] = range(count)
+    if roster in ("neko", "all"):
+        # The four PS2 guests have 64 ordinary weapons, 21 FCs and an
+        # initializer. Include weapon 85 while keeping legacy totals usable.
+        for actor in range(123, 127):
+            rows[actor] = range(86)
     return {(actor, item) for actor, weapons in rows.items() for item in weapons}
 
 
@@ -147,8 +154,8 @@ def collect(names, roster="original"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="+")
-    parser.add_argument("--roster", choices=("original", "eight", "all"), default="original",
-                        help="Tooru + JINKI/BHE only (default), eight additional BFE actors, or both")
+    parser.add_argument("--roster", choices=ROSTERS, default="original",
+                        help="Base imports, eight later BFE units, PS2 guests, the 123-ID roster, or all imports")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     result = collect(args.cases, args.roster)

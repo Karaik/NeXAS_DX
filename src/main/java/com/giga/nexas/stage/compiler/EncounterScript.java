@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.compiler;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
@@ -20,13 +21,13 @@ public final class EncounterScript {
     private static final Map<String, Integer> PILOTS = new HashMap<>();
 
     static {
-        for (int id : HellPilotAi.mekaIds()) PILOTS.put(alias(id), id);
+        for (int id : HellPilotAi.allIds()) PILOTS.put(alias(id), id);
     }
 
     private EncounterScript() {}
 
     public static String alias(int id) {
-        if (!HellPilotAi.supports(id)) return Integer.toString(id);
+        if (!HellPilotAi.allIds().contains(id)) return Integer.toString(id);
         String filename = HellPilotAi.fileName(id);
         return filename.substring(0, filename.lastIndexOf('.'));
     }
@@ -192,7 +193,7 @@ public final class EncounterScript {
 
         private int pilot() throws IOException {
             Integer id = PILOTS.get(peek().toLowerCase(Locale.ROOT));
-            if (id == null) return number("Pilot alias or unit ID", 0, 113);
+            if (id == null) return number("Pilot alias or unit ID", 0, BfeRoster.CAPACITY - 1);
             index++;
             return id;
         }

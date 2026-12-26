@@ -34,7 +34,7 @@ public record HellStage(
     }
 
     /**
-     * mekaId 为组合包 MekaGroup 下标（0～113）。开场机的 x、y 为相对敌阵中心的偏移，
+     * mekaId 为组合包 MekaGroup 下标（0～126）。开场机的 x、y 为相对敌阵中心的偏移，
      * 增援由引擎分配位置，两个偏移均填 0。health 使用脚本生命参数 1～999，energy 为 0～200。
      */
     public record Enemy(int mekaId, int x, int y, int health, int energy) {

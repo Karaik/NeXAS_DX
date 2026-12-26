@@ -19,7 +19,7 @@ import java.util.zip.InflaterInputStream;
 /** 模式 4 只读目录。打开地图和头像时只读取对应成员，每次读完即关闭文件。 */
 public final class PacIndex {
     private static final Charset NAMES = Charset.forName("windows-31j");
-    private record Entry(String name, long offset, int plain, int stored) {}
+    record Entry(String name, long offset, int plain, int stored) {}
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final Path path;
     private final FileTime modified;
@@ -69,6 +69,9 @@ public final class PacIndex {
     private static String key(String name) { return name.toLowerCase(Locale.ROOT); }
     public Collection<String> names() { return entries.values().stream().map(Entry::name).toList(); }
     public boolean contains(String name) { return entries.containsKey(key(name)); }
+
+    Path path() { return path; }
+    Entry entry(String name) { return entries.get(key(name)); }
 
     public void verifySource() throws IOException {
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || length != Files.size(path)

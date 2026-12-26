@@ -4,7 +4,9 @@
 
 桌面窗口标题是 **NeXAS DX Converter**。从 [MainApplication](../src/main/java/com/giga/nexas/MainApplication.java) 启动后，上方的 **Engine** 选择格式分支，**Workspace**、**Hell Script** 和 **BSDX Resources** 切换工作模式。最后一项目前只显示占位提示。
 
-## SFW 纯文字模式
+## 明暗主题与 SFW 纯文字模式
+
+转换器和工坊默认白色，点 **Dark** 或按 **F7** 切换深色。由转换器打开的工坊会同步，独立启动的进程各自设置。可用 `--dark` 以深色启动。
 
 直接运行 `NeXASConverter-SFW.exe` 或 `NeXASStageStudio-SFW.exe`。常规入口可加 `--sfw`。按 **F8** 或点 **SFW**，从转换器打开的工坊会同步切换。独立启动的两个进程各自控制显示。要从第一帧起就不显示游戏图片，请使用 SFW 入口。
 
@@ -55,7 +57,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath 'D:\your-output\Kou.waz'
 
 [查看带编号的主界面](stage-studio.md#主界面)。第一次改关可以从 04 选中关卡，在 12 套用镜像阵形，在 18 调整敌方攻击力，最后按 37–39 导出。
 
-顶部 **Stage Studio** 在独立窗口中打开[可视化关卡编辑器](stage-studio.md)。选择已安装角色 MOD 的游戏目录后，可以在真实地图上拖动开场位置、设置增援条件、保存 JSON，并导出或重新读取一份关卡版 05。默认的 OVERDRIVE 工程用 BHE 地图在原版之后追加 20 关。**Names** 在 EN 和 JP 之间切换，界面保持英文。**Script** 或 Ctrl+E 打开高级和低级两种伪代码视图。
+顶部 **Stage Studio** 在独立窗口中打开[可视化关卡编辑器](stage-studio.md)。选择已安装角色 MOD 的游戏目录后，可以在真实地图上拖动开场位置、设置增援条件、保存 JSON，并导出或重新读取一份关卡版 05。默认的 OVERDRIVE 工程用 BHE 地图在原版之后追加 50 关，配套版本的关卡总数上限为 256。**Names** 在 EN 和 JP 之间切换，界面保持英文。**Script** 或 Ctrl+E 打开高级和低级两种伪代码视图。
 
 ## Hell Script
 

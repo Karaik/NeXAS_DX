@@ -22,7 +22,8 @@ import java.util.Objects;
 
 /** Joins the DX-ready Tooru release with the flat post-Sou build and PS2 voice sources. */
 public final class TooruGraftPipeline {
-    public static final int MEKA_ID = 10; // Sora2 is unused in the DX player and equipment tables.
+    public static final int MEKA_ID = BfeRoster.TOORU;
+    public static final int DONOR_ID = 10; // 供体包使用 Sora2 的位置，仅从此处读取透。
     private static final String ENCODING = "windows-31j";
     private static final Path VANILLA = Path.of("src/main/resources/game/bsdx");
     private final BsdxBinService io = new BsdxBinService();
@@ -65,11 +66,10 @@ public final class TooruGraftPipeline {
         syncMaterials(groups, mek, baseline, output);
         TooruMenu.apply(baseline, donor, resources.resolve("image"), output);
         var weights = read(baseline, "BQMekaMemory.dat", Dat.class);
-        // Use the scheduling weight of the previous appended character for this formerly empty slot.
-        var last = weights.getData().get(groups.getMekaGroupGrp().getMekaList().size() - 1);
-        if (!installed && weights.getData().get(MEKA_ID).get(0).equals(0)) {
-            weights.getData().set(MEKA_ID, new ArrayList<>(last));
+        if (!installed && weights.getData().size() == MEKA_ID) {
+            weights.addRow(new ArrayList<>(weights.getData().get(MEKA_ID - 1)));
         }
+        if (weights.getData().size() != MEKA_ID + 1) throw new IOException("Tooru budget table mismatch");
         write(output, "BQMekaMemory.dat", weights);
         // Only the files explicitly shipped with this mod belong to its media set. Extra files
         // in a user's extraction directory must not shadow the assembled game.
@@ -88,12 +88,15 @@ public final class TooruGraftPipeline {
     }
 
     private boolean registerActor(MekaGroupGrp table, Path donor) throws IOException {
-        var existing = table.getMekaList().get(MEKA_ID);
-        var source = read(donor, "MekaGroup.grp", MekaGroupGrp.class).getMekaList().get(MEKA_ID);
+        var source = read(donor, "MekaGroup.grp", MekaGroupGrp.class).getMekaList().get(DONOR_ID);
         if (!"TOORU".equals(source.getMekaCodeName())) throw new IOException("Tooru release not found");
-        if (existing.equals(source)) return true;
-        if (!"SORA2".equals(existing.getMekaCodeName())) throw new IOException("Sora2 slot is in use");
-        table.getMekaList().set(MEKA_ID, source);
+        var list = table.getMekaList();
+        if (list.size() == MEKA_ID + 1 && list.get(MEKA_ID).equals(source)) return true;
+        if (list.size() != MEKA_ID || !"SORA2".equals(list.get(DONOR_ID).getMekaCodeName())
+                || list.stream().anyMatch(r -> "TOORU".equalsIgnoreCase(r.getMekaCodeName()))) {
+            throw new IOException("Expected an intact post-Sou roster before Tooru");
+        }
+        list.add(source);
         return false;
     }
 

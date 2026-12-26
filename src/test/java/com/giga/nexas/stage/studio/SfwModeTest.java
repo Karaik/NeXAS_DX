@@ -53,12 +53,59 @@ class SfwModeTest {
                 f8(view);
                 assertFalse(view.sfw());
                 assertNotNull(view.lookup(".map-tools"));
+                window.getScene().getStylesheets().add(StageStudioApplication.stylesheet());
+                view.applyCss();
+                view.layout();
+                for (String id : List.of("#theme-toggle", "#sfw-toggle")) {
+                    var toggle = (ToggleButton) view.lookup(id);
+                    assertTrue(toggle.getWidth() >= toggle.prefWidth(-1) - 1, id);
+                }
                 assertFalse(window.getIcons().isEmpty());
                 f8(view);
                 assertTextOnly(view);
                 assertEquals(2, view.unit());
                 assertEquals(project, view.project());
                 assertFalse(view.dirty());
+            } finally {
+                view.close();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void whiteByDefaultAndThemeSwitchDoesNotResetAnInlineDraft() throws Exception {
+        onFx(() -> {
+            var session = new SfwMode(List.of("--sfw"));
+            assertFalse(session.theme().dark());
+            var view = new StudioView(new Stage(), StageProject.example(), session);
+            try {
+                var scene = new Scene(view, 1440, 900);
+                scene.getStylesheets().add(StageStudioApplication.stylesheet());
+                assertTextOnly(view);
+                var field = source(view);
+                var toggle = (ToggleButton) view.lookup("#theme-toggle");
+                var original = view.project();
+                assertEquals(javafx.scene.paint.Color.WHITE,
+                        field.getBackground().getFills().get(0).getFill());
+                field.setText("// work in progress\n" + field.getText());
+                field.selectRange(3, 7);
+                String draft = field.getText();
+                toggle.fire();
+                assertTextOnly(view);
+                assertTrue(session.theme().dark());
+                assertEquals(javafx.scene.paint.Color.web("#101924"),
+                        field.getBackground().getFills().get(0).getFill());
+                assertEquals(draft, field.getText());
+                assertEquals("work", field.getSelectedText());
+                assertEquals(original, view.project());
+                assertTrue(view.lookup("#export").isDisabled());
+                view.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F7,
+                        false, false, false, false));
+                assertFalse(toggle.isSelected());
+                assertFalse(session.theme().dark());
+                assertEquals(draft, field.getText());
+                assertTrue(new SfwMode(List.of("--dark")).theme().dark());
             } finally {
                 view.close();
             }
@@ -81,6 +128,8 @@ class SfwModeTest {
                 assertTextOnly(view);
                 assertTextOnly(root);
                 assertTrue(main.getSfwToggle().isSelected());
+                main.getThemeToggle().fire();
+                assertTrue(((ToggleButton) view.lookup("#theme-toggle")).isSelected());
                 assertNull(main.getHellMapPreviewImageView().getImage());
                 var before = view.project();
                 var code = source(view);
@@ -93,7 +142,7 @@ class SfwModeTest {
                 assertEquals("bad code", code.getText());
                 assertTrue(view.lookup("#export").isDisabled());
                 assertEquals(before, view.project());
-                code.setText(original.replace("level 101", "level 93"));
+                code.setText(original.replace("level " + view.stage().level(), "level 93"));
                 button(view, "Low-level").fire();
                 assertTrue(code.getText().contains("InitDeployMek("));
                 button(view, "Apply").fire();

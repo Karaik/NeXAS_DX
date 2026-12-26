@@ -12,7 +12,7 @@ class ScriptDraftTest {
     void switchConvertsEditsButKeepsSourceUntilItIsStale() throws Exception {
         var original = StageProject.example().stages().get(0);
         var draft = new ScriptDraft(original);
-        String changed = "// tuning\n" + draft.text().replace("level 101", "level 79").replace("music 48", "music 4");
+        String changed = "// tuning\n" + draft.text().replace("level " + original.level(), "level 79").replace("music 48", "music 4");
         draft.convert(LOW, changed);
         assertEquals(LOW, draft.language());
         assertTrue(draft.text().contains("BGMPlay(4,"));
@@ -23,7 +23,7 @@ class ScriptDraftTest {
         draft.convert(HIGH, draft.text().replace("BGMPlay(4,", "BGMPlay(8,"));
         assertTrue(draft.text().contains("music 8"));
         assertEquals(79, draft.check(draft.text()).level());
-        assertEquals(101, original.level());
+        assertEquals(StageProject.example().stages().get(0).level(), original.level());
         assertEquals(original.title(), draft.check(draft.text()).title());
         draft.reset();
         assertFalse(draft.hasEdits(draft.text()));

@@ -419,7 +419,7 @@ function bgButtonAvailable(command) {
   const begin=bgPointer(0xBF228C), end=bgPointer(0xBF2290);
   if(begin.isNull()||end.sub(begin).toInt32()<12*(command+1)) return false;
   const button=begin.add(command*12).readPointer(); if(button.isNull()) return false;
-  if(command===789 && button.add(0x198).readU8()!==0) return false;
+  if(command===789 && !button.readPointer().equals(bgGlobal(0x7E8194)) && button.add(0x198).readU8()!==0) return false;
   const table=button.readPointer();
   const get=(offset)=>new NativeFunction(table.add(offset).readPointer(),offset===0xBC?'uint8':'int',['pointer'],'thiscall')(button);
   return get(0xBC)!==0 && get(0xD0)===0 && (get(0xD8)&bgU32(0x879A10))!==0 && (get(0xDC)&bgU32(0x876F50))!==0;
@@ -473,7 +473,7 @@ function bgTemplateScrollWeapon(sys,weapon,pageStage='template_weapon_page') {
   const begin=list.add(0x488).readPointer(),end=list.add(0x48C).readPointer();
   const records=bgPointer(0x875FA0),recordEnd=bgPointer(0x875FA4),count=end.sub(begin).toInt32()/4;
   const recordCount=recordEnd.sub(records).toInt32()/96;
-  const inventory=pageStage==='preview_page'&&bgCurrentTemplate.player_meka===10&&!bgTemplateScrollWeapon.inventorySent?[]:null;
+  const inventory=pageStage==='preview_page'&&bgCurrentTemplate.player_meka===114&&!bgTemplateScrollWeapon.inventorySent?[]:null;
   let index=-1;
   for(let i=0;i<count;i++) {
     const row=begin.add(i*4).readS32();
@@ -624,7 +624,7 @@ function bgTemplateTick(sys,now) {
     else if(bgTemplateTrainingReady()) bgTemplateOpen(sys,[74],'training');
   } else if(stage==='template_actor_menu') {
     if(bgTemplateActorMenu().isNull()) return;
-    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&button.add(0x1A0).readS32()===bgCurrentTemplate.player_meka);
+    const command=bgTemplateFindButton(697,790,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&button.add(0x1A0).readS32()===bgCurrentTemplate.player_meka);
     if(command===null) return;
     bgTemplateFocus(sys,command,'template_actor_focus');
   } else if(stage==='template_actor_focus') {

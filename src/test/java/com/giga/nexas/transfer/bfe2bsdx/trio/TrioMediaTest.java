@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TrioMediaTest {
     private static final String ENCODING = "windows-31j";
     private static final List<String> NAMES = List.of("Genha", "Yagisawa", "Bachelor");
-    private static final int[] IDS = {77, 76, 65};
+    private static final int[] IDS = {115, 116, 117};
     private static final Path MEDIA = Path.of(System.getProperty("bfe.resourceRoot",
             "D:/BDY/NeXAS_Resources/bfe_resources")).resolve("trio/media");
     private final BsdxBinService codec = new BsdxBinService();
@@ -55,17 +55,14 @@ public class TrioMediaTest {
         var people = read(output, "MekaPilot.dat", Dat.class);
         var newGrid = read(output, "SelectMekaMenuMeka.spm", Spm.class);
         var newPortraits = read(output, "MekaPilot.spm", Spm.class);
-        int[] oldSlots = {95, 94, 73}, pilotRows = {27, 34, 35};
         for (int i = 0; i < IDS.length; i++) {
-            int row = i + 36;
-            assertEquals(IDS[i], before.getData().get(oldSlots[i]).get(0));
-            before.getData().set(oldSlots[i], before.getData().get(row));
-            before.getData().set(row, List.of(IDS[i], 99 + i, -1));
-            pilots.getData().set(pilotRows[i], List.of(IDS[i]));
+            int row = i + 82;
+            before.getData().add(row, List.of(IDS[i], 110 + i, -1));
+            pilots.addRow(List.of(IDS[i]));
             String name = NAMES.get(i);
             String lower = name.toLowerCase(Locale.ROOT), upper = name.toUpperCase(Locale.ROOT);
-            assertEquals(List.of("s_" + lower + "_1.png", "s_" + lower + "_2.png"), images(newGrid, 99 + i));
-            assertEquals(List.of(upper + "_STAND.png", upper + "_MEKA.png"), images(newPortraits, pilotRows[i]));
+            assertEquals(List.of("s_" + lower + "_1.png", "s_" + lower + "_2.png"), images(newGrid, 110 + i));
+            assertEquals(List.of(upper + "_STAND.png", upper + "_MEKA.png"), images(newPortraits, row));
             for (String prefix : List.of("C", "G", "M")) {
                 var panel = read(output, prefix + "_" + name + ".spm", Spm.class);
                 var source = read(base, prefix + "_Tooru.spm", Spm.class);
@@ -79,13 +76,11 @@ public class TrioMediaTest {
             }
         }
         assertEquals(before.getData(), menu.getData());
-        assertEquals(99, menu.getData().stream().map(row -> row.get(0)).distinct().count());
+        assertEquals(114, menu.getData().stream().map(row -> row.get(0)).distinct().count());
         assertEquals(pilots.getData(), people.getData());
         assertEquals(grid.getAnimData(), newGrid.getAnimData().subList(0, grid.getNumAnimData()));
         for (int i = 0; i < portraits.getNumAnimData(); i++) {
-            if (!Set.of(27, 34, 35).contains(i)) {
-                assertEquals(portraits.getAnimData().get(i), newPortraits.getAnimData().get(i));
-            }
+            assertEquals(portraits.getAnimData().get(i), newPortraits.getAnimData().get(i));
         }
         assertFalse(Files.exists(output.resolve("Meka.dat")));
         assertFalse(Files.exists(output.resolve("WeaponEquip.dat")));

@@ -1,6 +1,8 @@
 package com.giga.nexas.bhe2bsdx.byJinki;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.stage.studio.StageExporter;
+import com.giga.nexas.stage.studio.StageProject;
 import com.giga.nexas.transfer.bfe2bsdx.SouBaseline;
 import com.giga.nexas.transfer.bfe2bsdx.trio.TrioBuild;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,39 @@ public class TestBfeTrioRunner {
         buildBatch(TrioBuild.Batch.EIGHT);
     }
 
+    @Test
+    void testBuildNeko() throws Exception {
+        buildBatch(TrioBuild.Batch.NEKO);
+    }
+
+    /** 准备独立的 PS2 特典输入。只读上游交接点，所有缓存、临时文件与产物都在 target 内。 */
+    private static TrioBuild.Result buildNeko(Path root, Path baseline, Path exe, Path output) throws Exception {
+        var tooru = SouBaseline.receipt();
+        SouBaseline.fromReceipt(tooru);
+        var full = new ObjectMapper().readTree(tooru.toFile());
+        var assets = Path.of(full.required("assetRoot").asText()).toRealPath();
+        assertTrue(assets.startsWith(root.resolve("target/bfe-playable-builds")));
+        var command = new ProcessBuilder("python", "-B", "tools/bfe_source/neko_bundle.py",
+                "--tooru", assets.toString(), "--eight", baseline.toString());
+        prepare(root, command);
+        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(), output, assets);
+    }
+
+    private static void prepare(Path root, ProcessBuilder command) throws Exception {
+        var temp = root.resolve("target/bhe-tmp");
+        java.nio.file.Files.createDirectories(temp);
+        for (String key : java.util.List.of("TEMP", "TMP", "TMPDIR")) {
+            command.environment().put(key, temp.toString());
+        }
+        command.environment().put("PYTHONIOENCODING", "utf-8");
+        command.redirectErrorStream(true);
+        var python = command.start();
+        try (var log = python.inputReader(java.nio.charset.StandardCharsets.UTF_8)) {
+            log.lines().forEach(System.out::println);
+        }
+        assertEquals(0, python.waitFor(), "PS2 input preparation failed");
+    }
+
     private void buildBatch(TrioBuild.Batch batch) throws Exception {
         var root = Path.of("").toRealPath();
         String kind = batch.name().toLowerCase(java.util.Locale.ROOT);
@@ -34,6 +69,7 @@ public class TestBfeTrioRunner {
             case TRIO -> "full";
             case SECOND -> "trio";
             case EIGHT -> "second";
+            case NEKO -> "eight";
         };
         String parent = "bfe-" + (prior.equals("full") ? "playable" : prior) + "-builds";
         try (var build = ManagedPlayableBuild.start(root, "target/bfe-" + kind + "-builds", System.err::println)) {
@@ -60,6 +96,7 @@ public class TestBfeTrioRunner {
                 var result = switch (batch) {
                     case TRIO -> TrioBuild.build(baseline, source, media, destination);
                     case SECOND -> TrioBuild.buildSecond(baseline, source, media, destination);
+                    case NEKO -> buildNeko(root, baseline, source, destination);
                     case EIGHT -> {
                         // 透和赤緒的散件来自同一条链的全量包，不能误用另一套安装目录。
                         Path first = Path.of(previous.required("trioBuild").asText()).toRealPath();
@@ -71,10 +108,19 @@ public class TestBfeTrioRunner {
                         SouBaseline.fromReceipt(full);
                         Path assets = Path.of(json.readTree(full.toFile()).required("assetRoot").asText()).toRealPath();
                         assertTrue(assets.startsWith(tooru));
+                        // Rebuild both boss sheets from the original full-resolution
+                        // cuts. None of the older 3/8-scale inputs are overwritten.
+                        Path boss = build.runRoot().resolve("boss");
+                        prepare(root, new ProcessBuilder("python", "-B", "tools/bfe_source/leviathan_boss.py",
+                                "--output", boss.toString(), "--media", media.toString()));
                         yield TrioBuild.buildEight(baseline, source, media, destination, assets,
-                                Path.of("src/main/resources/game/bfe/ps2"));
+                                Path.of("src/main/resources/game/bfe/ps2"), boss);
                     }
                 };
+                if (batch == TrioBuild.Batch.NEKO) {
+                    StageExporter.writeCampaign(root.resolve("src/main/resources/game/bsdx"), result.assets(),
+                            StageProject.example(), destination.resolve("overdrive"));
+                }
                 TestBheByJinkiRunner.finishBuild(build, source, hash, result.assets(), result.exe(),
                         result.pac(), true, Map.of(
                                 "packageKind", kind,

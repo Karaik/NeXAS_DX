@@ -1,6 +1,6 @@
-"""Migrate a first-trio release or refresh an installed named eight-player release.
+"""Migrate a first-trio release or refresh an installed named roster release.
 
-  python -B tools/bfe_delivery/named.py inspect --build target/bfe-eight-builds/<run>/build.json
+  python -B tools/bfe_delivery/named.py inspect --build target/bfe-neko-builds/<run>/build.json
   python -B tools/bfe_delivery/named.py generate --build <build.json> --guide <guide.md> --evidence <evidence.json> --case <case-name>
   python -B tools/bfe_delivery/named.py verify --candidate target/bfe-second-tmp/named-delivery/<run>/candidate.json
   python -B tools/bfe_delivery/named.py install --candidate <candidate.json>
@@ -26,7 +26,7 @@ from publish import (BUILD, EXE, MANUAL, ROOT, SWITCH, TARGET, bounded, info, js
                      load, record, rel, textbytes, write_once)
 
 
-BUILDS = TARGET / "bfe-eight-builds"
+BUILDS = TARGET / "bfe-neko-builds"
 INIT = TARGET / "bhe-init-build"
 HELL = TARGET / "hell-builds"
 NAMED = TARGET / "bfe-second-tmp/named"
@@ -112,15 +112,23 @@ def check_config(old_path, new_path):
 def build_sources(build):
     build = bounded(build, BUILDS)
     run = build.parent
-    require(build.name == BUILD and run.parent == BUILDS, "Expected managed eight-player run/build.json")
+    require(build.name == BUILD and run.parent == BUILDS, "Expected managed PS2 bonus run/build.json")
     owner = load(bounded(run / ".bhe-playable-owned.json", run))
     data = load(build)
     require(owner["schema"] == "nexas.bhe-playable-managed/v1" and owner["state"] == "COMPLETE"
             and Path(owner["projectRoot"]) == ROOT and Path(owner["buildsRoot"]) == BUILDS
             and owner["runName"] == run.name and Path(data["buildRoot"]) == run
-            and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete eight-player build")
-    require(data["packageKind"] == "eight" and data["sourceExeSha256"] == second.SECOND_EXE,
-            "Unexpected eight-player build or input executable")
+            and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete PS2 bonus build")
+    # Keep the original Eight handoff verifiable for existing installed releases.
+    if data["packageKind"] == "neko":
+        require("eightBuild" in data, "Unexpected PS2 bonus handoff")
+        from verify_assembly import upstream
+        prior = upstream(data, "eightBuild", "eight")
+        require(record(bounded(prior["exe"], Path(prior["buildRoot"])))["sha256"] == prior["exeSha256"],
+                "Unexpected input executable")
+    else:
+        require(data["packageKind"] == "eight" and data["sourceExeSha256"] == second.SECOND_EXE,
+                "Unexpected eight-player build or input executable")
     src = {k: bounded(data[k], run) for k in ("exe", "pac", "assetRoot")}
     require(src["exe"].name == EXE and src["pac"].name == PATCH and "alternateVoicePac" not in data,
             "Expected one 05ModBfe archive and BaldrSky.exe")
@@ -169,6 +177,9 @@ def inspect(build):
     previous = installed_base()
     files = previous["gameFiles"]
     src = build_sources(build)
+    if "eightUpdate" in previous and (src["assetRoot"].parent / "overdrive").is_dir():
+        import roster
+        return roster.inspect(build, src, previous)
     if "eightUpdate" in previous:
         old = previous["eightUpdate"]
         require(record(src["exe"]) == files[EXE], "A 05-only refresh cannot change the EXE")
@@ -221,7 +232,7 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
-        title = "八机验收记录"
+        title = "新增机体验收记录" if load(build).get("packageKind") == "neko" else "八机验收记录"
         if build.parent.parent == HELL:
             title = "关卡工程（本版未实测）" if no_runtime else "地狱关卡验收记录"
         elif build.parent.parent == INIT / "runs":
@@ -247,6 +258,9 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
         release["hellUpdate"] = src["hellUpdate"]
     legacy = refresh and "alternate" in previous["eightUpdate"]
     before = (MANUAL, BUILD, LIVE) if refresh else REPLACE + OLD_PATCH
+    if refresh and files[EXE] != previous["gameFiles"][EXE]:
+        require("hellUpdate" in src and build.parent.parent == BUILDS, "Expected a matched roster and program")
+        before += ("game/" + EXE,)
     if legacy:
         before += (SWITCH, PATCH, "game/" + VOICE if (base.RELEASE / "game" / VOICE).exists() else VOICE)
     inputs = dict(build=rel(build), guide=rel(guide), guideSha256=record(guide)["sha256"], evidence=rel(evidence),
@@ -404,6 +418,8 @@ def changes(args, receipt):
         return REPLACE, OLD_PATCH, True
     before = args["before"]
     metadata = (BUILD,) if before[MANUAL]["sha256"] == receipt["manualSha256"] else (MANUAL, BUILD)
+    if "game/" + EXE in before:
+        metadata += ("game/" + EXE,)
     retired = tuple(name for name in (SWITCH, VOICE, "game/" + VOICE, PATCH) if name in before)
     replace_live = before[LIVE] != receipt["gameFiles"][PATCH]
     outgoing = retired + ((LIVE,) if replace_live else ())
@@ -418,8 +434,9 @@ def install(path):
     root, files = base.RELEASE, receipt["gameFiles"]
     replace_files, outgoing, replace_live = changes(args, receipt)
     changed = {MANUAL: manual, BUILD: jsonbytes(receipt)}
-    if not args["refresh"]:
+    if "game/" + EXE in replace_files:
         changed["game/" + EXE] = verified_bytes(src["exe"], files[EXE])
+    if not args["refresh"]:
         changed["game/" + CONFIG] = verified_bytes(src["config"], files[CONFIG])
         check_config(root / "game" / CONFIG, src["config"])
     patch = verified_bytes(src["pac"], files[PATCH]) if replace_live else None

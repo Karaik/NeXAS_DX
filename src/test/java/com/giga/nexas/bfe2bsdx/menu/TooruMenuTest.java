@@ -52,6 +52,8 @@ class TooruMenuTest {
         var menu = spm(output, "SelectMekaMenuMeka");
         var oldMenu = spm(baseline, "SelectMekaMenuMeka");
         int animation = oldMenu.getNumAnimData();
+        int slot = dat(baseline, "MekaPilot").getData().size();
+        int id = dat(baseline, "WeaponEquip").getData().size();
         assertEquals(animation + 1, menu.getNumAnimData());
         assertEquals(oldMenu.getAnimData(), menu.getAnimData().subList(0, animation));
         assertEquals(oldMenu.getPageData(), menu.getPageData().subList(0, oldMenu.getNumPageData()));
@@ -68,21 +70,21 @@ class TooruMenuTest {
         for (String file : List.of("C_TOORU.png", "MG_Tooru.png", "SG_Tooru.png", "M_Tooru.png")) {
             assertEquals(-1L, Files.mismatch(IMAGES.resolve(file), output.resolve(file)), file);
         }
-        assertEquals(List.of(10, animation, -1), dat(output, "SelectMekaMenu").getData().get(35));
-        assertEquals(List.of(10), dat(output, "MekaPilot").getData().get(26));
+        assertEquals(List.of(id, animation, -1), dat(output, "SelectMekaMenu").getData().get(slot));
+        assertEquals(List.of(id), dat(output, "MekaPilot").getData().get(slot));
         assertEquals(List.of(0, 1, 2, 3, 4, 8, 10, 12, 18, 19, 32, 39, 66, 87),
-                dat(output, "WeaponEquip").getData().get(10));
+                dat(output, "WeaponEquip").getData().get(id));
         var oldMeka = dat(baseline, "Meka").getData();
         var meka = dat(output, "Meka").getData();
         assertEquals(oldMeka, meka.subList(0, oldMeka.size()));
-        assertEquals(List.of(10, 150), meka.get(oldMeka.size()));
+        assertEquals(List.of(id, 150), meka.get(oldMeka.size()));
         var pilot = spm(output, "MekaPilot");
-        assertEquals("TOORU_STAND.png", image(pilot, 26, 0));
-        assertEquals("TOORU_MEKA.png", image(pilot, 26, 1));
+        assertEquals("TOORU_STAND.png", image(pilot, slot, 0));
+        assertEquals("TOORU_MEKA.png", image(pilot, slot, 1));
         for (int pattern = 0; pattern < 2; pattern++) {
-            String name = image(pilot, 26, pattern);
+            String name = image(pilot, slot, pattern);
             assertEquals(-1L, Files.mismatch(IMAGES.resolve(name), output.resolve(name)));
-            int page = pilot.getAnimData().get(26).getPatData().get(pattern).getPageNo().get(0);
+            int page = pilot.getAnimData().get(slot).getPatData().get(pattern).getPageNo().get(0);
             var frame = pilot.getPageData().get(page);
             var chip = frame.getChipData().get(0);
             assertEquals(frame.getPageRect(), chip.getDstRect());
@@ -91,20 +93,14 @@ class TooruMenuTest {
         }
         var oldPilot = spm(baseline, "MekaPilot");
         for (int i = 0; i < oldPilot.getNumAnimData(); i++) {
-            if (i != 26) assertEquals(oldPilot.getAnimData().get(i), pilot.getAnimData().get(i));
+            assertEquals(oldPilot.getAnimData().get(i), pilot.getAnimData().get(i));
         }
         for (String table : List.of("SelectMekaMenu", "MekaPilot", "WeaponEquip")) {
-            int replaced = switch (table) {
-                case "SelectMekaMenu" -> 35;
-                case "MekaPilot" -> 26;
-                default -> 10;
-            };
             var old = dat(baseline, table).getData();
-            var updated = dat(output, table).getData();
-            assertEquals(old.size(), updated.size());
-            for (int i = 0; i < old.size(); i++) {
-                if (i != replaced) assertEquals(old.get(i), updated.get(i));
-            }
+            var updated = new java.util.ArrayList<>(dat(output, table).getData());
+            assertEquals(old.size() + 1, updated.size());
+            updated.remove(table.equals("WeaponEquip") ? id : slot);
+            assertEquals(old, updated, table);
         }
         Path second = temp.resolve("second");
         TooruMenu.apply(output, donor, IMAGES, second);

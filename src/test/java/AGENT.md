@@ -11,16 +11,16 @@
 | 任务 | 建议入口与依赖 |
 | --- | --- |
 | 完整构建 | [Invoke-ModPipeline.ps1](../../../tools/Invoke-ModPipeline.ps1) → `TestModPipeline#assemble`，读取已准备的原版、外部素材与动作 |
-| 验收已有成品 | 加 `-VerifyInstalled`，或单独运行 `python -B tools/bfe_delivery/verify_assembly.py`，需要已安装命名版与受管八机结果 |
+| 验收已有成品 | 加 `-VerifyInstalled`，或单独运行 `python -B tools/bfe_delivery/verify_assembly.py`，需要已安装命名版与受管 Neko 结果 |
 | 指定测试 | [Invoke-BheChecks.ps1](../../../tools/Invoke-BheChecks.ps1) 的 `-Test` 接受逗号分隔的类名和 `Class#method`，`-Heap` 控制测试 JVM 堆 |
 | BHE 局部改动 | `BheAssetWorkspaceTest,LayeredAssetDeliveryTest,ImportStaticAssetsStepBheOutputTest` |
 | 交接和回收 | `ModPipelinePlanTest,BheCheckpointTest,InventoryDigestsTest,ManagedPlayableBuildTest` |
 | 原生 PAC 与解压验证 | `PacUtilExecutionTest,PacDeliveryVerifierTest` |
-| 完成四段后 | `EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest` |
+| 完成五段后 | `EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest,AppendedRosterTest,LeviathanBossTest,QuickExitPluginTest` |
 | 追加地狱关卡、AI 与关卡工坊 | `HellStageCompilerTest,OverdriveTest,HellPilotAiTest,StudioTest`，实机范围与原生菜单见[Stage Studio](../../../docs/stage-studio.md) |
 | 游戏内动作验收 | [后台测试说明](../../../tools/bhe_background_test/README.md)，使用隔离存档和受管进程 |
 
-角色流水线沿用 V2 → 月詠 → Followup → 透 → BFE 三批的顺序。完整发行回执位于 `target/bfe-{playable,trio,second,eight}-builds/latest.json`。单机体、单资源编辑和调试输出见[交付手册](../../../tools/bfe_delivery/README.md)。桌面 JAR 不含测试调度器。
+角色流水线沿用 V2 → 月詠 → Followup → 透 → Trio → Second → Eight → Neko 的顺序。完整发行回执位于 `target/bfe-{playable,trio,second,eight,neko}-builds/latest.json`。单机体、单资源编辑和调试输出见[交付手册](../../../tools/bfe_delivery/README.md)。桌面 JAR 不含测试调度器。
 
 ---
 

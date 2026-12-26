@@ -21,18 +21,22 @@ class ModPipelinePlanTest {
                 default -> "EIGHT";
             }, ModPipelinePlan.availableFrom(target, "Eight").get(0));
         }
+        assertEquals("EIGHT", ModPipelinePlan.availableFrom(target, "Neko").get(0));
+        Files.createFile(Files.createDirectory(target.resolve("bfe-eight-builds")).resolve("latest.json"));
+        assertEquals("NEKO", ModPipelinePlan.availableFrom(target, "Neko").get(0));
         assertEquals("MISAKI", ModPipelinePlan.availableFrom(target, "Misaki").get(0));
         assertEquals("TOORU", ModPipelinePlan.availableFrom(target, "Tooru").get(0));
     }
 
     @Test void resumesAtTheRequestedBatchIncludingItsConsumers() {
-        assertEquals(List.of("TRIO", "SECOND", "EIGHT"), ModPipelinePlan.from("Trio"));
-        assertEquals(List.of("SECOND", "EIGHT"), ModPipelinePlan.from("second"));
-        assertEquals(List.of("EIGHT"), ModPipelinePlan.from("EIGHT"));
-        assertEquals(List.of("JINKI", "TRIO", "SECOND", "EIGHT"), ModPipelinePlan.from("Jinki"));
-        assertEquals(List.of("TOORU", "TRIO", "SECOND", "EIGHT"), ModPipelinePlan.from("Tooru"));
-        assertEquals(List.of("SOU", "TRIO", "SECOND", "EIGHT"), ModPipelinePlan.from("Sou"));
-        assertEquals(List.of("NAGI", "TRIO", "SECOND", "EIGHT"), ModPipelinePlan.from("Nagi"));
+        assertEquals(List.of("TRIO", "SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("Trio"));
+        assertEquals(List.of("SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("second"));
+        assertEquals(List.of("EIGHT", "NEKO"), ModPipelinePlan.from("EIGHT"));
+        assertEquals(List.of("JINKI", "TRIO", "SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("Jinki"));
+        assertEquals(List.of("TOORU", "TRIO", "SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("Tooru"));
+        assertEquals(List.of("SOU", "TRIO", "SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("Sou"));
+        assertEquals(List.of("NAGI", "TRIO", "SECOND", "EIGHT", "NEKO"), ModPipelinePlan.from("Nagi"));
+        assertEquals(List.of("NEKO"), ModPipelinePlan.from("Neko"));
         assertThrows(IllegalArgumentException.class, () -> ModPipelinePlan.from("typo"));
     }
 }

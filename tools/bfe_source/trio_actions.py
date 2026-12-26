@@ -87,7 +87,7 @@ def spr(source):
 
 
 class Sounds(SeMap):
-    def __init__(self, base, se_group, bank):
+    def __init__(self, base, se_group, bank, *overlays):
         items = glist(se_group)[SE_CATEGORY]["seItems"]
         super().__init__(bfe_waz.FIELDS["enums"]["se"]["names"], SE_CATEGORY, len(items))
         self.bank = bank
@@ -95,7 +95,7 @@ class Sounds(SeMap):
         for i, item in enumerate(items):
             name = item.get("seFileName", "")
             if name.upper().startswith("BFE_"):
-                require((base / (name + ".ogg")).is_file(), name)
+                require(any((layer / (name + ".ogg")).is_file() for layer in (base, *overlays)), name)
                 self.existing[name[4:].lower()] = i
 
     def get(self, idx):
@@ -185,6 +185,10 @@ class Actions:
     catalog = staticmethod(catalog)
     sprites = SPRITES
     projectiles = Projectiles
+    # The PS2 bonus disc uses its own effect bank and projectile numbers.
+    effect_id = EFFECT_SPM
+    effect_sprites = SPRITES / "EFFECT"
+    effect_file = "TrioEft.spm.json"
     label = "ＢＦ三機"
 
     def __init__(self, dx, base, disc):
@@ -204,8 +208,8 @@ class Actions:
                     group[i]["param"] == len(self.shared[i]["skillList"]), f"{name} registry")
         self.lib = Lib(dx["Kou.waz"], dx["Term.grp"]["termList"], extra=list(self.shared.values()))
         with patch.object(bfe2bsdx_effmap, "load", return_value=effects(self.shared)):
-            self.fx = self.projectiles(self.lib, spr("EFFECT"), tama, self.sounds, self.report,
-                                       self.shared, SHARED_WAZ, EFFECT_SPM, BULLET_FILE, EFFECT_FILE,
+            self.fx = self.projectiles(self.lib, read_json(self.effect_sprites / "effect.spr.json"), tama, self.sounds, self.report,
+                                       self.shared, SHARED_WAZ, self.effect_id, BULLET_FILE, EFFECT_FILE,
                                        LASER_FILE, dx["Kou.waz"], label=self.label)
         self.fx.wire = next(o for o in objects(kou_skill(dx, 38), 48)
                             if (effect_target(o) or (-1,))[0] == LASER_FILE)
@@ -313,14 +317,14 @@ class Actions:
     def verify(self, manifest, models):
         """Check the complete newly generated graph, never editing inherited actions."""
         require(not self.report.items["DROPPED"], "Unresolved laser chain")
-        effect_spm = read_json(SPRITES / "EFFECT/TrioEft.spm.json")
+        effect_spm = read_json(self.effect_sprites / self.effect_file)
         counts = [len(g.get("seItems") or []) for g in glist(self.dx["SeGroup.grp"])]
         counts[SE_CATEGORY] += len(self.sounds.items)
         additions = {}
         for group, skills in self.fx.appended.items():
             start = len(self.shared[group]["skillList"]) - len(skills)
             for i, action in enumerate(skills, start):
-                check_patterns(action, effect_spm, EFFECT_SPM)
+                check_patterns(action, effect_spm, self.effect_id)
                 check_sounds(action, counts)
                 additions[group, i] = action
         used = set()

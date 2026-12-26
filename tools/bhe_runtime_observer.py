@@ -23,6 +23,20 @@ SECOND_COMPATIBILITY_EXE_SHA256 = "4f5832e6bd5b950c60538130cdf410c513b879fa5b774
 LEVIATHAN_EXE_SHA256 = "4eae53c9420cf6bd79c038a884d07f2653fe20580b3bdd9cb2fe74ec3ca094ba"
 # The working-slot fix changes no gameplay, voice or replay observation sites.
 EIGHT_TRAINING_EXE_SHA256 = "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b56d948e4741381"
+APPENDED_TOORU_EXE_SHA256 = "8ed55d3147994cee785acc0680cc59971bc65d850503aea1f4c1336ff882a8c2"
+APPENDED_TRIO_EXE_SHA256 = "a21574e3f73e140adf19ab7bd49c680363eab58e4be44bf73367b3c0c7ca328e"
+APPENDED_SECOND_EXE_SHA256 = "d46be3aeeab30631792af707cd5dd93dca32e7e2733f44de1c31f35099810821"
+PAGED_TOORU_EXE_SHA256 = "c736607db1f0e2190e061087068fac6aa7b038e56649880187b7f7e3fb34ba5d"
+PAGED_TRIO_EXE_SHA256 = "0674a41f671176d05fe55d86c5ca9b670486b33262a6dcddc6200a859dc20c07"
+PAGED_SECOND_EXE_SHA256 = "b70a3724603e7d37ae9c3472f784576402dd97f5c319ad835c72fe5692ace30f"
+PAGED_ROSTER_EXE_SHA256 = "69aa5fc512678da31e9db639f81686e797d2283a2dedab6e33953591fc5d97a0"
+PAGED_NEKO_EXE_SHA256 = "d9ca5d032189d782f8900cfb085a0af98c025d360a2baf9637377efde140f28e"
+PAGED_SELECTOR_EXES = {PAGED_TOORU_EXE_SHA256, PAGED_TRIO_EXE_SHA256, PAGED_SECOND_EXE_SHA256,
+                       PAGED_ROSTER_EXE_SHA256, PAGED_NEKO_EXE_SHA256,
+                       "119bc2346d0fb9206a8d7ea2c1ec1e6419a0347cee15177dfdb50eec939280cc",  # pre-option 127-unit build
+                       "15a14cf8e2eb28bc627eda3e7f2338b2b5cf5907de3f36fc223b22bc07fb55be",  # first 256-row build
+                       "ec18ebe10ca564681248d0e980125e7c6b8a272115b67b7d6b665d456c103da7"}  # original preview build
+APPENDED_ROSTER_EXE_SHA256 = "f3a07a1d6148ac0bf819dec12faa1966bff40c15b89866620ebc620567fc6d80"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
          ("ready", 0x1FF58F), ("release", 0x21CC30))
@@ -58,9 +72,10 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     """Read the exact known image and map hook RVAs through its PE sections."""
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    cool_gain_image = digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
+    cool_gain_image = digest in PAGED_SELECTOR_EXES or digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
                                  TRIO_VOICE_EXE_SHA256, TRIO_GEAR_EXE_SHA256, SECOND_COMPATIBILITY_EXE_SHA256,
-                                 LEVIATHAN_EXE_SHA256, EIGHT_TRAINING_EXE_SHA256) or (
+                                 LEVIATHAN_EXE_SHA256, EIGHT_TRAINING_EXE_SHA256, APPENDED_TOORU_EXE_SHA256,
+                                 APPENDED_TRIO_EXE_SHA256, APPENDED_SECOND_EXE_SHA256, APPENDED_ROSTER_EXE_SHA256) or (
         digest != KNOWN_EXE_SHA256 and matches_relocated_cooling_skill(data))
     if not cool_gain_image and digest != KNOWN_EXE_SHA256:
         raise ValueError(f"Unknown gameplay observer EXE SHA256: {digest}")

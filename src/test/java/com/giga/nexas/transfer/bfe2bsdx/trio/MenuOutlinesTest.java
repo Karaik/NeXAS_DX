@@ -52,27 +52,24 @@ class MenuOutlinesTest {
         Path second = assets("second");
         var menu = (Dat) codec.parse(second.resolve(SELECT).toString(), ENCODING).getData();
         var grid = (Spm) codec.parse(second.resolve(GRID).toString(), ENCODING).getData();
-        assertEquals(105, grid.getAnimData().size());
+        assertEquals(116, grid.getAnimData().size());
         var sources = new LinkedHashMap<String, Path>();
-        for (int row = 24; row < 42; row++) {
+        for (int row = 70; row < 88; row++) {
             int animation = (Integer) menu.getData().get(row).get(1);
             for (int state = 0; state < 2; state++) {
                 var name = filename(grid, animation, state);
-                var path = (row < 36 ? baseline : second).resolve(name);
+                var path = (row < 82 ? baseline : second).resolve(name);
                 sources.put(name, path);
-                if (row >= 36) Files.copy(path, output.resolve(name));
+                if (row >= 82) Files.copy(path, output.resolve(name));
             }
         }
         // The last two pairs have the same 72/80 by 96 rectangles as the first six.
         for (int index = 0; index < 2; index++) {
             String role = index == 0 ? "Leviathan" : "Leviathan2";
-            int id = index == 0 ? 53 : 35;
-            int row = 42 + index;
-            // ID 53 had an opponent row, ID 35 was absent from the previous menu.
-            if (index == 0) menu.getData().set(90, menu.getData().get(row));
-            else menu.getData().add(menu.getData().get(row));
-            menu.getData().set(row, List.of(id, grid.getAnimData().size(), -1));
-            var animation = JSON.convertValue(grid.getAnimData().get(99), Spm.SPMAnimData.class);
+            int id = 121 + index;
+            int row = 88 + index;
+            menu.getData().add(row, List.of(id, grid.getAnimData().size(), -1));
+            var animation = JSON.convertValue(grid.getAnimData().get(110), Spm.SPMAnimData.class);
             for (int state = 0; state < 2; state++) {
                 String name = "s_" + role.toLowerCase(Locale.ROOT) + "_" + (state + 1) + ".png";
                 var path = MEDIA.resolve(role).resolve(name);
@@ -94,7 +91,16 @@ class MenuOutlinesTest {
         grid.setNumImageData(grid.getImageData().size());
         codec.generate(output.resolve(GRID).toString(), grid, ENCODING);
         codec.generate(output.resolve(SELECT).toString(), menu, ENCODING);
-        Files.copy(second.resolve(PILOT), output.resolve(PILOT));
+        // The outline pass derives its batch from the number of pilot
+        // animations. Reuse an existing portrait pose for the two synthetic
+        // slots so the table and portrait bank describe the same 90 pilots.
+        var portraits = (Spm) codec.parse(second.resolve(PILOT).toString(), ENCODING).getData();
+        assertEquals(88, portraits.getAnimData().size());
+        for (int i = 0; i < 2; i++) {
+            portraits.getAnimData().add(JSON.convertValue(portraits.getAnimData().get(87), Spm.SPMAnimData.class));
+        }
+        portraits.setNumAnimData(90);
+        codec.generate(output.resolve(PILOT).toString(), portraits, ENCODING);
         return sources;
     }
 
@@ -145,6 +151,33 @@ class MenuOutlinesTest {
         try (var files = Files.list(output)) {
             assertEquals(21, files.count());
         }
+    }
+
+    @Test
+    void bonusBatchKeepsBothOutlinedStatesOfAllTwentyFourPlayers() throws IOException {
+        var before = assets("eight");
+        var after = assets("neko");
+        var tooru = assets("playable");
+        var grid = (Spm) codec.parse(after.resolve(GRID).toString(), ENCODING).getData();
+        var menu = (Dat) codec.parse(after.resolve(SELECT).toString(), ENCODING).getData();
+        var portraits = (Spm) codec.parse(after.resolve(PILOT).toString(), ENCODING).getData();
+        assertEquals(94, portraits.getNumAnimData());
+        var seen = new java.util.HashSet<String>();
+        for (int row = 70; row < 94; row++) {
+            assertEquals(103 + row - 70, menu.getData().get(row).get(0));
+            int animation = (int) menu.getData().get(row).get(1);
+            for (int state = 0; state < 2; state++) {
+                String name = filename(grid, animation, state);
+                assertTrue(seen.add(name), name);
+                Path file = Files.isRegularFile(after.resolve(name)) ? after.resolve(name) : tooru.resolve(name);
+                assertTrue(MenuOutlines.outlined(image(file)), name);
+                if (row < 90) {
+                    Path original = Files.isRegularFile(before.resolve(name)) ? before.resolve(name) : tooru.resolve(name);
+                    assertEquals(-1L, Files.mismatch(original, file), name);
+                }
+            }
+        }
+        assertEquals(48, seen.size());
     }
 
     @Test

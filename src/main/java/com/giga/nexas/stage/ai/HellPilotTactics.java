@@ -12,7 +12,7 @@ import java.util.List;
 final class HellPilotTactics {
     private HellPilotTactics() {}
 
-    static List<CCpuEvent> build(HellPilotAi.Pilot pilot, Mek mek) {
+    static List<CCpuEvent> build(HellPilotAi.Pilot pilot, Mek mek, boolean campaign) {
         var cpu = new HellCpuEvents(mek);
         switch (pilot) {
             case TOORU -> {
@@ -273,6 +273,51 @@ final class HellPilotTactics {
                 cpu.finisher(0, 135, "フルプラズマコレダー");
                 cpu.finisher(155, 985, "スターダストレーザー");
             }
+            case SHINDOU -> {
+                cpu.spacing(80, 240);
+                cpu.melee(130, "アームジャブ", "ローズネック", "稲妻リーチ棒");
+                cpu.advance(75, 265, "タックル", "MSG");
+                cpu.shoot(130, 630, "やかマシンガン", "ショットガン");
+                cpu.track(220, 1000, "ホーミングミサイル", "リサーチミサイル");
+                cpu.antiAir(220, "ブーストアッパー");
+                cpu.follow(175, "フライングV");
+                cpu.counter(150, "アームストレート");
+                cpu.finisher(80, 800, "メカ進藤");
+            }
+            case KIYOKA -> {
+                cpu.spacing(250, 480);
+                cpu.melee(140, "アームジャブ", "ハリセン", "ビームソード");
+                cpu.advance(80, 300, "タックル", "ランス");
+                cpu.shoot(145, 810, "波動砲", "ハンドガン");
+                cpu.track(265, 1000, "サテライトレーザー", "ホーミングミサイル");
+                cpu.antiAir(300, "ブーストアッパー");
+                cpu.follow(150, "アームアッパー");
+                cpu.counter(130, "ハリセン");
+                cpu.finisher(230, 900, "サテライトキャノン");
+                cpu.finisher(0, 230, "サテライトフィールド");
+            }
+            case HIYORI -> {
+                cpu.spacing(85, 245);
+                cpu.melee(145, "アームジャブ", "まじかる☆孫の手", "まじかる☆ミニハンマー");
+                cpu.advance(85, 270, "ヘッドスライディング", "まじかる☆ランス");
+                cpu.shoot(150, 570, "ガトリングビット", "ハンドガン");
+                cpu.track(175, 950, "ボミングメカひよりん", "ホーミングミサイル");
+                cpu.antiAir(610, "対空メカひよりん");
+                cpu.follow(160, "まじかる☆ハンマー", "まじかる☆ロッド");
+                cpu.counter(140, "まじかる☆セイバー");
+                cpu.finisher(0, 275, "メガ・プーストアッパー");
+            }
+            case FAU -> {
+                cpu.spacing(100, 285);
+                cpu.melee(150, "アームジャブ", "スタンランプ", "ビームメス");
+                cpu.advance(85, 300, "タックル", "ニードルアッパー");
+                cpu.shoot(140, 540, "ハンドガン", "ショットガン");
+                cpu.track(190, 900, "レーザービット", "ボミングビット");
+                cpu.antiAir(600, "対空バルカンビット");
+                cpu.follow(150, "注射器クラッシュ", "体温計");
+                cpu.counter(145, "メス");
+                cpu.finisher(50, 785, "そよ風の贈り物");
+            }
             case LEVIATHAN -> {
                 // 玲佳以吸引光球和旋回弹限制移动，近身时用障壁反击。
                 cpu.spacing(300, 625);
@@ -304,6 +349,6 @@ final class HellPilotTactics {
                 cpu.finisher(185, 685, "輪廻");
             }
         }
-        return cpu.events();
+        return cpu.events(campaign);
     }
 }

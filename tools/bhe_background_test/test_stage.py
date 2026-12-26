@@ -20,11 +20,60 @@ def scene(slot):
 
 
 class StageTest(unittest.TestCase):
+    def test_direction_route_reaches_every_button_on_a_partial_page(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stageRosterStep:step}=require(process.argv[1]);
+assert.deepEqual(step(94,60,70),{next:70,mask:16});
+assert.deepEqual(step(94,70,60),{next:60,mask:1});
+assert.deepEqual(step(94,89,9),{next:9,mask:16});
+assert.deepEqual(step(94,93,90),{next:90,mask:4});
+assert.deepEqual(step(94,90,93),{next:93,mask:64});
+for(let i=0;i<94;i++) for(let to=0;to<94;to++) {
+  let current=i;
+  for(let n=0;current!==to&&n<14;n++) {
+    const move=step(94,current,to);
+    assert.ok([1,4,16,64].includes(move.mask));
+    current=move.next;
+    assert.ok(current>=0&&current<94);
+  }
+  assert.equal(current,to);
+}
+assert.throws(()=>step(94,0,94));
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
+    def test_quick_exit_is_opt_in_and_uses_physical_list_order(self):
+        plan = stage.make_plan([scene(3)])
+        self.assertNotIn('quickExit', plan)
+        for option in ('on', 'off'):
+            selected = stage.make_plan([scene(3)], quick_exit=option)
+            self.assertEqual(selected, stage.checked_plan(dict(plan, quickExit=option)))
+        for bad in (1, True, None, 'auto'):
+            with self.assertRaises(ValueError):
+                stage.checked_plan(dict(plan, quickExit=bad))
+        script = r"""
+const assert=require('node:assert/strict');
+const {pluginChoice:move}=require(process.argv[1]);
+const order=[35,36,306,37,38,53];
+assert.equal(move(order,35,true,false),16);
+assert.equal(move(order,53,true,false),1);
+assert.equal(move(order,37,true,false),1);
+assert.equal(move(order,306,true,false),0x100);
+assert.equal(move(order,306,false,true),0x100);
+assert.equal(move(order,306,true,true),0x200);
+assert.throws(()=>move([36,37],36,true,false));
+assert.throws(()=>move([...order,306],306,true,false));
+assert.throws(()=>move(order,999,true,false));
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage_option.js"))], check=True)
+
     def test_plan_input_validation(self):
         plan = stage.make_plan([scene(3), scene(1)])
         self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])
         self.assertEqual(plan, stage.checked_plan(plan))
-        for bad in [[], [scene(0)], [scene(101)], [scene(1), scene(1)], [scene(True)],
+        self.assertEqual(255, stage.make_plan([dict(scene(156), row=255)])["stages"][0]["row"])
+        for bad in [[], [scene(0)], [scene(157)], [dict(scene(1), row=256)], [scene(1), scene(1)], [scene(True)],
                     [dict(scene(1), script='Hell/other')], [dict(scene(1), opening=[])]]:
             with self.assertRaises(ValueError):
                 stage.make_plan(bad)
@@ -63,6 +112,12 @@ class StageTest(unittest.TestCase):
         summary = summarize_result(expected, result)
         self.assertEqual(1, summary['queued'])
         self.assertEqual([], summary['arrived'])
+        self.assertIsNone(summary['exitCounter'])
+        removed = dict(result, playerExitCounter=280, endCounter=321)
+        self.assertEqual(280, summarize_result(expected, removed)['exitCounter'])
+        for counter in (279, 322):
+            with self.assertRaises(ValueError):
+                summarize_result(expected, dict(removed, playerExitCounter=counter))
         for bad in [dict(reason='sample'), dict(row=1), dict(player='a'), dict(selectedProfiles={'1': 1}),
                     dict(reinforcements=[dict(slot=100, meka=105, counter=260)]), dict(enemyStarts=0)]:
             with self.assertRaises(ValueError):
@@ -81,6 +136,8 @@ Object.assign(env,{bgListeners:[],Interceptor:{attach:(name,fn)=>{hooks[name]=fn
 env.bgStageObserve();
 assert.equal(typeof hooks.stage_start,'function','A mid-function probe must not intercept returns');
 assert.equal(typeof hooks.stage_choose.onLeave,'function');
+assert.equal(typeof hooks.stage_death,'function');
+assert.equal(typeof hooks.stage_exit.onEnter,'function');
 assert.equal(env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1},120),null);
 assert.throws(()=>env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1}));
 // The last button can remain highlighted while a scroll rebinds it from 100 to 120.

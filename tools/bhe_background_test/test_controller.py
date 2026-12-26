@@ -110,11 +110,11 @@ class PlanTests(unittest.TestCase):
 
     def test_bfe_interleaved_fc_slots_and_initializer_boundaries(self):
         output = self.path.with_name('Replay025.dat')
-        for actor, count, fc in ((77, 24, {17, 18, 19, 20, 21, 23}),
-                                 (76, 32, {19, 22, 23, 31}), (65, 29, {17, 25}),
-                                 (56, 14, {5, 13}), (33, 24, {9, 22, 23}),
-                                 (39, 40, {8, 22, 23, 37, 38, 39}),
-                                 (53, 16, {12, 13}), (35, 18, {12, 13, 14})):
+        for actor, count, fc in ((115, 24, {17, 18, 19, 20, 21, 23}),
+                                 (116, 32, {19, 22, 23, 31}), (117, 29, {17, 25}),
+                                 (118, 14, {5, 13}), (119, 24, {9, 22, 23}),
+                                 (120, 40, {8, 22, 23, 37, 38, 39}),
+                                 (121, 16, {12, 13}), (122, 18, {12, 13, 14})):
             self.assertEqual(controller.make_preview_plan(actor, list(range(count + 1)))['player_meka'], actor)
             with self.assertRaises(ValueError):
                 controller.make_preview_plan(actor, [count + 1])
@@ -136,8 +136,8 @@ class PlanTests(unittest.TestCase):
         output = self.path.with_name('Replay024.dat')
         good = [-1] * 9 + [0, 62, 65, 66, 87]
         for gear in (good, [65] + [-1] * 11 + [86, -1], [1] + [-1] * 13):
-            plan = self.requested_template_plan(output, 10, gear)
-            self.assertEqual((plan['player_meka'], plan['equipment_ids'], plan['enemy_cpu']), (10, gear, 0))
+            plan = self.requested_template_plan(output, 114, gear)
+            self.assertEqual((plan['player_meka'], plan['equipment_ids'], plan['enemy_cpu']), (114, gear, 0))
         for actor in (9, 11, 67, 10.0, '10'):
             with self.subTest(actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(output, actor, good)
@@ -146,15 +146,15 @@ class PlanTests(unittest.TestCase):
                 gear = good.copy()
                 gear[slot] = weapon
                 with self.subTest(slot=slot, weapon=weapon), self.assertRaises(ValueError):
-                    self.requested_template_plan(output, 10, gear)
+                    self.requested_template_plan(output, 114, gear)
         with self.assertRaises(ValueError):
-            self.requested_template_plan(output, 10, None)
+            self.requested_template_plan(output, 114, None)
         self.assertFalse(output.exists())
 
     def test_tooru_equipment_matrix_covers_every_visible_weapon_and_keeps_real_combo_slots(self):
         requests = json.loads((TOOLS / 'bfe_background_test/tooru-templates.json').read_bytes())
         items = controller.make_templates_plan(self.path.parent, requests)['templates']
-        self.assertTrue(all(item['player_meka'] == 10 and item['enemy_cpu'] == 0 for item in items))
+        self.assertTrue(all(item['player_meka'] == 114 and item['enemy_cpu'] == 0 for item in items))
         gears = [item['equipment_ids'] for item in items]
         self.assertTrue(all(gear[:9] == [-1] * 9 for gear in gears))
         normals = {w for gear in gears for w in gear[9:12] if w != -1}
@@ -166,7 +166,7 @@ class PlanTests(unittest.TestCase):
     def test_template_request_rejects_invalid_actor_and_equipment_without_writing(self):
         output = self.path.with_name('Replay024.dat')
         good = [0] + [-1] * 13
-        for actor in (102, 114, True, 109.0, '109'):
+        for actor in (102, 127, True, 109.0, '109'):
             with self.subTest(actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(output, actor, good)
         invalid = [good[:-1], good + [-1], [-1] * 14, [-1] * 12 + [5, 6],

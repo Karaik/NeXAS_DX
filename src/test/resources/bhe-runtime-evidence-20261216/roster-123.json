@@ -1,0 +1,1466 @@
+{
+  "description": "Normal Hell menu, real script loads and idle-player battles. Queued reserves count separately from observed arrivals. No victory or clearability claim.",
+  "sha256": {
+    "BaldrSky.exe": "f3a07a1d6148ac0bf819dec12faa1966bff40c15b89866620ebc620567fc6d80",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "a63a4b2469dcf7aea98338fa4b963e5a17cf0834061b84f68162dc962c148d2e"
+  },
+  "rowOffset": 100,
+  "cpuColumns": [
+    "unitSlot",
+    "mekaId",
+    "initialProfile",
+    "cpuTicks",
+    "attackChoices",
+    "nativeStarts"
+  ],
+  "arrivedColumns": [
+    "unitSlot",
+    "mekaId",
+    "firstSampleCounter"
+  ],
+  "totals": {
+    "stages": 20,
+    "playerIds": [
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+    ],
+    "activeEnemyIds": [
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+    ],
+    "attackingEnemyIds": [
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+    ],
+    "cpuActors": 80,
+    "starts": 2028,
+    "queued": 0,
+    "arrivals": 0,
+    "deaths": 20,
+    "foregroundSamples": 68258,
+    "ownForegroundSamples": 0,
+    "mutedPlays": 45862
+  },
+  "runs": [
+    {
+      "label": "roster123-full",
+      "slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "players": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113
+      ],
+      "exitCode": 0,
+      "foregroundSamples": 68258,
+      "ownForegroundSamples": 0,
+      "plays": 45862,
+      "mutedPlays": 45862,
+      "successfulPlays": 45862,
+      "exceptions": {
+        "system": 1
+      },
+      "removed": 31,
+      "originalSaveUnchanged": true,
+      "originalBaseUnchanged": true,
+      "sourceFilesUnchanged": true,
+      "externalWrites": 0,
+      "guardClosed": true
+    }
+  ],
+  "stages": [
+    {
+      "slot": 1,
+      "menuNumber": 101,
+      "title": "零距離の挨拶",
+      "script": "HellEX001.bin",
+      "rank": 101,
+      "map": 373,
+      "player": 114,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2475,
+      "firstCounter": 181,
+      "lastCounter": 2832,
+      "adjustedPositions": [],
+      "cpu": [
+        [
+          1,
+          114,
+          2,
+          1892,
+          25,
+          25
+        ],
+        [
+          2,
+          109,
+          2,
+          1912,
+          23,
+          23
+        ],
+        [
+          3,
+          105,
+          2,
+          1910,
+          18,
+          18
+        ],
+        [
+          4,
+          104,
+          2,
+          1980,
+          30,
+          30
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 2,
+      "menuNumber": 102,
+      "title": "桜花包囲網",
+      "script": "HellEX002.bin",
+      "rank": 101,
+      "map": 399,
+      "player": 115,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 3606,
+      "firstCounter": 181,
+      "lastCounter": 4450,
+      "adjustedPositions": [],
+      "cpu": [
+        [
+          1,
+          104,
+          2,
+          3581,
+          30,
+          30
+        ],
+        [
+          2,
+          105,
+          2,
+          3527,
+          43,
+          43
+        ],
+        [
+          3,
+          107,
+          2,
+          3536,
+          48,
+          48
+        ],
+        [
+          4,
+          112,
+          2,
+          3553,
+          63,
+          63
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 3,
+      "menuNumber": 103,
+      "title": "狼の食卓",
+      "script": "HellEX003.bin",
+      "rank": 101,
+      "map": 423,
+      "player": 116,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1495,
+      "firstCounter": 181,
+      "lastCounter": 1671,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 1927,
+          "y": 2452,
+          "requestedX": 1924,
+          "requestedY": 2440
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          115,
+          2,
+          1207,
+          7,
+          7
+        ],
+        [
+          2,
+          110,
+          2,
+          1207,
+          10,
+          10
+        ],
+        [
+          3,
+          109,
+          2,
+          1207,
+          8,
+          8
+        ],
+        [
+          4,
+          118,
+          2,
+          1207,
+          16,
+          16
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 4,
+      "menuNumber": 104,
+      "title": "堤防の交差点",
+      "script": "HellEX004.bin",
+      "rank": 101,
+      "map": 428,
+      "player": 117,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2374,
+      "firstCounter": 181,
+      "lastCounter": 2894,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1929,
+          "y": 1376,
+          "requestedX": 1930,
+          "requestedY": 1368
+        },
+        {
+          "slot": 3,
+          "x": 1788,
+          "y": 1441,
+          "requestedX": 1780,
+          "requestedY": 1443
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          105,
+          2,
+          2233,
+          26,
+          26
+        ],
+        [
+          2,
+          106,
+          1,
+          2232,
+          28,
+          28
+        ],
+        [
+          3,
+          108,
+          3,
+          2215,
+          21,
+          21
+        ],
+        [
+          4,
+          107,
+          2,
+          2223,
+          36,
+          36
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 5,
+      "menuNumber": 105,
+      "title": "白夜の残響",
+      "script": "HellEX005.bin",
+      "rank": 101,
+      "map": 468,
+      "player": 118,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 3353,
+      "firstCounter": 181,
+      "lastCounter": 3680,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1220,
+          "y": 1836,
+          "requestedX": 1212,
+          "requestedY": 1834
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          107,
+          2,
+          2652,
+          32,
+          32
+        ],
+        [
+          2,
+          108,
+          3,
+          2621,
+          29,
+          29
+        ],
+        [
+          3,
+          105,
+          2,
+          2639,
+          23,
+          23
+        ],
+        [
+          4,
+          110,
+          2,
+          2726,
+          28,
+          28
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 6,
+      "menuNumber": 106,
+      "title": "弾幕測定不能",
+      "script": "HellEX006.bin",
+      "rank": 101,
+      "map": 381,
+      "player": 119,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1902,
+      "firstCounter": 181,
+      "lastCounter": 3044,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1841,
+          "y": 2581,
+          "requestedX": 1850,
+          "requestedY": 2582
+        },
+        {
+          "slot": 4,
+          "x": 1848,
+          "y": 2694,
+          "requestedX": 1850,
+          "requestedY": 2682
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          106,
+          1,
+          2234,
+          28,
+          28
+        ],
+        [
+          2,
+          112,
+          2,
+          2224,
+          24,
+          24
+        ],
+        [
+          3,
+          108,
+          3,
+          2194,
+          23,
+          23
+        ],
+        [
+          4,
+          109,
+          2,
+          2194,
+          28,
+          28
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 7,
+      "menuNumber": 107,
+      "title": "疾走遊戯",
+      "script": "HellEX007.bin",
+      "rank": 101,
+      "map": 388,
+      "player": 120,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 3582,
+      "firstCounter": 181,
+      "lastCounter": 3839,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 1385,
+          "y": 1576,
+          "requestedX": 1386,
+          "requestedY": 1567
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          109,
+          2,
+          1766,
+          25,
+          25
+        ],
+        [
+          2,
+          110,
+          2,
+          1746,
+          29,
+          29
+        ],
+        [
+          3,
+          116,
+          2,
+          1749,
+          33,
+          33
+        ],
+        [
+          4,
+          105,
+          2,
+          1746,
+          21,
+          21
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 8,
+      "menuNumber": 108,
+      "title": "帰還禁止",
+      "script": "HellEX008.bin",
+      "rank": 101,
+      "map": 448,
+      "player": 121,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1584,
+      "firstCounter": 181,
+      "lastCounter": 1888,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1687,
+          "y": 2396,
+          "requestedX": 1684,
+          "requestedY": 2385
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          108,
+          3,
+          1383,
+          19,
+          19
+        ],
+        [
+          2,
+          104,
+          2,
+          1383,
+          17,
+          17
+        ],
+        [
+          3,
+          113,
+          3,
+          1383,
+          13,
+          13
+        ],
+        [
+          4,
+          110,
+          2,
+          1383,
+          14,
+          14
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 9,
+      "menuNumber": 109,
+      "title": "艦橋を奪還せよ",
+      "script": "HellEX009.bin",
+      "rank": 101,
+      "map": 463,
+      "player": 122,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1850,
+      "firstCounter": 181,
+      "lastCounter": 2488,
+      "adjustedPositions": [
+        {
+          "slot": 1,
+          "x": 1543,
+          "y": 2909,
+          "requestedX": 1542,
+          "requestedY": 2902
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          116,
+          2,
+          1611,
+          34,
+          34
+        ],
+        [
+          2,
+          119,
+          2,
+          1622,
+          27,
+          27
+        ],
+        [
+          3,
+          120,
+          2,
+          1609,
+          25,
+          25
+        ],
+        [
+          4,
+          118,
+          2,
+          1622,
+          27,
+          27
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 10,
+      "menuNumber": 110,
+      "title": "拳闘祭",
+      "script": "HellEX010.bin",
+      "rank": 101,
+      "map": 434,
+      "player": 103,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1664,
+      "firstCounter": 181,
+      "lastCounter": 1939,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 2134,
+          "y": 1551,
+          "requestedX": 2132,
+          "requestedY": 1544
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          110,
+          2,
+          1284,
+          16,
+          16
+        ],
+        [
+          2,
+          109,
+          2,
+          1284,
+          8,
+          8
+        ],
+        [
+          3,
+          115,
+          2,
+          1284,
+          9,
+          9
+        ],
+        [
+          4,
+          104,
+          2,
+          1284,
+          17,
+          17
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 11,
+      "menuNumber": 111,
+      "title": "補助電源、全開",
+      "script": "HellEX011.bin",
+      "rank": 101,
+      "map": 486,
+      "player": 104,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1935,
+      "firstCounter": 181,
+      "lastCounter": 2369,
+      "adjustedPositions": [
+        {
+          "slot": 4,
+          "x": 2839,
+          "y": 2039,
+          "requestedX": 2828,
+          "requestedY": 2035
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          111,
+          2,
+          1915,
+          27,
+          27
+        ],
+        [
+          2,
+          112,
+          2,
+          1929,
+          40,
+          40
+        ],
+        [
+          3,
+          106,
+          1,
+          1939,
+          28,
+          28
+        ],
+        [
+          4,
+          105,
+          2,
+          1915,
+          24,
+          24
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 12,
+      "menuNumber": 112,
+      "title": "天蓋突破",
+      "script": "HellEX012.bin",
+      "rank": 101,
+      "map": 420,
+      "player": 105,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2039,
+      "firstCounter": 181,
+      "lastCounter": 2399,
+      "adjustedPositions": [
+        {
+          "slot": 1,
+          "x": 1526,
+          "y": 5688,
+          "requestedX": 1517,
+          "requestedY": 5690
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          112,
+          2,
+          1727,
+          30,
+          30
+        ],
+        [
+          2,
+          106,
+          1,
+          1737,
+          20,
+          20
+        ],
+        [
+          3,
+          107,
+          2,
+          1701,
+          21,
+          21
+        ],
+        [
+          4,
+          109,
+          2,
+          1717,
+          18,
+          18
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 13,
+      "menuNumber": 113,
+      "title": "仮面舞踏会",
+      "script": "HellEX013.bin",
+      "rank": 101,
+      "map": 480,
+      "player": 106,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1768,
+      "firstCounter": 181,
+      "lastCounter": 2033,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 1350,
+          "y": 2177,
+          "requestedX": 1348,
+          "requestedY": 2170
+        },
+        {
+          "slot": 4,
+          "x": 1457,
+          "y": 2270,
+          "requestedX": 1448,
+          "requestedY": 2270
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          117,
+          2,
+          1585,
+          20,
+          20
+        ],
+        [
+          2,
+          114,
+          2,
+          1585,
+          12,
+          12
+        ],
+        [
+          3,
+          115,
+          2,
+          1585,
+          10,
+          10
+        ],
+        [
+          4,
+          118,
+          2,
+          1585,
+          22,
+          22
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 14,
+      "menuNumber": 114,
+      "title": "監獄の番人",
+      "script": "HellEX014.bin",
+      "rank": 101,
+      "map": 464,
+      "player": 107,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1719,
+      "firstCounter": 181,
+      "lastCounter": 2571,
+      "adjustedPositions": [
+        {
+          "slot": 4,
+          "x": 1841,
+          "y": 2537,
+          "requestedX": 1850,
+          "requestedY": 2538
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          118,
+          2,
+          1295,
+          24,
+          24
+        ],
+        [
+          2,
+          116,
+          2,
+          1290,
+          31,
+          31
+        ],
+        [
+          3,
+          119,
+          2,
+          1293,
+          24,
+          24
+        ],
+        [
+          4,
+          117,
+          2,
+          1288,
+          18,
+          18
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 15,
+      "menuNumber": 115,
+      "title": "緋色の猶予",
+      "script": "HellEX015.bin",
+      "rank": 101,
+      "map": 457,
+      "player": 108,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1827,
+      "firstCounter": 181,
+      "lastCounter": 2249,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 1799,
+          "y": 1820,
+          "requestedX": 1796,
+          "requestedY": 1811
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          119,
+          2,
+          1480,
+          23,
+          23
+        ],
+        [
+          2,
+          120,
+          2,
+          1480,
+          23,
+          23
+        ],
+        [
+          3,
+          116,
+          2,
+          1482,
+          25,
+          25
+        ],
+        [
+          4,
+          117,
+          2,
+          1480,
+          20,
+          20
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 16,
+      "menuNumber": 116,
+      "title": "月下の療養所",
+      "script": "HellEX016.bin",
+      "rank": 101,
+      "map": 473,
+      "player": 109,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2061,
+      "firstCounter": 181,
+      "lastCounter": 2298,
+      "adjustedPositions": [],
+      "cpu": [
+        [
+          1,
+          120,
+          2,
+          1588,
+          25,
+          25
+        ],
+        [
+          2,
+          119,
+          2,
+          1593,
+          29,
+          29
+        ],
+        [
+          3,
+          118,
+          2,
+          1595,
+          33,
+          33
+        ],
+        [
+          4,
+          114,
+          2,
+          1588,
+          17,
+          17
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 17,
+      "menuNumber": 117,
+      "title": "深淵の姉妹",
+      "script": "HellEX017.bin",
+      "rank": 101,
+      "map": 485,
+      "player": 110,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2622,
+      "firstCounter": 181,
+      "lastCounter": 3234,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1409,
+          "y": 1843,
+          "requestedX": 1411,
+          "requestedY": 1834
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          121,
+          2,
+          2629,
+          33,
+          33
+        ],
+        [
+          2,
+          122,
+          2,
+          2629,
+          33,
+          33
+        ],
+        [
+          3,
+          118,
+          2,
+          2639,
+          47,
+          47
+        ],
+        [
+          4,
+          120,
+          2,
+          2638,
+          32,
+          32
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 18,
+      "menuNumber": 118,
+      "title": "綻びの糸",
+      "script": "HellEX018.bin",
+      "rank": 101,
+      "map": 495,
+      "player": 111,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2863,
+      "firstCounter": 181,
+      "lastCounter": 3321,
+      "adjustedPositions": [
+        {
+          "slot": 1,
+          "x": 1576,
+          "y": 1560,
+          "requestedX": 1576,
+          "requestedY": 1551
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          122,
+          2,
+          2785,
+          37,
+          37
+        ],
+        [
+          2,
+          121,
+          2,
+          2785,
+          32,
+          32
+        ],
+        [
+          3,
+          114,
+          2,
+          2781,
+          25,
+          25
+        ],
+        [
+          4,
+          115,
+          2,
+          2815,
+          22,
+          22
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 19,
+      "menuNumber": 119,
+      "title": "蒼き終末",
+      "script": "HellEX019.bin",
+      "rank": 101,
+      "map": 504,
+      "player": 112,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 1884,
+      "firstCounter": 181,
+      "lastCounter": 2912,
+      "adjustedPositions": [],
+      "cpu": [
+        [
+          1,
+          113,
+          3,
+          1976,
+          17,
+          17
+        ],
+        [
+          2,
+          107,
+          2,
+          1976,
+          24,
+          24
+        ],
+        [
+          3,
+          106,
+          1,
+          1993,
+          26,
+          26
+        ],
+        [
+          4,
+          110,
+          2,
+          1976,
+          18,
+          18
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 20,
+      "menuNumber": 120,
+      "title": "世界の続き",
+      "script": "HellEX020.bin",
+      "rank": 101,
+      "map": 505,
+      "player": 113,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 4312,
+      "firstCounter": 181,
+      "lastCounter": 4918,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 2393,
+          "y": 2719,
+          "requestedX": 2394,
+          "requestedY": 2710
+        },
+        {
+          "slot": 3,
+          "x": 2296,
+          "y": 2821,
+          "requestedX": 2294,
+          "requestedY": 2810
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          103,
+          1,
+          3662,
+          26,
+          26
+        ],
+        [
+          2,
+          114,
+          2,
+          3729,
+          41,
+          41
+        ],
+        [
+          3,
+          104,
+          2,
+          3750,
+          37,
+          37
+        ],
+        [
+          4,
+          113,
+          3,
+          3662,
+          33,
+          33
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    }
+  ],
+  "selectionChecks": {
+    "full": {
+      "playerIds": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113
+      ],
+      "commands": [
+        778,
+        779,
+        780,
+        781,
+        782,
+        783,
+        784,
+        785,
+        786,
+        767,
+        768,
+        769,
+        770,
+        771,
+        772,
+        773,
+        774,
+        775,
+        776,
+        777
+      ],
+      "readyButtons": 90,
+      "firstXY": [
+        310,
+        60
+      ],
+      "lastXY": [
+        760,
+        388
+      ],
+      "matchedRows": 90,
+      "configuration": "114-ID copy",
+      "originalSaveUnchanged": true,
+      "exitCode": 0,
+      "muted": 45862,
+      "foreground": 0,
+      "externalWrites": 0,
+      "allCopiesRemoved": true
+    },
+    "migrated": {
+      "playerIds": [
+        35,
+        102,
+        103,
+        122
+      ],
+      "commands": [
+        723,
+        766,
+        767,
+        786
+      ],
+      "readyButtons": 90,
+      "firstXY": [
+        310,
+        60
+      ],
+      "lastXY": [
+        760,
+        388
+      ],
+      "matchedRows": 90,
+      "configuration": "migrated copy",
+      "originalSaveUnchanged": true,
+      "exitCode": 0,
+      "muted": 8064,
+      "foreground": 0,
+      "externalWrites": 0,
+      "allCopiesRemoved": true
+    },
+    "last": {
+      "playerIds": [
+        122
+      ],
+      "commands": [
+        786
+      ],
+      "readyButtons": 90,
+      "firstXY": [
+        310,
+        60
+      ],
+      "lastXY": [
+        760,
+        388
+      ],
+      "matchedRows": 90,
+      "configuration": "114-ID copy",
+      "originalSaveUnchanged": true,
+      "exitCode": 0,
+      "muted": 171,
+      "foreground": 0,
+      "externalWrites": 0,
+      "allCopiesRemoved": true
+    }
+  },
+  "scope": "Normal menu and idle-player combat only. No claim of clearing stages or a full move-by-move retest. One initial title-focus timeout was excluded and the entire run was repeated."
+}

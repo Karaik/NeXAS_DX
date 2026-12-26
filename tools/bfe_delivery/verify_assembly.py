@@ -24,8 +24,8 @@ def compare_layers(reference, candidate, *, hell_update=None):
         additions, originals = set(), {}
         if hell_update is not None:
             import hell
-            additions = hell.STAGES
-            require(additions.isdisjoint(new) and hell.ASSETS <= old.keys(), "Unexpected Hell layer layout")
+            additions = hell.stage_files(hell_update["members"])
+            require(additions.isdisjoint(new) and (additions | hell.MEKS) <= old.keys(), "Unexpected Hell layer layout")
             originals = hell.installed_originals(hell_update, lambda key: old[key].read(key))
         difference = old.keys() ^ (new.keys() | additions)
         require(not difference, f"Different member set: {sorted(difference)[:16]}")
@@ -82,7 +82,8 @@ def upstream(data, field, kind):
 
 
 def full_archive(latest):
-    second = upstream(latest, "secondBuild", "second")
+    eight = upstream(latest, "eightBuild", "eight") if latest.get("packageKind") == "neko" else latest
+    second = upstream(eight, "secondBuild", "second")
     trio = upstream(second, "trioBuild", "trio")
     full = upstream(trio, "tooruBuild", "playable")
     file = base.bounded(full["pac"], Path(full["buildRoot"]))

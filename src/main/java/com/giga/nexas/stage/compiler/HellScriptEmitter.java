@@ -91,7 +91,7 @@ final class HellScriptEmitter {
     }
 
     private static int profile(int mekaId) {
-        return HellPilotAi.supports(mekaId) ? HellPilotAi.profileIndex(mekaId) : -1;
+        return HellPilotAi.allIds().contains(mekaId) ? HellPilotAi.profileIndex(mekaId) : -1;
     }
 
     private void deployOpening(HellStage stage) {

@@ -1,7 +1,7 @@
 'use strict';
 // Passive voice request/gate/dispatch/lookup observations. No game function calls.
 function createVoiceProbe(env) {
-  const focus=new Set(env.focusMeka||[27,29,4,113,10]),requests=new Map(),dispatches=new Map(),plays=new Map();
+  const focus=new Set(env.focusMeka||[27,29,4,113,114]),requests=new Map(),dispatches=new Map(),plays=new Map();
   const menuGroups=new Set(env.menuGroups||[41]);
   let sequence=0;
   function clock() { try { return env.clock(); } catch(error) { return {clockError:String(error)}; } }

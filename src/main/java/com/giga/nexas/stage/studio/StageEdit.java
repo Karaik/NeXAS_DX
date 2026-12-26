@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
@@ -40,8 +41,8 @@ final class StageEdit {
     }
 
     static HellStage empty(int slot) {
-        return new HellStage(slot, "New Stage", "Defeat all enemies.", 101, 4, 1744, 1900, 48, 100,
-                List.of(new Enemy(10, 0, 0, 600, 0)), List.of(), 70);
+        return new HellStage(slot, "New Stage", "Defeat all enemies.", 32, 4, 1744, 1900, 48, 100,
+                List.of(new Enemy(BfeRoster.TOORU, 0, 0, 600, 0)), List.of(), 70);
     }
 
     // 编辑器把开场阵容视为第 0 波。后续增援的位置完全由游戏分配。

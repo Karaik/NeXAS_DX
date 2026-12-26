@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,15 +22,19 @@ final class PilotCatalog {
         PILOTS.put(111, new Names("Wilhelm", "ヴィルヘルム"));
         PILOTS.put(112, new Names("Motoki Iwanaga", "岩永 礎"));
         PILOTS.put(113, new Names("Sou Takizawa", "瀧沢 蒼"));
-        PILOTS.put(10, new Names("Tooru Souma", "相馬 透"));
-        PILOTS.put(77, new Names("Genha", "ゲンハ"));
-        PILOTS.put(76, new Names("Soji Yagisawa", "八木澤 宗次"));
-        PILOTS.put(65, new Names("Bachelor", "バチェラ"));
-        PILOTS.put(56, new Names("Quwon", "クーウォン"));
-        PILOTS.put(33, new Names("Ayane Shido", "紫藤 彩音"));
-        PILOTS.put(39, new Names("Tsukina Sasagiri", "笹桐 月菜"));
-        PILOTS.put(53, new Names("Reika Tachibana", "橘 玲佳"));
-        PILOTS.put(35, new Names("Ren Mizusaka", "水坂 憐"));
+        PILOTS.put(BfeRoster.TOORU, new Names("Tooru Souma", "相馬 透"));
+        PILOTS.put(BfeRoster.GENHA, new Names("Genha", "ゲンハ"));
+        PILOTS.put(BfeRoster.YAGISAWA, new Names("Soji Yagisawa", "八木澤 宗次"));
+        PILOTS.put(BfeRoster.BACHELOR, new Names("Bachelor", "バチェラ"));
+        PILOTS.put(BfeRoster.QUWON, new Names("Quwon", "クーウォン"));
+        PILOTS.put(BfeRoster.AYANE, new Names("Ayane Shido", "紫藤 彩音"));
+        PILOTS.put(BfeRoster.TUKINA, new Names("Tsukina Sasagiri", "笹桐 月菜"));
+        PILOTS.put(BfeRoster.LEVIATHAN, new Names("Reika Tachibana", "橘 玲佳"));
+        PILOTS.put(BfeRoster.LEVIATHAN2, new Names("Ren Mizusaka", "水坂 憐"));
+        PILOTS.put(BfeRoster.SHINDOU, new Names("Yakama Shindou", "やかま進藤"));
+        PILOTS.put(BfeRoster.KIYOKA, new Names("Kiyoka", "清香"));
+        PILOTS.put(BfeRoster.HIYORI, new Names("Magical Hiyorin", "まじかるひよりん"));
+        PILOTS.put(BfeRoster.FAU, new Names("Fou", "ファウ"));
     }
 
     private PilotCatalog() {}
@@ -49,6 +54,7 @@ final class PilotCatalog {
     static List<Integer> ids(GameLibrary game) {
         var ids = new ArrayList<>(PILOTS.keySet());
         if (game != null) {
+            ids.removeIf(id -> id >= game.units().size());
             for (int id = 0; id < game.units().size(); id++) {
                 if (!ids.contains(id) && !game.units().get(id).isBlank()) ids.add(id);
             }

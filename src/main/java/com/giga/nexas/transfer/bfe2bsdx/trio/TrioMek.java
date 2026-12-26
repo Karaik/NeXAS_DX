@@ -28,7 +28,7 @@ import java.util.TreeSet;
 /** Rebuild a player MEK from the SLPM-65904 move catalog against an assembled Tooru stage. */
 public final class TrioMek {
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final int EFFECT = 155;
+    private final int effectGroup;
     private final int spriteCount;
     private final int voiceCount;
     private static final Path DX = Path.of("src/main/resources/game/bsdx");
@@ -64,17 +64,30 @@ public final class TrioMek {
                     15, 500, 4, 5, 3, 5);
             case "Leviathan" -> new Profile("橘 玲佳", "REIKA TACHIBANA",
                     "リバイアサンを操り、瞬間移動と広範囲の砲撃で敵を翻弄する。近距離では殻を使い、攻めに転じよう。",
-                    14, 550, 3, 5, 4, 4);
+                    14, 820, 4, 5, 5, 4);
             // REN01A.BIN 的 108230 自我介绍标注「みずさか れん」。
             case "Leviathan2" -> new Profile("水坂 憐", "REN MIZUSAKA",
                     "リバイアサンの力で光の糸を放ち、敵の逃げ道をふさぐ。接近した敵を「永遠の世界」に引き込もう。",
-                    14, 500, 4, 5, 3, 5);
+                    14, 850, 5, 5, 5, 4);
+            case "Shindou" -> new Profile("やかま進藤", "YAKAMA SHINDOU",
+                    "変則的な打撃で切り込み、やかマシンガンとメカ進藤で逃げる相手を追い詰める。",
+                    13, 530, 5, 4, 3, 5);
+            case "Kiyoka" -> new Profile("清香", "KIYOKA",
+                    "衛星からの砲撃を得意とする。接近してきた相手はハリセンで迎撃しよう。",
+                    14, 510, 3, 5, 4, 4);
+            case "Hiyori" -> new Profile("まじかるひよりん", "MAGICAL HIYORIN",
+                    "まじかるな武器を次々と持ち替えて連撃を繰り出す。小型のひよりんも攻撃に加わる。",
+                    15, 500, 5, 4, 3, 5);
+            case "Fau" -> new Profile("ファウ", "FOU",
+                    "注射器やメスで攻撃する。そよ風の贈り物で竜巻を起こし、遠くの敵を引き寄せる。",
+                    15, 540, 4, 5, 4, 4);
             default -> throw new IOException("Unknown BFE player " + name);
         };
     }
 
     private TrioMek(int spriteId, TrioBuild.Batch batch) {
         self = spriteId;
+        effectGroup = batch == TrioBuild.Batch.NEKO ? batch.finalSpriteCount() - 1 : 155;
         spriteCount = batch.finalSpriteCount();
         voiceCount = batch.finalVoiceCount();
     }
@@ -91,6 +104,11 @@ public final class TrioMek {
 
     static Mek build(Path baseline, Path resources, String name, JsonNode character, int wzId,
                      int spriteId, int voiceId) throws IOException {
+        return build(baseline, resources, name, character, wzId, spriteId, voiceId, null);
+    }
+
+    static Mek build(Path baseline, Path resources, String name, JsonNode character, int wzId,
+                     int spriteId, int voiceId, Path common) throws IOException {
         Profile p = profile(name);
         var batch = TrioBuild.Batch.forActor(name);
         int ordinal = batch.ordinalOf(name);
@@ -100,9 +118,23 @@ public final class TrioMek {
             throw new IOException("Unmatched trio catalog or group numbers for " + name);
         }
         Path source = resources.resolve(batch.source);
-        Path effect = batch == TrioBuild.Batch.TRIO ? source.resolve("sprites/EFFECT/TrioEft.spm")
-                : baseline.resolve("TrioEft.spm");
-        return new TrioMek(spriteId, batch).assemble(baseline, source, effect, name, p, character, wzId);
+        Path effect = switch (batch) {
+            case TRIO -> source.resolve("sprites/EFFECT/TrioEft.spm");
+            case NEKO -> source.resolve("sprites/EFFECT/NekoEft.spm");
+            default -> baseline.resolve("TrioEft.spm");
+        };
+        var builder = new TrioMek(spriteId, batch);
+        if (batch == TrioBuild.Batch.NEKO) {
+            // The PS2 equipment also emits native hit sparks, ground effects
+            // and line chains. Resolve their exact 03 indices, without copying
+            // or changing any of those common files in the cumulative 05.
+            if (common == null) throw new IOException("Missing Tooru handoff for PS2 effects");
+            builder.shared.put(0, builder.read(common.resolve("Effect.waz"), Waz.class));
+            builder.sprites.put(0, builder.read(common.resolve("Tama.spm"), Spm.class));
+            builder.sprites.put(4, builder.read(common.resolve("Mark.spm"), Spm.class));
+            builder.sprites.put(6, builder.read(common.resolve("Link.spm"), Spm.class));
+        }
+        return builder.assemble(baseline, source, effect, name, p, character, wzId);
     }
 
     private Mek assemble(Path baseline, Path trio, Path effect, String name, Profile p,
@@ -113,10 +145,10 @@ public final class TrioMek {
         var main = read(actions.resolve(name + ".waz"), Waz.class);
         sprites.put(self, read(trio.resolve("sprites").resolve(name.toUpperCase(Locale.ROOT))
                 .resolve(name + ".spm"), Spm.class));
-        sprites.put(EFFECT, read(effect, Spm.class));
+        sprites.put(effectGroup, read(effect, Spm.class));
         // A missile smoke trail in the new Tama04 tail uses the native Laser line chain.
         var link = baseline.resolve("Link.spm");
-        sprites.put(6, read(Files.isRegularFile(link) ? link : DX.resolve("spm/Link.spm"), Spm.class));
+        if (!sprites.containsKey(6)) sprites.put(6, read(Files.isRegularFile(link) ? link : DX.resolve("spm/Link.spm"), Spm.class));
         shared.put(2, read(actions.resolve("Tama02.waz"), Waz.class));
         shared.put(4, read(actions.resolve("Tama04.waz"), Waz.class));
         shared.put(6, read(actions.resolve("Laser.waz"), Waz.class));
@@ -132,6 +164,9 @@ public final class TrioMek {
         basic.setMekDescription(p.description());
         basic.setMekType(p.type());
         basic.setBaseHealth(p.health());
+        // The large boss shell presents a three-times-wider target than a
+        // normal pilot. Restore its stamina and protect against light pokes.
+        if (name.startsWith("Leviathan")) basic.setPermanentArmor(18);
         basic.setFightingAbility(p.melee());
         basic.setShootingAbility(p.shot());
         basic.setDurability(p.armor());

@@ -80,6 +80,7 @@ final class ScriptEditor extends BorderPane {
     }
 
     private void setupDialog() {
+        editor.theme().follow(this);
         dialog.initOwner(editor.getScene().getWindow());
         dialog.initModality(Modality.WINDOW_MODAL);
         String title = editor.names().title(original);
@@ -126,6 +127,7 @@ final class ScriptEditor extends BorderPane {
         var pane = help.getDialogPane();
         pane.getStylesheets().add(StageStudioApplication.stylesheet());
         pane.getStyleClass().add("studio-dialog");
+        editor.theme().follow(pane);
         pane.getButtonTypes().add(ButtonType.CLOSE);
         renderReference();
         var body = scroll(reference);
@@ -189,7 +191,7 @@ final class ScriptEditor extends BorderPane {
         else lowHelp();
         reference.getChildren().addAll(new Separator(), label("Pilot reference", "section-title"),
                 note("Use an ID in either view. Aliases work in High-level."));
-        for (int id : HellPilotAi.mekaIds()) {
+        for (int id : HellPilotAi.allIds()) {
             var idLabel = label("%03d".formatted(id), "mono", "subtle");
             var alias = label(EncounterScript.alias(id), "mono", "alias");
             var name = label(editor.unitName(id), "hint");
@@ -304,6 +306,9 @@ final class ScriptEditor extends BorderPane {
         var discard = new ButtonType("Discard", ButtonBar.ButtonData.YES);
         var stay = new ButtonType("Keep Editing", ButtonBar.ButtonData.CANCEL_CLOSE);
         var alert = new Alert(Alert.AlertType.NONE, "Discard the script edits you have not applied?", discard, stay);
+        alert.getDialogPane().getStylesheets().add(StageStudioApplication.stylesheet());
+        alert.getDialogPane().getStyleClass().add("studio-dialog");
+        editor.theme().follow(alert.getDialogPane());
         alert.initOwner(getScene().getWindow());
         alert.setHeaderText(null);
         alert.setTitle("Unsaved script");

@@ -63,7 +63,7 @@ function stageSummary(result) {
     allOpeningCpuActive:result.initial.filter(a=>a.team===2&&a.slot<100).every(a=>
       activity.some(item=>item.actor===a.actor&&item.slot===a.slot&&item.meka===a.meka&&item.cpuTicks>0))};
 }
-if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity};
+if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep};
 
 let bgStageIndex=0, bgStageResult=null;
 function bgStagePlan() { return backgroundPlan.stages[bgStageIndex]; }
@@ -80,6 +80,23 @@ function bgStageScript() {
   while(length<64&&name.add(length).readU8()) ++length;
   stageAssert(length<64,'Script basename was not terminated');
   return bgStageText(name,length);
+}
+// The combat radar is independent of the menu thumbnail. A missing
+// R_<map>.spm can leave the rest of the battle fully functional.
+function bgStageRadar() {
+  const hud=bgPointer(0x86CFB8);
+  const flags=bgU32(0x875310);
+  const result={enabled:(flags&4)!==0,name:null,visible:false};
+  if(hud.isNull()) return result;
+  const radar=hud.add(444).readPointer();
+  if(radar.isNull()) return result;
+  const name=radar.add(268),length=name.add(20).readU32(),capacity=name.add(24).readU32();
+  stageAssert(length<=capacity&&length<=64,'Invalid live radar filename');
+  result.name=bgStageText(capacity<16?name.add(4):name.add(4).readPointer(),length);
+  result.visible=radar.add(144).readS32()===2&&!radar.add(256).readPointer().isNull();
+  result.width=radar.add(184).readS32();
+  result.height=radar.add(188).readS32();
+  return result;
 }
 function bgStageMenu(menu) {
   const item=bgStagePlan(),row=item.row,count=menu.add(260).readS32();
@@ -100,7 +117,31 @@ function bgStageMenu(menu) {
     return vector.add(16).readPointer().sub(vector.add(12).readPointer()).toInt32()/2;
   });
   stageAssert(history.every(length=>length>=count),'Player history cannot represent the stage menu: '+history);
-  return {row,title,rank,map,unlock,count,history};
+  const readHistory=offset=>{
+    const v=players.add(player*4336+offset);
+    return v.add(12).readPointer().add(2*row).readU16();
+  };
+  const perPlayer=[readHistory(4224),readHistory(4248)];
+  let totals=null;
+  if(row>=139) {
+    // Overflow rows have no writable global table. Read both native getters
+    // and independently sum the word vectors the game actually persisted.
+    const n=endPlayers.sub(players).toInt32()/4336;
+    stageAssert(Number.isInteger(n)&&n===127&&count<=256,'Unexpected extended Hell layout');
+    totals=[0x6FF190,0x6FF220].map((address,k)=>{
+      const getter=new NativeFunction(bgGlobal(address),'uint32',['uint32'],'mscdecl');
+      const value=getter(row);
+      let expected=0;
+      for(let i=0;i<n;i++) {
+        const vec=players.add(i*4336+[4224,4248][k]);
+        const start=vec.add(12).readPointer(),end=vec.add(16).readPointer();
+        if(!start.isNull()&&end.sub(start).toInt32()>row*2) expected+=start.add(row*2).readU16();
+      }
+      stageAssert(expected===value,'Extended Hell score mismatch at row '+row);
+      return value;
+    });
+  }
+  return {row,title,rank,map,unlock,count,history,perPlayer,totals};
 }
 function bgStageSelect(sys,now) {
   const menu=bgPointer(0xBE8628);
@@ -111,7 +152,7 @@ function bgStageSelect(sys,now) {
     bgStageResult={slot:bgStagePlan().slot,menu:record,loads:[],deployments:[],reserves:[],queue:[],
       selectedProfiles:{},activity:{},initial:null,
       firstCounter:null,lastCounter:null,playerMeka:bgU32(0x86CD54),equipment:bgTemplateEquipment(),
-      playerHp:null,playerDeathCounter:null,reinforcements:[],movement:[]};
+      playerHp:null,playerDeathCounter:null,playerExitCounter:null,reinforcements:[],movement:[]};
     bgEmit('background_stage_menu',record);
   }
   const record=bgStageResult.menu;
@@ -178,11 +219,74 @@ function bgStageDecline(now) {
     selected.add(0x9C).readS32()===command;
   bgHellPulse(command===666?0x100:0x04,check,command===666?'stage_return':'stage_result',now);
 }
+// Shortest routes from actual row/column rings. In particular, do not move
+// directly into a missing cell on the short last row or focus by command ID.
+function stageRosterStep(count, from, to) {
+  stageAssert(Number.isInteger(count)&&count>=70&&count<=94&&
+    [from,to].every(n=>Number.isInteger(n)&&n>=0&&n<count),'Invalid selection grid');
+  if(from===to) return null;
+  const queue=[from],seen=new Map([[from,null]]);
+  for(let n=0;n<queue.length;n++) {
+    const cell=queue[n],col=cell%10,left=cell-col,right=Math.min(left+9,count-1);
+    const bottom=col+10*Math.floor((count-1-col)/10);
+    for(const [mask,next] of [[16,cell===bottom?col:cell+10],[1,cell===col?bottom:cell-10],
+      [4,cell===right?left:cell+1],[64,cell===left?right:cell-1]]) {
+      if(seen.has(next)) continue;
+      const first=seen.get(cell)||{mask,next};
+      if(next===to) return first;
+      seen.set(next,first);
+      queue.push(next);
+    }
+  }
+  throw new Error('Unreachable actor '+to);
+}
+
+let bgRoster=null,bgRosterPending=null;
+function bgStageChooseActor(sys,now) {
+  const menu=bgTemplateActorMenu();
+  if(menu.isNull()||bgU32(0x879A10)!==64) return;
+  const focus=sys.add(0x24).readPointer();
+  if(focus.isNull()||!focus.readPointer().equals(bgGlobal(0x7E8194))) return;
+  const current=focus.add(0x9C).readS32(),actor=focus.add(0x1A0).readS32();
+  if(!bgTemplateSelected(sys,current)) return;
+  if(bgRosterPending) {
+    if(current===bgRosterPending.from&&now<bgRosterPending.deadline) return;
+    stageAssert(current===bgRosterPending.to,'Direction stopped at '+current+', expected '+bgRosterPending.to);
+    bgEmit('background_roster_move',{from:bgRosterPending.from,mask:bgRosterPending.mask,to:current,actor});
+    bgRosterPending=null;
+  }
+  if(!bgRoster) {
+    const rowCount=menu.add(0x164).readPointer().sub(menu.add(0x160).readPointer()).toInt32()/12;
+    const buttons=[];
+    for(let command=697;command<=790;command++) {
+      const item=bgTemplateButton(command);
+      if(item.isNull()||!item.readPointer().equals(bgGlobal(0x7E8194))) break;
+      const field=offset=>item.add(offset).readS32();
+      buttons.push({command,actor:field(0x1A0),unlock:field(0x1A4),x:field(0xA0),y:field(0xA4),
+        group:field(0x148),ready:bgButtonAvailable(command)});
+    }
+    const matches=buttons.filter(b=>b.actor===bgStagePlan().player);
+    stageAssert(matches.length===1,'Actor missing or repeated: '+bgStagePlan().player);
+    bgRoster={count:buttons.length,command:matches[0].command};
+    bgEmit('background_roster_grid',{rowCount,buttons,current,wanted:bgRoster.command});
+  }
+  const step=stageRosterStep(bgRoster.count,current-697,bgRoster.command-697);
+  if(!step) {
+    stageAssert(actor===bgStagePlan().player,'Actor identity changed at '+current);
+    bgHellState.command=current;
+    bgRoster=null;
+    bgHellStage('stage_actor_focus',now,30000);
+    return;
+  }
+  bgRosterPending={from:current,to:step.next+697,mask:step.mask,deadline:now+1500};
+  bgHellPulse(step.mask,()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,current),'stage_actor_menu',now);
+}
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
   if(stage==='boot'||stage==='hell_start_focus') bgHellUiDecision(sys,now);
   else if(stage==='hell_setup_wait') {
+    if(backgroundPlan.quickExit&&bgStageOption(sys,now)) return;
     if(!bgHellMenuIs(0x100000000)||bgU32(0xCA9904)!==20) return;
     if(bgStageIndex===backgroundPlan.stages.length) {
       // Only request shutdown once the Hell setup has accepted UI input
@@ -204,10 +308,7 @@ function bgStageDecision(sys,now) {
     const command=hellStartCommand([3,32].filter(bgButtonAvailable));
     if(command!==null) bgHellFocus(sys,command,'hell_start_focus',now);
   } else if(stage==='stage_actor_menu') {
-    if(bgTemplateActorMenu().isNull()) return;
-    const command=bgTemplateFindButton(697,766,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&
-      button.add(0x1A0).readS32()===bgStagePlan().player);
-    if(command!==null) bgHellFocus(sys,command,'stage_actor_focus',now);
+    bgStageChooseActor(sys,now);
   } else if(stage==='stage_actor_focus') {
     const command=bgHellState.command;
     const selected=()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command)&&
@@ -316,6 +417,33 @@ function bgStageObserve() {
       } catch(error) { bgFail('CPU profile: '+error.message); }
     }
   }));
+  // A fast KO can remove the player before the next input sample. Read
+  // HP where the game tests the timer and independently observe final
+  // removal *after* the revival check. Never change combat state.
+  bgListeners.push(Interceptor.attach(bgAddr('stage_death'),function() {
+    try {
+      if(bgStats.stage!=='stage_battle') return;
+      const actor=this.context.esi,r=bgStageResult;
+      if(r.playerDeathCounter!==null||!actor.equals(bgPointer(0x86CF88))||
+         actor.toString()!==r.player||actor.add(0x161C).readS32()!==0) return;
+      r.playerHp=0;
+      r.playerDeathCounter=bgU32(0x870CA0);
+      bgEmit('background_stage_zero',{counter:r.playerDeathCounter,timer:this.context.eax.toInt32()});
+    } catch(error) { bgFail('Player zero HP: '+error.message); }
+  }));
+  bgListeners.push(Interceptor.attach(bgAddr('stage_exit'),{
+    onEnter() {
+      try {
+        if(bgStats.stage!=='stage_battle') return;
+        const actor=this.context.ecx,r=bgStageResult;
+        if(!actor.equals(bgPointer(0x86CF88))||actor.toString()!==r.player) return;
+        if(actor.add(0x161C).readS32()!==0) return;
+        stageAssert(r.playerDeathCounter!==null,'Removed player without a zero-HP observation');
+        r.playerExitCounter=bgU32(0x870CA0);
+        bgEmit('background_stage_exit',{counter:r.playerExitCounter,zero:r.playerDeathCounter});
+      } catch(error) { bgFail('Player removal: '+error.message); }
+    }
+  }));
   // 61BCB0 calls the actual CCpu update at 6604C0. Type 2 at 660120
   // selects an attack node; an accepted choice need not become a START.
   bgListeners.push(Interceptor.attach(bgAddr('stage_cpu'),{
@@ -377,6 +505,10 @@ function bgStageInput() {
     }
     stageAssert(counter>r.lastCounter||r.lastCounter===null,'Recording counter moved backwards');
     r.lastCounter=counter;
+    if(!r.radar&&counter-r.firstCounter>=60) {
+      r.radar=bgStageRadar();
+      bgEmit('background_stage_radar',{slot:p.slot,counter,...r.radar});
+    }
     const own=bgPointer(0x86CF88);
     if(own.isNull()) {
       stageAssert(r.playerDeathCounter!==null,'Lost live Hell player');

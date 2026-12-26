@@ -22,11 +22,11 @@ class StudioTest {
         var original = StageProject.example();
         var history = new ProjectHistory(original);
         var edit = new StageEdit(original.stages().get(0));
-        edit.enemy(0, 0, new HellStage.Enemy(77, 80, 46, 633, 145));
+        edit.enemy(0, 0, new HellStage.Enemy(115, 80, 46, 633, 145));
         edit.addWave();
         history.replace(0, edit.freeze());
-        assertEquals(77, history.current().stages().get(0).opening().get(0).mekaId());
-        assertEquals(10, original.stages().get(0).opening().get(0).mekaId());
+        assertEquals(115, history.current().stages().get(0).opening().get(0).mekaId());
+        assertEquals(114, original.stages().get(0).opening().get(0).mekaId());
         assertEquals(original.stages().get(0).waves().size() + 1, history.current().stages().get(0).waves().size());
         history.undo();
         assertEquals(original, history.current());
@@ -40,7 +40,7 @@ class StudioTest {
         history.undo();
         history.add(0, true);
         assertFalse(history.canRedo());
-        assertEquals(21, history.current().stages().get(1).slot());
+        assertEquals(original.stages().size() + 1, history.current().stages().get(1).slot());
         history.remove(1);
         assertEquals(original, history.current());
     }
@@ -48,13 +48,18 @@ class StudioTest {
     @Test
     void originalFourUnitPresetsRestoreTheCampaignWithoutChangingTheLineup() throws Exception {
         var levels = StageProject.example().stages();
-        int[] sources = {86, 75, 72, 90, 77, 83, 86, 75, 83, 72, 90, 86, 77, 83, 90, 75, 86, 77, 72, 83};
+        var used = java.util.EnumSet.noneOf(Formation.class);
         for (var stage : levels) {
             var draft = new StageEdit(stage);
             draft.addWave();
             var wave = draft.freeze().waves();
             var preset = java.util.Arrays.stream(Formation.values())
-                    .filter(f -> f.sourceSlot() == sources[stage.slot() - 1]).findFirst().orElseThrow();
+                    .filter(f -> {
+                        var arranged = new StageEdit(stage);
+                        f.arrange(arranged);
+                        return arranged.opening.equals(stage.opening());
+                    }).findFirst().orElseThrow(() -> new AssertionError(stage.title()));
+            used.add(preset);
             for (Formation f : Formation.values()) {
                 f.arrange(draft);
                 for (int i = 0; i < stage.opening().size(); i++) {
@@ -69,6 +74,7 @@ class StudioTest {
             assertEquals(stage.opening(), draft.opening);
             assertEquals(wave, draft.freeze().waves());
         }
+        assertEquals(java.util.EnumSet.allOf(Formation.class), used);
         var one = new StageEdit(StageEdit.empty(1));
         assertThrows(IllegalArgumentException.class, () -> Formation.BOX.arrange(one));
     }
@@ -105,6 +111,23 @@ class StudioTest {
     }
 
     @Test
+    void replacementIdsAreMigratedOnceInOldJsonIncludingReinforcements() throws Exception {
+        var before = new StageEdit(StageEdit.empty(1));
+        before.opening.set(0, new HellStage.Enemy(10, 0, 0, 500, 0));
+        before.addWave();
+        before.enemy(1, 0, new HellStage.Enemy(35, 0, 0, 500, 0));
+        var project = new StageProject("Legacy", List.of(before.freeze()));
+        var path = temp.resolve("sample.json");
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        json.writeValue(path.toFile(), project);
+        var upgraded = StageProject.read(path).stages().get(0);
+        assertEquals(114, upgraded.opening().get(0).mekaId());
+        assertEquals(122, upgraded.waves().get(0).enemies().get(0).mekaId());
+        project.save(path);
+        assertEquals(project, StageProject.read(path), "new 10 and 35 remain original DX units");
+    }
+
+    @Test
     void zoomKeepsThePointerAnchoredAndPanUsesPixels() {
         var camera = new ViewTransform();
         camera.width = 745;
@@ -121,7 +144,9 @@ class StudioTest {
 
     @Test
     void connectedGameSuppliesRealTerrainAndAnIndependentPlayableOverlay() throws Exception {
-        Path game = Path.of("target/bhe-user-playable/game");
+        // A staged game may be exercised before refreshing the user's
+        // installed 05. Only the JUnit temporary directory receives exports.
+        Path game = Path.of(System.getProperty("stage.gameDir", "target/bhe-user-playable/game"));
         assumeTrue(Files.isRegularFile(game.resolve("05ModBfe.pac")));
         var library = GameLibrary.open(game);
         var example = StageProject.example();
@@ -138,11 +163,19 @@ class StudioTest {
             assertTrue(map.key().toLowerCase(java.util.Locale.ROOT).startsWith("bhe_"));
             assertNotNull(library.preview(map));
             assertNotNull(library.background(library.terrain(map)));
-            assertTrue(library.terrain(map).contains(stage.centerX(), stage.centerY() + 400));
+            var terrain = library.terrain(map);
+            assertTrue(terrain.contains(stage.centerX(), stage.centerY() + 400));
+            // Overdrive starts in clear terrain. A flagged formation can
+            // walk but never acquire a shot (observed on the upper deck).
+            assertEquals(0, terrain.flag(stage.centerX(), stage.centerY() + 400), stage.title());
             for (var unit : stage.opening()) {
-                assertTrue(library.terrain(map).contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));
+                assertTrue(terrain.contains(stage.centerX() + unit.x(), stage.centerY() + unit.y()));
+                assertEquals(0, terrain.flag(stage.centerX() + unit.x(), stage.centerY() + unit.y()), stage.title());
             }
         }
+        var bio = library.terrain(library.map(452));
+        assertEquals(bio.width(), bio.right());
+        assertEquals(bio.height(), bio.bottom());
         Path out = temp.resolve("test");
         Path pac = StageExporter.export(library, example, out, false);
         try (var files = Files.list(out)) {
@@ -153,7 +186,20 @@ class StudioTest {
         assertFalse(imported.append());
         assertNotEquals(game.resolve("05ModBfe.pac").toAbsolutePath(), pac.toAbsolutePath());
         var result = PacIndex.open(pac);
-        assertTrue(result.contains("HellEX020.bin"));
+        assertTrue(result.contains("HellEX050.bin"));
+        assertFalse(result.contains("HellEX051.bin"));
+        // Overwriting the stage dispatch must leave both the optional HUD
+        // radar and the independently saved quick-exit option intact.
+        for (String common : List.of("PlugIn.dat", "PlugInList.dat", "【自機の早期退場】.png")) {
+            assertArrayEquals(library.mod().read(common), result.read(common), common);
+        }
+        for (var map : library.maps()) {
+            if (!map.key().startsWith("bhe_")) continue;
+            for (String pattern : List.of("R_%s.spm", "R_%s.png", "S_%s.png")) {
+                String name = pattern.formatted(map.key());
+                assertArrayEquals(library.mod().read(name), result.read(name), name);
+            }
+        }
         assertTrue(result.contains("BatVoice.grp"));
         assertArrayEquals(library.mod().read("BatVoice.grp"), result.read("batvoice.grp"));
         assertTrue(result.read("tooru.mek").length >= library.mod().read("Tooru.mek").length);

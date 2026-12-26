@@ -30,6 +30,8 @@
 
 Extract the entire ZIP and open one of the four launchers. Java is included. Keep `app` and `runtime` beside the executables. Game data and character MODs are separate.
 
+> **Building from source?** The light theme, 127-unit roster and 50-stage OVERDRIVE campaign described below require the current build. The v1.4.0 download uses the earlier roster. [Build the current tools](#build-from-source) · [MOD setup](tools/bfe_delivery/README.md)
+
 | Choose a tool | Visual startup | Text-only startup |
 | --- | --- | --- |
 | Build a campaign in Stage Studio | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
@@ -37,17 +39,17 @@ Extract the entire ZIP and open one of the four launchers. Java is included. Kee
 
 ## One stage, two views
 
-Press **F8** in Stage Studio to switch between the map and editable code. Both views below show **110 · Knuckle Carnival**. The four starting enemies, their coordinates and your project history stay in sync.
+Stage Studio opens in **light mode**. Click **Dark** or press **F7** to change the theme. Press **F8** to switch between the map and editable code. The two views of **110 · Knuckle Carnival** below share the same formation and undo history.
 
 <p align="center">
-  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="Stage 110 in v1.4.0 with the visual deployment on the left and SFW code and coordinates on the right" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="Stage 110 in the current build with a light map view and a dark text-only script editor" width="100%"></a>
 </p>
 
 **On the map** · Drag a unit, choose a formation or add a wave. Open **Script** with Ctrl+E to edit formations in **High-level** or native calls in **Low-level**.
 
 **In SFW** · Edit the script directly. **F5** checks the draft and **Ctrl+Enter** applies it. Use **Source → Save Source** to keep comments. **Names** switches labels between EN and JP in either view.
 
-**OVERDRIVE** adds stages 101–120 to the original 100 stages. Each uses a different BHE map and starts with four distinct enemies at Hell level 101. Connect a compatible modded DiveX folder for map artwork and `05ModBfe.pac` export.
+**OVERDRIVE** keeps the original 100 stages and adds 50 encounters on 50 BHE maps. Each opens with four different enemies, zero enemy energy and a one-second pause before the first enemy attack. Ratings vary by encounter. The matching editor and game support up to **256 total stages**.
 
 [Visual guide · 01–39](docs/stage-studio.md#主界面) · [SFW guide · 40–49](docs/sfw.md) · [Editable project](src/main/resources/stage/overdrive.json)
 
@@ -77,15 +79,19 @@ In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears a
 
 </details>
 
-## 20 machines in one DiveX roster
+## 24 new pilots across two selection pages
 
-The porting pipeline combines **1 JINKI**, **10 BALDR HEART EXE** and **9 BALDR FORCE EXE** machines. Nine BHE pilots have six additional moves each. Tooru uses the expressive PS2 recordings for both character selection and combat.
+**01 DX** keeps all 70 original choices. **02 EXTRA** holds 24 additions. Move down from row seven, press Page Down, use the mouse wheel or click the page above the pilot name. Up and down wrap within the current column. The last row skips empty cells. [See both pages](docimages/readme/guide/pages.webp)
+
+The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR HEART EXE** and **13 BALDR FORCE EXE** units, including Shindou, Kiyoka, Hiyorin and Fou from the PS2 bonus mode. Each added unit has its own default CPU. Use the matching executable and all five PACs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
+
+**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Weapon preview results](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
-  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="Twenty selection sprites from the installed MOD, in menu order from Akao through Ren" width="100%"></a>
+  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="The 24 new units in selection order, from Akao through Fou, with their permanent IDs" width="100%"></a>
 </p>
 
-These are the MOD’s selection sprites in menu order. [Find a pilot and try a combo](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [Browse test records](docs/project-deep-dive/bhe-playable-rework/README.md)
+[Find each pilot and try a combo](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [See the in-game page layout](docimages/readme/guide/roster.webp) · [Review the test records](docs/project-deep-dive/bhe-playable-rework/README.md)
 
 ## Your first conversion
 
@@ -152,7 +158,7 @@ Prepare the [local source data](tools/bfe_source/README.md) first. The PowerShel
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-Use `-From Sou` or `-From Eight` to resume. To edit an existing installation, export one actor with `-Actor Tsukuyomi`, then add `-PackEdited` after editing. [Build inputs, output paths and voice groups](tools/bfe_delivery/README.md)
+Use `-From Sou` or `-From Neko` to resume. To edit an existing installation, export one actor with `-Actor Tsukuyomi`, then add `-PackEdited` after editing. [Build inputs, output paths and voice groups](tools/bfe_delivery/README.md)
 
 Add `-VerifyInstalled` to compare a rebuild with an existing release. The command leaves the installed game untouched. [Performance and verification results](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 

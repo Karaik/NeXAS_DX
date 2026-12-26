@@ -378,7 +378,11 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Template output must belong to the executable case private Save directory')
     if plan != actual:
         raise ValueError('Background plan/replay identity changed')
-    profile_for_exe(exe_path, observe_combat=not (preview or stages))
+    profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
+    if stages and 'quickExit' in plan:
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
+        if profile['exeSha256'] != PAGED_NEKO_EXE_SHA256:
+            raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
     sections, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
@@ -401,7 +405,8 @@ def script_for_case(exe_path, replay_path, plan):
     if stages:
         addresses.update(stage_load=0x77FBE0, stage_deploy=0x675B00, stage_cpu=0x6604C0,
                          stage_reserve=0x675960, stage_queue=0x5EF820, stage_profile=0x62CB80,
-                         stage_choose=0x660120, stage_start=0x620A72)
+                         stage_choose=0x660120, stage_start=0x620A72,
+                         stage_death=0x6225D8, stage_exit=0x621EF0)
     if initializer_arms:
         addresses.update(radial_work=0x64DE80, radial_manager=0x77E0C0, resolve_sprite=0x61C5E0)
     if hell or bfe_groups or initializer_groups:
@@ -442,6 +447,8 @@ def script_for_case(exe_path, replay_path, plan):
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'initializer.js').read_text(encoding='utf-8') + '\n' if initializer_arms else '')
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell or stages else '')
+            + ((SOURCE_ROOT / 'stage_option.js').read_text(encoding='utf-8') + '\n'
+               if stages and 'quickExit' in plan else '')
             + ((SOURCE_ROOT / 'stage.js').read_text(encoding='utf-8') + '\n' if stages else '')
             + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
                if hell or bfe_groups or initializer_groups else '') + '})();\n')

@@ -1,15 +1,18 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
-import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -17,11 +20,31 @@ import java.util.Locale;
 public final class StageExporter {
     private StageExporter() {}
 
+    /** 流水线使用与工坊相同的编译器和 AI。散件归本次构建所有，避免从旧试玩包混入已迁移的机体号。 */
+    public static void writeCampaign(Path stock, Path actors, StageProject project, Path output) throws IOException {
+        var compiler = new HellStageCompiler();
+        var stages = project.stages();
+        compiler.compileAppended(stock, output, stages);
+        var ids = stages.stream().map(HellStage::slot).toList();
+        if (!stages.equals(compiler.readBackAppended(stock, output, ids))) {
+            throw new IOException("Campaign readback differs from the project");
+        }
+        for (int id : HellPilotAi.mekaIds()) {
+            String name = HellPilotAi.fileName(id);
+            byte[] updated = HellPilotAi.patch(id, Files.readAllBytes(actors.resolve(name)));
+            Files.write(output.resolve(name), updated, java.nio.file.StandardOpenOption.CREATE_NEW);
+        }
+    }
+
     public static Path export(GameLibrary game, StageProject project, Path directory, boolean append) throws IOException {
         var compiler = new HellStageCompiler();
         var rows = project.stages();
         List<String> issues = append ? compiler.validateAppended(rows) : compiler.validate(rows);
         if (!issues.isEmpty()) throw new IllegalArgumentException(String.join("\n", issues));
+        if (append && rows.size() > HellStageCompiler.LEGACY_APPENDED_STAGES
+                && game.units().size() < BfeRoster.CAPACITY) {
+            throw new IllegalArgumentException("Stages after 139 require the matching 127-unit mod and game executable.");
+        }
         validateMapBounds(game, rows);
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
@@ -40,23 +63,22 @@ public final class StageExporter {
             var ids = rows.stream().map(HellStage::slot).toList();
             var restored = append ? compiler.readBackAppended(base, loose, ids) : compiler.readBack(base, loose, ids);
             if (!rows.equals(restored)) throw new IOException("The compiled stages differ from the project.");
-            for (String name : game.mod().names()) {
-                // 不把上一次导出的自定义关卡混进本工程，原版 100 关始终来自 Update.pac。
-                String key = name.toLowerCase(Locale.ROOT);
-                if (key.equals("hell.bin") || key.equals("hellconfig.dat") || key.matches("hellex[0-9]{3}\\.bin")) continue;
-                Path file = loose.resolve(name).normalize();
-                if (!file.getParent().equals(loose)) throw new IOException("The pack contains an invalid filename.");
-                byte[] data = game.mod().read(name);
-                if (key.endsWith(".mek")) {
-                    for (int id : HellPilotAi.mekaIds()) {
-                        if (key.equals(HellPilotAi.fileName(id))) data = HellPilotAi.patch(id, data);
-                    }
-                }
-                Files.write(file, data, java.nio.file.StandardOpenOption.CREATE_NEW);
+            var changes = new LinkedHashMap<String, byte[]>();
+            try (var scripts = Files.list(loose)) {
+                for (Path file : scripts.toList()) changes.put(file.getFileName().toString(), Files.readAllBytes(file));
             }
-            game.mod().verifySource();
-            PacDeliveryVerifier.pack(loose, "4");
-            return Files.move(work.resolve("05ModBfe.pacNew"), destination);
+            // 从原版重新分派。清除上一次工程的子脚本，寄存器、贴图和声音沿用原压缩数据。
+            var retired = new HashSet<String>();
+            for (String name : game.mod().names()) {
+                if (name.toLowerCase(Locale.ROOT).matches("hellex[0-9]{3}\\.bin")) retired.add(name);
+            }
+            for (int id : HellPilotAi.mekaIds()) {
+                String name = HellPilotAi.fileName(id);
+                changes.put(name, HellPilotAi.patch(id, game.mod().read(name)));
+            }
+            var archive = work.resolve("05ModBfe.pac");
+            PacOverlay.write(game.mod(), archive, changes, retired);
+            return Files.move(archive, destination);
         } finally {
             release(work);
         }
@@ -78,6 +100,11 @@ public final class StageExporter {
 
     static void validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
         for (var stage : rows) {
+            var units = java.util.stream.Stream.concat(stage.opening().stream(),
+                    stage.waves().stream().flatMap(w -> w.enemies().stream()));
+            if (units.anyMatch(e -> e.mekaId() >= game.units().size())) {
+                throw new IllegalArgumentException("Stage " + stage.slot() + " needs a unit missing from this game.");
+            }
             var t = game.terrain(game.map(stage.mapId()));
             if (!t.contains(stage.centerX(), stage.centerY() + 400)) {
                 throw new IllegalArgumentException("Stage " + stage.slot() + " · Player spawn lies outside the map.");

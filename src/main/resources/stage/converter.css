@@ -1,0 +1,31 @@
+.converter {
+    -fx-base: #f3f6f9;
+    -fx-background: #ffffff;
+    -fx-control-inner-background: #ffffff;
+    -fx-accent: #087c72;
+    -fx-focus-color: #087c72;
+    -fx-faint-focus-color: transparent;
+    -fx-background-color: -fx-background;
+    -nx-frame: #f5f7fb;
+    -nx-border: #b7c4cf;
+    -nx-muted: #405466;
+}
+.converter:dark {
+    -fx-base: #243243;
+    -fx-background: #121b26;
+    -fx-control-inner-background: #101924;
+    -fx-accent: #237b74;
+    -fx-focus-color: #50cbb9;
+    -nx-frame: #16212e;
+    -nx-border: #385066;
+    -nx-muted: #c3d1df;
+}
+.converter .framed-pane {
+    -fx-background-color: -nx-frame;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+.converter .pane-hint { -fx-text-fill: -nx-muted; }
+.converter .toggle-button:selected { -fx-base: -fx-accent; -fx-text-fill: white; }
+.converter .text-area .content { -fx-background-color: -fx-control-inner-background; }

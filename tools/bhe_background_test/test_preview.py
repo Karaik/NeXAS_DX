@@ -33,7 +33,7 @@ class MenuPreviewTests(unittest.TestCase):
         for actor in range(103, 114):
             with self.subTest(actor=actor):
                 self.assertEqual(make(actor, [0])['player_meka'], actor)
-        for actor, weapons in [(102, [0]), (114, [0]), (True, [0]), (113, []), (113, [0, 0]),
+        for actor, weapons in [(102, [0]), (127, [0]), (True, [0]), (113, []), (113, [0, 0]),
                                (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
             with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
                 make(actor, weapons)
@@ -43,23 +43,23 @@ class MenuPreviewTests(unittest.TestCase):
     def test_tooru_preview_excludes_hidden_levels_and_requires_actor_ten_throughout(self):
         make = self.module().make_preview_plan
         visible = list(range(63)) + list(range(65, 87))
-        self.assertEqual(make(10, visible)['weapon_ids'], visible)
-        self.assertEqual(make(10, [87])['weapon_ids'], [87])
+        self.assertEqual(make(114, visible)['weapon_ids'], visible)
+        self.assertEqual(make(114, [87])['weapon_ids'], [87])
         self.assertEqual(make(103, [16, 20, 21])['weapon_ids'], [16, 20, 21])
         with self.assertRaises(ValueError):
             make(103, [22])
         for invalid in (63, 64, 88, 152):
             with self.subTest(weapon=invalid), self.assertRaises(ValueError):
-                make(10, [0, invalid])
+                make(114, [0, invalid])
         for invalid in (9, 11, 67, 10.0, '10'):
             with self.subTest(actor=invalid), self.assertRaises(ValueError):
                 make(invalid, [0])
         for changed in (None, 0, 1, 2, 3, 4):
-            tracker = self.tracker([0], 10)
+            tracker = self.tracker([0], 114)
             tracker.consume(self.begin(tracker, 0))
             for index, event in enumerate(self.chain(0)):
                 event['type'] = event['type'].replace('sou_', 'actor_')
-                event['meka'] = 113 if changed == index else 10
+                event['meka'] = 113 if changed == index else 114
                 tracker.consume(event)
             self.assertEqual(tracker.results[0]['status'] == 'passed', changed is None)
 
@@ -68,10 +68,10 @@ class MenuPreviewTests(unittest.TestCase):
         # Isolate this offline check from the PE image. Profile verification
         # stays mandatory for a real launch.
         with patch.object(observer, 'profile_for_exe', side_effect=lambda *a, **k: {}):
-            for actor in (10, 33, 35, 39, 53, 56, 65, 76, 77, 103, 104, 113):
+            for actor in (114, 115, 116, 117, 118, 119, 120, 121, 122, 103, 104, 113):
                 source = observer.observer_script(Path('unopened.exe'), menu_actor=actor)
                 self.assertIn(f'"menuActor": {actor}', source)
-            for invalid in (9, 11, 32, 34, 38, 40, 55, 57, 64, 66, 67, 75, 78, 102, 114, 10.0, True):
+            for invalid in (9, 11, 32, 34, 38, 40, 55, 57, 64, 66, 67, 75, 78, 102, 127, 10.0, True):
                 with self.subTest(actor=invalid), self.assertRaises(ValueError):
                     observer.observer_script(Path('unopened.exe'), menu_actor=invalid)
 
@@ -225,7 +225,7 @@ const vector=(rows,stride)=>({add:n=>({readS32:()=>rows[n/stride]}),isNull:()=>f
 const begin=vector(index,4),records=vector(ids,96);
 const end=length=>({sub:()=>({toInt32:()=>length})});
 const list={isNull:()=>false,add:n=>({readPointer:()=>n===0x488?begin:end(index.length*4)})};
-const ctx={bgCurrentTemplate:{player_meka:10},bgPointer:a=>a===0xBE84E4?list:a===0x875FA0?records:end(ids.length*96),
+const ctx={bgCurrentTemplate:{player_meka:114},bgPointer:a=>a===0xBE84E4?list:a===0x875FA0?records:end(ids.length*96),
   bgU32:a=>a===0x877454?1:0,bgTemplateOpen:(_,commands)=>orders.push(Array.from(commands)),
   bgEmit:(kind,row)=>events.push({kind,...row})};
 vm.createContext(ctx);
@@ -234,7 +234,7 @@ ctx.bgTemplateScrollWeapon(null,87,'preview_page');
 assert.deepEqual(orders,[[1,75]]);
 assert.equal(events.length,1);
 assert.equal(events[0].kind,'background_menu_inventory');
-assert.equal(events[0].meka,10);
+assert.equal(events[0].meka,114);
 assert.deepEqual(Array.from(events[0].weapons),[87,0,null,66,65,65,null]);
 assert.equal(ctx.bgTemplateScrollWeapon(null,63,'preview_page'),false);
 assert.equal(ctx.bgTemplateScrollWeapon(null,64,'preview_page'),false);

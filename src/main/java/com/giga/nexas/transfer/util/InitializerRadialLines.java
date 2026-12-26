@@ -17,7 +17,8 @@ public final class InitializerRadialLines {
     private static final Set<String> ACTORS = Set.of(
             "akao", "赤緒", "tsukuyomi", "yuri", "freja", "nagi", "misaki", "naoto",
             "katou", "wilhelm", "motoki", "sou", "tooru", "genha", "yagisawa",
-            "bachelor", "quwon", "ayane", "tukina", "leviathan", "leviathan2");
+            "bachelor", "quwon", "ayane", "tukina", "leviathan", "leviathan2",
+            "shindou", "kiyoka", "hiyori", "fau");
 
     private InitializerRadialLines() {}
 

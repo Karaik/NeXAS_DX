@@ -37,7 +37,7 @@ class HellStageCompilerTest {
     Path temp;
 
     @Test
-    void campaignRoundTripsAndPreservesTheOtherEightySlots() throws Exception {
+    void campaignRoundTripsAndPreservesUneditedSlots() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         Path campaign = Path.of("src/main/resources/stage/overdrive.json");
         var json = mapper.readTree(campaign.toFile()).required("stages");
@@ -47,7 +47,7 @@ class HellStageCompilerTest {
         Path out = temp.resolve("assets");
         List<Path> files = compiler.compile(STOCK, out, stages);
 
-        assertEquals(22, files.size());
+        assertEquals(stages.size() + 2, files.size());
         assertEquals(stages, compiler.readBack(STOCK, out, stages.stream().map(HellStage::slot).toList()));
         assertEquals(List.of(stages.get(19), stages.get(0)), compiler.readBack(STOCK, out, List.of(20, 1)));
         assertArrayEquals(beforeDat, Files.readAllBytes(STOCK.resolve("dat/HellConfig.dat")));
@@ -57,8 +57,8 @@ class HellStageCompilerTest {
         Dat original = dat(STOCK.resolve("dat/HellConfig.dat"));
         Bin source = bin(STOCK.resolve("bin/Hell.bin"));
         assertEquals(source.getInstructions(), dispatch.getInstructions());
-        assertEquals(source.getStringTable().subList(23, 103), dispatch.getStringTable().subList(23, 103));
-        assertEquals(original.getData().subList(20, 100), menu.getData().subList(20, 100));
+        assertEquals(source.getStringTable().subList(stages.size() + 3, 103), dispatch.getStringTable().subList(stages.size() + 3, 103));
+        assertEquals(original.getData().subList(stages.size(), 100), menu.getData().subList(stages.size(), 100));
         Set<Integer> pilots = new HashSet<>();
         for (HellStage stage : stages) {
             String name = String.format(Locale.ROOT, "HellEX%03d", stage.slot());
@@ -74,11 +74,11 @@ class HellStageCompilerTest {
             assertEquals(stage.opening().size() + stage.waves().stream().mapToInt(wave -> wave.enemies().size()).sum(),
                     calls(script, SetMekAi).size());
         }
-        assertEquals(HellPilotAi.mekaIds(), pilots);
+        assertEquals(HellPilotAi.allIds(), pilots);
     }
 
     @Test
-    void appendsTwentyUnlockedEntriesAndExecutesAllNativeBranches() throws Exception {
+    void appendsUnlockedCampaignAndExecutesAllNativeBranches() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         var rows = mapper.readTree(Path.of("src/main/resources/stage/overdrive.json").toFile()).required("stages");
         List<HellStage> stages = List.of(mapper.treeToValue(rows, HellStage[].class));
@@ -95,8 +95,8 @@ class HellStageCompilerTest {
         Bin original = bin(STOCK.resolve("bin/Hell.bin"));
         Bin dispatch = bin(appended.resolve("Hell.bin"));
         Dat config = dat(appended.resolve("HellConfig.dat"));
-        assertEquals(120, config.getData().size());
-        for (int slot = 1; slot <= 120; slot++) {
+        assertEquals(150, config.getData().size());
+        for (int slot = 1; slot <= 150; slot++) {
             String name;
             if (slot <= 100) {
                 name = original.getStringTable().get(slot + 2);
@@ -108,7 +108,7 @@ class HellStageCompilerTest {
             assertEquals(List.of(name), dispatchCalls(dispatch, slot), "slot " + slot);
         }
         assertEquals(List.of(), dispatchCalls(dispatch, 0));
-        assertEquals(List.of(), dispatchCalls(dispatch, 121));
+        assertEquals(List.of(), dispatchCalls(dispatch, 151));
     }
 
     /** 单独执行入口 9 的 switch，包括公共返回路径，检测错跳、漏跳和贯穿多个调用块。 */
@@ -182,26 +182,30 @@ class HellStageCompilerTest {
     }
 
     @Test
-    void appendBoundaryIncludesLastGlobalRecordAndRejectsTheNextOne() throws Exception {
+    void appendBoundaryIncludesLastPerUnitRecordAndRejectsTheNextOne() throws Exception {
         List<HellStage> project = new ArrayList<>();
-        for (int i = 1; i <= 39; i++) {
+        for (int i = 1; i <= HellStageCompiler.MAX_APPENDED_STAGES; i++) {
             project.add(new HellStage(i, "増援" + i, "全機撃破", 101, 4, 1744, 1900, 48, 10,
                     List.of(new Enemy(104, 0, 0, 650, 200)), List.of()));
         }
         assertTrue(compiler.validateAppended(project).isEmpty());
         compiler.compileAppended(STOCK, temp, project);
         assertEquals(List.of("HellEX039"), dispatchCalls(bin(temp.resolve("Hell.bin")), 139));
-        assertEquals(List.of(), dispatchCalls(bin(temp.resolve("Hell.bin")), 140));
-        project.add(new HellStage(40, "範囲外", "全機撃破", 101, 4, 1744, 1900, 48, 10,
+        assertEquals(List.of("HellEX040"), dispatchCalls(bin(temp.resolve("Hell.bin")), 140));
+        assertEquals(List.of("HellEX050"), dispatchCalls(bin(temp.resolve("Hell.bin")), 150));
+        assertEquals(List.of("HellEX156"), dispatchCalls(bin(temp.resolve("Hell.bin")), 256));
+        assertEquals(List.of(), dispatchCalls(bin(temp.resolve("Hell.bin")), 257));
+        assertFalse(compiler.validate(project).isEmpty(), "Replace mode is still limited to 100 rows");
+        project.add(new HellStage(157, "範囲外", "全機撃破", 101, 4, 1744, 1900, 48, 10,
                 List.of(new Enemy(104, 0, 0, 650, 200)), List.of()));
-        assertTrue(compiler.validateAppended(project).stream().anyMatch(error -> error.contains("39")));
+        assertTrue(compiler.validateAppended(project).stream().anyMatch(error -> error.contains("156")));
         assertThrows(IllegalArgumentException.class, () -> compiler.compileAppended(STOCK, temp.resolve("extra"), project));
     }
 
     @Test
     void rejectsUnencodableTextAndInvalidUnitsBeforeWriting() {
         HellStage invalid = new HellStage(1, "🚀", "bad\nline", 102, 0, 0, 0, 92, 201,
-                List.of(new Enemy(114, -1, -1, 0, -1)),
+                List.of(new Enemy(127, -1, -1, 0, -1)),
                 List.of(new Wave(99, 0, List.of(new Enemy(1, 20, 0, 1, 0)))));
         String errors = String.join("\n", compiler.validate(List.of(invalid, invalid)));
         for (String field : List.of("Windows-31J", "control characters", "Hell level", "Map ID", "Music ID", "center coordinates",
