@@ -81,6 +81,23 @@ function bgStageScript() {
   stageAssert(length<64,'Script basename was not terminated');
   return bgStageText(name,length);
 }
+// The combat radar is independent of the menu thumbnail. A missing
+// R_<map>.spm can leave the rest of the battle fully functional.
+function bgStageRadar() {
+  const hud=bgPointer(0x86CFB8);
+  const flags=bgU32(0x875310);
+  const result={enabled:(flags&4)!==0,name:null,visible:false};
+  if(hud.isNull()) return result;
+  const radar=hud.add(444).readPointer();
+  if(radar.isNull()) return result;
+  const name=radar.add(268),length=name.add(20).readU32(),capacity=name.add(24).readU32();
+  stageAssert(length<=capacity&&length<=64,'Invalid live radar filename');
+  result.name=bgStageText(capacity<16?name.add(4):name.add(4).readPointer(),length);
+  result.visible=radar.add(144).readS32()===2&&!radar.add(256).readPointer().isNull();
+  result.width=radar.add(184).readS32();
+  result.height=radar.add(188).readS32();
+  return result;
+}
 function bgStageMenu(menu) {
   const item=bgStagePlan(),row=item.row,count=menu.add(260).readS32();
   const begin=menu.add(428).readPointer(),end=menu.add(432).readPointer();
@@ -269,6 +286,7 @@ function bgStageDecision(sys,now) {
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
   if(stage==='boot'||stage==='hell_start_focus') bgHellUiDecision(sys,now);
   else if(stage==='hell_setup_wait') {
+    if(backgroundPlan.quickExit&&bgStageOption(sys,now)) return;
     if(!bgHellMenuIs(0x100000000)||bgU32(0xCA9904)!==20) return;
     if(bgStageIndex===backgroundPlan.stages.length) {
       // Only request shutdown once the Hell setup has accepted UI input
@@ -487,6 +505,10 @@ function bgStageInput() {
     }
     stageAssert(counter>r.lastCounter||r.lastCounter===null,'Recording counter moved backwards');
     r.lastCounter=counter;
+    if(!r.radar&&counter-r.firstCounter>=60) {
+      r.radar=bgStageRadar();
+      bgEmit('background_stage_radar',{slot:p.slot,counter,...r.radar});
+    }
     const own=bgPointer(0x86CF88);
     if(own.isNull()) {
       stageAssert(r.playerDeathCounter!==null,'Lost live Hell player');

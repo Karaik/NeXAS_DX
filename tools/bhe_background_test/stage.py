@@ -61,16 +61,20 @@ def stage_spec(source):
                 centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
 
 
-def make_plan(stages, frames=0):
+def make_plan(stages, frames=0, quick_exit=None):
     items = [stage_spec(item) for item in stages]
     require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
     require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
-    return dict(mode='hell_stages', stages=items, frames=frames, mute=True, no_activate=True,
+    plan = dict(mode='hell_stages', stages=items, frames=frames, mute=True, no_activate=True,
                 timeout_ms=120000 + len(items) * 600000)
+    if quick_exit is not None:
+        require(quick_exit in ('on', 'off'), 'Expected an on/off quick-exit preference')
+        plan['quickExit'] = quick_exit
+    return plan
 
 
 def checked_plan(plan):
-    expected = make_plan(plan['stages'], plan['frames'])
+    expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'))
     require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
     return expected
 
@@ -79,7 +83,7 @@ def read(path):
     return json.loads(session.check_no_links(path).read_bytes())
 
 
-def load_plan(path, slots, frames, players=None, row_offset=0):
+def load_plan(path, slots, frames, players=None, row_offset=0, quick_exit=None):
     path = session.check_no_links(path)
     require(path.is_relative_to(session.PROJECT_ROOT), 'Use a stage pack in this repository')
     items = read(path)['stages']
@@ -91,7 +95,7 @@ def load_plan(path, slots, frames, players=None, row_offset=0):
     if players:
         require(len(players) == len(items), 'Provide exactly one player per stage')
         items = [dict(item, player=player) for item, player in zip(items, players)]
-    return make_plan(items, frames)
+    return make_plan(items, frames, quick_exit)
 
 
 def report(case):
@@ -122,6 +126,10 @@ def report(case):
             and status.get('plays', 0) > 0 and status['plays'] == status.get('mutedPlays')
             and 'access-violation' not in exceptions)
     complete = bool(safe and slots == finished and status.get('stageCount') == len(slots))
+    if 'quickExit' in plan:
+        check = status.get('quickExit', {})
+        wanted = plan['quickExit'] == 'on'
+        complete = complete and check.get('active') is wanted and check.get('saved') is wanted
     active = complete and all(item['allOpeningCpuActive'] and item['enemyStarts'] > 0 for item in results)
     out = dict(case=case.name, complete=complete, active=active, requested=slots, finished=finished,
                exceptions=exceptions, results=results, game=state['game_files']['BaldrSky.exe'],
@@ -147,6 +155,8 @@ def main():
     parser.add_argument('--players', type=int, nargs='+', choices=available_players(),
                         help='One actor per selected slot, chosen through the Hell equipment menu')
     parser.add_argument('--frames', type=int, default=0, help='Stop after this many observed frames in a single stage')
+    parser.add_argument('--quick-exit', choices=('on', 'off'),
+                        help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
     temporary = session.check_no_links(WORK / 'tmp')
@@ -156,7 +166,7 @@ def main():
     if args.report:
         return report(case)
     require(not case.exists(), 'A case cannot be reused')
-    plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset)
+    plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit)
     exe = session.check_no_links(args.exe or GAME / 'BaldrSky.exe')
     require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target'),
             'Expected the installed or staged BaldrSky.exe under target')

@@ -43,6 +43,31 @@ assert.throws(()=>step(94,0,94));
 """
         subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
 
+    def test_quick_exit_is_opt_in_and_uses_physical_list_order(self):
+        plan = stage.make_plan([scene(3)])
+        self.assertNotIn('quickExit', plan)
+        for option in ('on', 'off'):
+            selected = stage.make_plan([scene(3)], quick_exit=option)
+            self.assertEqual(selected, stage.checked_plan(dict(plan, quickExit=option)))
+        for bad in (1, True, None, 'auto'):
+            with self.assertRaises(ValueError):
+                stage.checked_plan(dict(plan, quickExit=bad))
+        script = r"""
+const assert=require('node:assert/strict');
+const {pluginChoice:move}=require(process.argv[1]);
+const order=[35,36,306,37,38,53];
+assert.equal(move(order,35,true,false),16);
+assert.equal(move(order,53,true,false),1);
+assert.equal(move(order,37,true,false),1);
+assert.equal(move(order,306,true,false),0x100);
+assert.equal(move(order,306,false,true),0x100);
+assert.equal(move(order,306,true,true),0x200);
+assert.throws(()=>move([36,37],36,true,false));
+assert.throws(()=>move([...order,306],306,true,false));
+assert.throws(()=>move(order,999,true,false));
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage_option.js"))], check=True)
+
     def test_plan_input_validation(self):
         plan = stage.make_plan([scene(3), scene(1)])
         self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])

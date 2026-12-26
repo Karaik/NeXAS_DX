@@ -378,7 +378,11 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Template output must belong to the executable case private Save directory')
     if plan != actual:
         raise ValueError('Background plan/replay identity changed')
-    profile_for_exe(exe_path, observe_combat=not (preview or stages))
+    profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
+    if stages and 'quickExit' in plan:
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
+        if profile['exeSha256'] != PAGED_NEKO_EXE_SHA256:
+            raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
     sections, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
@@ -443,6 +447,8 @@ def script_for_case(exe_path, replay_path, plan):
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'initializer.js').read_text(encoding='utf-8') + '\n' if initializer_arms else '')
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell or stages else '')
+            + ((SOURCE_ROOT / 'stage_option.js').read_text(encoding='utf-8') + '\n'
+               if stages and 'quickExit' in plan else '')
             + ((SOURCE_ROOT / 'stage.js').read_text(encoding='utf-8') + '\n' if stages else '')
             + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
                if hell or bfe_groups or initializer_groups else '') + '})();\n')

@@ -55,7 +55,7 @@ def summarize_result(expected, result):
     return dict(slot=slot, menuNumber=menu['row'] + 1, title=menu['title'], script=script,
                 rank=result['rank'], map=result['map'], player=player, initialHp=actors[0]['hp'],
                 endHp=result['playerHp'], deathCounter=zero, exitCounter=removed,
-                firstEnemyAttack=min(starts) if starts else None,
+                firstEnemyAttack=min(starts) if starts else None, radar=result.get('radar'),
                 firstCounter=result['firstCounter'], lastCounter=result['lastCounter'],
                 adjustedPositions=result['adjustedPositions'], cpu=cpu,
                 queued=len(result['queue']), arrived=[[i, a['meka'], a['counter']] for i, a in arrivals.items()])
