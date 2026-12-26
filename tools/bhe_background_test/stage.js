@@ -135,7 +135,7 @@ function bgStageSelect(sys,now) {
     bgStageResult={slot:bgStagePlan().slot,menu:record,loads:[],deployments:[],reserves:[],queue:[],
       selectedProfiles:{},activity:{},initial:null,
       firstCounter:null,lastCounter:null,playerMeka:bgU32(0x86CD54),equipment:bgTemplateEquipment(),
-      playerHp:null,playerDeathCounter:null,reinforcements:[],movement:[]};
+      playerHp:null,playerDeathCounter:null,playerExitCounter:null,reinforcements:[],movement:[]};
     bgEmit('background_stage_menu',record);
   }
   const record=bgStageResult.menu;
@@ -397,6 +397,33 @@ function bgStageObserve() {
         const unit=this.context.ecx;
         if(unit.add(40).readS32()===2) bgStageResult.selectedProfiles[unit.add(32).readS32()]=args[0].toInt32();
       } catch(error) { bgFail('CPU profile: '+error.message); }
+    }
+  }));
+  // A fast KO can remove the player before the next input sample. Read
+  // HP where the game tests the timer and independently observe final
+  // removal *after* the revival check. Never change combat state.
+  bgListeners.push(Interceptor.attach(bgAddr('stage_death'),function() {
+    try {
+      if(bgStats.stage!=='stage_battle') return;
+      const actor=this.context.esi,r=bgStageResult;
+      if(r.playerDeathCounter!==null||!actor.equals(bgPointer(0x86CF88))||
+         actor.toString()!==r.player||actor.add(0x161C).readS32()!==0) return;
+      r.playerHp=0;
+      r.playerDeathCounter=bgU32(0x870CA0);
+      bgEmit('background_stage_zero',{counter:r.playerDeathCounter,timer:this.context.eax.toInt32()});
+    } catch(error) { bgFail('Player zero HP: '+error.message); }
+  }));
+  bgListeners.push(Interceptor.attach(bgAddr('stage_exit'),{
+    onEnter() {
+      try {
+        if(bgStats.stage!=='stage_battle') return;
+        const actor=this.context.ecx,r=bgStageResult;
+        if(!actor.equals(bgPointer(0x86CF88))||actor.toString()!==r.player) return;
+        if(actor.add(0x161C).readS32()!==0) return;
+        stageAssert(r.playerDeathCounter!==null,'Removed player without a zero-HP observation');
+        r.playerExitCounter=bgU32(0x870CA0);
+        bgEmit('background_stage_exit',{counter:r.playerExitCounter,zero:r.playerDeathCounter});
+      } catch(error) { bgFail('Player removal: '+error.message); }
     }
   }));
   // 61BCB0 calls the actual CCpu update at 6604C0. Type 2 at 660120

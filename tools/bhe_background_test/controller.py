@@ -401,7 +401,8 @@ def script_for_case(exe_path, replay_path, plan):
     if stages:
         addresses.update(stage_load=0x77FBE0, stage_deploy=0x675B00, stage_cpu=0x6604C0,
                          stage_reserve=0x675960, stage_queue=0x5EF820, stage_profile=0x62CB80,
-                         stage_choose=0x660120, stage_start=0x620A72)
+                         stage_choose=0x660120, stage_start=0x620A72,
+                         stage_death=0x6225D8, stage_exit=0x621EF0)
     if initializer_arms:
         addresses.update(radial_work=0x64DE80, radial_manager=0x77E0C0, resolve_sprite=0x61C5E0)
     if hell or bfe_groups or initializer_groups:

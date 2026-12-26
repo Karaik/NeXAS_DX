@@ -47,9 +47,15 @@ def summarize_result(expected, result):
         require(item['cpuTicks'] > 0 and item['meka'] == (actors.get(index) or arrivals[index])['meka']
                 and (selected is None or item['profile'] == selected), f'Unexpected CPU profile at slot {slot}')
         cpu.append([index, item['meka'], item['profile'], item['cpuTicks'], item['attackChoices'], item['starts']])
+    zero, removed = result['playerDeathCounter'], result.get('playerExitCounter')
+    if removed is not None:
+        require(zero is not None and result['firstCounter'] <= zero <= removed <= result['endCounter'],
+                f'Inconsistent KO timeline at slot {slot}')
+    starts = [item['firstStart'] for item in activity.values() if 'firstStart' in item]
     return dict(slot=slot, menuNumber=menu['row'] + 1, title=menu['title'], script=script,
                 rank=result['rank'], map=result['map'], player=player, initialHp=actors[0]['hp'],
-                endHp=result['playerHp'], deathCounter=result['playerDeathCounter'],
+                endHp=result['playerHp'], deathCounter=zero, exitCounter=removed,
+                firstEnemyAttack=min(starts) if starts else None,
                 firstCounter=result['firstCounter'], lastCounter=result['lastCounter'],
                 adjustedPositions=result['adjustedPositions'], cpu=cpu,
                 queued=len(result['queue']), arrived=[[i, a['meka'], a['counter']] for i, a in arrivals.items()])

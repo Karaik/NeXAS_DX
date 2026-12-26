@@ -87,6 +87,12 @@ assert.throws(()=>step(94,0,94));
         summary = summarize_result(expected, result)
         self.assertEqual(1, summary['queued'])
         self.assertEqual([], summary['arrived'])
+        self.assertIsNone(summary['exitCounter'])
+        removed = dict(result, playerExitCounter=280, endCounter=321)
+        self.assertEqual(280, summarize_result(expected, removed)['exitCounter'])
+        for counter in (279, 322):
+            with self.assertRaises(ValueError):
+                summarize_result(expected, dict(removed, playerExitCounter=counter))
         for bad in [dict(reason='sample'), dict(row=1), dict(player='a'), dict(selectedProfiles={'1': 1}),
                     dict(reinforcements=[dict(slot=100, meka=105, counter=260)]), dict(enemyStarts=0)]:
             with self.assertRaises(ValueError):
@@ -105,6 +111,8 @@ Object.assign(env,{bgListeners:[],Interceptor:{attach:(name,fn)=>{hooks[name]=fn
 env.bgStageObserve();
 assert.equal(typeof hooks.stage_start,'function','A mid-function probe must not intercept returns');
 assert.equal(typeof hooks.stage_choose.onLeave,'function');
+assert.equal(typeof hooks.stage_death,'function');
+assert.equal(typeof hooks.stage_exit.onEnter,'function');
 assert.equal(env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1},120),null);
 assert.throws(()=>env.hellStageChoice([],112,{stage_row:119,stage_unlock_id:-1}));
 // The last button can remain highlighted while a scroll rebinds it from 100 to 120.
