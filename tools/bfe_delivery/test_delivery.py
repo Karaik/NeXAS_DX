@@ -51,7 +51,17 @@ class DeliveryTest(unittest.TestCase):
         original = runtime_report.expected()
         self.assertEqual(479, len(original))
         self.assertTrue(original.isdisjoint(roster))
-        self.assertEqual(original | roster, runtime_report.expected("all"))
+        self.assertEqual(original | roster, runtime_report.expected("through-eight"))
+
+    def test_ps2_previews_include_all_four_initializers_and_the_whole_127_id_roster(self):
+        bonus = runtime_report.expected("neko")
+        self.assertEqual({(m, w) for m in range(123, 127) for w in range(86)}, bonus)
+        base = runtime_report.expected("through-eight")
+        self.assertTrue(bonus.isdisjoint(base))
+        self.assertEqual(1028, len(base | bonus))
+        self.assertEqual(base | bonus, runtime_report.expected("all"))
+        with self.assertRaises(ValueError):
+            runtime_report.expected("unregistered")
 
     def test_named_packs_and_config_are_part_of_the_observed_identity(self):
         files = {"BaldrSky.exe": {"sha256": "game"}, "Config.pac": {"sha256": "config"},
