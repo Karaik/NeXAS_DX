@@ -96,6 +96,8 @@ python -B tools/bfe_delivery/migrate_roster.py --source "$env:USERPROFILE\Docume
 
 输出为 `target/BFE-roster-save-127/Config.dat`。若已有输出，使用 `--output target/另一目录/Config.dat`。114 ID 版会重排五组统计、当前所选机体、工作配装及 20 个预设。原厂 NPC 配装、空配装或无效配置按新机体默认值处理。123 ID 版保留旧记录，不重复搬移。两种来源都会为 123～126 建立初始配装。只能把与自己备份对应的迁移文件用于游戏。旧回放和其他模式的进度文件不转换，回退应还原完整备份。
 
+已用 123 ID 配置的隔离副本实测直接升级。游戏正常补成 127 个记录位，旧 123 台的配装和 20 个预设逐项一致。114 ID 替换版的九台机体涉及换号，仍应使用迁移工具。
+
 ### 当前组合包
 
 在仓库根目录读取[构建顺序](../bfe_source/README.md)。保留官方 `Update.pac` 和 `Update2.pac`。游戏读两次包名，第一轮来自 `Config.pac`，第二轮取已挂载包里的 `system.dat`。后者应沿用官方 1.08 版表格，只换五个名字。两轮不一致时，游戏会回到 103 行的旧配装表，无法供 127 台机体使用。

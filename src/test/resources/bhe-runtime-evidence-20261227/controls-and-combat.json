@@ -1,0 +1,170 @@
+{
+  "sha256": {
+    "BaldrSky.exe": "d9ca5d032189d782f8900cfb085a0af98c025d360a2baf9637377efde140f28e",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "a9c32e5b0044ab803defa34e6e2ff8331afb5d71bb43d2b7b3185746bea7f793"
+  },
+  "scope": "Private copies of the game with redirected saves, normal menu inputs, muted sound and no foreground activation. The stage evidence covers idle-player runs only.",
+  "selection": {
+    "case": "final94",
+    "method": "Direction edges at the shared keyboard/controller mapping. No physical gamepad. Each step checks the command, actor and all page masks. Additional PgDn/PgUp, wheel, tab clicks and hover inputs stay within the private process.",
+    "visible": [70, 24],
+    "uniqueButtons": 94,
+    "steps": 122,
+    "commands": [697, 790],
+    "pageControlSequence": [2, 1, 2, 1, 2, 1, 2, 2],
+    "lastHovered": 126,
+    "ownForegroundSamples": 0
+  },
+  "quickExit": {
+    "stage": 137,
+    "player": 117,
+    "method": "Operate item 306 through the normal Plug-In list and restart with the OFF case's private save. Timings are observed game counters, including hit stop, before the result menu.",
+    "observations": [
+      {
+        "case": "switch-off",
+        "menuOnBefore": true,
+        "menuOnAfter": false,
+        "savedWord306": 42,
+        "unchangedOverKillerWord36": 42,
+        "zeroHp": 3456,
+        "removed": 3747,
+        "delay": 291,
+        "battleEnd": 3798
+      },
+      {
+        "case": "switch-on",
+        "menuOnBefore": false,
+        "menuOnAfter": true,
+        "savedWord306": 38,
+        "unchangedOverKillerWord36": 42,
+        "zeroHp": 2170,
+        "removed": 2200,
+        "delay": 30,
+        "battleEnd": 2451
+      }
+    ]
+  },
+  "radar": {
+    "cataloguedBheMaps": 112,
+    "registeredSprites": 112,
+    "originalPngMatches": 224,
+    "storedRadarBytes": 1334384,
+    "unmodifiedStockMenuPrefix": 21385,
+    "stockScriptReplacements": 0,
+    "renderedFramePairsChecked": [101, 102, 110, 150],
+    "nativeRadarFailureBeforeRepair": "Stage 102 requested R_bhe_mapB06_OutsiderE03.spm with option 139 enabled and obtained no radar object."
+  },
+  "stockAttackTimingSample": {
+    "note": "Stock Hell stages on the earlier paged test build, before the imported CPU delay. This is a sample, not a universal stock grace rule.",
+    "exeSha256": "ec18ebe10ca564681248d0e980125e7c6b8a272115b67b7d6b665d456c103da7",
+    "columns": [
+      "stage",
+      "firstControl",
+      "firstEnemyStart",
+      "delay"
+    ],
+    "values": [
+      [3, 181, 188, 7],
+      [8, 181, 183, 2],
+      [29, 181, 186, 5]
+    ]
+  },
+  "defaultCpuAndStageLimit": {
+    "cases": [
+      "max-default-final",
+      "max-reload-final",
+      "hud-edges"
+    ],
+    "fixture05": "7282cc5b73add3fadd466d2a14f8843c441fe27e09624f13eec909176bb9fe0a",
+    "method": "Separate throwaway campaign with 156 appended slots. The test scripts explicitly preload, deploy and release native profile 0. No user save edits. The shipped encounters keep their own profiles.",
+    "stageNumbers": [151, 152, 153, 154, 155, 256],
+    "columns": [
+      "unit",
+      "profile",
+      "framesFromControlToFirstAttack",
+      "attacks"
+    ],
+    "observations": [
+      [103, 0, 85, 8],
+      [104, 0, 79, 20],
+      [105, 0, 182, 13],
+      [106, 0, 133, 18],
+      [107, 0, 87, 23],
+      [108, 0, 61, 12],
+      [109, 0, 353, 13],
+      [110, 0, 66, 31],
+      [111, 0, 76, 16],
+      [112, 0, 79, 23],
+      [113, 0, 168, 12],
+      [114, 0, 238, 16],
+      [115, 0, 114, 10],
+      [116, 0, 113, 32],
+      [117, 0, 60, 17],
+      [118, 0, 66, 23],
+      [119, 0, 124, 17],
+      [120, 0, 88, 15],
+      [121, 0, 97, 10],
+      [122, 0, 61, 26],
+      [123, 0, 68, 26],
+      [124, 0, 104, 18],
+      [125, 0, 65, 21],
+      [126, 0, 99, 23]
+    ],
+    "capacity": {
+      "checkedRow": 256,
+      "historyLengths": [256, 256],
+      "attemptsBefore": [0, 0],
+      "attemptsAfterRelaunch": [1, 1],
+      "note": "Observed an actual attempt. Clear counts were not artificially changed."
+    },
+    "extraRadarChecks": [
+      {
+        "mapId": 470,
+        "resource": "R_bhe_mapB06_NogamiN02 .spm"
+      },
+      {
+        "mapId": 452,
+        "resource": "R_bhe_mapB06_BioFactory06.spm"
+      }
+    ]
+  },
+  "satelliteCannon": {
+    "stage": 139,
+    "actor": 124,
+    "weapon": 83,
+    "verifiedReleaseStarts": [
+      {
+        "stage": 139,
+        "weapon": 84,
+        "returned": true
+      },
+      {
+        "stage": 144,
+        "weapon": 83,
+        "returned": true
+      }
+    ],
+    "note": "Separate pre-option stress fixture, boosted test energy only. Not part of the published campaign. The final package uses the same fixed Laser.waz and Kiyoka.waz.",
+    "sourceExe": "119bc2346d0fb9206a8d7ea2c1ec1e6419a0347cee15177dfdb50eec939280cc",
+    "test05": "e4d2d170b7e7382b449fefe87509597eb20e9aad99910108a3c681f5f39d6aca",
+    "start": 613,
+    "root": 797,
+    "tip": 829,
+    "allSegmentsReleased": 939
+  },
+  "upgrade": {
+    "case": "raw123-start",
+    "inputCount": 123,
+    "outputCount": 127,
+    "playerSelected": 126,
+    "stage": 124,
+    "originalActorsWithMatchingLoadouts": 123,
+    "newActorsWithMatchingLoadouts": 4,
+    "ordinaryEquipmentPlusPresetsComparedPerActor": 21,
+    "note": "Unmigrated private configuration vs. the separate tool output. Compared current gear and all 20 presets only. The battle changed statistics in the isolated copy."
+  }
+}

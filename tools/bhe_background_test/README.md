@@ -2,21 +2,42 @@
 
 ## OVERDRIVE
 
-123 ID 版已完成 20 台新增机体轮换进入 101～120 关的[实机验收](../../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。每关四台不同敌机同时登场，基础攻击力 70%、起始能量 0。玩家待机，用于观察真实出场及 AI 行动。
+127 ID 版分批轮换 24 台新增机体，检查第 101～150 关的部署、开场保护和退场。[50 关记录](../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选机与武装](../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [旧 123 ID 版 20 关记录](../../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。
 
 在仓库根目录执行下列命令。游戏须已关闭，存档能在普通菜单选到目标角色，原配置允许窗口化后台运行。每次启动都用新标签。命令复制隔离存档，所有战斗均由原生脚本和游戏 CPU 驱动，测试期间玩家待机。
 
 ```powershell
-$label = 'confirm-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
-python -B tools/bhe_background_test/stage.py --label $label --row-offset 100 --slots 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 --players 114 115 116 117 118 119 120 121 122 103 104 105 106 107 108 109 110 111 112 113
-if ($LASTEXITCODE -eq 0) {
-    python -B tools/bhe_background_test/stage_report.py --row-offset 100 --labels $label
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+$labels = @()
+$pilots = @(103..126)
+foreach ($start in 1,11,21,31,41) {
+    $label = "confirm-$tag-$start"
+    $slots = @($start..($start + 9))
+    $actors = @($slots | ForEach-Object { $pilots[($_ - 1) % $pilots.Count] })
+    python -B tools/bhe_background_test/stage.py --label $label --row-offset 100 --slots $slots --players $actors
+    if ($LASTEXITCODE -ne 0) { throw "Stage test failed at $start" }
+    $labels += $label
 }
+python -B tools/bhe_background_test/stage_report.py --row-offset 100 --labels $labels
 ```
 
-可分批运行。各次 `--players` 与 `--slots` 一一对应，最终汇总时把所有不同标签依次写在 `--labels` 后面。省略 `--pac` 使用已安装的 05。测试新候选时提供仓库内的独立 `05ModBfe.pac` 路径。每个关卡只计一次，单次限定帧数的诊断场次不作为完整战斗证据。 使用尚未安装的新 EXE 时搭配 `--exe target/.../BaldrSky.exe --pac target/.../05ModBfe.pac`。`--seed target/BFE-roster-save` 可单独验证迁移副本。每次打开选机界面时首屏记录 697～786 的 90 个按钮、坐标、实际机体和解锁项。
+可分批运行。各次 `--players` 与 `--slots` 一一对应，最终汇总时把所有不同标签依次写在 `--labels` 后面。省略 `--pac` 使用已安装的 05。测试新候选时提供仓库内的独立 `05ModBfe.pac` 路径。每个关卡只计一次，单次限定帧数的诊断场次不作为完整战斗证据。 使用尚未安装的新 EXE 时搭配 `--exe target/.../BaldrSky.exe --pac target/.../05ModBfe.pac`。`--seed target/BFE-roster-save-127` 可单独验证迁移副本。首次读入 697～790 共 94 个按钮的坐标、实际机体和解锁项。选择机体时只发方向和确认输入，逐步核对真实焦点与翻页结果。
 
 报告核对原生脚本名、两次加载、初始坐标与战斗修正值、实际 CPU 表号、动作选择和出招。增援队列登记与实际登场分别计数。每场还须检查存档、进程退出、静音、前台采样和受管副本回收。早期观察器因错误拦截函数内部位置导致的退出异常已修复，失败场次不计入报告。
+
+`firstCounter` 为可操作后的第一次采样，`firstEnemyAttack` 为首个原生攻击 START。受保护的追加机体在地狱模式的前 60 帧只能移动。`deathCounter` 是首次观测到玩家 HP 为 0，`exitCounter` 由游戏完成复活判断后实际执行移除时记录。两者的差是零血后的滞留时间，菜单加载与结算不算在内。用「機能拡張 → 戦闘関連 → 自機の早期退場」验证开关，重启应使用上次的隔离配置。不要修改实际玩家存档。
+
+`radar` 记录战斗 HUD 中雷达开关、实际加载的 SPM、可见状态和地图内部尺寸。即使主地图正确显示，也要核对这里的文件名与本关地图一致。关掉「レーダーマップ」时允许隐藏。已安装新版后，下面两次启动可检查早期退场的独立开关和存档延续。若使用迁移副本，在第一条命令中另加 `--seed target/BFE-roster-save-127`。
+
+```powershell
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+python -B tools/bhe_background_test/stage.py --label "off-$tag" --row-offset 100 --slots 37 --players 117 --quick-exit off
+if ($LASTEXITCODE -ne 0) { throw "OFF run failed" }
+$privateSave = "target/bhe-playable-runtime/frida-background-stage-off-$tag/docs/GIGA/BALDRSKY_DIVEX/Save"
+python -B tools/bhe_background_test/stage.py --label "on-$tag" --row-offset 100 --slots 37 --players 117 --seed $privateSave --quick-exit on
+```
+
+两次都通过原生菜单操作，不直接写标志。第二次的 `background.quickExit.before` 应为 `false`，启用后的 `active`、`saved` 应为 `true`。不要把测试用的配置复制到真实目录。
 
 ## 通用入口
 
@@ -39,7 +60,7 @@ python -B tools/bhe_background_test/run.py prepare --case frida-background-check
 python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 ```
 
-武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 103 至 122。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
+武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 103 至 126。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2
@@ -87,6 +108,10 @@ python -B tools/bhe_background_test/initializer.py report --label init-pair
 | 笹桐月菜 | 120 | 0～40 | 8、22、23、37～39 | 40 | 47 |
 | 橘 玲佳 | 121 | 0～16 | 12、13 | 16 | 48 |
 | 水坂 憐 | 122 | 0～18 | 12～14 | 18 | 49 |
+| やかま進藤 | 123 | 0～85 | 64～84 | 85 | 51 |
+| 清香 | 124 | 0～85 | 64～84 | 85 | 52 |
+| まじかるひよりん | 125 | 0～85 | 64～84 | 85 | 53 |
+| ファウ | 126 | 0～85 | 64～84 | 85 | 54 |
 
 玲佳的 4、10、11、15 与憐的 4、10、11、17 是位移技能。验收时按实际坐标变化、后续武装能否取消接入和自然收尾记录结果。
 
@@ -107,7 +132,7 @@ python -B tools/bhe_background_test/run.py prepare-templates --case frida-backgr
 
 工具检查配置包中的包名表和文件名组合。03 是全量还是增量、05 是否属于同一构建链仍要按构建回执核对。私有副本保留原版 Update.pac、Update2.pac，跳过旧 Update3～7 及被替换的同名输入。原目录仍完整核对，不在原处改名。旧布局沿用原参数，两套命名不能混用。
 
-`--actor`支持Tooru114、Genha115、Yagisawa116、Bachelor117、Quwon118、Ayane119、Tukina120、Leviathan121、Leviathan2 (122)、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
+`--actor`支持Tooru114、Genha115、Yagisawa116、Bachelor117、Quwon118、Ayane119、Tukina120、Leviathan121、Leviathan2 (122)、Shindou123、Kiyoka124、Hiyori125、Fau126、Akao103、Tsukuyomi104、Yuri105、Freja106、Nagi107、Misaki108、Naoto109、Katou110、Wilhelm111、Motoki112、Sou113，默认109。仅Naoto可省略`--equipment`，继续使用原14槽`[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,20,1,-1,-1]`；其它角色必须显式传入完整14个整数。槽序为近距离A/B/C、搜索冲刺A/B/C、远距离A/B/C、普通冲刺A/B/C、FC、初始化器。每项只能为−1（空）或0～152，前12槽必须至少保留一件普通武装。FC和初始化器不能代替普通保护锚，也不能混装到普通槽；编号合法不代表该角色存在或能够装备该项，仍由实际正常UI与保存后完整回读验证。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-template --case frida-background-naoto-template-01 --from-case <已验证的受管case> --exe <新构建EXE> --pac <新构建PAC>
@@ -196,7 +221,7 @@ python -B tools/bhe_background_test/run.py run --case <同一新case>
 
 `prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
 
-BFE 的双敌实战使用 `prepare-hell --scenario snow-pair --actor 114 --equipment <完整14槽>`，机体编号可换成 115～122。先以正常菜单保存配装，再从该场次的私有存档重启。入口核对请求机体、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
+BFE 的双敌实战使用 `prepare-hell --scenario snow-pair --actor 114 --equipment <完整14槽>`，机体编号可换成 115～126。先以正常菜单保存配装，再从该场次的私有存档重启。入口核对请求机体、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
 
 BFE 双敌场景允许接近其中一台移动中的敌机。实际关卡和三台机体核验通过后，观察器按双方对象和机体编号记录伤害、原生录制输入和计数变化。与保存后的 HellReplay 逐帧比对时，只计 `combat_record_input` 给出的观测区间。出击动画期间未观测到的开头不计入输入覆盖。蒼的双敌场景仍按两名敌人的位置判断距离。
 

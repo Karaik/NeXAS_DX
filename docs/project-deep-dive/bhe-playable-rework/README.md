@@ -7,13 +7,14 @@
 [工坊图文使用说明](../../stage-studio.md#主界面) · [新增机体编号位置图](玩家指南.md#选机位置图) · [四机镜像关卡表](../../stage-studio.md#overdrive-选关表)
 
 - 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包只含六件文件。透的选人和战斗均使用第 41 组。[独立预留声组](相馬透移植.md#语音)只供后续开发使用。
-- 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[相馬透移植](相馬透移植.md)。组合顺序为赤緒、十台 BHE、透、其余八台 BFE。共 20 台移植机体，其中蒼保留隐藏初始器。
+- 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[组合构建](../../../tools/bfe_delivery/README.md)。按赤緒、十台 BHE、透、其余八台 BFE、四台 PS2 特典机的顺序追加 24 台。蒼的初始器仍然隐藏。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
 ## 交付与证据
 
 | 范围 | 记录 |
 | --- | --- |
+| 127 ID、94 格、50 关 | [实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
 | 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [12 月 14 日旧版安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
