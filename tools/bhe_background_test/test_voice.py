@@ -110,7 +110,11 @@ class VoiceTests(unittest.TestCase):
     def test_bonus_profile_keeps_pinned_observation_sites(self):
         image = self.managed_image("bfe-neko-builds", "neko")
         self.assertEqual(profile_for_exe(image)["exeSha256"], PAGED_NEKO_EXE_SHA256)
-        self.assertEqual(image.read_bytes()[0x1e3f40], 127)
+        data = image.read_bytes()
+        self.assertEqual(data[0x1e3f40], 127)
+        self.assertEqual(data[0x559d1], 0xe8)   # normal-session plug-in transfer
+        self.assertEqual(data[0x11eac0], 0xe8)  # write back just the new standard flag
+        self.assertEqual(data[0x2219d2], 0xe8)  # standard player removal check
 
     def test_exact_trio_executable_keeps_the_same_passive_observation_sites(self):
         baseline = self.managed_image('bfe-playable-builds', 'tooru')

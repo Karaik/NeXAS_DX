@@ -3,7 +3,9 @@
 .long attack_check
 .long clears
 .long attempts
-.long 0
+.long copy_plugins
+.long exit_timer
+.long save_plugin
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.
@@ -15,8 +17,6 @@ attack_check:
     jne choose
     cmp word ptr [0x870c9c], 0
     je choose
-    cmp dword ptr [0x870ca0], 241
-    jae choose
     mov eax, [ecx + 4]
     test eax, eax
     jz choose
@@ -29,6 +29,22 @@ attack_check:
     sub eax, 103
     cmp eax, 23
     ja choose
+    cmp dword ptr [0x870ca0], 241
+    jb hold_attack
+    ; A zero-HP player can remain airborne while a combo resolves. Refuse
+    ; new attacks on that player, but let in-flight actions finish normally.
+    ; Other potential targets (including allies) remain valid.
+    test byte ptr [0x8755ac], 4
+    jz choose
+    mov eax, [0x86cf88]
+    test eax, eax
+    jz choose
+    cmp dword ptr [eax + 0x161c], 0
+    jg choose
+    mov edx, [ecx + 4]
+    cmp [edx + 0x14b8], eax
+    jne choose
+hold_attack:
     mov eax, -1
     ret 8
 choose:
@@ -78,4 +94,60 @@ restore:
 finished:
     mov esp, ebp
     pop ebp
+    ret
+
+; A normal PlugIn.dat ID has four bytes in a 433-entry block. The stock
+; program copies only entries 0..305. The normal saved block starts at
+; 0x872a8c, the active one at 0x8750e4. Extend only the live menu transfer.
+; Do not grow the fixed 306-entry replay snapshot followed by equipment.
+copy_plugins:
+    test dword ptr [esi + 1224], 12
+    jnz copy_ready
+    ; A pre-upgrade config has no on/off choice. 02 = available, 04 = ON,
+    ; 20 = ordinary item. Once the user selects OFF (08), keep that choice.
+    mov dword ptr [esi + 1224], 0x26
+copy_ready:
+    mov ecx, 307
+    ret
+
+; The normal menu writes its 306 flags back six at a time (51F6D0).
+; That loop must not run a 52nd time and touch the five spare slots.
+; Copy only the extra option and honour the native session-only flag.
+; The ES branch skips this site entirely.
+save_plugin:
+    mov eax, [esi + 0x210]
+    cmp eax, 0x8750e4
+    jne save_done
+    mov eax, [eax + 1224]
+    test eax, 0x100
+    jnz save_done
+    mov [0x872f54], eax
+save_done:
+    mov eax, 8
+    ret
+
+; The game consumes -999 through its standard death, revive, effects and
+; scoring path. The current player alone may finish immediately at 0 HP.
+; Preserve scripted removals, practice, previews and the enemy's Over Killer.
+exit_timer:
+    mov eax, [esi + 0x1908]
+    test eax, eax
+    js leave_timer
+    cmp esi, dword ptr [0x86cf88]
+    jne leave_timer
+    cmp dword ptr [esi + 0x161c], 0
+    jne leave_timer
+    cmp dword ptr [esi + 0x1618], 0
+    jle leave_timer
+    cmp byte ptr [0x86cd23], 0
+    jne leave_timer
+    cmp dword ptr [0x86cd58], 2
+    je leave_timer
+    cmp dword ptr [esi + 0x18a4], 20
+    je leave_timer
+    test byte ptr [0x8755ac], 4
+    jz leave_timer
+    mov eax, -999
+    mov [esi + 0x1908], eax
+leave_timer:
     ret

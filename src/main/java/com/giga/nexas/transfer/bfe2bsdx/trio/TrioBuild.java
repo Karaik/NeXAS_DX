@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
+import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
 import com.giga.nexas.dto.bsdx.Bsdx;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.grp.groupmap.*;
@@ -139,6 +140,7 @@ public final class TrioBuild {
             }
         }
         if (batch == Batch.NEKO) {
+            QuickExitPlugin.install(assets);
             MenuOutlines.install(baseline, assets);
             HellPilotAi.installDefaults(assets);
         }

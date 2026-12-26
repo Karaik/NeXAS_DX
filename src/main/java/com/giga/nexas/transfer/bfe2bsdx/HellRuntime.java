@@ -10,7 +10,8 @@ import java.util.HexFormat;
 
 /**
  * Final 127-ID runtime. The two score readers use native per-player history
- * beyond the fixed global tables. The CPU gets a one-second opening grace.
+ * beyond the fixed global tables. Imported CPUs hold fire for the first second.
+ * The optional fast player defeat uses the game's own end-of-life path.
  * Source and x86 tests live together under tools/bfe_delivery.
  */
 final class HellRuntime {
@@ -43,13 +44,18 @@ final class HellRuntime {
         // and the update paths for rows 0..138 exactly as in the original.
         install(exe, 0x6ff1d0, "33c08be55dc3", false, 1);
         install(exe, 0x6ff260, "33c08be55dc3", false, 2);
+        // Load the newly registered option into the existing 433-slot save
+        // area. Do not extend the replay snapshot into its equipment block.
+        install(exe, 0x4565d1, "b932010000", true, 3);
+        install(exe, 0x6225d2, "8b8608190000", true, 4);
+        install(exe, 0x51f6c0, "b808000000", true, 5);
     }
 
     private static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
         int offset = va - 0x400c00;
         int target = exe.getInt(SECTION + ENTRY + index * 4);
         byte[] expected = HEX.parseHex(original);
-        if (target < ADDRESS + 16 || target >= 0xce1000 + exe.getInt(HEADER + 8)
+        if (target < ADDRESS + 24 || target >= 0xce1000 + exe.getInt(HEADER + 8)
                 || !Arrays.equals(exe.array(), offset, offset + expected.length, expected, 0, expected.length)) {
             throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
         }

@@ -20,6 +20,21 @@ COUNT = ORIGINAL + len(ACTORS)
 
 def verify_roster(read):
     stock = base.ROOT / "src/main/resources/game/bsdx"
+    # Plug-in 306 is independent of Over Killer, the ES-only slots and
+    # the number of replay fields. Never remap another player's preference.
+    original = (stock / "dat/PlugIn.dat").read_bytes()
+    plugins = read("plugin.dat")
+    order = read("pluginlist.dat")
+    old_order = (stock / "dat/PlugInList.dat").read_bytes()
+    after = 8 + 37 * 4
+    expected = struct.pack("<6i", 1, 1, 1, 1, 1, 0) + "自機の早期退場\0".encode("cp932")
+    require(plugins.startswith(original + expected) and plugins.endswith(b"\0")
+            and plugins.count(b"\0", len(original) + len(expected)) == 1
+            and order == old_order[:after] + struct.pack("<I", 306) + old_order[after:],
+            "Unexpected quick-exit option or shifted original plug-in IDs")
+    icon = read("【自機の早期退場】.png")
+    require(icon[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack_from(">II", icon, 16) == (80, 60),
+            "Expected the standard quick-exit icon, not the missing thumbnail")
     groups = read("mekagroup.grp")
     old = (stock / "grp/MekaGroup.grp").read_bytes()
     require(struct.unpack_from("<I", groups)[0] == COUNT and groups[4:len(old)] == old[4:],

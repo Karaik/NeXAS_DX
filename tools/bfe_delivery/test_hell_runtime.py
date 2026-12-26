@@ -10,7 +10,7 @@ BASE = 0xce1440
 SOURCE = Path(__file__).with_name("hell_runtime.asm")
 RESOURCE = SOURCE.resolve().parents[2] / "src/main/resources/exe/hell_runtime.hex"
 CODE = bytes.fromhex(RESOURCE.read_text("ascii"))
-GATE, WINS, ATTEMPTS = struct.unpack_from("<3I", CODE)
+GATE, WINS, ATTEMPTS, COPY_PLUGINS, EXIT_TIMER, SAVE_PLUGIN = struct.unpack_from("<6I", CODE)
 
 
 def assemble():
@@ -61,8 +61,69 @@ class TestRuntime(unittest.TestCase):
             self.assertFalse(delayed(actor, 182, team=1))
             self.assertFalse(delayed(actor, 182, mode=2))
             self.assertFalse(delayed(actor, 182, recording=0))
+        self.put(0x86cf88, 0x390000)
+        self.put(0x3714b8, 0x390000)
+        self.put(0x39161c, 1)
+        self.assertFalse(delayed(117, 2000))
+        self.put(0x39161c, 0)
+        self.assertFalse(delayed(117, 2000))
+        self.put(0x8755ac, 0x26)
+        self.assertTrue(delayed(117, 2000))
+        self.put(0x3714b8, 0x395000)
+        self.assertFalse(delayed(117, 2000))
         self.assertFalse(delayed(102, 182))
         self.assertFalse(delayed(127, 182))
+
+    def test_native_quick_exit_toggle_defaults_and_scope(self):
+        machine, r = self.machine, self.reg
+
+        def invoke(entry, actor=0x390000):
+            self.put(self.stack, self.stop)
+            machine.reg_write(r.UC_X86_REG_ESI, actor)
+            machine.reg_write(r.UC_X86_REG_ESP, self.stack)
+            machine.emu_start(entry, self.stop, count=100)
+            self.assertEqual(machine.reg_read(r.UC_X86_REG_EIP), self.stop)
+            return machine.reg_read(r.UC_X86_REG_EAX)
+
+        for previous, expected in ((0, 0x26), (0x20, 0x26), (0x26, 0x26), (0x2a, 0x2a)):
+            self.put(0x872f54, previous)
+            invoke(COPY_PLUGINS, 0x872a8c)
+            self.assertEqual(machine.reg_read(r.UC_X86_REG_ECX), 307)
+            self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
+        self.put(0x872f58, 0x13572468)
+        for block, active, expected in ((0x8750e4, 0x2a, 0x2a), (0x8750e4, 0x26, 0x26),
+                                        (0x8750e4, 0x12a, 0x26), (0x874400, 0x2a, 0x26)):
+            self.put(0x872f54, 0x26)
+            self.put(0x390210, block)
+            self.put(block + 1224, active)
+            self.assertEqual(invoke(SAVE_PLUGIN), 8)
+            self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
+            self.assertEqual(machine.mem_read(0x872f58, 4), number(0x13572468))
+        self.put(0x86cf88, 0x390000)
+        for enabled, hp, expected in [(False, 0, 77), (True, 1, 77), (True, 0, 0xfffffc19)]:
+            self.put(0x8755ac, 0x26 if enabled else 0x2a)
+            self.put(0x39161c, hp)
+            self.put(0x391618, 2000)
+            self.put(0x391908, 77)
+            self.assertEqual(invoke(EXIT_TIMER), expected)
+        self.put(0x391908, 77)
+        self.put(0x86cd58, 2)
+        self.assertEqual(invoke(EXIT_TIMER), 77)
+        self.put(0x86cd58, 6)
+        self.put(0x86cd23, 1)
+        self.assertEqual(invoke(EXIT_TIMER), 77)
+        self.put(0x86cd23, 0)
+        self.put(0x3918a4, 20)
+        self.assertEqual(invoke(EXIT_TIMER), 77)
+        self.put(0x3918a4, 121)
+        self.put(0x391618, 0)
+        self.assertEqual(invoke(EXIT_TIMER), 77)
+        self.put(0x391618, 2000)
+        self.put(0x391908, 0xfffffc1a)  # -998 is another native removal reason
+        self.assertEqual(invoke(EXIT_TIMER), 0xfffffc1a)
+        self.put(0x391908, 77)
+        self.put(0x86cf88, 0x370000)
+        self.assertEqual(invoke(EXIT_TIMER), 77)
 
     def test_extra_scores_are_sums_of_persisted_player_words(self):
         machine, r = self.machine, self.reg
