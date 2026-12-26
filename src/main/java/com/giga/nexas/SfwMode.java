@@ -16,12 +16,16 @@ import java.util.function.Consumer;
 
 /** One session shared by the converter and its Studio window. Never stored in a project. */
 public final class SfwMode {
+    private final UiTheme theme;
     private final BooleanProperty active = new SimpleBooleanProperty();
     private final BooleanProperty editing = new SimpleBooleanProperty();
 
     public SfwMode(List<String> arguments) {
+        theme = new UiTheme(arguments);
         active.set(Boolean.getBoolean("nexas.sfw") || arguments.contains("--sfw") || arguments.contains("--sfw=true"));
     }
+
+    public UiTheme theme() { return theme; }
 
     public boolean active() { return active.get(); }
 

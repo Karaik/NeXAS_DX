@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
+import com.giga.nexas.UiTheme;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import javafx.application.Platform;
@@ -61,6 +62,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Label enemyCount = label("", "subtle");
     private final SfwMode mode;
     private final Runnable uninstall;
+    private final ToggleButton themeToggle = new ToggleButton("Dark");
     private final ToggleButton sfwToggle = new ToggleButton("SFW");
     private final HBox branding = row(9);
     private final HBox projectActions = row(7);
@@ -113,11 +115,17 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             e.consume();
         });
         addEventFilter(KeyEvent.KEY_PRESSED, this::shortcut);
+        themeToggle.setId("theme-toggle");
+        theme().install(this, themeToggle);
+        themeToggle.selectedProperty().addListener((o, previous, dark) -> {
+            if (canvas != null) canvas.setDark(dark);
+        });
         uninstall = mode.install(this, sfwToggle, this::switchView);
     }
 
     private HBox toolbar() {
-        branding.setMinWidth(126);
+        branding.setMinWidth(116);
+        for (var toggle : List.of(themeToggle, sfwToggle)) toggle.setMinWidth(Region.USE_PREF_SIZE);
         sfwToggle.setId("sfw-toggle");
         var menu = new MenuButton("Project");
         menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
@@ -127,7 +135,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
         projectActions.getChildren().addAll(menu, button("Open", "Open project  Ctrl+O", files::open), save, undo, redo);
-        var box = style(row(7, branding, projectActions, spacer(), nameSelector(), sfwToggle,
+        var box = style(row(7, branding, projectActions, spacer(), nameSelector(), themeToggle, sfwToggle,
                 button("Help", "How to use Stage Studio", files::help, "quiet"), connect, export), "top-bar");
         export.setId("export");
         return box;
@@ -144,7 +152,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         japanese.setOnAction(e -> { japanese.setSelected(true); names(NameMode.JP); });
         english.setTooltip(new Tooltip("Show English stage, map and unit names"));
         japanese.setTooltip(new Tooltip("Show Japanese names. Controls and project data stay unchanged."));
-        return row(4, label("Names", "hint"), english, japanese);
+        var caption = label("Names", "hint");
+        caption.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(1100));
+        caption.managedProperty().bind(caption.visibleProperty());
+        return row(4, caption, english, japanese);
     }
 
     NameMode names() { return names; }
@@ -222,6 +233,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         return workspace;
     }
 
+    UiTheme theme() { return mode.theme(); }
+
     boolean sfw() { return mode.active(); }
 
     private void switchView(boolean textOnly) {
@@ -247,6 +260,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             table = null;
             surface.setBottom(null);
             canvas = new DeploymentCanvas(this, this::portrait);
+            canvas.setDark(theme().dark());
             surface.setCenter(mapView());
             var logo = new ImageView(new Image(getClass().getResourceAsStream("/images/head.png"), 36, 36, true, true));
             branding.getChildren().add(logo);

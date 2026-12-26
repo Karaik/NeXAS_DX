@@ -24,11 +24,12 @@
                 <VBox spacing="4.0">
                     <HBox spacing="10.0" alignment="CENTER_LEFT">
                         <Label text="Engine"/>
-                        <ComboBox fx:id="engineSelector" prefWidth="220.0"/>
+                        <ComboBox fx:id="engineSelector" prefWidth="185.0"/>
                     </HBox>
                 </VBox>
 
                 <Pane HBox.hgrow="ALWAYS"/>
+                <ToggleButton fx:id="themeToggle" text="Dark" minWidth="54.0"/>
                 <ToggleButton fx:id="sfwToggle" text="SFW" minWidth="54.0"/>
                 <Button text="Stage Studio" onAction="#openStageStudio" minWidth="110.0">
                     <tooltip><Tooltip text="Open the stage editor in a separate window."/></tooltip>
@@ -128,7 +129,7 @@
                             </top>
                             <center>
                                 <TextArea fx:id="logArea" editable="false" prefRowCount="8"
-                                          style="-fx-control-inner-background: black; -fx-text-fill: white;"/>
+                                          styleClass="console"/>
                             </center>
                         </BorderPane>
                     </bottom>
@@ -222,9 +223,9 @@
                                             </tooltip>
                                         </Button>
                                     </HBox>
-                                    <StackPane minHeight="320.0" prefHeight="320.0" style="-fx-background-color: #f5f6f8; -fx-border-color: #b7bcc7; -fx-border-radius: 4; -fx-background-radius: 4;">
+                                    <StackPane minHeight="320.0" prefHeight="320.0" styleClass="framed-pane">
                                         <ImageView fx:id="hellMapPreviewImageView" fitHeight="280.0" preserveRatio="true" managed="false" visible="false"/>
-                                        <Label fx:id="hellMapPreviewStatusLabel" text="Select a stage to inspect the current map." wrapText="true" style="-fx-text-fill: #444444;"/>
+                                        <Label fx:id="hellMapPreviewStatusLabel" text="Select a stage to inspect the current map." wrapText="true" styleClass="pane-hint"/>
                                     </StackPane>
                                     <Label text="Enemy slots"/>
                                     <GridPane hgap="10.0" vgap="8.0">
@@ -300,8 +301,8 @@
                                     </tooltip>
                                 </Button>
                             </HBox>
-                            <StackPane fx:id="hellScriptEditorHost" VBox.vgrow="ALWAYS" style="-fx-background-color: #f6f7fb; -fx-border-color: #b7bcc7; -fx-border-radius: 4; -fx-background-radius: 4;">
-                                <Label fx:id="hellScriptEditorPlaceholderLabel" text="Select a stage to edit pseudo code here." wrapText="true" style="-fx-text-fill: #444444;"/>
+                            <StackPane fx:id="hellScriptEditorHost" VBox.vgrow="ALWAYS" styleClass="framed-pane">
+                                <Label fx:id="hellScriptEditorPlaceholderLabel" text="Select a stage to edit pseudo code here." wrapText="true" styleClass="pane-hint"/>
                             </StackPane>
                         </VBox>
                     </SplitPane>

@@ -24,6 +24,7 @@ public class MainViewController {
 
     @FXML private BorderPane root;
     @FXML private ToggleButton sfwToggle;
+    @FXML private ToggleButton themeToggle;
     private Stage studioWindow;
     private Stage converterWindow;
     private final SfwMode sfwMode;
@@ -183,6 +184,9 @@ public class MainViewController {
 
         hellScriptEditorModeController = new HellScriptEditorModeController(this, state);
         hellScriptEditorModeController.setup();
+        root.getStylesheets().add(getClass().getResource("/stage/converter.css").toExternalForm());
+        root.getStyleClass().add("converter");
+        sfwMode.theme().install(root, themeToggle);
         sfwMode.install(root, sfwToggle, sfw -> {
             if (converterWindow != null) configureWindow(converterWindow);
             hellScriptEditorModeController.setSfw(sfw);

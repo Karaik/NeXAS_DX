@@ -37,6 +37,7 @@ final class DeploymentCanvas extends Region {
     private HellStage stage;
     private GameLibrary.Terrain terrain;
     private Image floor;
+    private boolean dark;
     private boolean grid = true, flags, needsFit = true, didDrag;
     private int selected = -1;
     private static final int EMPTY = -2, SELF = -1;
@@ -180,16 +181,21 @@ final class DeploymentCanvas extends Region {
         return found;
     }
 
+    void setDark(boolean dark) {
+        this.dark = dark;
+        paint();
+    }
+
     private void paint() {
         if (stage == null || view.width <= 0 || view.height <= 0) return;
         var g = surface.getGraphicsContext2D();
-        g.setFill(Color.web("#101c29"));
+        g.setFill(Color.web(dark ? "#101c29" : "#f2f6fa"));
         g.fillRect(0, 0, view.width, view.height);
         if (terrain != null) terrain(g);
         if (grid) grid(g);
         double cx = view.px(stage.centerX()), cy = view.py(stage.centerY());
         g.setLineWidth(1);
-        g.setStroke(Color.web("#f5fbff", .72));
+        g.setStroke(Color.web(dark || floor != null ? "#f5fbff" : "#375776", .72));
         g.strokeLine(cx - 10, cy, cx + 10, cy);
         g.strokeLine(cx, cy - 10, cx, cy + 10);
         for (int i = SELF; i < stage.opening().size(); i++) {
@@ -204,7 +210,7 @@ final class DeploymentCanvas extends Region {
         if (floor != null) {
             g.setImageSmoothing(true);
             g.drawImage(floor, view.px(0), view.py(0), terrain.width() * view.scale, terrain.height() * view.scale);
-            g.setFill(Color.web("#081321", .28));
+            g.setFill(Color.web("#081321", dark ? .28 : .09));
             g.fillRect(0, 0, view.width, view.height);
         }
         if (flags) {
@@ -226,7 +232,7 @@ final class DeploymentCanvas extends Region {
 
     private void grid(GraphicsContext g) {
         int step = view.scale < .19 ? 400 : view.scale < .45 ? 200 : 100;
-        g.setStroke(Color.web("#b6dafe", .115));
+        g.setStroke(dark || floor != null ? Color.web("#b6dafe", .16) : Color.web("#4c718d", .18));
         g.setLineWidth(1);
         for (int x = (int) Math.floor(view.wx(0) / step); x * (double) step < view.wx(view.width); x++) {
             double a = Math.rint(view.px(x * step)) + .5;

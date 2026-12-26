@@ -42,6 +42,7 @@ final class StudioFiles {
         dialog.getDialogPane().setPrefWidth(width);
         dialog.getDialogPane().getStylesheets().add(StageStudioApplication.stylesheet());
         dialog.getDialogPane().getStyleClass().add("studio-dialog");
+        editor.theme().follow(dialog.getDialogPane());
         return dialog;
     }
 
@@ -188,7 +189,7 @@ final class StudioFiles {
         var destination = new ButtonType("Choose Folder", ButtonBar.ButtonData.OK_DONE);
         dlg.getDialogPane().getButtonTypes().addAll(destination, CANCEL);
         var pane = new VBox(12, label(snapshot.name() + "     " + StageLabels.count(snapshot.stages().size(), "stage"), "scene-title"),
-                append, note("Keep all original stages. Number your stages consecutively from 1. You can add up to " + HellStageCompiler.MAX_APPENDED_STAGES + " stages."),
+                append, note("Keep all original stages. Number your stages consecutively from 1. You can add up to " + HellStageCompiler.MAX_APPENDED_STAGES + " stages. Beyond stage 139, use the matching 127-unit game executable."),
                 replace, note("Replace matching slots in the original campaign. Existing scores stay with their slots."),
                 new Separator(), note("The new 05ModBfe.pac includes the character mod and all stages in this project. It replaces any previously exported custom stages. Your installation stays unchanged."));
         pane.setPrefWidth(429);
@@ -297,7 +298,7 @@ final class StudioFiles {
         var dlg = this.<ButtonType>dialog("Stage Studio Help", 505);
         dlg.getDialogPane().getButtonTypes().add(OK);
         var content = new VBox(11,
-                note("F8 toggles SFW in linked windows. Use a -SFW launcher to start with text and code only."),
+                note("F7 toggles the dark theme. F8 toggles SFW in linked windows. Start with --dark for a dark window or use an SFW launcher for text and code only."),
                 label("01    Select a stage", "section-title"),
                 note("Pick a stage on the left or create a new one. Use Stage to edit the title, difficulty, music and formation center. Game text must fit Windows-31J."),
                 label("02    Place units", "section-title"),
