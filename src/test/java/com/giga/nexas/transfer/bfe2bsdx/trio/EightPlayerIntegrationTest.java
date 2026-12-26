@@ -341,7 +341,12 @@ class EightPlayerIntegrationTest {
         var se = read(out, "SeGroup.grp", SeGroupGrp.class).getSeList();
         for (int i = 0; i < PLAYERS.size(); i++) {
             var player = PLAYERS.get(i);
-            var spec = JSON.readTree(player.source().resolve("actions/actions.json").toFile())
+            // Eight rebuilds the two bosses from full-resolution cuts.
+            // Compare combat resources to this managed input, while menu
+            // portraits and audio still have to match the original media.
+            Path combatSource = player.wave.equals("leviathan")
+                    ? file(build, "buildRoot").resolve("boss/leviathan") : player.source();
+            var spec = JSON.readTree(combatSource.resolve("actions/actions.json").toFile())
                     .required("characters").required(player.lower());
             var group = roster.get(player.id);
             assertEquals(player.name, group.getMekaName());
@@ -379,8 +384,8 @@ class EightPlayerIntegrationTest {
             }
             String atlas = sprites.get(player.sprite).getSpriteFileName();
             assertEquals(player.name + ".spm", atlas);
-            Path original = player.id == 115 ? MEDIA.resolve("genha-v2") : player.source().resolve("sprites").resolve(player.code());
-            assertEquals(-1L, Files.mismatch(original.resolve(atlas), out.resolve(atlas)));
+            Path original = player.id == 115 ? MEDIA.resolve("genha-v2") : combatSource.resolve("sprites").resolve(player.code());
+            assertEquals(-1L, Files.mismatch(original.resolve(atlas), out.resolve(atlas)), atlas);
             var spm = read(out, atlas, Spm.class);
             for (var sheet : spm.getImageData()) {
                 String name = sheet.getImageName();
