@@ -2,7 +2,8 @@
 
   python -B tools/bfe_delivery/hell.py prepare --assets <flat-dir> --pac <05ModBfe.pac> --project <project.json>
 
-The first install takes the complete project, both menu files and 20 AI overrides.
+The first install takes the complete project, both menu files and 20 HELL_EX overrides.
+The four PS2 guests use DEFAULT from the base 05.
 Later refreshes can supply just the scripts and both menus. Any supplied MEK must match the installed AI.
 Optional MapGroup.grp may only fill missing BHE sound lanes with empty arrays.
 Pass --bhe-resources <flat BHE media directory> for the shared map graphics update.
@@ -259,8 +260,32 @@ def sprite_images(data):
     return images
 
 
-def arena_media(patch, resources=None):
+def radar_hashes(patch, resource):
+    """5FAF50 looks up R_<MapGroup resource>.spm independently of map layers and T_ previews."""
+    key = f"r_{resource}.spm"
+    require(key in patch.members, f"Missing combat radar {key}")
+    sprite = patch.read(key)
+    require(sprite.startswith(b"SPM VER-2.00\0") and uint(sprite, 13) == 1 and uint(sprite, 17) == 2,
+            f"Unexpected combat radar page: {key}")
+    width, height = struct.unpack_from("<II", sprite, 21)
+    pair = {f"r_{resource}.png": (width, height), f"s_{resource}.png": (width - 4, height - 4)}
+    require(sprite_images(sprite) == pair.keys() and pair.keys() <= patch.members.keys(),
+            f"Incomplete frame or terrain for {key}")
+    result = {key: sha256(sprite).hexdigest()}
+    for image, size in pair.items():
+        _, _, plain, stored = patch.members[image]
+        png = patch.read(image)
+        require(plain == stored and len(png) >= 24 and png.startswith(b"\x89PNG\r\n\x1a\n")
+                and struct.unpack_from(">II", png, 16) == size, f"Invalid combat radar image: {image}")
+        result[image] = sha256(png).hexdigest()
+    return result
+
+
+def arena_media(patch, resources=None, *, require_radars=False):
     """Derive permitted 05 additions from the immutable map and SPM files in 01."""
+    # Old receipts have no radar layer. Every new roster must include all
+    # selectable arenas. Validate only these maps, never unrelated SPMs.
+    radars = require_radars or any(k.startswith("r_bhe_") and k.endswith(".spm") for k in patch.members)
     maps, sprites, slots, hashes = [], {}, {}, {}
     images = set()
     with ExitStack() as stack:
@@ -276,6 +301,8 @@ def arena_media(patch, resources=None):
             if (fg and fg not in first.members) or (sprite and sprite not in first.members):
                 continue
             maps.append(index)
+            if radars:
+                hashes.update(radar_hashes(patch, resource))
             if sprite and sprite not in sprites:
                 # A shared image needs just one owner in the receipt. Keep the first map in table order.
                 sprites[sprite] = sorted(sprite_images(first.read(sprite)) - mounted - images)
@@ -303,7 +330,10 @@ def arena_media(patch, resources=None):
         if resources is not None:
             require(data == sources[key].read_bytes(), f"Changed BHE source image: {key}")
         hashes[key] = sha256(data).hexdigest()
-    return dict(maps=maps, scrollSlots=slots, sprites=sprites), hashes
+    result = dict(maps=maps, scrollSlots=slots, sprites=sprites)
+    if radars:
+        result["radarCount"] = len(maps)
+    return result, hashes
 
 
 def read_assets(folder, *, refresh=False):

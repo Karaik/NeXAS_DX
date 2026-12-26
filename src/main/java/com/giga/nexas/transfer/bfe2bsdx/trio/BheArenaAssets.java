@@ -4,7 +4,9 @@ import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.map.MapData;
 import com.giga.nexas.dto.bsdx.map.generator.MapDataGenerator;
 import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
+import com.giga.nexas.dto.bsdx.spm.generator.SpmGenerator;
 import com.giga.nexas.dto.bsdx.spm.parser.SpmParser;
+import com.giga.nexas.stage.compiler.StageMaps;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +28,9 @@ final class BheArenaAssets {
         var available = files(inherited);
         available.putAll(files(output));
         Set<String> sprites = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (var group : maps.getGroupList()) {
+        var originals = files(media);
+        for (int id = 0; id < maps.getGroupList().size(); id++) {
+            var group = maps.getGroupList().get(id);
             if (group.getExistFlag() == 0) continue;
             String name = group.getGroupResourceName();
             if (!name.toLowerCase(Locale.ROOT).startsWith("bhe_")) continue;
@@ -39,6 +43,7 @@ final class BheArenaAssets {
             var map = new MapDataParser().parse(Files.readAllBytes(source), name, ENCODING);
             if (!present(available, map.getForegroundImage()) || !present(available, map.getSpriteMap())) continue;
             if (!map.getSpriteMap().isEmpty()) sprites.add(map.getSpriteMap());
+            if (StageMaps.isBhe(id)) installRadar(id, name, originals, output);
 
             if (flattenSlots(map, available)) {
                 Path target = output.resolve(source.getFileName());
@@ -55,13 +60,47 @@ final class BheArenaAssets {
                 if (name.toLowerCase(Locale.ROOT).endsWith(".png") && !available.containsKey(name)) missing.add(name);
             }
         }
-        if (missing.isEmpty()) return;
-        var originals = files(media);
         for (String name : missing) {
             Path source = originals.get(name);
             if (source == null) throw new IOException("Missing BHE arena image " + name + " in " + media);
             Files.copy(source, output.resolve(source.getFileName()));
         }
+    }
+
+    // DiveX builds "R_" + MapGroup.resource + ".spm" at runtime (5FAF50).
+    // No .map field refers to this HUD layer. Keep DX's own RadarMap.spm,
+    // blips and camera rectangle. Only import the frame and terrain pair.
+    private static void installRadar(int id, String resource, Map<String, Path> originals, Path output)
+            throws IOException {
+        if (!StageMaps.find(id).resource().equalsIgnoreCase(resource)) {
+            throw new IOException("Unexpected BHE radar map " + id + ": " + resource);
+        }
+        // Do not trim the file stem. NogamiN02 (470) has a space before its extension.
+        String stem = resource.substring("bhe_".length());
+        String sourceName = "R_" + stem + ".spm";
+        Path source = originals.get(sourceName);
+        if (source == null) throw new IOException("Missing BHE radar " + sourceName);
+        var radar = new SpmParser().parse(Files.readAllBytes(source), sourceName, ENCODING);
+        if (radar.getPageData().size() != 1 || radar.getImageData().size() != 2
+                || radar.getPageData().get(0).getChipData().size() != 2 || radar.getAnimData().size() != 1) {
+            throw new IOException("Unexpected BHE radar geometry " + sourceName);
+        }
+        // Preserve the original chips, offsets and PNG bytes. Rename both
+        // images in the same namespace as the map, without touching DX files.
+        for (int i = 0; i < 2; i++) {
+            var image = radar.getImageData().get(i);
+            String prefix = i == 0 ? "R_" : "S_";
+            String expected = prefix + stem + ".png";
+            Path original = originals.get(expected);
+            if (original == null || !expected.equalsIgnoreCase(image.getImageName())) {
+                throw new IOException("Invalid radar image " + expected);
+            }
+            image.setImageName(prefix + resource + ".png");
+            Files.copy(original, output.resolve(image.getImageName()));
+        }
+        String target = "R_" + resource + ".spm";
+        if (Files.exists(output.resolve(target))) throw new IOException("Duplicate radar " + target);
+        new SpmGenerator().generate(output.resolve(target).toString(), radar, ENCODING);
     }
 
     private static boolean hasMaterialReferences(MapGroupGrp.MapGroup group) {

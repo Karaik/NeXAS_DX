@@ -116,7 +116,7 @@ def inspect(build, src, previous):
         final = Archive(target, stack)
         members = {key: sha256(final.read(key)).hexdigest() for key in sorted(final.members)}
         require(changed.items() <= members.items(), "Compiled stages or AI changed")
-        update["arenaMedia"], _ = hell.arena_media(final)
+        update["arenaMedia"], _ = hell.arena_media(final, require_radars=True)
     named.check_system(target)
     named.check_tooru(target)
     return previous, dict(src, pac=target, config=config, hellUpdate=update), members

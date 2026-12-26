@@ -2,7 +2,9 @@ package com.giga.nexas.transfer.bfe2bsdx.trio;
 
 import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.map.MapData;
+import com.giga.nexas.dto.bsdx.spm.parser.SpmParser;
 import com.giga.nexas.io.BinaryWriter;
+import com.giga.nexas.stage.compiler.StageMaps;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -96,6 +98,45 @@ class BheArenaAssetsTest {
         IOException problem = assertThrows(IOException.class,
                 () -> BheArenaAssets.install(groups, 2, inherited, media, output));
         assertTrue(problem.getMessage().contains("Required.png"));
+    }
+
+    @Test
+    void suppliesTheRuntimeRadarForEverySelectableBheMapWithoutChangingTheChips() throws Exception {
+        // A map preview (T_*.bmp) and the combat radar (R_*.spm) are
+        // independent. Reuse the shipped geometry, with tiny stand-in PNG payloads.
+        var catalog = StageMaps.all().stream().filter(entry -> StageMaps.isBhe(entry.id())).toList();
+        assertEquals(112, catalog.size());
+        for (var entry : catalog) {
+            while (groups.getGroupList().size() < entry.id()) groups.getGroupList().add(new MapGroupGrp.MapGroup());
+            String resource = entry.resource();
+            group(resource, true);
+            Files.write(inherited.resolve(resource + ".map"), map("", ""));
+            String stem = resource.substring(4).toLowerCase(java.util.Locale.ROOT);
+            String filename = "r_" + stem + ".spm";
+            Files.copy(Path.of("src/main/resources/game/bhe/spm", filename), media.resolve(filename));
+            for (String prefix : List.of("r_", "s_")) {
+                Files.writeString(media.resolve(prefix + stem + ".png"), prefix + stem);
+            }
+        }
+        BheArenaAssets.install(groups, 4, inherited, media, output);
+        assertEquals(3 * catalog.size(), members().size());
+        for (var entry : catalog) {
+            String name = entry.resource();
+            String stem = name.substring(4).toLowerCase(java.util.Locale.ROOT);
+            var parser = new SpmParser();
+            var before = parser.parse(Files.readAllBytes(media.resolve("r_" + stem + ".spm")), stem, "windows-31j");
+            var after = parser.parse(Files.readAllBytes(output.resolve("R_" + name + ".spm")), name, "windows-31j");
+            assertEquals(before.getPageData(), after.getPageData());
+            assertEquals(before.getAnimData(), after.getAnimData());
+            for (int i = 0; i < 2; i++) {
+                String prefix = i == 0 ? "R_" : "S_";
+                String image = after.getImageData().get(i).getImageName();
+                assertEquals(prefix + name + ".png", image);
+                assertEquals(prefix.toLowerCase(java.util.Locale.ROOT) + stem, Files.readString(output.resolve(image)));
+            }
+        }
+        assertTrue(Files.exists(output.resolve("R_bhe_mapB06_NogamiN02 .spm")));
+        assertFalse(Files.exists(output.resolve("RadarMap.spm")));
     }
 
     private Set<String> members() throws IOException {
