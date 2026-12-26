@@ -220,7 +220,10 @@ class HellPilotAiTest {
             assertTrue(event.getInt5() > 0, file);
             assertTrue(event.getActivationRangeMax() == -999
                     || event.getActivationRangeMin() <= event.getActivationRangeMax(), file);
-            if (event instanceof CCpuEventMove move) moves.add(move);
+            if (event instanceof CCpuEventMove move) {
+                assertEquals(100, move.getAttackProbabilityCorrection(), file);
+                moves.add(move);
+            }
             if (event instanceof CCpuEventAttack attack && attack.getActivationProbability() > 0
                     && (attack.getInt26() & 1) != 0 && (attack.getInt25() & 1) != 0) normal.add(attack);
         }

@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 地獄追加关卡专用 AI。LoadMek 和 EraseMek 的第三个参数必须与 SetMekAi 的表号一致。
+ * 追加机体的默认 AI 与地狱专用 AI。LoadMek 和 EraseMek 的第三个参数必须与 SetMekAi 的表号一致。
  * DX 在装卸机体时逐条遍历该表的攻击动作，加载与释放相应素材，单改出场后的表号会漏装。
  */
 public final class HellPilotAi {

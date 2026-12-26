@@ -9,7 +9,7 @@ import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventMove;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 以 DX 原生单位编制一台机体的决策表，各事件独立，避免修改 DEFAULT 或友军表。 */
+/** 用 DX 原生单位编制 DEFAULT 和 HELL_EX 的移动、攻击与反应事件。 */
 final class HellCpuEvents {
     private static final int ANY = -999;
     private static final int MOVE = 1;
@@ -49,7 +49,6 @@ final class HellCpuEvents {
     List<CCpuEvent> events(boolean campaign) {
         for (var event : events) {
             if (event instanceof CCpuEventMove move) {
-                move.setAttackProbabilityCorrection(100);
                 if (move.getActivationProbabilityWhenCounter() > 0) {
                     move.setActivationProbabilityWhenCounter(campaign ? 1400 : 1000);
                 }
@@ -81,7 +80,6 @@ final class HellCpuEvents {
         var pursue = move(SEARCH, 0, far + 100, ANY, 3000, 36);
         pursue.setInt20(far);
         pursue.setShort2((short) CLOSE_PATH);
-        pursue.setAttackProbabilityCorrection(125);
         move(DASH, 90, near, far, 1250, 18);
         var retreat = move(DASH, 145, 0, near, 1200, 15);
         retreat.setInt19(far);
@@ -121,6 +119,7 @@ final class HellCpuEvents {
         event.setAscentVar2(ANY);
         // 与原版同组移动标志，跟踪、面向目标、绕障、随机选取侧移方向。
         event.setGenericFlag(0x0f);
+        // All moves, including pursuit, use the unmodified attack chance.
         event.setAttackProbabilityCorrection(100);
         return event;
     }
