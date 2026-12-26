@@ -144,7 +144,9 @@ class StudioTest {
 
     @Test
     void connectedGameSuppliesRealTerrainAndAnIndependentPlayableOverlay() throws Exception {
-        Path game = Path.of("target/bhe-user-playable/game");
+        // A staged game may be exercised before refreshing the user's
+        // installed 05. Only the JUnit temporary directory receives exports.
+        Path game = Path.of(System.getProperty("stage.gameDir", "target/bhe-user-playable/game"));
         assumeTrue(Files.isRegularFile(game.resolve("05ModBfe.pac")));
         var library = GameLibrary.open(game);
         var example = StageProject.example();
@@ -184,7 +186,20 @@ class StudioTest {
         assertFalse(imported.append());
         assertNotEquals(game.resolve("05ModBfe.pac").toAbsolutePath(), pac.toAbsolutePath());
         var result = PacIndex.open(pac);
-        assertTrue(result.contains("HellEX020.bin"));
+        assertTrue(result.contains("HellEX050.bin"));
+        assertFalse(result.contains("HellEX051.bin"));
+        // Overwriting the stage dispatch must leave both the optional HUD
+        // radar and the independently saved quick-exit option intact.
+        for (String common : List.of("PlugIn.dat", "PlugInList.dat", "【自機の早期退場】.png")) {
+            assertArrayEquals(library.mod().read(common), result.read(common), common);
+        }
+        for (var map : library.maps()) {
+            if (!map.key().startsWith("bhe_")) continue;
+            for (String pattern : List.of("R_%s.spm", "R_%s.png", "S_%s.png")) {
+                String name = pattern.formatted(map.key());
+                assertArrayEquals(library.mod().read(name), result.read(name), name);
+            }
+        }
         assertTrue(result.contains("BatVoice.grp"));
         assertArrayEquals(library.mod().read("BatVoice.grp"), result.read("batvoice.grp"));
         assertTrue(result.read("tooru.mek").length >= library.mod().read("Tooru.mek").length);
