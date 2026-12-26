@@ -1,0 +1,69 @@
+package com.giga.nexas.transfer.bfe2bsdx;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HexFormat;
+
+/**
+ * Final 127-ID runtime. The two score readers use native per-player history
+ * beyond the fixed global tables. The CPU gets a one-second opening grace.
+ * Source and x86 tests live together under tools/bfe_delivery.
+ */
+final class HellRuntime {
+    private static final int SECTION = 0x492600;
+    private static final int HEADER = 0x2c8;
+    private static final int ENTRY = 0x440;
+    private static final int ADDRESS = 0xce1000 + ENTRY;
+    private static final HexFormat HEX = HexFormat.of();
+
+    private HellRuntime() {}
+
+    static void install(byte[] image) {
+        byte[] code = program();
+        var exe = ByteBuffer.wrap(image).order(ByteOrder.LITTLE_ENDIAN);
+        int start = SECTION + ENTRY;
+        if (image.length != SECTION + 0x600 || exe.getInt(SECTION) != 94
+                || exe.getInt(HEADER + 8) > ENTRY || exe.getInt(HEADER + 12) != 0x8e1000
+                || exe.getInt(HEADER + 16) != 0x600 || exe.getInt(HEADER + 20) != SECTION
+                || exe.getInt(HEADER + 36) != 0x60000020 || start + code.length > image.length
+                || !Arrays.equals(image, start, image.length, new byte[image.length - start], 0, image.length - start)) {
+            throw new IllegalStateException("Expected a complete paged roster with free read-only code space");
+        }
+        exe.putInt(HEADER + 8, ENTRY + code.length);
+        exe.position(start).put(code);
+        // CCpu's movement call at 6606A6 is not an attack. Only delay the two
+        // attack/counter branches. Their original thiscall ABI is unchanged.
+        install(exe, 0x66073a, "e8e1f9ffff", true, 0);
+        install(exe, 0x660919, "e802f8ffff", true, 0);
+        // Replace the two out-of-table zero returns, leaving the global data
+        // and the update paths for rows 0..138 exactly as in the original.
+        install(exe, 0x6ff1d0, "33c08be55dc3", false, 1);
+        install(exe, 0x6ff260, "33c08be55dc3", false, 2);
+    }
+
+    private static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
+        int offset = va - 0x400c00;
+        int target = exe.getInt(SECTION + ENTRY + index * 4);
+        byte[] expected = HEX.parseHex(original);
+        if (target < ADDRESS + 16 || target >= 0xce1000 + exe.getInt(HEADER + 8)
+                || !Arrays.equals(exe.array(), offset, offset + expected.length, expected, 0, expected.length)) {
+            throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
+        }
+        exe.position(offset).put((byte) (call ? 0xe8 : 0xe9)).putInt(target - va - 5);
+        if (expected.length == 6) exe.put((byte) 0x90);
+    }
+
+    private static byte[] program() {
+        try (var stream = HellRuntime.class.getResourceAsStream("/exe/hell_runtime.hex")) {
+            if (stream == null) throw new IllegalStateException("Missing Hell runtime program");
+            return HEX.parseHex(new String(stream.readAllBytes(), StandardCharsets.US_ASCII)
+                    .replace("\r", "").replace("\n", ""));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

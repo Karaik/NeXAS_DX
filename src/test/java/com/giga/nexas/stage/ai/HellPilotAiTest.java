@@ -90,6 +90,50 @@ class HellPilotAiTest {
         return mek;
     }
 
+    @Test
+    void allTwentyFourDefaultProfilesUseRealWeaponsAndLeaveOtherTablesIntact() throws Exception {
+        Path receipt = Path.of("target/bfe-neko-builds/latest.json");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(receipt), "Build Neko to test the real MEKs");
+        Path root = Path.of(new com.fasterxml.jackson.databind.ObjectMapper().readTree(receipt.toFile())
+                .required("assetRoot").asText());
+        var parser = new MekParser();
+        assertEquals(24, HellPilotAi.allIds().size());
+        for (int id = 103; id <= 126; id++) {
+            var name = HellPilotAi.fileName(id);
+            byte[] data = Files.readAllBytes(root.resolve(name));
+            assertArrayEquals(data, HellPilotAi.patchDefault(id, data), name);
+            var mek = parser.parse(data, name, CHARSET);
+            var profile = mek.getMekAiInfoList().get(0);
+            assertEquals("DEFAULT", profile.getAiTypeEnglish(), name);
+            checkConditions(profile, name);
+            checkOrdinaryAttackCoverage(mek, profile, name);
+            for (var attack : attacks(profile)) {
+                var weapon = mek.getMekWeaponInfoMap().get(attack.getMekWeaponInfoMapNo());
+                assertNotNull(weapon, name);
+                assertEquals(0, weapon.getWeaponIdentifier() & 2, name);
+                assertTrue(weapon.getWazSequence() >= 0 && !weapon.getWeaponName().startsWith("SCRIPT:"), name);
+                assertTrue(attack.getActivationProbability() <= 350, name);
+                assertTrue(attack.getActivationProbabilityWhenCounter() <= 1350, name);
+            }
+            if (id >= 123) {
+                assertEquals(0, HellPilotAi.profileIndex(id), name);
+                assertEquals(86, mek.getMekWeaponInfoMap().size(), name);
+                assertEquals(51 + id - 123, mek.getMekVoiceInfo().getVersion(), name);
+                assertEquals(161 + id - 123, mek.getMekBasicInfo().getSpmFileSequence(), name);
+                assertEquals(130 + id - 123, mek.getMekBasicInfo().getWazFileSequence(), name);
+            } else {
+                byte[] overlay = Files.readAllBytes(root.getParent().resolve("overdrive").resolve(name));
+                assertArrayEquals(overlay, HellPilotAi.patch(id, data), name);
+                assertArrayEquals(overlay, HellPilotAi.patchDefault(id, overlay), name);
+                var extra = parser.parse(overlay, name, CHARSET).getMekAiInfoList().get(HellPilotAi.profileIndex(id));
+                checkConditions(extra, name);
+                checkOrdinaryAttackCoverage(mek, extra, name);
+                assertTrue(attacks(extra).stream().allMatch(a -> a.getActivationProbability() <= 450
+                        && a.getActivationProbabilityWhenCounter() <= 1800), name);
+            }
+        }
+    }
+
     private static List<CCpuEventAttack> attacks(Mek.MekAiInfo profile) {
         return profile.getCpuEventList().stream().filter(CCpuEventAttack.class::isInstance)
                 .map(CCpuEventAttack.class::cast).toList();

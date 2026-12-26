@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import unittest
 
-from prepare import MEDIA, ROOT
+from prepare import ROOT
 from prepare_genha import DEST, SOURCE, prepare
 from trio_actions_io import Codecs, read_json
 
@@ -109,7 +109,9 @@ class GenhaV2Test(unittest.TestCase):
                 queue.append(self.source[FILES[g]]["skillList"][n])
         self.assertEqual(24, len(reached))
         for g, file in FILES.items():
-            old = (MEDIA / "leviathan/actions" / file).read_bytes()
+            # The boss pass now rebuilds the EIGHT prefix beside this run
+            # from full-scale inputs. Do not compare it to the old 3/8 preset.
+            old = (self.out.parents[1] / "boss/leviathan/actions" / file).read_bytes()
             self.assertTrue((self.out / file).read_bytes().startswith(old), file)
             actual = self.result[file]["skillList"][self.start[g]:]
             donor = self.source[file]["skillList"][FIRST[g]:]

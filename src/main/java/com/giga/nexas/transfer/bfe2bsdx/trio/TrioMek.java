@@ -64,11 +64,11 @@ public final class TrioMek {
                     15, 500, 4, 5, 3, 5);
             case "Leviathan" -> new Profile("橘 玲佳", "REIKA TACHIBANA",
                     "リバイアサンを操り、瞬間移動と広範囲の砲撃で敵を翻弄する。近距離では殻を使い、攻めに転じよう。",
-                    14, 550, 3, 5, 4, 4);
+                    14, 820, 4, 5, 5, 4);
             // REN01A.BIN 的 108230 自我介绍标注「みずさか れん」。
             case "Leviathan2" -> new Profile("水坂 憐", "REN MIZUSAKA",
                     "リバイアサンの力で光の糸を放ち、敵の逃げ道をふさぐ。接近した敵を「永遠の世界」に引き込もう。",
-                    14, 500, 4, 5, 3, 5);
+                    14, 850, 5, 5, 5, 4);
             case "Shindou" -> new Profile("やかま進藤", "YAKAMA SHINDOU",
                     "変則的な打撃で切り込み、やかマシンガンとメカ進藤で逃げる相手を追い詰める。",
                     13, 530, 5, 4, 3, 5);
@@ -164,6 +164,9 @@ public final class TrioMek {
         basic.setMekDescription(p.description());
         basic.setMekType(p.type());
         basic.setBaseHealth(p.health());
+        // The large boss shell presents a three-times-wider target than a
+        // normal pilot. Restore its stamina and protect against light pokes.
+        if (name.startsWith("Leviathan")) basic.setPermanentArmor(18);
         basic.setFightingAbility(p.melee());
         basic.setShootingAbility(p.shot());
         basic.setDurability(p.armor());

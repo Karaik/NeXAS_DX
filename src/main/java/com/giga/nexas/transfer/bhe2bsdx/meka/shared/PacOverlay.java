@@ -8,6 +8,7 @@ import java.nio.ByteOrder;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
@@ -27,6 +28,59 @@ public final class PacOverlay {
     private static final Charset NAMES = Charset.forName("windows-31j");
 
     private PacOverlay() {}
+
+    /** Pack one flat character stage with no open native helper or working
+     * directory. This also handles long Unicode build paths. Files are read
+     * one at a time, then the independent mode-4 verifier checks every byte.
+     */
+    public static void pack(Path source, Path destination) throws IOException {
+        if (!source.toRealPath().getParent().equals(destination.toAbsolutePath().normalize().getParent()))
+            throw new IOException("Expected a sibling PAC for the managed input");
+        var files = new TreeMap<String, Path>(String.CASE_INSENSITIVE_ORDER);
+        try (var stream = Files.list(source)) {
+            for (var file : stream.toList()) {
+                String name = file.getFileName().toString();
+                if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+                        || files.putIfAbsent(name, file) != null || Files.size(file) > 256L * 1024 * 1024) {
+                    throw new IOException("Unexpected PAC input · " + file);
+                }
+            }
+        }
+        if (files.isEmpty() || files.size() > 100_000) throw new IOException("Invalid PAC size");
+        var directory = ByteBuffer.allocate(76 * files.size()).order(ByteOrder.LITTLE_ENDIAN);
+        try (var out = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW)) {
+            header(out, files.size());
+            long offset = 12;
+            for (var file : files.entrySet()) {
+                var raw = Files.readAllBytes(file.getValue());
+                var stored = compress(file.getKey(), raw);
+                out.write(stored);
+                addName(directory, file.getKey());
+                directory.putInt(Math.toIntExact(offset)).putInt(raw.length).putInt(stored.length);
+                offset += stored.length;
+            }
+            finish(out, directory);
+        }
+        PacDeliveryVerifier.verify(source, destination);
+    }
+
+    private static void header(java.io.OutputStream out, int size) throws IOException {
+        out.write(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).putInt(0x434150)
+                .putInt(size).putInt(4).array());
+    }
+
+    private static void addName(ByteBuffer directory, String name) throws IOException {
+        int start = directory.position();
+        var encoded = NAMES.newEncoder().encode(CharBuffer.wrap(name));
+        if (encoded.remaining() >= 64) throw new IOException("PAC name exceeds 63 bytes · " + name);
+        directory.put(encoded).position(start + 64);
+    }
+
+    private static void finish(java.io.OutputStream out, ByteBuffer directory) throws IOException {
+        var packed = new Directory(directory.array()).encode();
+        out.write(packed);
+        out.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(packed.length).array());
+    }
 
     public static void write(PacIndex source, Path destination, Map<String, byte[]> replacements,
                              Set<String> removed) throws IOException {
@@ -51,15 +105,11 @@ public final class PacOverlay {
         // inside its private temporary directory and never follow an old file.
         try (var out = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW);
              var in = new RandomAccessFile(source.path().toFile(), "r")) {
-            out.write(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).putInt(0x434150)
-                    .putInt(entries.size()).putInt(4).array());
+            header(out, entries.size());
             long offset = 12;
             byte[] buffer = new byte[65536];
             for (String name : entries.values()) {
-                int start = directory.position();
-                var encoded = NAMES.newEncoder().encode(CharBuffer.wrap(name));
-                if (encoded.remaining() >= 64) throw new IOException("PAC name exceeds 63 bytes · " + name);
-                directory.put(encoded).position(start + 64);
+                addName(directory, name);
                 int stored, plain;
                 var replacement = changes.get(name);
                 if (replacement != null) {
@@ -82,9 +132,7 @@ public final class PacOverlay {
                 directory.putInt(Math.toIntExact(offset)).putInt(plain).putInt(stored);
                 offset += stored;
             }
-            var packed = new Directory(directory.array()).encode();
-            out.write(packed);
-            out.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(packed.length).array());
+            finish(out, directory);
         }
         var result = PacIndex.open(destination);
         if (!new ArrayList<>(result.names()).equals(new ArrayList<>(entries.values())))
@@ -99,7 +147,8 @@ public final class PacOverlay {
     }
 
     private static byte[] compress(String name, byte[] raw) throws IOException {
-        if (name.toLowerCase(Locale.ROOT).endsWith(".png")) return raw;
+        String key = name.toLowerCase(Locale.ROOT);
+        if (key.endsWith(".png") || key.endsWith(".ogg")) return raw;
         var bytes = new ByteArrayOutputStream();
         try (var stream = new DeflaterOutputStream(bytes)) {
             stream.write(raw);

@@ -5,7 +5,7 @@ import com.giga.nexas.dto.bfe.BfeEquipmentInfo;
 import com.giga.nexas.dto.bfe.BfeWaz;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
 import com.giga.nexas.transfer.util.NamedModPacks;
 
 import java.io.IOException;
@@ -79,8 +79,8 @@ public final class TooruBuild {
     }
 
     private static Path pack(Path folder, String name) throws IOException {
-        PacDeliveryVerifier.pack(folder, "4");
         Path result = folder.resolveSibling(folder.getFileName() + ".pacNew");
+        PacOverlay.pack(folder, result);
         return Files.move(result, folder.resolveSibling(name));
     }
 }

@@ -41,7 +41,33 @@ final class HellCpuEvents {
         this.mek = mek;
     }
 
-    List<CCpuEvent> events() {
+    /**
+     * DX tests every candidate on every eligible frame. Keep the wide move
+     * coverage, but account for the sum of several viable attacks. The old
+     * 75–90% reactive rolls also made group fights nearly impossible to start.
+     */
+    List<CCpuEvent> events(boolean campaign) {
+        for (var event : events) {
+            if (event instanceof CCpuEventMove move) {
+                move.setAttackProbabilityCorrection(100);
+                if (move.getActivationProbabilityWhenCounter() > 0) {
+                    move.setActivationProbabilityWhenCounter(campaign ? 1400 : 1000);
+                }
+                continue;
+            }
+            int rate = event.getActivationProbability();
+            int reactive = event.getActivationProbabilityWhenCounter();
+            if (rate > 0) {
+                // In ten-thousandths. A normal ranged choice is 35 / 45 per
+                // frame, a close hit is 84 / 108. A confirmed follow-up gets
+                // its own higher rate, but cannot open against a resting unit.
+                int scaled = rate * (campaign ? 18 : 14) / 100;
+                event.setActivationProbability(Math.max(1, scaled));
+            }
+            if (reactive > 0) {
+                event.setActivationProbabilityWhenCounter(reactive * (campaign ? 20 : 15) / 100);
+            }
+        }
         return events;
     }
 

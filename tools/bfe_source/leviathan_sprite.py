@@ -45,7 +45,7 @@ def scaled(values):
     return tuple(round(x * 3 / 8) for x in values)
 
 
-def player_sprite(original, directory, scratch, events):
+def player_sprite(original, directory, scratch, events, scale=scaled):
     spr = deepcopy(original)
     frames = spr["frames"]
     require(len(frames) == 368 and frames[0]["rects"][0] == (-96, -96, 96, 96), "Boss body")
@@ -81,16 +81,16 @@ def player_sprite(original, directory, scratch, events):
         # Resample individual cuts to prevent colour bleed from adjacent rows.
         boxes = {p["src"] for frame in frames for p in frame["parts"] if p["image"] == i}
         with Image.open(directory / "source" / (name + ".png")) as sheet:
-            atlas = Image.new("RGBA", scaled(sheet.size))
+            atlas = Image.new("RGBA", scale(sheet.size))
             for rect in sorted(boxes):
                 require(all(x % 8 == 0 for x in rect), f"Misaligned source chip {rect}")
-                l, t, r, b = scaled(rect)
+                l, t, r, b = scale(rect)
                 atlas.paste(sheet.crop(rect).resize((r - l, b - t), Image.Resampling.LANCZOS), (l, t))
             atlas.save(dest / (name + ".png"))
     for frame in frames:
-        frame["rects"] = {k: scaled(area) for k, area in frame["rects"].items()}
+        frame["rects"] = {k: scale(area) for k, area in frame["rects"].items()}
         for chip in frame["parts"]:
-            chip.update(src=scaled(chip["src"]), dst=scaled(chip["dst"]))
+            chip.update(src=scale(chip["src"]), dst=scale(chip["dst"]))
     return spr, recovered
 
 

@@ -43,6 +43,11 @@ public class TestBfeTrioRunner {
         assertTrue(assets.startsWith(root.resolve("target/bfe-playable-builds")));
         var command = new ProcessBuilder("python", "-B", "tools/bfe_source/neko_bundle.py",
                 "--tooru", assets.toString(), "--eight", baseline.toString());
+        prepare(root, command);
+        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(), output, assets);
+    }
+
+    private static void prepare(Path root, ProcessBuilder command) throws Exception {
         var temp = root.resolve("target/bhe-tmp");
         java.nio.file.Files.createDirectories(temp);
         for (String key : java.util.List.of("TEMP", "TMP", "TMPDIR")) {
@@ -54,8 +59,7 @@ public class TestBfeTrioRunner {
         try (var log = python.inputReader(java.nio.charset.StandardCharsets.UTF_8)) {
             log.lines().forEach(System.out::println);
         }
-        assertEquals(0, python.waitFor(), "PS2 bonus input preparation failed");
-        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(), output, assets);
+        assertEquals(0, python.waitFor(), "PS2 input preparation failed");
     }
 
     private void buildBatch(TrioBuild.Batch batch) throws Exception {
@@ -104,8 +108,13 @@ public class TestBfeTrioRunner {
                         SouBaseline.fromReceipt(full);
                         Path assets = Path.of(json.readTree(full.toFile()).required("assetRoot").asText()).toRealPath();
                         assertTrue(assets.startsWith(tooru));
+                        // Rebuild both boss sheets from the original full-resolution
+                        // cuts. None of the older 3/8-scale inputs are overwritten.
+                        Path boss = build.runRoot().resolve("boss");
+                        prepare(root, new ProcessBuilder("python", "-B", "tools/bfe_source/leviathan_boss.py",
+                                "--output", boss.toString(), "--media", media.toString()));
                         yield TrioBuild.buildEight(baseline, source, media, destination, assets,
-                                Path.of("src/main/resources/game/bfe/ps2"));
+                                Path.of("src/main/resources/game/bfe/ps2"), boss);
                     }
                 };
                 if (batch == TrioBuild.Batch.NEKO) {

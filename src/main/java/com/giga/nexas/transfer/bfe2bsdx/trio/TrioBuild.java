@@ -2,6 +2,7 @@ package com.giga.nexas.transfer.bfe2bsdx.trio;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.Bsdx;
 import com.giga.nexas.dto.bsdx.dat.Dat;
@@ -12,7 +13,7 @@ import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
-import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifier;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
 import com.giga.nexas.transfer.util.NamedModPacks;
@@ -83,38 +84,39 @@ public final class TrioBuild {
     private final Path baseline, resources, trio, assets;
     private final Batch batch;
 
-    private TrioBuild(Path baseline, Path resources, Path assets, Batch batch) {
+    private TrioBuild(Path baseline, Path resources, Path assets, Batch batch, Path prepared) {
         this.baseline = baseline;
         this.resources = resources;
         this.batch = batch;
-        this.trio = resources.resolve(batch.source);
+        this.trio = prepared.resolve(batch.source);
         this.assets = assets;
     }
 
     public static Result build(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.TRIO, null, null);
+        return build(baseline, sourceExe, resources, output, Batch.TRIO, null, null, resources);
     }
 
     public static Result buildSecond(Path baseline, Path sourceExe, Path resources, Path output) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.SECOND, null, null);
+        return build(baseline, sourceExe, resources, output, Batch.SECOND, null, null, resources);
     }
 
     public static Result buildEight(Path baseline, Path sourceExe, Path resources, Path output,
-                                    Path tooru, Path ps2) throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath(), ps2.toRealPath());
+                                    Path tooru, Path ps2, Path boss) throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath(), ps2.toRealPath(),
+                boss.toRealPath());
     }
 
     public static Result buildNeko(Path baseline, Path sourceExe, Path resources, Path output, Path tooru)
             throws IOException {
-        return build(baseline, sourceExe, resources, output, Batch.NEKO, tooru.toRealPath(), null);
+        return build(baseline, sourceExe, resources, output, Batch.NEKO, tooru.toRealPath(), null, resources);
     }
 
     private static Result build(Path baseline, Path sourceExe, Path resources, Path output, Batch batch,
-                                Path tooru, Path ps2) throws IOException {
+                                Path tooru, Path ps2, Path prepared) throws IOException {
         Path root = output.toAbsolutePath().normalize();
         Path target = Path.of("target").toRealPath();
         if (!root.startsWith(target) || !root.getParent().toRealPath().equals(root.getParent())
-                || root.startsWith(baseline.toRealPath()) || root.startsWith(resources.toRealPath())) {
+                || root.startsWith(baseline.toRealPath()) || root.startsWith(resources.toRealPath()) || root.startsWith(prepared.toRealPath())) {
             throw new IOException("Trio output must be a separate managed directory under target");
         }
         Files.createDirectory(root);
@@ -123,7 +125,7 @@ public final class TrioBuild {
         byte[] source = Files.readAllBytes(sourceExe);
         int before = batch.players.get(0).id();
         Files.write(exe, BfeRoster.expand(source, before, before + batch.players.size()));
-        var stage = new TrioBuild(baseline, resources, assets, batch);
+        var stage = new TrioBuild(baseline, resources, assets, batch, prepared);
         stage.assemble(tooru);
         if (batch != Batch.EIGHT) stage.padMaterials(baseline, tooru);
         if (batch != Batch.TRIO) {
@@ -136,7 +138,10 @@ public final class TrioBuild {
                 }
             }
         }
-        if (batch == Batch.NEKO) MenuOutlines.install(baseline, assets);
+        if (batch == Batch.NEKO) {
+            MenuOutlines.install(baseline, assets);
+            HellPilotAi.installDefaults(assets);
+        }
         if (batch == Batch.EIGHT) {
             // 最终版只替换ゲンハ的实际战斗资源，其余七人的公共动作前缀和选机图保持原样。
             GenhaV2.install(resources.resolve("genha-v2"), assets, stage.groups);
@@ -217,7 +222,8 @@ public final class TrioBuild {
         var waza = groups.getWazaGroupGrp().getWazaList();
         var voices = groups.getBatVoiceGrp();
         int sprite = groups.getSpriteGroupGrp().getSpriteList().size();
-        Mek mek = TrioMek.build(baseline, resources, name, actor, waza.size(), sprite, voices.getVoiceList().size(), tooru);
+        Mek mek = TrioMek.build(baseline, trio.getParent(), name, actor, waza.size(), sprite,
+                voices.getVoiceList().size(), tooru);
         Waz waz = read(trio.resolve("actions"), name + ".waz", Waz.class);
         switch (batch) {
             case TRIO -> TrioVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
@@ -339,8 +345,8 @@ public final class TrioBuild {
     }
 
     private Path pack(Path directory) throws IOException {
-        PacDeliveryVerifier.pack(assets, "4");
         Path produced = assets.resolveSibling("assets.pacNew");
+        PacOverlay.pack(assets, produced);
         // 以独立文件名发布，原版 Update.pac、Update2.pac 继续由游戏加载。
         return Files.move(produced, directory.resolve(NamedModPacks.CUMULATIVE));
     }

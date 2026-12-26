@@ -49,7 +49,9 @@ def player_move(skill, item):
         p[0]["fire"].update(angle_rand=[24, 24, 0], interval=[2, 2, 0])
     elif name == "永遠の世界":
         p[3]["events"][0]["wait"] = [20, 20]
-        p[3]["p_dist_in"] = 80
+        # The enlarged body cannot approach closer than its radius plus
+        # the opponent's. Keep the original close/finish branch accessible.
+        p[3]["p_dist_in"] = 130 if item.get("boss") else 80
         p[3]["speed"].update(init=[8, 8], final=[4, 4])
         for i in (3, 5):
             p[i]["fire"].update(loops=5 if i == 3 else 4, interval=[2, 2, 0], count=[2, 2, 0])
