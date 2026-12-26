@@ -30,6 +30,8 @@
 
 完整解压 ZIP 后，从下面四个入口中选一个。已内置 Java，请保留程序旁边的 `app` 和 `runtime` 目录。游戏资源和角色 MOD 需另行准备。
 
+> **版本提示**　下文的白色主题、127 个机体 ID 和 50 关 OVERDRIVE 需要当前源码构建的版本。v1.4.0 下载包沿用旧机体编号。[构建与安装](tools/bfe_delivery/README.md) · [旧配装迁移](tools/bfe_delivery/README.md#旧配装迁移)
+
 | 用途 | 常规启动 | 纯文字启动 |
 | --- | --- | --- |
 | 用关卡工坊编排战斗 | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
@@ -37,17 +39,17 @@
 
 ## 同一关，地图和代码两种视图
 
-在关卡工坊按 **F8** 切换视图。下图左右两边都是 **110 · Knuckle Carnival**，四台首发敌机、坐标和撤销记录始终对应同一份工程。
+关卡工坊默认显示白色界面，点 **Dark** 或按 **F7** 切换明暗。按 **F8** 切换地图与可编辑脚本。下图左右两边都是 **110 · Knuckle Carnival**，四台首发敌机、坐标和撤销记录始终对应同一份工程。
 
 <p align="center">
-  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="v1.4.0 的第 110 关，左侧为地图布阵，右侧为 SFW 脚本和坐标表" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="当前版本第 110 关，左侧为白色地图界面，右侧为深色 SFW 脚本和坐标表" width="100%"></a>
 </p>
 
 **地图布阵** · 拖动机体、套用阵形或添加增援。按 Ctrl+E 打开 **Script**，用 **High-level** 编写阵形，或用 **Low-level** 编辑原生调用。
 
 **纯文字模式** · 直接编辑脚本，按 **F5** 检查，按 **Ctrl+Enter** 应用。保留手写注释用 **Source → Save Source**。两种视图都能通过 **Names** 切换英日显示名。
 
-**OVERDRIVE** 在原版 100 关之后追加第 101～120 关。每关使用不同的 BHE 地图，地狱度 101，四台不同敌机同时开场。连接已安装兼容角色 MOD 的 DiveX 目录后，可显示地图并导出 `05ModBfe.pac`。
+**OVERDRIVE** 保留原版 100 关，新关为第 101～150 关，每关一张不同的 BHE 地图。开场四名不同敌人，敌方能量为零，玩家可以操作后的第一秒敌机不会发起攻击。各关单独评定地狱度。配套工坊与游戏最多支持 **256 关**。
 
 [可视化图解 · 01–39](docs/stage-studio.md#主界面) · [纯文字图解 · 40–49](docs/sfw.md) · [可编辑工程](src/main/resources/stage/overdrive.json)
 
@@ -77,17 +79,19 @@
 
 </details>
 
-## 20 台机体，同一个选人界面
+## 24 台新机体与两页选人
 
-当前 MOD 保留原版 70 个选项，20 台新增机体排在第 8、9 行。请成套使用 EXE 和五个 PAC。123 ID 版需使用本次源码对应的工坊，v1.4.0 发布包仍采用旧 BFE 编号。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
+第一页 **01 DX** 保留原版 70 个位置，第二页 **02 EXTRA** 放 24 台新增机体。键盘或手柄从第七行向下即可翻页，也可以用 Page Up、Page Down、鼠标滚轮或姓名栏上方的页签。方向键沿同列循环，末行会跳过空位。 [实机翻页图解](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#两页选机)
 
-移植流水线整合了 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 9 台**。其中九名 BHE 角色各追加六招。相馬透从选人到战斗都使用 PS2 版有感情的语音。
+组合包注册 127 个 ID，保留原版 103 台，追加 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 13 台**。PS2 特典的进藤、清香、ひよりん和ファウ位于第二页第三行。每台新增机体都有独立的默认 CPU。请成套使用同一批 EXE 和五个 PAC。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
+
+**自机早期退场**默认开启。进入「機能拡張 → 戦闘関連」，在「オーバーキラー」下方切换「自機の早期退場」。开启后自机零血即可退场，不用等敌方连段打完。敌机的退场设置独立保留。[开关位置和实测](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) 112 张可选 BHE 地图均已补齐[战斗小地图](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。
 
 <p align="center">
-  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到憐，按菜单顺序排列的二十台机体选中图" width="100%"></a>
+  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到ファウ，按菜单顺序排列的 24 台机体及其独立 ID" width="100%"></a>
 </p>
 
-上图取自 MOD 的实际选机素材，按菜单顺序排列。[查选人位置、配装和连段](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [按角色查看实测记录](docs/project-deep-dive/bhe-playable-rework/README.md)
+[查选人位置、配装和连段](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [选机页位置图](docimages/readme/guide/roster.webp) · [按角色查看实测记录](docs/project-deep-dive/bhe-playable-rework/README.md)
 
 ## 从一个 WAZ 文件开始
 
@@ -154,7 +158,7 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackag
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-指定 `-From Sou` 或 `-From Eight` 可以续跑。基于已有安装版试改时，用 `-Actor Tsukuyomi` 导出月詠的资源，编辑后再加 `-PackEdited` 生成候选包。[输入、产物与声组说明](tools/bfe_delivery/README.md)
+指定 `-From Sou` 或 `-From Neko` 可以续跑。基于已有安装版试改时，用 `-Actor Tsukuyomi` 导出月詠的资源，编辑后再加 `-PackEdited` 生成候选包。[输入、产物与声组说明](tools/bfe_delivery/README.md)
 
 加 `-VerifyInstalled` 可以和已有安装版逐项比对，原试玩目录保持不变。[性能和成品验收](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 

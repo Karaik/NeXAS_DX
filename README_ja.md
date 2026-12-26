@@ -30,6 +30,8 @@
 
 ZIP をすべて展開し、用途に合う起動ファイルを選んでください。Java は同梱されています。`app` と `runtime` は実行ファイルと同じ場所に置いてください。ゲームデータと機体 MOD は別途必要です。
 
+> **対応バージョン**　以下のライトテーマ、127 機のデータと OVERDRIVE 全 50 ステージには、現在のソースからビルドした版が必要です。配布版 v1.4.0 は旧機体番号を使用します。[ビルドと導入方法（中国語）](tools/bfe_delivery/README.md)
+
 | 用途 | 通常起動 | テキスト表示で起動 |
 | --- | --- | --- |
 | Stage Studio でステージを作成 | `NeXASStageStudio.exe` | `NeXASStageStudio-SFW.exe` |
@@ -37,17 +39,17 @@ ZIP をすべて展開し、用途に合う起動ファイルを選んでくだ�
 
 ## 同じステージをマップとコードで編集
 
-Stage Studio で **F8** を押すと、マップとコードの表示が切り替わります。下図はどちらも **110 · Knuckle Carnival** です。開幕時の敵機 4 機の配置や編集履歴はそのまま引き継がれます。
+Stage Studio はライトテーマで開きます。**Dark** または **F7** で配色を、**F8** でマップとコードの表示を切り替えられます。下図はどちらも **110 · Knuckle Carnival** です。敵機の配置や編集履歴はそのまま引き継がれます。
 
 <p align="center">
-  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="v1.4.0 のステージ 110。左はマップ上の配置、右は SFW のコードと座標表" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="開発版のステージ 110。左はライトテーマのマップ、右はダークテーマの SFW と座標表" width="100%"></a>
 </p>
 
 **マップ表示** · 機体をドラッグして配置し、陣形や増援を設定します。Ctrl+E で **Script** を開き、**High-level** で陣形を、**Low-level** でゲームの命令を編集できます。
 
 **SFW 表示** · コードを直接編集し、**F5** で検証、**Ctrl+Enter** で反映します。コメントも残す場合は **Source → Save Source** を使います。どちらの表示でも **Names** で英語名と日本語名を切り替えられます。
 
-**OVERDRIVE** は原作の 100 ステージに 101～120 を追加します。各ステージには異なる BHE マップを使用し、地獄度 101 で 4 種類の敵機が同時に出現します。対応する機体 MOD を導入した DiveX のフォルダーを指定すると、マップの表示と `05ModBfe.pac` の書き出しができます。
+**OVERDRIVE** は原作の 100 ステージを残し、異なる BHE マップを使った 50 ステージ（101～150）を追加します。開幕時の敵機は 4 種類で各 1 機。初期エネルギーは 0 で、操作開始から 1 秒間は攻撃を控えます。地獄度はステージ別です。対応するゲームとエディターでは合計 **256 ステージ** まで扱えます。
 
 [マップ操作 · 01–39](docs/stage-studio.md#主界面) · [SFW 操作 · 40–49](docs/sfw.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
 
@@ -77,14 +79,16 @@ Stage Studio で **F8** を押すと、マップとコードの表示が切り�
 
 </details>
 
-## DiveX に集まる 20 機
+## 機体選択の 2 ページ目に 24 機を追加
 
-現在の MOD は原作の 70 枠を残し、追加 20 機を 8 行目と 9 行目に配置します。EXE と 5 個の PAC を同じビルドから導入してください。123 ID 版にはこのソースに対応する Stage Studio が必要です。v1.4.0 の配布版は旧 BFE 番号を使用します。[移行手順（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
+**01 DX** は従来の 70 枠、**02 EXTRA** は追加の 24 枠です。キーボードやゲームパッドで 7 行目から下に進むと次のページに移ります。Page Up / Page Down、マウスホイール、パイロット名の上にあるタブでも切り替えられます。 [ゲーム内の切り替えタブ](docimages/readme/guide/pages.webp)
 
-**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 9 機**を移植。BHE の 9 人にはそれぞれ 6 種類の武装を追加しました。相馬透には機体選択から戦闘まで、PS2 版の感情豊かなボイスを使用しています。
+原作の 103 機に、**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 13 機**を追加しました。PS2 版の隠しキャラクター、やかま進藤・清香・まじかるひよりん・ファウは 2 ページ目の 3 行目です。追加機体にはすべて標準の CPU 設定があります。EXE と PAC 5 個は同じビルドをお使いください。[旧設定の移行（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
+
+**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。
 
 <p align="center">
-  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒から憐まで、MOD の機体選択用グラフィック 20 機分" width="100%"></a>
+  <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒からファウまで、追加機体 24 機の選択順と機体 ID" width="100%"></a>
 </p>
 
 MOD の機体選択用画像をメニューの順に並べています。[機体の位置・装備・コンボ（中国語）](docs/project-deep-dive/bhe-playable-rework/玩家指南.md) · [キャラクター別の検証記録（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md)
@@ -154,7 +158,7 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackag
 ./tools/Invoke-ModPipeline.ps1
 ```
 
-`-From Sou` や `-From Eight` で開始位置を指定できます。導入済みの MOD を部分的に調整する場合は、`-Actor Tsukuyomi` で月詠のファイルを書き出し、編集後に `-PackEdited` を追加して候補を作成します。[入出力とボイスグループ（中国語）](tools/bfe_delivery/README.md)
+`-From Sou` や `-From Neko` で開始位置を指定できます。導入済みの MOD を部分的に調整する場合は、`-Actor Tsukuyomi` で月詠のファイルを書き出し、編集後に `-PackEdited` を追加して候補を作成します。[入出力とボイスグループ（中国語）](tools/bfe_delivery/README.md)
 
 `-VerifyInstalled` を追加すると、導入済みのファイルを変更せずにビルド結果を照合できます。[処理時間と検証記録（中国語）](docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)
 
