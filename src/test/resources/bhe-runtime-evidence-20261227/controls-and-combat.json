@@ -166,5 +166,315 @@
     "newActorsWithMatchingLoadouts": 4,
     "ordinaryEquipmentPlusPresetsComparedPerActor": 21,
     "note": "Unmigrated private configuration vs. the separate tool output. Compared current gear and all 20 presets only. The battle changed statistics in the isolated copy."
+  },
+  "preview": {
+    "note": "One isolated equipment menu per actor with a 75-second per-item limit. Natural ready requires both units idle and no live projectile or script. Listed timeouts are not counted as ready. For each, the actor released its weapon and the following preview started. Menu observation does not measure combat accuracy or damage.",
+    "casePrefix": "release-preview-",
+    "expected": 1028,
+    "matchedStarts": 1028,
+    "naturalReady": 1020,
+    "timeouts": [
+      {
+        "actor": 105,
+        "weapon": 16,
+        "framesToRelease": 33,
+        "objectsAtRelease": 1,
+        "objectsBeforeNextRequest": 1,
+        "nextWeaponStarted": 17,
+        "name": "アサシンダガー・速刺",
+        "observedObject": "Tama05 / 330"
+      },
+      {
+        "actor": 107,
+        "weapon": 4,
+        "framesToRelease": 144,
+        "objectsAtRelease": 4,
+        "objectsBeforeNextRequest": 4,
+        "nextWeaponStarted": 5,
+        "name": "防壁展開",
+        "observedObject": "Tama03 / 135"
+      },
+      {
+        "actor": 108,
+        "weapon": 12,
+        "framesToRelease": 221,
+        "objectsAtRelease": 10,
+        "objectsBeforeNextRequest": 10,
+        "nextWeaponStarted": 13,
+        "name": "本気：血水晶のカンオケ",
+        "observedObject": "Tama05 / 485"
+      },
+      {
+        "actor": 108,
+        "weapon": 17,
+        "framesToRelease": 96,
+        "objectsAtRelease": 1,
+        "objectsBeforeNextRequest": 1,
+        "nextWeaponStarted": 18,
+        "name": "本気：呪い：走行",
+        "observedObject": "Tama05 / 496"
+      },
+      {
+        "actor": 111,
+        "weapon": 5,
+        "framesToRelease": 87,
+        "objectsAtRelease": 1,
+        "objectsBeforeNextRequest": 1,
+        "nextWeaponStarted": 6,
+        "name": "冷却ビット",
+        "observedObject": "Tama03 / 133"
+      },
+      {
+        "actor": 112,
+        "weapon": 5,
+        "framesToRelease": 86,
+        "objectsAtRelease": 4,
+        "objectsBeforeNextRequest": 2,
+        "nextWeaponStarted": 6,
+        "name": "妨害ミサイル",
+        "observedObject": "Tama02 / 273"
+      },
+      {
+        "actor": 113,
+        "weapon": 121,
+        "framesToRelease": 53,
+        "objectsAtRelease": 6,
+        "objectsBeforeNextRequest": 6,
+        "nextWeaponStarted": 122,
+        "name": "アタック・プロクター",
+        "observedObject": "Tama03 / 107"
+      },
+      {
+        "actor": 113,
+        "weapon": 122,
+        "framesToRelease": 33,
+        "objectsAtRelease": 2,
+        "objectsBeforeNextRequest": 2,
+        "nextWeaponStarted": 123,
+        "name": "ブースト・プロクター",
+        "observedObject": "Tama03 / 143"
+      }
+    ],
+    "columns": [
+      "actor",
+      "starts",
+      "naturalReady",
+      "initializerLineEvents",
+      "initializerLineResets",
+      "observedVoiceGroups"
+    ],
+    "rows": [
+      [
+        103,
+        22,
+        22,
+        1,
+        1,
+        []
+      ],
+      [
+        104,
+        25,
+        25,
+        1,
+        1,
+        [31]
+      ],
+      [
+        105,
+        21,
+        20,
+        1,
+        1,
+        [32]
+      ],
+      [
+        106,
+        23,
+        23,
+        1,
+        1,
+        [33]
+      ],
+      [
+        107,
+        24,
+        23,
+        1,
+        1,
+        [34]
+      ],
+      [
+        108,
+        27,
+        25,
+        1,
+        1,
+        [35]
+      ],
+      [
+        109,
+        26,
+        26,
+        1,
+        1,
+        [36]
+      ],
+      [
+        110,
+        26,
+        26,
+        1,
+        1,
+        [37]
+      ],
+      [
+        111,
+        23,
+        22,
+        1,
+        1,
+        [38]
+      ],
+      [
+        112,
+        23,
+        22,
+        1,
+        1,
+        [39]
+      ],
+      [
+        113,
+        153,
+        151,
+        0,
+        0,
+        []
+      ],
+      [
+        114,
+        86,
+        86,
+        1,
+        1,
+        [41]
+      ],
+      [
+        115,
+        25,
+        25,
+        1,
+        1,
+        [42]
+      ],
+      [
+        116,
+        33,
+        33,
+        1,
+        1,
+        [43]
+      ],
+      [
+        117,
+        30,
+        30,
+        1,
+        1,
+        [44]
+      ],
+      [
+        118,
+        15,
+        15,
+        1,
+        1,
+        [45]
+      ],
+      [
+        119,
+        25,
+        25,
+        1,
+        1,
+        [46]
+      ],
+      [
+        120,
+        41,
+        41,
+        1,
+        1,
+        [47]
+      ],
+      [
+        121,
+        17,
+        17,
+        1,
+        1,
+        [48]
+      ],
+      [
+        122,
+        19,
+        19,
+        1,
+        1,
+        [49]
+      ],
+      [
+        123,
+        86,
+        86,
+        1,
+        1,
+        [51]
+      ],
+      [
+        124,
+        86,
+        86,
+        1,
+        1,
+        [52]
+      ],
+      [
+        125,
+        86,
+        86,
+        1,
+        1,
+        [53]
+      ],
+      [
+        126,
+        86,
+        86,
+        1,
+        1,
+        [54]
+      ]
+    ],
+    "followUp": {
+      "actor": 105,
+      "weapon": 16,
+      "case": "yuri-knife-check",
+      "sequence": [15, 16, 17],
+      "retained": "Tama05.waz[330]",
+      "lastSampleFrame": 3800,
+      "followingPreviewReady": true,
+      "menuExited": true
+    },
+    "isolation": {
+      "plays": 33029,
+      "mutedPlays": 33029,
+      "ownForegroundSamples": 0,
+      "foregroundSamples": 266042,
+      "verifiedGameExits": 24,
+      "externalWrites": 0,
+      "originalSaveUnchanged": true
+    }
   }
 }
