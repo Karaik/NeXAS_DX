@@ -43,7 +43,10 @@ def inputs(iso, tooru, eight, weights):
     for path in files:
         require(path.is_file(), f"Missing PS2 conversion input {path}")
         stamp.update(path.name.encode("utf-8") + b"\0")
-        stamp.update(sha256(path.read_bytes()).digest())
+        data = path.read_bytes()
+        if path.suffix in (".py", ".java"):
+            data = data.replace(b"\r\n", b"\n")
+        stamp.update(sha256(data).digest())
     return dict(schema=FORMAT, disc=disc.name, size=disc.stat().st_size, modified=disc.stat().st_mtime_ns,
                 inputs=stamp.hexdigest())
 

@@ -6,7 +6,8 @@ import unicodedata
 
 from neko_sprite import ROSTER
 from prepare import Disc, json_bytes, require
-from trio_actions import (Actions, Sounds, SE_CATEGORY, bfe_waz, glist, kou_skill, strip_voice)
+from trio_actions import (Actions, Projectiles, Sounds, SE_CATEGORY, bfe_waz, glist, kou_skill,
+                          set_effect_target, strip_voice)
 from trio_actions_io import Codecs, KIT, disc_sounds, sources
 from trio_actions_tuning import apply_direct, damage_list, hits, timing_limits
 
@@ -66,7 +67,24 @@ def cue(skill):
     return rows
 
 
+class NekoProjectiles(Projectiles):
+    def line_chain(self, name, ti, proj, mech_tip=None, life=None):
+        if ti == 449:
+            # Kiyoka's orbital cannon uses the same segment 24 and endpoint
+            # 91 as a level-three line laser. The FC template points to DX
+            # Laser[60], a spark with no tip. Grafting a tip onto that parent
+            # can recreate it indefinitely within one frame near a wall.
+            # Use the complete DX 39 -> 42 -> 45/46 root/parent chain and
+            # keep the native PS2 449 -> 450 -> 451 count and hit events.
+            require("レーザー" in self.SH[self.LF]["skillList"][39]["skillNameJapanese"],
+                    "Expected the original level-three laser template")
+            proj = deepcopy(proj)
+            set_effect_target(proj, (self.LF, 39))
+        return super().line_chain(name, ti, proj, mech_tip, life)
+
+
 class NekoActions(Actions):
+    projectiles = NekoProjectiles
     roster = tuple(n.upper() for n in ROSTER)
     label = "ねこ"
     effect_id = 165
@@ -138,6 +156,11 @@ class NekoActions(Actions):
         return strip_voice(model)
 
     def tune_projectiles(self, manifest, files):
+        # A standalone root owns one line parent. The converter must never
+        # place the child or tip directly in the player's spawn list.
+        beam = {s["skillNameEnglish"] for s in self.fx.appended[self.fx.LF]}
+        require(all("BFE_LINE449_" + kind in beam for kind in ("ROOT", "PARENT", "TIP", "CHILD")),
+                "Incomplete satellite laser chain")
         base = {}
         for collection in self.shared.values():
             for skill in collection["skillList"]:
