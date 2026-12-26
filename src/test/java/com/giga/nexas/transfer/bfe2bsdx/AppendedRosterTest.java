@@ -32,8 +32,12 @@ class AppendedRosterTest {
             int target = new int[] {115, 118, 121, 123}[k++];
             var next = Files.readAllBytes(file(stage, "exe"));
             assertArrayEquals(BfeRoster.expand(exe, n, target), next);
-            assertEquals(source.length, next.length);
+            assertTrue(next.length > source.length && next.length <= source.length + 4096);
             var view = ByteBuffer.wrap(next).order(ByteOrder.LITTLE_ENDIAN);
+            assertEquals(6, view.getShort(0x10e));
+            assertEquals(0x60000020, view.getInt(0x2c8 + 36)); // .roster is code, read + execute
+            assertEquals(0x8e2000, view.getInt(0x158));
+            assertEquals(target - 33, view.getInt(source.length));
             assertEquals(target, next[0x1E3F40]);
             assertEquals(target * 4336, view.getInt(0x56F45));
             assertEquals(target * 56, view.getInt(0x5498B));
@@ -63,13 +67,13 @@ class AppendedRosterTest {
     @Test
     void unexpectedExecutableCannotBeUsedAsAnAppendBase() throws IOException {
         byte[] source = Files.readAllBytes(file("playable", "souExe"));
-        for (int address : new int[]{0x648a6, 0x5498b, 0x1521ca, 0x3a811d, 0x3d9352, 0x14e35c}) {
+        for (int address : new int[]{0x648a6, 0x5498b, 0x1521ca, 0x3a811d, 0x3d9352, 0x14e35c, 0x79add7 - 0x400c00, 0x2c8}) {
             byte[] copy = source.clone();
             copy[address] ^= 1;
             byte[] before = copy.clone();
             assertThrows(IllegalStateException.class, () -> BfeRoster.expand(copy, 114, 115));
             assertArrayEquals(before, copy);
         }
-        assertThrows(IllegalArgumentException.class, () -> RosterGrid.expand(source, 70, 91));
+        assertThrows(IllegalArgumentException.class, () -> RosterGrid.expand(source, 70, 95));
     }
 }

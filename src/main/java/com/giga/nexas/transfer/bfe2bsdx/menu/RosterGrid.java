@@ -1,114 +1,126 @@
 package com.giga.nexas.transfer.bfe2bsdx.menu;
 
-import com.giga.nexas.dto.bsdx.spm.Spm;
-import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HexFormat;
-import java.util.List;
 
-/** 组合版单屏选人。命令号 767 之后由多个界面分时复用，不改全局 Button.dat 和原分派表。 */
+/**
+ * 选人页一屏仍为原版 10 × 7 格。菜单实例自己持有每名角色的图标、解锁条件和选中状态。
+ * 仅对已验证的 DiveX 32 位布局增加一个只读代码节。后续批次校验并复用同一段代码。
+ * 对应源码、入口表和输入回归在 tools/bfe_delivery/selector.asm、test_selector.py。
+ */
 public final class RosterGrid {
     private static final int FIRST = 697;
-    private static final int STRIDE = 12;
-    private static final int ROUTE_BASE = 657;
-    private static final int FIRST_EXTRA = FIRST + BfeRoster.VANILLA_PLAYERS;
-    private static final int EXTRA_INDEX = FIRST_EXTRA - ROUTE_BASE;
-    private static final int GRID = 0x1521ca;
-    private static final int LOOKUP = 0x3a811d;
-    private static final int ACTIVE = 0x3d9352; // 原版 .text 对齐区，止于 Cool Gain 的 0x3d9360 之前
-    private static final int HELPER = GRID + 41;
+    private static final int FILE_END = 0x492600;
+    private static final int IMAGE_BASE = 0x400000;
+    private static final int RVA = 0x8e1000;
+    private static final int NEXT_SECTION = 0x2c8;
+    private static final int TEXT_DELTA = 0x400c00;
     private static final HexFormat HEX = HexFormat.of();
-    private static final byte[] STOCK_GRID = HEX.parseHex(
-            "8b156c6dcb008d0cff8b44ca148986a00000008d8f47fdffffb867666666f7e9c1fa028bcac1e91f03ca6bc9358bbe9c00000083c141898ea4000000");
-    // movzx eax, byte ptr [eax + commandTable]。EAX 由原版检查为 0..216。
-    private static final byte[] DISPATCH = HEX.parseHex("0fb680f4a97a00");
+    private static final byte[] PROGRAM = program();
+    private static final int RAW_SIZE = (PROGRAM.length + 511) & ~511;
 
     private RosterGrid() {}
 
-    public static void expand(byte[] exe, int oldCount, int count) {
-        if (oldCount < BfeRoster.VANILLA_PLAYERS || count <= oldCount || count > 90) {
-            throw new IllegalArgumentException("Expected 71 to 90 player choices");
+    public static byte[] expand(byte[] input, int oldCount, int count) {
+        if (oldCount < BfeRoster.VANILLA_PLAYERS || count <= oldCount
+                || count > BfeRoster.VANILLA_PLAYERS + 127 - BfeRoster.VANILLA_COUNT) {
+            throw new IllegalArgumentException("Expected 71 to 94 selectable actors");
         }
-        // 构造器按 DAT 行计数，激活/刷新两次遍历使用全局按钮表的字节位移。
+        boolean stock = oldCount == BfeRoster.VANILLA_PLAYERS;
+        if (input.length != FILE_END + (stock ? 0 : RAW_SIZE)) {
+            throw new IllegalStateException("Unexpected selector executable size");
+        }
+        var exe = Arrays.copyOf(input, FILE_END + RAW_SIZE);
+        // 验证 PE32 布局。保留原先扩容数据节的权限，不把它改成可执行区。
+        check(exe, 0x108, HEX.parseHex("504500004c01"));
+        check(exe, 0x13c, buffer(12).putInt(IMAGE_BASE).putInt(4096).putInt(512).array());
+        check(exe, 0x15c, word(0x400));
+        check(exe, 0x3d9352, new byte[12]); // 旧单屏版曾在此处借用对齐区，拒绝混装。
+        byte[] header = buffer(40).put(".roster\0".getBytes(StandardCharsets.US_ASCII))
+                .putInt(PROGRAM.length).putInt(RVA).putInt(RAW_SIZE).putInt(FILE_END)
+                .putInt(0).putInt(0).putInt(0).putInt(0x60000020).array();
+        install(exe, stock, 0x10e, new byte[]{5, 0}, new byte[]{6, 0});
+        install(exe, stock, 0x124, word(0x3d9000), word(0x3d9000 + RAW_SIZE));
+        install(exe, stock, 0x158, word(RVA), word(RVA + 4096));
+        install(exe, stock, NEXT_SECTION, new byte[40], header);
+        // 第一次生成后，整段代码和节尾填充都必须与本版完全一致。
+        var section = Arrays.copyOf(PROGRAM, RAW_SIZE);
+        var code = ByteBuffer.wrap(section).order(ByteOrder.LITTLE_ENDIAN);
+        code.putInt(0, oldCount);
+        if (!stock) check(exe, FILE_END, section);
+        code.putInt(0, count);
+        System.arraycopy(section, 0, exe, FILE_END, section.length);
+
+        // DAT 遍历的起点是 0，另外两次遍历使用全局按钮表的 12 字节记录。
         limit(exe, 0x14f21f, 0, oldCount, count);
         limit(exe, 0x14e35c, FIRST, oldCount, count);
         limit(exe, 0x14e5ad, FIRST, oldCount, count);
 
-        boolean stock = oldCount == BfeRoster.VANILLA_PLAYERS;
-        replace(exe, GRID, stock ? STOCK_GRID : geometry(oldCount), geometry(count));
-        // 所有偏移均在同一 .text 节内。实参和返回表下标由 EAX 传递，ESI 中的真实命令号保持不变。
-        var dispatch = buffer(7).put((byte) 0x2c).put((byte) EXTRA_INDEX) // sub al, EXTRA_INDEX
-                .put((byte) 0xe8).putInt(HELPER - (LOOKUP + 7)).array();
-        replace(exe, LOOKUP, stock ? DISPATCH : dispatch, dispatch);
-        // cmp [当前选机菜单],0 / je return / mov al,697-767 / ret
-        // 仅在选机对象存活时借用 697 的处理分支；否则保留原本的命令类别。
-        var active = buffer(12).put(HEX.parseHex("833d3486be00007402b0"))
-                .put((byte) (FIRST - FIRST_EXTRA)).put((byte) 0xc3).array();
-        replace(exe, ACTIVE, stock ? new byte[active.length] : active, active);
+        // 仅替换完整指令。编号与 selector.asm 的入口表对应，地址使用原版 VA。
+        branch(exe, stock, 1, 0x552dca, false, "8b156c6dcb008d0cff8b44ca148986a00000008d8f47fdffff"
+                + "b867666666f7e9c1fa028bcac1e91f03ca6bc9358bbe9c00000083c141898ea4000000");
+        branch(exe, stock, 2, 0x54ff16, false, "8b4c24645f8bc6"); // 初始选中页
+        branch(exe, stock, 3, 0x798540, false, "558bec83e4f8");   // 聚焦前切换可见页
+        // 上下键在首尾两行另有回绕捷径，必须在 798f40 做边界判断之前处理。
+        branch(exe, stock, 4, 0x79add7, true, "e864e1ffff");
+        branch(exe, stock, 5, 0x7a8d1d, true, "0fb680f4a97a00"); // 命令 767 起与其它界面复用
+        branch(exe, stock, 6, 0x6fdd0c, true, "e87fa50200");     // 翻页键、滚轮和页签
+        branch(exe, stock, 7, 0x5528da, false, "6a068d4e44");    // 两页各自的页签
+        branch(exe, stock, 9, 0x79a515, true, "e826e7ffff");     // 末行左右跳过空位
+        return exe;
     }
 
-    private static byte[] geometry(int count) {
-        var b = buffer(STOCK_GRID.length);
-        // 原来 X 取自 Button.dat，后续 20 个按钮在其他菜单使用不同坐标。
-        // 此处仅重排选机实例。i = command - 697，横向 310+50*(i%10)，纵向 60+41*(i/10)。
-        b.put(HEX.parseHex("8d87")).putInt(-FIRST)                 // lea eax,[edi-FIRST]
-                .put(HEX.parseHex("996a0a59f7f1"))                 // cdq / push 10 / pop ecx / div ecx
-                .put(HEX.parseHex("6bd23281c2")).putInt(310)       // imul edx,50 / add edx,310
-                .put(HEX.parseHex("8996a0000000"))                  // button.x
-                .put(HEX.parseHex("6bc02983c03c8986a4000000"))      // imul eax,41 / add eax,60 / button.y
-                .put(HEX.parseHex("eb13"));                         // 跳过 19 字节的命令分类函数
-        if (GRID + b.position() != HELPER) throw new IllegalStateException("Roster command layout");
-        // AL 已减去第 71 格的偏移。无符号比较同时排除它之前和末格之后的命令。
-        b.put((byte) 0x3c).put((byte) (count - BfeRoster.VANILLA_PLAYERS - 1))
-                .put(HEX.parseHex("7705e8")).putInt(ACTIVE - (HELPER + 9))
-                .put((byte) 0x04).put((byte) EXTRA_INDEX).put(DISPATCH).put((byte) 0xc3);
-        return b.array();
+    private static byte[] program() {
+        try (var stream = RosterGrid.class.getResourceAsStream("/exe/selector.hex")) {
+            if (stream == null) throw new IllegalStateException("Missing selector code");
+            byte[] data = HEX.parseHex(new String(stream.readAllBytes(), StandardCharsets.US_ASCII)
+                    .replace("\r", "").replace("\n", ""));
+            if (data.length < 64 || data.length > 4096) throw new IllegalStateException("Unexpected selector size");
+            return data;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void branch(byte[] exe, boolean stock, int index, int address, boolean call, String expected) {
+        int entry = ByteBuffer.wrap(PROGRAM).order(ByteOrder.LITTLE_ENDIAN).getInt(index * 4);
+        int start = IMAGE_BASE + RVA;
+        if (entry < start + 64 || entry >= start + PROGRAM.length) {
+            throw new IllegalStateException("Missing selector entry " + index);
+        }
+        byte[] before = HEX.parseHex(expected);
+        var code = buffer(before.length).put((byte) (call ? 0xe8 : 0xe9)).putInt(entry - address - 5);
+        while (code.hasRemaining()) code.put((byte) 0x90);
+        install(exe, stock, address - TEXT_DELTA, before, code.array());
     }
 
     private static ByteBuffer buffer(int size) {
         return ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
     }
 
+    private static byte[] word(int value) {
+        return buffer(4).putInt(value).array();
+    }
+
     private static void limit(byte[] exe, int offset, int first, int oldCount, int count) {
-        replace(exe, offset, buffer(4).putInt((first + oldCount - 1) * STRIDE).array(),
-                buffer(4).putInt((first + count - 1) * STRIDE).array());
+        install(exe, true, offset, word((first + oldCount - 1) * 12), word((first + count - 1) * 12));
     }
 
-    private static void replace(byte[] exe, int offset, byte[] before, byte[] after) {
-        if (before.length != after.length || offset + before.length > exe.length ||
-                !Arrays.equals(exe, offset, offset + before.length, before, 0, before.length)) {
-            throw new IllegalStateException("Unexpected selector instructions at " + Integer.toHexString(offset));
-        }
-        System.arraycopy(after, 0, exe, offset, after.length);
+    private static void install(byte[] exe, boolean stock, int offset, byte[] before, byte[] after) {
+        check(exe, offset, stock ? before : after);
+        if (stock) System.arraycopy(after, 0, exe, offset, after.length);
     }
 
-    /** 9 行共用原 530×382 底板。只改变格底和选中标记，不动贴图采样范围和详情区。 */
-    public static void writePanel(BsdxBinService io, Path output) throws IOException {
-        String name = "SelectMekaMenu.spm";
-        var src = Path.of("src/main/resources/game/bsdx/spm").resolve(name);
-        var panel = (Spm) io.parse(src.toString(), "windows-31j").getData();
-        for (int animation : List.of(6, 10)) {
-            int index = panel.getAnimData().get(animation).getPatData().get(0).getPageNo().get(0);
-            var page = panel.getPageData().get(index);
-            if (page.getPageWidth() != 48 || page.getPageHeight() != 48 || page.getChipData().size() != 1) {
-                throw new IOException("Unexpected selection panel artwork");
-            }
-            var box = new Spm.SPMRect();
-            box.setLeft(-19);
-            box.setRight(19);
-            box.setTop(-19);
-            box.setBottom(19);
-            page.setPageWidth(38);
-            page.setPageHeight(38);
-            page.setPageRect(box);
-            page.getChipData().get(0).setDstRect(box);
+    private static void check(byte[] exe, int offset, byte[] expected) {
+        if (!Arrays.equals(exe, offset, offset + expected.length, expected, 0, expected.length)) {
+            throw new IllegalStateException("Unexpected selector layout at " + Integer.toHexString(offset));
         }
-        io.generate(output.resolve(name).toString(), panel, "windows-31j");
     }
 }

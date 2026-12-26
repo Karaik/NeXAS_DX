@@ -20,6 +20,29 @@ def scene(slot):
 
 
 class StageTest(unittest.TestCase):
+    def test_direction_route_reaches_every_button_on_a_partial_page(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stageRosterStep:step}=require(process.argv[1]);
+assert.deepEqual(step(94,60,70),{next:70,mask:16});
+assert.deepEqual(step(94,70,60),{next:60,mask:1});
+assert.deepEqual(step(94,89,9),{next:9,mask:16});
+assert.deepEqual(step(94,93,90),{next:90,mask:4});
+assert.deepEqual(step(94,90,93),{next:93,mask:64});
+for(let i=0;i<94;i++) for(let to=0;to<94;to++) {
+  let current=i;
+  for(let n=0;current!==to&&n<14;n++) {
+    const move=step(94,current,to);
+    assert.ok([1,4,16,64].includes(move.mask));
+    current=move.next;
+    assert.ok(current>=0&&current<94);
+  }
+  assert.equal(current,to);
+}
+assert.throws(()=>step(94,0,94));
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
     def test_plan_input_validation(self):
         plan = stage.make_plan([scene(3), scene(1)])
         self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])

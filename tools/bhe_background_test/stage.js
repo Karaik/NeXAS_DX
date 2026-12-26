@@ -63,7 +63,7 @@ function stageSummary(result) {
     allOpeningCpuActive:result.initial.filter(a=>a.team===2&&a.slot<100).every(a=>
       activity.some(item=>item.actor===a.actor&&item.slot===a.slot&&item.meka===a.meka&&item.cpuTicks>0))};
 }
-if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity};
+if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep};
 
 let bgStageIndex=0, bgStageResult=null;
 function bgStagePlan() { return backgroundPlan.stages[bgStageIndex]; }
@@ -178,7 +178,68 @@ function bgStageDecline(now) {
     selected.add(0x9C).readS32()===command;
   bgHellPulse(command===666?0x100:0x04,check,command===666?'stage_return':'stage_result',now);
 }
-let bgRosterInspected=false;
+// Shortest routes from actual row/column rings. In particular, do not move
+// directly into a missing cell on the short last row or focus by command ID.
+function stageRosterStep(count, from, to) {
+  stageAssert(Number.isInteger(count)&&count>=70&&count<=94&&
+    [from,to].every(n=>Number.isInteger(n)&&n>=0&&n<count),'Invalid selection grid');
+  if(from===to) return null;
+  const queue=[from],seen=new Map([[from,null]]);
+  for(let n=0;n<queue.length;n++) {
+    const cell=queue[n],col=cell%10,left=cell-col,right=Math.min(left+9,count-1);
+    const bottom=col+10*Math.floor((count-1-col)/10);
+    for(const [mask,next] of [[16,cell===bottom?col:cell+10],[1,cell===col?bottom:cell-10],
+      [4,cell===right?left:cell+1],[64,cell===left?right:cell-1]]) {
+      if(seen.has(next)) continue;
+      const first=seen.get(cell)||{mask,next};
+      if(next===to) return first;
+      seen.set(next,first);
+      queue.push(next);
+    }
+  }
+  throw new Error('Unreachable actor '+to);
+}
+
+let bgRoster=null,bgRosterPending=null;
+function bgStageChooseActor(sys,now) {
+  const menu=bgTemplateActorMenu();
+  if(menu.isNull()||bgU32(0x879A10)!==64) return;
+  const focus=sys.add(0x24).readPointer();
+  if(focus.isNull()||!focus.readPointer().equals(bgGlobal(0x7E8194))) return;
+  const current=focus.add(0x9C).readS32(),actor=focus.add(0x1A0).readS32();
+  if(!bgTemplateSelected(sys,current)) return;
+  if(bgRosterPending) {
+    if(current===bgRosterPending.from&&now<bgRosterPending.deadline) return;
+    stageAssert(current===bgRosterPending.to,'Direction stopped at '+current+', expected '+bgRosterPending.to);
+    bgEmit('background_roster_move',{from:bgRosterPending.from,mask:bgRosterPending.mask,to:current,actor});
+    bgRosterPending=null;
+  }
+  if(!bgRoster) {
+    const rowCount=menu.add(0x164).readPointer().sub(menu.add(0x160).readPointer()).toInt32()/12;
+    const buttons=[];
+    for(let command=697;command<=790;command++) {
+      const item=bgTemplateButton(command);
+      if(item.isNull()||!item.readPointer().equals(bgGlobal(0x7E8194))) break;
+      const field=offset=>item.add(offset).readS32();
+      buttons.push({command,actor:field(0x1A0),unlock:field(0x1A4),x:field(0xA0),y:field(0xA4),
+        group:field(0x148),ready:bgButtonAvailable(command)});
+    }
+    const matches=buttons.filter(b=>b.actor===bgStagePlan().player);
+    stageAssert(matches.length===1,'Actor missing or repeated: '+bgStagePlan().player);
+    bgRoster={count:buttons.length,command:matches[0].command};
+    bgEmit('background_roster_grid',{rowCount,buttons,current,wanted:bgRoster.command});
+  }
+  const step=stageRosterStep(bgRoster.count,current-697,bgRoster.command-697);
+  if(!step) {
+    stageAssert(actor===bgStagePlan().player,'Actor identity changed at '+current);
+    bgHellState.command=current;
+    bgRoster=null;
+    bgHellStage('stage_actor_focus',now,30000);
+    return;
+  }
+  bgRosterPending={from:current,to:step.next+697,mask:step.mask,deadline:now+1500};
+  bgHellPulse(step.mask,()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,current),'stage_actor_menu',now);
+}
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
@@ -205,24 +266,7 @@ function bgStageDecision(sys,now) {
     const command=hellStartCommand([3,32].filter(bgButtonAvailable));
     if(command!==null) bgHellFocus(sys,command,'hell_start_focus',now);
   } else if(stage==='stage_actor_menu') {
-    const menu=bgTemplateActorMenu();
-    if(!menu.isNull() && bgButtonAvailable(697) && !bgRosterInspected) {
-      const rowCount=menu.add(0x164).readPointer().sub(menu.add(0x160).readPointer()).toInt32()/12;
-      const buttons=[];
-      for(let command=697;command<=786;command++) {
-        const item=bgTemplateButton(command);
-        if(item.isNull() || !item.readPointer().equals(bgGlobal(0x7E8194))) continue;
-        const field=offset=>item.add(offset).readS32();
-        buttons.push({command,actor:field(0x1A0),unlock:field(0x1A4),x:field(0xA0),y:field(0xA4),
-          ready:bgButtonAvailable(command)});
-      }
-      bgEmit('background_roster_grid',{rowCount,buttons});
-      bgRosterInspected=true;
-    }
-    if(menu.isNull()) return;
-    const command=bgTemplateFindButton(697,786,button=>button.readPointer().equals(bgGlobal(0x7E8194))&&
-      button.add(0x1A0).readS32()===bgStagePlan().player);
-    if(command!==null) bgHellFocus(sys,command,'stage_actor_focus',now);
+    bgStageChooseActor(sys,now);
   } else if(stage==='stage_actor_focus') {
     const command=bgHellState.command;
     const selected=()=>!bgTemplateActorMenu().isNull()&&bgTemplateSelected(sys,command)&&

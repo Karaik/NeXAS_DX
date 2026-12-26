@@ -26,6 +26,12 @@ EIGHT_TRAINING_EXE_SHA256 = "c49d214d05a70d5182c34f2acb65c42cb7209d0adb8310be6b5
 APPENDED_TOORU_EXE_SHA256 = "8ed55d3147994cee785acc0680cc59971bc65d850503aea1f4c1336ff882a8c2"
 APPENDED_TRIO_EXE_SHA256 = "a21574e3f73e140adf19ab7bd49c680363eab58e4be44bf73367b3c0c7ca328e"
 APPENDED_SECOND_EXE_SHA256 = "d46be3aeeab30631792af707cd5dd93dca32e7e2733f44de1c31f35099810821"
+PAGED_SELECTOR_EXES = {
+    "c736607db1f0e2190e061087068fac6aa7b038e56649880187b7f7e3fb34ba5d",  # Tooru
+    "0674a41f671176d05fe55d86c5ca9b670486b33262a6dcddc6200a859dc20c07",  # Trio
+    "b70a3724603e7d37ae9c3472f784576402dd97f5c319ad835c72fe5692ace30f",  # Second
+    "69aa5fc512678da31e9db639f81686e797d2283a2dedab6e33953591fc5d97a0",  # Eight
+}
 APPENDED_ROSTER_EXE_SHA256 = "f3a07a1d6148ac0bf819dec12faa1966bff40c15b89866620ebc620567fc6d80"
 IMAGE_BASE = 0x400000
 HOOKS = (("request", 0x1FE030), ("start", 0x220A6C),
@@ -62,7 +68,7 @@ def profile_for_exe(exe_path, *, observe_combat=False):
     """Read the exact known image and map hook RVAs through its PE sections."""
     data = Path(exe_path).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    cool_gain_image = digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
+    cool_gain_image = digest in PAGED_SELECTOR_EXES or digest in (COOL_GAIN_EXE_SHA256, TOORU_VOICE_EXE_SHA256,
                                  TRIO_VOICE_EXE_SHA256, TRIO_GEAR_EXE_SHA256, SECOND_COMPATIBILITY_EXE_SHA256,
                                  LEVIATHAN_EXE_SHA256, EIGHT_TRAINING_EXE_SHA256, APPENDED_TOORU_EXE_SHA256,
                                  APPENDED_TRIO_EXE_SHA256, APPENDED_SECOND_EXE_SHA256, APPENDED_ROSTER_EXE_SHA256) or (
