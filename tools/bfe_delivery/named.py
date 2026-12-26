@@ -1,6 +1,6 @@
-"""Migrate a first-trio release or refresh an installed named eight-player release.
+"""Migrate a first-trio release or refresh an installed named roster release.
 
-  python -B tools/bfe_delivery/named.py inspect --build target/bfe-eight-builds/<run>/build.json
+  python -B tools/bfe_delivery/named.py inspect --build target/bfe-neko-builds/<run>/build.json
   python -B tools/bfe_delivery/named.py generate --build <build.json> --guide <guide.md> --evidence <evidence.json> --case <case-name>
   python -B tools/bfe_delivery/named.py verify --candidate target/bfe-second-tmp/named-delivery/<run>/candidate.json
   python -B tools/bfe_delivery/named.py install --candidate <candidate.json>
@@ -26,7 +26,7 @@ from publish import (BUILD, EXE, MANUAL, ROOT, SWITCH, TARGET, bounded, info, js
                      load, record, rel, textbytes, write_once)
 
 
-BUILDS = TARGET / "bfe-eight-builds"
+BUILDS = TARGET / "bfe-neko-builds"
 INIT = TARGET / "bhe-init-build"
 HELL = TARGET / "hell-builds"
 NAMED = TARGET / "bfe-second-tmp/named"
@@ -112,21 +112,23 @@ def check_config(old_path, new_path):
 def build_sources(build):
     build = bounded(build, BUILDS)
     run = build.parent
-    require(build.name == BUILD and run.parent == BUILDS, "Expected managed eight-player run/build.json")
+    require(build.name == BUILD and run.parent == BUILDS, "Expected managed PS2 bonus run/build.json")
     owner = load(bounded(run / ".bhe-playable-owned.json", run))
     data = load(build)
     require(owner["schema"] == "nexas.bhe-playable-managed/v1" and owner["state"] == "COMPLETE"
             and Path(owner["projectRoot"]) == ROOT and Path(owner["buildsRoot"]) == BUILDS
             and owner["runName"] == run.name and Path(data["buildRoot"]) == run
-            and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete eight-player build")
-    require(data["packageKind"] == "eight", "Unexpected eight-player build")
-    if data["sourceExeSha256"] != second.SECOND_EXE:
-        require("secondBuild" in data, "Unexpected eight-player build or input executable")
+            and owner["receiptSha256"] == record(build)["sha256"], "Unverified or incomplete PS2 bonus build")
+    # Keep the original Eight handoff verifiable for existing installed releases.
+    if data["packageKind"] == "neko":
+        require("eightBuild" in data, "Unexpected PS2 bonus handoff")
         from verify_assembly import upstream
-        prior = upstream(data, "secondBuild", "second")
-        require(data["sourceExeSha256"] == prior["exeSha256"]
-                and record(bounded(prior["exe"], Path(prior["buildRoot"])))["sha256"] == prior["exeSha256"],
+        prior = upstream(data, "eightBuild", "eight")
+        require(record(bounded(prior["exe"], Path(prior["buildRoot"])))["sha256"] == prior["exeSha256"],
                 "Unexpected input executable")
+    else:
+        require(data["packageKind"] == "eight" and data["sourceExeSha256"] == second.SECOND_EXE,
+                "Unexpected eight-player build or input executable")
     src = {k: bounded(data[k], run) for k in ("exe", "pac", "assetRoot")}
     require(src["exe"].name == EXE and src["pac"].name == PATCH and "alternateVoicePac" not in data,
             "Expected one 05ModBfe archive and BaldrSky.exe")
@@ -230,7 +232,7 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
     if manual.endswith(link):
-        title = "八机验收记录"
+        title = "新增机体验收记录" if load(build).get("packageKind") == "neko" else "八机验收记录"
         if build.parent.parent == HELL:
             title = "关卡工程（本版未实测）" if no_runtime else "地狱关卡验收记录"
         elif build.parent.parent == INIT / "runs":

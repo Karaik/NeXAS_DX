@@ -139,14 +139,17 @@ def decode_tile(raw, width, height, palette=None):
     return Image.fromarray(rgba[pixels])
 
 
-def decode_sheet(data):
+def decode_sheet(data, *, reduced_width=False):
     header, *tiles = split_mrg(data)
     w, h, tw, th, nx, ny, kind, mode = struct.unpack_from("<8H", header)
     # QUWON001 is 688 x 5000. Allow tall sheets within the same pixel budget.
-    require(0 < w <= 4096 and 0 < h <= 8192 and w * h <= 4096 ** 2 and tw == th and tw in (32, 64, 128, 256)
+    # NEKO_EFFECT uses rectangular indexed tiles (e.g. 128×32). VQ is always 128×128.
+    valid_grid = tw in (32, 64, 128, 256) and th in (32, 64, 128, 256) and (kind == 1 or tw == th == 128)
+    require(0 < w <= 4096 and 0 < h <= 8192 and w * h <= 4096 ** 2 and valid_grid
             and (nx, ny) == ((w + tw - 1) // tw, (h + th - 1) // th)
             and len(tiles) == nx * ny, "Bad sprite texture grid")
-    require(kind in (1, 6) and mode & ~0x31 == 0, "Unsupported GRP type or reduced-width variant")
+    require(kind in (1, 6) and (mode & ~0x31 == 0 or reduced_width and (kind, mode) == (6, 0x51)),
+            "Unsupported GRP type or reduced-width variant")
     colors = 0 if kind == 6 else (256 if mode & 1 else 16)
     require(len(header) == 16 + 4 * colors + len(tiles), "Bad GRP palette or tile count")
     palette = np.frombuffer(header[16:16 + 4 * colors], np.uint8).reshape(colors, 4) if colors else None
@@ -154,6 +157,9 @@ def decode_sheet(data):
     for i, data in enumerate(tiles):
         tile = decode_tile(decode_mzx(data), tw, th, palette)
         result.paste(tile, (tw * (i % nx), th * (i // nx)))
+    # 0x51 in the four PS2 bonus actors halves only the horizontal resolution.
+    if mode & 0x40:
+        return result.resize((2 * w, h), Image.Resampling.NEAREST)
     # Some Effect sheets are stored at half scale on both axes. CHP uses full coordinates.
     return result.resize((2 * w, 2 * h), Image.Resampling.NEAREST) if mode & 0x20 else result
 

@@ -64,6 +64,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
                 || root.equals(target.resolve("bfe-trio-builds"))
                 || root.equals(target.resolve("bfe-second-builds"))
                 || root.equals(target.resolve("bfe-eight-builds"))
+                || root.equals(target.resolve("bfe-neko-builds"))
                 || root.equals(target.resolve("bhe-standalone-builds"))
                 || root.equals(target.resolve("bfe-overlay-builds"));
         this.latest = independent ? root.resolve("latest.json") : target.resolve("bhe-playable-build-latest.json");

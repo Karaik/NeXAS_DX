@@ -25,10 +25,10 @@ class InitializerFixtureTest(unittest.TestCase):
 
     def test_equipment_and_input_pairs(self):
         templates = requests(ACTORS)
-        self.assertEqual(len(templates), 19)
-        self.assertEqual([x['replay'] for x in templates], list(range(41, 60)))
+        self.assertEqual(len(templates), 23)
+        self.assertEqual([x['replay'] for x in templates], list(range(41, 64)))
         self.assertNotIn(113, ACTORS)
-        self.assertEqual(len(scenarios(ACTORS)), 73)
+        self.assertEqual(len(scenarios(ACTORS)), 77)
         self.assertEqual(len(scenarios(INITIALIZER_VOICES, solo=True)), 9)
         for actor, (arm, _, _) in INITIALIZER_VOICES.items():
             self.assertEqual(requests([actor])[0]['equipment'], [-1] * 9 + [0, 1, 2, -1, arm])

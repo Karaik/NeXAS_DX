@@ -33,7 +33,7 @@ class MenuPreviewTests(unittest.TestCase):
         for actor in range(103, 114):
             with self.subTest(actor=actor):
                 self.assertEqual(make(actor, [0])['player_meka'], actor)
-        for actor, weapons in [(102, [0]), (123, [0]), (True, [0]), (113, []), (113, [0, 0]),
+        for actor, weapons in [(102, [0]), (127, [0]), (True, [0]), (113, []), (113, [0, 0]),
                                (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
             with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
                 make(actor, weapons)
@@ -71,7 +71,7 @@ class MenuPreviewTests(unittest.TestCase):
             for actor in (114, 115, 116, 117, 118, 119, 120, 121, 122, 103, 104, 113):
                 source = observer.observer_script(Path('unopened.exe'), menu_actor=actor)
                 self.assertIn(f'"menuActor": {actor}', source)
-            for invalid in (9, 11, 32, 34, 38, 40, 55, 57, 64, 66, 67, 75, 78, 102, 123, 10.0, True):
+            for invalid in (9, 11, 32, 34, 38, 40, 55, 57, 64, 66, 67, 75, 78, 102, 127, 10.0, True):
                 with self.subTest(actor=invalid), self.assertRaises(ValueError):
                     observer.observer_script(Path('unopened.exe'), menu_actor=invalid)
 

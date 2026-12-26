@@ -22,7 +22,7 @@ WORK = session.PROJECT_ROOT / 'target/bhe-init-runtime'
 GAME = session.PROJECT_ROOT / 'target/bhe-user-playable/game'
 SAVE = Path('docs/GIGA/BALDRSKY_DIVEX/Save')
 PREFIX = 'frida-background-init-'
-ACTORS = (*INITIALIZER_VOICES, 103, *range(114, 123))
+ACTORS = (*INITIALIZER_VOICES, 103, *range(114, 127))
 SLOTS = {actor: slot for slot, actor in enumerate(ACTORS, 41)}
 
 

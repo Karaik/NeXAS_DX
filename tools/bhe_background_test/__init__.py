@@ -1,6 +1,8 @@
 """Process-local, muted BSDX replay testing without desktop input."""
 
 BFE_VOICE_GROUPS = {114 + index: 41 + index for index in range(9)}
+# Group 50 remains the reserve Tooru bank, never a playable ID.
+BFE_VOICE_GROUPS.update({123 + index: 51 + index for index in range(4)})
 # BHE initializer equipment, BatVoice group and zero-based direct voice number.
 INITIALIZER_VOICES = {
     104: (18, 31, 15), 105: (14, 32, 15), 106: (16, 33, 18),
@@ -25,6 +27,9 @@ for _actor, _count, _fc in ((115, 24, {17, 18, 19, 20, 21, 23}),
                             (120, 40, {8, 22, 23, 37, 38, 39}),
                             (121, 16, {12, 13}), (122, 18, {12, 13, 14})):
     EQUIPMENT_SLOTS[_actor] = (frozenset(range(_count)) - _fc, frozenset(_fc), _count)
+
+for _actor in range(123, 127):
+    EQUIPMENT_SLOTS[_actor] = (frozenset(range(64)), frozenset(range(64, 85)), 85)
 
 INITIALIZER_ARMS = {actor: entry[2] for actor, entry in EQUIPMENT_SLOTS.items()}
 INITIALIZER_ARMS.update({actor: entry[0] for actor, entry in INITIALIZER_VOICES.items()})

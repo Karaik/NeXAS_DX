@@ -2,7 +2,7 @@
 param(
     [Parameter(ParameterSetName = 'Assembly')]
     [ValidateSet('Jinki', 'Tsukuyomi', 'Yuri', 'Freja', 'Nagi', 'Misaki', 'Naoto', 'Katou', 'Wilhelm',
-                 'Motoki', 'Sou', 'Tooru', 'Trio', 'Second', 'Eight')]
+                 'Motoki', 'Sou', 'Tooru', 'Trio', 'Second', 'Eight', 'Neko')]
     [string]$From = 'Jinki',
     [Parameter(ParameterSetName = 'Assembly')]
     [switch]$VerifyInstalled,

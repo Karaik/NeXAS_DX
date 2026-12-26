@@ -55,6 +55,37 @@ class UpgradeTest(unittest.TestCase):
             self.assertEqual(self.old[self.start + i*m.RECORD:self.start + (i+1)*m.RECORD],
                              new[pos + i*m.RECORD:pos + (i+1)*m.RECORD])
 
+    def test_123_to_127_preserves_prior_ids_and_seeds_new_presets(self):
+        m = migration
+        before = m.APPENDED
+        old = bytearray(self.old[:m.STATS])
+        struct.pack_into("<I", old, m.STAT_LENGTH, 168 * before)
+        for group in range(5):
+            for actor in range(before):
+                old.extend(bytes([group, actor]) * 84)
+        records = []
+        for actor in range(before):
+            record = bytearray(m.RECORD)
+            struct.pack_into("<i", record, 4, actor)
+            struct.pack_into("<I", record, 0x1080, 512)
+            records.append(bytes(record))
+        self.old = old + b"".join(records) + bytes(4)
+        gear = tuple(range(12)) + (64, 85)
+        for actor in range(before, m.AFTER):
+            m.GEAR.pack_into(self.factory, 60 + actor * m.GEAR.size, *gear)
+        _, new = m.unpack_config(m.migrate(self.packed(), self.factory))
+        self.assertEqual(35, m.integer(new, m.SELECTED))
+        start = m.equipment_start(new, m.AFTER)
+        self.assertEqual(b"".join(records), new[start:start + before * m.RECORD])
+        for group in range(5):
+            pos = m.STATS + group * m.AFTER * 168
+            self.assertEqual(old[m.STATS + group * before * 168:m.STATS + (group + 1) * before * 168],
+                             new[pos:pos + before * 168])
+            self.assertEqual(bytes(4 * 168), new[pos + before * 168:pos + m.AFTER * 168])
+        for actor in range(before, m.AFTER):
+            for offset in m.PRESETS:
+                self.assertEqual(gear, m.GEAR.unpack_from(new, start + actor * m.RECORD + offset))
+
     def test_unknown_shapes_and_a_second_upgrade_are_rejected(self):
         m = migration
         good = self.packed()

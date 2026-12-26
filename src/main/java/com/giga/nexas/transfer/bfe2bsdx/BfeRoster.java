@@ -15,7 +15,12 @@ public final class BfeRoster {
     public static final int TUKINA = 120;
     public static final int LEVIATHAN = 121;
     public static final int LEVIATHAN2 = 122;
-    public static final int CAPACITY = LEVIATHAN2 + 1;
+    public static final int SHINDOU = 123;
+    public static final int KIYOKA = 124;
+    public static final int HIYORI = 125;
+    public static final int FAU = 126;
+    // 127 is the last verified positive signed imm8 capacity in ExePatchProfile.
+    public static final int CAPACITY = FAU + 1;
     public static final int VANILLA_COUNT = 103;
     public static final int VANILLA_PLAYERS = 70;
 

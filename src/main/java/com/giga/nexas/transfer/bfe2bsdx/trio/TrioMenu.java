@@ -39,7 +39,15 @@ public final class TrioMenu {
             new Slot("Leviathan", "橘 玲佳"),
             new Slot("Leviathan2", "水坂 憐"));
 
+    private static final List<Slot> NEKO = List.of(
+            new Slot("Shindou", "やかま進藤"), new Slot("Kiyoka", "清香"),
+            new Slot("Hiyori", "まじかるひよりん"), new Slot("Fau", "ファウ"));
+
     private TrioMenu() {}
+
+    static void installNeko(Path baseline, Path output, Path media, int[] ids) throws IOException {
+        install(baseline, output, media, ids, NEKO, "Genha");
+    }
 
     public static void install(Path baseline, Path output, Path media, int[] ids) throws IOException {
         install(baseline, output, media, ids, SLOTS, "Tooru");

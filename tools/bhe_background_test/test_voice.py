@@ -12,8 +12,8 @@ from unittest.mock import patch
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
-from bhe_runtime_observer import (profile_for_exe, APPENDED_TOORU_EXE_SHA256, APPENDED_TRIO_EXE_SHA256,
-                                  APPENDED_SECOND_EXE_SHA256, APPENDED_ROSTER_EXE_SHA256)
+from bhe_runtime_observer import (profile_for_exe, PAGED_TOORU_EXE_SHA256, PAGED_TRIO_EXE_SHA256,
+                                  PAGED_SECOND_EXE_SHA256, PAGED_ROSTER_EXE_SHA256, PAGED_NEKO_EXE_SHA256)
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
 
@@ -87,8 +87,8 @@ class VoiceTests(unittest.TestCase):
         current = self.managed_image('bfe-second-builds', 'second')
         original = profile_for_exe(previous, observe_combat=True)
         actual = profile_for_exe(current, observe_combat=True)
-        self.assertEqual(original['exeSha256'], APPENDED_TRIO_EXE_SHA256)
-        self.assertEqual(actual, dict(original, exeSha256=APPENDED_SECOND_EXE_SHA256))
+        self.assertEqual(original['exeSha256'], PAGED_TRIO_EXE_SHA256)
+        self.assertEqual(actual, dict(original, exeSha256=PAGED_SECOND_EXE_SHA256))
         image = bytearray(current.read_bytes())
         image[0x54118] ^= 1
         with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaisesRegex(ValueError, 'SHA256'):
@@ -99,25 +99,30 @@ class VoiceTests(unittest.TestCase):
         current = self.managed_image('bfe-eight-builds', 'eight')
         original = profile_for_exe(baseline, observe_combat=True)
         actual = profile_for_exe(current, observe_combat=True)
-        self.assertEqual(original['exeSha256'], APPENDED_TRIO_EXE_SHA256)
-        self.assertEqual(actual["exeSha256"], APPENDED_ROSTER_EXE_SHA256)
+        self.assertEqual(original['exeSha256'], PAGED_TRIO_EXE_SHA256)
+        self.assertEqual(actual["exeSha256"], PAGED_ROSTER_EXE_SHA256)
         self.assertEqual(actual, dict(original, exeSha256=actual["exeSha256"]))
         image = bytearray(current.read_bytes())
         image[0x540A2] ^= 1
         with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaisesRegex(ValueError, 'SHA256'):
             profile_for_exe(current, observe_combat=True)
 
+    def test_bonus_profile_keeps_pinned_observation_sites(self):
+        image = self.managed_image("bfe-neko-builds", "neko")
+        self.assertEqual(profile_for_exe(image)["exeSha256"], PAGED_NEKO_EXE_SHA256)
+        self.assertEqual(image.read_bytes()[0x1e3f40], 127)
+
     def test_exact_trio_executable_keeps_the_same_passive_observation_sites(self):
         baseline = self.managed_image('bfe-playable-builds', 'tooru')
         trio = self.managed_image('bfe-trio-builds', 'trio')
         original = profile_for_exe(baseline, observe_combat=True)
-        self.assertEqual(original['exeSha256'], APPENDED_TOORU_EXE_SHA256)
+        self.assertEqual(original['exeSha256'], PAGED_TOORU_EXE_SHA256)
         self.assertEqual(profile_for_exe(trio, observe_combat=True)['hooks'], original['hooks'])
 
     def test_exact_tooru_executable_keeps_observer_profile_and_rejects_other_changes(self):
         baseline = self.managed_image('bfe-playable-builds', 'tooru')
         image = bytearray(baseline.read_bytes())
-        self.assertEqual(hashlib.sha256(image).hexdigest(), APPENDED_TOORU_EXE_SHA256)
+        self.assertEqual(hashlib.sha256(image).hexdigest(), PAGED_TOORU_EXE_SHA256)
         image[0x20C1A4] ^= 1
         with patch.object(Path, 'read_bytes', return_value=bytes(image)), self.assertRaises(ValueError):
             profile_for_exe(baseline, observe_combat=True)

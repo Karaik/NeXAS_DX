@@ -21,6 +21,7 @@ class TestModPipeline {
                 case "TRIO" -> batches.testBuildBfeTrio();
                 case "SECOND" -> batches.testBuildSecond();
                 case "EIGHT" -> batches.testBuildEight();
+                case "NEKO" -> batches.testBuildNeko();
                 default -> new TestBfeByBheRunner().testRunBfeByBhe();
             }
             log.info("阶段 {} 完成，耗时 {} ms", stage, (System.nanoTime() - start) / 1_000_000);

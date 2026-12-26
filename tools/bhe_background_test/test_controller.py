@@ -166,7 +166,7 @@ class PlanTests(unittest.TestCase):
     def test_template_request_rejects_invalid_actor_and_equipment_without_writing(self):
         output = self.path.with_name('Replay024.dat')
         good = [0] + [-1] * 13
-        for actor in (102, 123, True, 109.0, '109'):
+        for actor in (102, 127, True, 109.0, '109'):
             with self.subTest(actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(output, actor, good)
         invalid = [good[:-1], good + [-1], [-1] * 14, [-1] * 12 + [5, 6],

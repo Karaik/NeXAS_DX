@@ -27,7 +27,7 @@ public final class MenuOutlines {
     private static final String ENCODING = "windows-31j";
     private static final int FIRST_BFE_SLOT = BfeRoster.VANILLA_PLAYERS + BfeRoster.TOORU - BfeRoster.VANILLA_COUNT;
     private static final List<String> BFE = List.of("tooru", "genha", "yagisawa", "bachelor", "quwon",
-            "ayane", "tukina", "leviathan", "leviathan2");
+            "ayane", "tukina", "leviathan", "leviathan2", "shindou", "kiyoka", "hiyori", "fau");
 
     private MenuOutlines() {}
 
@@ -39,13 +39,16 @@ public final class MenuOutlines {
         var rows = ((Dat) io.parse(out.resolve("SelectMekaMenu.dat").toString(), ENCODING).getData()).getData();
         var grid = (Spm) io.parse(out.resolve("SelectMekaMenuMeka.spm").toString(), ENCODING).getData();
         var portraits = (Spm) io.parse(out.resolve("MekaPilot.spm").toString(), ENCODING).getData();
-        require(rows.size() >= FIRST_BFE_SLOT + BFE.size() && grid.getPatPageNum() == 1, "unexpected menu layout");
+        int players = portraits.getAnimData().size();
+        int count = players - FIRST_BFE_SLOT;
+        require((count == 9 || count == BFE.size()) && rows.size() >= players && grid.getPatPageNum() == 1,
+                "unexpected menu layout");
         Set<String> occupied = new HashSet<>();
         for (var image : portraits.getImageData()) occupied.add(image.getImageName().toLowerCase(Locale.ROOT));
         Map<Path, byte[]> replacements = new LinkedHashMap<>();
-        // Follow the actual DAT -> animation -> page -> chip references. Only these
-        // forty standalone pictures are eligible. No SPM geometry is rewritten.
-        for (int id = BfeRoster.VANILLA_COUNT; id < BfeRoster.CAPACITY; id++) {
+        // Eight owns the first 40 images. The next batch inherits them unchanged.
+        int start = count == BFE.size() ? BfeRoster.SHINDOU : BfeRoster.VANILLA_COUNT;
+        for (int id = start; id < BfeRoster.TOORU + count; id++) {
             int row = BfeRoster.VANILLA_PLAYERS + id - BfeRoster.VANILLA_COUNT;
             var selection = rows.get(row);
             require(selection.get(0).equals(id), "unexpected player at row " + row);

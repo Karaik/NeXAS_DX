@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Read the four actual stages. The previous R6 replacement-only voice and gear edits are obsolete. */
+/** Read the five actual stages. The previous R6 replacement-only voice and gear edits are obsolete. */
 class AppendedRosterTest {
     private static Path file(String stage, String key) throws IOException {
         var path = Path.of("target/bfe-" + stage + "-builds/latest.json");
@@ -23,13 +23,13 @@ class AppendedRosterTest {
     }
 
     @Test
-    void allFourExecutablesKeepTheSouVoiceRulesAndUseMatchingCapacityAndGrid() throws IOException {
+    void allFiveExecutablesKeepTheSouVoiceRulesAndUseMatchingCapacityAndGrid() throws IOException {
         var source = Files.readAllBytes(file("playable", "souExe"));
         var exe = source;
         int n = 114;
         int k = 0;
-        for (var stage : List.of("playable", "trio", "second", "eight")) {
-            int target = new int[] {115, 118, 121, 123}[k++];
+        for (var stage : List.of("playable", "trio", "second", "eight", "neko")) {
+            int target = new int[] {115, 118, 121, 123, 127}[k++];
             var next = Files.readAllBytes(file(stage, "exe"));
             assertArrayEquals(BfeRoster.expand(exe, n, target), next);
             assertTrue(next.length > source.length && next.length <= source.length + 4096);

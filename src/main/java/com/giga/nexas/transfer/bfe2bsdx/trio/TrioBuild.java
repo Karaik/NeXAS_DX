@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Build the player overlay from a completed Tooru stage. Meka IDs and player button count stay fixed. */
+/** Append the next ordered player batch to a verified predecessor without reusing DX IDs. */
 public final class TrioBuild {
     public record Result(Path exe, Path assets, Path pac) {}
     private record Player(int id, String name) {}
@@ -42,7 +42,13 @@ public final class TrioBuild {
                 new Player(BfeRoster.TUKINA, "Tukina"))),
         EIGHT("leviathan", 128, 159, 48, "BFE5_", List.of(
                 new Player(BfeRoster.LEVIATHAN, "Leviathan"),
-                new Player(BfeRoster.LEVIATHAN2, "Leviathan2")));
+                new Player(BfeRoster.LEVIATHAN2, "Leviathan2"))),
+        // 50 belongs to TOORU2. Use a separate bank of PS2 projectiles and effects.
+        NEKO("neko", 130, 161, 51, "BFE6_", List.of(
+                new Player(BfeRoster.SHINDOU, "Shindou"),
+                new Player(BfeRoster.KIYOKA, "Kiyoka"),
+                new Player(BfeRoster.HIYORI, "Hiyori"),
+                new Player(BfeRoster.FAU, "Fau")));
 
         final String source, soundPrefix;
         final int wazBase, spriteBase, voiceBase;
@@ -67,8 +73,8 @@ public final class TrioBuild {
             throw new IOException("Unknown BFE player " + name);
         }
 
-        // 只有第一批提供共用特效，后两批都沿用它的图组 155。
-        int finalSpriteCount() { return spriteBase + players.size() + (this == TRIO ? 1 : 0); }
+        // Trio 追加图组 155，NEKO 独立追加图组 165。其它批次沿用 155。
+        int finalSpriteCount() { return spriteBase + players.size() + (this == TRIO || this == NEKO ? 1 : 0); }
         int finalVoiceCount() { return voiceBase + players.size(); }
     }
     private static final String ENCODING = "windows-31j";
@@ -98,6 +104,11 @@ public final class TrioBuild {
         return build(baseline, sourceExe, resources, output, Batch.EIGHT, tooru.toRealPath(), ps2.toRealPath());
     }
 
+    public static Result buildNeko(Path baseline, Path sourceExe, Path resources, Path output, Path tooru)
+            throws IOException {
+        return build(baseline, sourceExe, resources, output, Batch.NEKO, tooru.toRealPath(), null);
+    }
+
     private static Result build(Path baseline, Path sourceExe, Path resources, Path output, Batch batch,
                                 Path tooru, Path ps2) throws IOException {
         Path root = output.toAbsolutePath().normalize();
@@ -113,7 +124,7 @@ public final class TrioBuild {
         int before = batch.players.get(0).id();
         Files.write(exe, BfeRoster.expand(source, before, before + batch.players.size()));
         var stage = new TrioBuild(baseline, resources, assets, batch);
-        stage.assemble();
+        stage.assemble(tooru);
         if (batch != Batch.EIGHT) stage.padMaterials(baseline, tooru);
         if (batch != Batch.TRIO) {
             // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
@@ -125,6 +136,7 @@ public final class TrioBuild {
                 }
             }
         }
+        if (batch == Batch.NEKO) MenuOutlines.install(baseline, assets);
         if (batch == Batch.EIGHT) {
             // 最终版只替换ゲンハ的实际战斗资源，其余七人的公共动作前缀和选机图保持原样。
             GenhaV2.install(resources.resolve("genha-v2"), assets, stage.groups);
@@ -143,7 +155,7 @@ public final class TrioBuild {
         return new Result(exe, assets, stage.pack(root));
     }
 
-    private void assemble() throws IOException {
+    private void assemble(Path tooru) throws IOException {
         groups.setMekaGroupGrp(read(baseline, "MekaGroup.grp", MekaGroupGrp.class));
         groups.setWazaGroupGrp(read(baseline, "WazaGroup.grp", WazaGroupGrp.class));
         groups.setSpriteGroupGrp(read(baseline, "SpriteGroup.grp", SpriteGroupGrp.class));
@@ -164,9 +176,10 @@ public final class TrioBuild {
         var players = batch.players;
         for (Player player : players) {
             JsonNode actor = catalog.required("characters").required(player.name.toLowerCase(Locale.ROOT));
-            installPlayer(player, actor, gear, meka, budget);
+            installPlayer(player, actor, gear, meka, budget, tooru);
         }
         if (batch == Batch.TRIO) installSprite("EFFECT", "TrioEft", "TRIO_EFT");
+        if (batch == Batch.NEKO) installSprite("EFFECT", "NekoEft", "NEKO_EFT");
         write("Meka.dat", meka);
         write("WeaponEquip.dat", gear);
         write("BQMekaMemory.dat", budget);
@@ -180,10 +193,12 @@ public final class TrioBuild {
             case TRIO -> TrioMenu.install(baseline, assets, media, ids);
             case SECOND -> TrioMenu.installSecond(baseline, assets, media, ids);
             case EIGHT -> TrioMenu.installLeviathans(baseline, assets, media, ids);
+            case NEKO -> TrioMenu.installNeko(baseline, assets, media, ids);
         }
     }
 
-    private void installPlayer(Player player, JsonNode actor, Dat gear, Dat meka, Dat budget) throws IOException {
+    private void installPlayer(Player player, JsonNode actor, Dat gear, Dat meka, Dat budget, Path tooru)
+            throws IOException {
         int id = player.id;
         String name = player.name;
         var actors = groups.getMekaGroupGrp().getMekaList();
@@ -202,12 +217,13 @@ public final class TrioBuild {
         var waza = groups.getWazaGroupGrp().getWazaList();
         var voices = groups.getBatVoiceGrp();
         int sprite = groups.getSpriteGroupGrp().getSpriteList().size();
-        Mek mek = TrioMek.build(baseline, resources, name, actor, waza.size(), sprite, voices.getVoiceList().size());
+        Mek mek = TrioMek.build(baseline, resources, name, actor, waza.size(), sprite, voices.getVoiceList().size(), tooru);
         Waz waz = read(trio.resolve("actions"), name + ".waz", Waz.class);
         switch (batch) {
             case TRIO -> TrioVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
             case SECOND -> SecondVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
             case EIGHT -> LeviathanVoice.install(voices, mek, waz, name, trio.resolve("media"), assets);
+            case NEKO -> NekoVoice.install(voices, mek, waz, name, trio.resolve("media"), assets, actor);
         }
         var entry = new WazaGroupGrp.WazaGroupEntry();
         entry.setExistFlag(1);

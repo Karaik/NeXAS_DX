@@ -13,7 +13,8 @@ import publish as base
 ORIGINAL = 103
 VISIBLE = 70
 ACTORS = ("akao tsukuyomi yuri freja nagi misaki naoto katou wilhelm motoki sou "
-          "tooru genha yagisawa bachelor quwon ayane tukina leviathan leviathan2").lower().split()
+          "tooru genha yagisawa bachelor quwon ayane tukina leviathan leviathan2 "
+          "shindou kiyoka hiyori fau").lower().split()
 COUNT = ORIGINAL + len(ACTORS)
 
 

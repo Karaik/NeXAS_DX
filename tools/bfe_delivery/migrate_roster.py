@@ -1,4 +1,4 @@
-"""Copy a 114-ID replacement roster Config.dat to a new 123-ID config. Never edit the original Save."""
+"""Upgrade a 114-ID replacement or 123-ID appended Config.dat to a new 127-ID copy. Never edit the original Save."""
 import argparse
 from contextlib import ExitStack
 from pathlib import Path
@@ -15,8 +15,8 @@ from bhe_background_test import EQUIPMENT_SLOTS
 
 # Replacement releases used these nine IDs in voice group order, independently of selection row.
 FROM = (10, 77, 76, 65, 56, 33, 39, 53, 35)
-BEFORE, AFTER = 114, 123
-REMAP = dict(zip(FROM, range(BEFORE, AFTER), strict=True))
+BEFORE, APPENDED, AFTER = 114, 123, 127
+REMAP = dict(zip(FROM, range(BEFORE, APPENDED), strict=True))
 # DX 1.08 Config serialization at 452F30 / 454982. Five 168-byte statistics tables
 # precede variable data. Each equipment record ends with two 512-byte vectors.
 STAT_LENGTH = 4 + 0x4434
@@ -73,28 +73,50 @@ def gear_for_actor(row, actor):
             (row[12] == -1 or row[12] in fc) and row[13] in (-1, init))
 
 
+def fresh_record(actor, factory):
+    """Do not copy another actor's XP, play history or custom preset names."""
+    row = GEAR.unpack_from(factory, 60 + actor * GEAR.size)
+    require(gear_for_actor(row, actor), f"Invalid default equipment for {actor}")
+    record = bytearray(RECORD)
+    struct.pack_into("<I", record, 0x1080, 512)
+    for index, offset in enumerate(PRESETS):
+        GEAR.pack_into(record, offset, *row)
+        if index:
+            digits = "".join(chr(ord("０") + int(d)) for d in f"{index:02}")
+            label = ("装備セット" + digits).encode("cp932")
+            record[offset - 64:offset - 64 + len(label)] = label
+    return record
+
+
 def migrate(source, factory):
     prefix, data = unpack_config(source)
-    begin = equipment_start(data, BEFORE)
+    require(len(data) >= STATS, "Missing actor settings")
+    before = integer(data, STAT_LENGTH) // 168
+    require(before in (BEFORE, APPENDED), "Expected a 114- or 123-ID config")
+    begin = equipment_start(data, before)
+    # The 123-ID release has already restored every original slot. Applying
+    # the nine replacement moves twice would destroy existing presets.
+    move = REMAP if before == BEFORE else {}
     require(len(factory) == 60 + GEAR.size * AFTER and integer(factory, 0) == 14,
             "Expected the new WeaponEquip.dat")
     header = bytearray(data[:STATS])
     struct.pack_into("<I", header, STAT_LENGTH, AFTER * 168)
     selected = integer(header, SELECTED)
-    if selected in REMAP:
-        struct.pack_into("<I", header, SELECTED, REMAP[selected])
+    if selected in move:
+        struct.pack_into("<I", header, SELECTED, move[selected])
     result = header
     pos = STATS
     for _ in range(5):
-        rows = [data[pos+i*168:pos+(i+1)*168] for i in range(BEFORE)]
-        rows.extend(rows[i] for i in FROM)
-        for i in FROM:
+        rows = [data[pos+i*168:pos+(i+1)*168] for i in range(before)]
+        rows.extend(rows[i] for i in move)
+        rows.extend(bytes(168) for _ in range(AFTER - APPENDED))
+        for i in move:
             rows[i] = bytes(168)
         result.extend(b"".join(rows))
-        pos += BEFORE * 168
+        pos += before * 168
     result.extend(data[pos:begin])
-    records = [bytearray(data[begin+i*RECORD:begin+(i+1)*RECORD]) for i in range(BEFORE)]
-    for old, new in REMAP.items():
+    records = [bytearray(data[begin+i*RECORD:begin+(i+1)*RECORD]) for i in range(before)]
+    for old, new in move.items():
         restored, player = records[old], records[old].copy()
         original = GEAR.unpack_from(factory, 60 + old * GEAR.size)
         default = GEAR.unpack_from(factory, 60 + new * GEAR.size)
@@ -109,6 +131,7 @@ def migrate(source, factory):
         struct.pack_into("<I", restored, 0x107C, 0)
         restored[0x1084:] = bytes(1024)
         records.append(player)
+    records.extend(fresh_record(i, factory) for i in range(APPENDED, AFTER))
     result.extend(b"".join(records))
     result.extend(data[-4:])
     equipment_start(result, AFTER)
@@ -122,7 +145,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path.home() / "Documents/GIGA/BALDRSKY_DIVEX/Save/Config.dat")
     parser.add_argument("--pac", type=Path, default=base.RELEASE / "game/05ModBfe.pac")
-    parser.add_argument("--output", type=Path, default=base.TARGET / "BFE-roster-save/Config.dat")
+    parser.add_argument("--output", type=Path, default=base.TARGET / "BFE-roster-save-127/Config.dat")
     args = parser.parse_args()
     base.game_closed()
     target = base.bounded(args.output, base.TARGET)
@@ -136,7 +159,7 @@ def main():
     with target.open("xb") as stream:
         stream.write(converted)
     require(target.read_bytes() == converted, "Saved file differs from the verified copy")
-    print(f"Verified 123-ID config at {target}. Original save untouched.")
+    print(f"Verified 127-ID config at {target}. Original save untouched.")
 
 
 if __name__ == "__main__":

@@ -82,7 +82,8 @@ def upstream(data, field, kind):
 
 
 def full_archive(latest):
-    second = upstream(latest, "secondBuild", "second")
+    eight = upstream(latest, "eightBuild", "eight") if latest.get("packageKind") == "neko" else latest
+    second = upstream(eight, "secondBuild", "second")
     trio = upstream(second, "trioBuild", "trio")
     full = upstream(trio, "tooruBuild", "playable")
     file = base.bounded(full["pac"], Path(full["buildRoot"]))

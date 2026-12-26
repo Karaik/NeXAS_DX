@@ -8,7 +8,7 @@ import java.util.Locale;
 final class ModPipelinePlan {
     static final List<String> BHE = List.of("TSUKUYOMI", "YURI", "FREJA", "NAGI", "MISAKI",
             "NAOTO", "KATOU", "WILHELM", "MOTOKI", "SOU");
-    private static final List<String> BATCHES = List.of("TRIO", "SECOND", "EIGHT");
+    private static final List<String> BATCHES = List.of("TRIO", "SECOND", "EIGHT", "NEKO");
 
     private ModPipelinePlan() {}
 
@@ -30,7 +30,7 @@ final class ModPipelinePlan {
         int index = BATCHES.indexOf(first);
         if (index >= 0) return BATCHES.subList(index, BATCHES.size());
         if (first.equals("JINKI") || first.equals("TOORU") || BHE.contains(first))
-            return List.of(first, "TRIO", "SECOND", "EIGHT");
+            return List.of(first, "TRIO", "SECOND", "EIGHT", "NEKO");
         throw new IllegalArgumentException("Unknown stage: " + name);
     }
 }

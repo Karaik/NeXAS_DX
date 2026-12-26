@@ -31,6 +31,10 @@ final class PilotCatalog {
         PILOTS.put(BfeRoster.TUKINA, new Names("Tsukina Sasagiri", "笹桐 月菜"));
         PILOTS.put(BfeRoster.LEVIATHAN, new Names("Reika Tachibana", "橘 玲佳"));
         PILOTS.put(BfeRoster.LEVIATHAN2, new Names("Ren Mizusaka", "水坂 憐"));
+        PILOTS.put(BfeRoster.SHINDOU, new Names("Yakama Shindou", "やかま進藤"));
+        PILOTS.put(BfeRoster.KIYOKA, new Names("Kiyoka", "清香"));
+        PILOTS.put(BfeRoster.HIYORI, new Names("Magical Hiyorin", "まじかるひよりん"));
+        PILOTS.put(BfeRoster.FAU, new Names("Fou", "ファウ"));
     }
 
     private PilotCatalog() {}
