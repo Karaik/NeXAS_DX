@@ -21,7 +21,10 @@ import threading
 import time
 import uuid
 
-from bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
+if __package__:
+    from .bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
+else:
+    from bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -290,6 +293,29 @@ def write_json(path, value):
             if remaining <= 0:
                 raise
             time.sleep(min(0.025, remaining))
+
+
+def _running_snapshot(state):
+    """Keep live series polling bounded. Final and interrupted states retain the full chains."""
+    if state.get('status') != 'running' or 'menus' not in state.get('background_plan', {}):
+        return state
+    counts = {}
+    last = None
+    for row in state['menu_previews']:
+        status = row['status']
+        counts[status] = counts.get(status, 0) + 1
+        if status != 'pending':
+            last = row
+    # The full plan is already in background-plan.json. Rewriting all START / READY
+    # chains once a second during a long series would generate gigabytes of writes.
+    snapshot = {key: state[key] for key in ('status', 'case', 'started_at', 'resumed_at', 'launcher_pid',
+                                           'process', 'manifest_sha256', 'runtime_seconds', 'resource_budget',
+                                           'background', 'external_write_count', 'guard_violations') if key in state}
+    snapshot['preview_progress'] = {
+        'total': len(state['menu_previews']), 'counts': counts,
+        'last': {k: last[k] for k in ('meka', 'weapon', 'status')} if last else None,
+    }
+    return snapshot
 
 
 def check_named_config(path):
@@ -1943,7 +1969,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 state["runtime_seconds"] = round(elapsed, 3)
                 if budget is not None:
                     state["resource_budget"] = budget.snapshot()
-                write_json(case / "state.json", state)
+                write_json(case / "state.json", _running_snapshot(state))
                 last_status = time.monotonic()
             time.sleep(0.1)
         consume()
@@ -2062,6 +2088,14 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 failure = failure or state["resource_budget"]["desktopAlarm"]
             record_limits = {"event": "preview_limits_final", "limits": state["resource_budget"]}
             cleanup_record(record_limits)
+            if child is not None and child.resumed and state["exit_code"] is not None:
+                # The game no longer owns any handles. Throttled input checks can still
+                # take minutes, and should not look like a frozen game to status readers.
+                state.update(status="checking_inputs", failure=failure, process_exited_at=utc_now())
+                try:
+                    write_json(case / "state.json", state)
+                except OSError as exc:
+                    state["cleanup_state_error"] = repr(exc)
         try:
             state["original_save_check"] = compare_manifest(manifest["original_save"], manifest["original_save_files"])
             if not state["original_save_check"]["unchanged"]:

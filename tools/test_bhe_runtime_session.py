@@ -198,6 +198,24 @@ class RuntimeSessionTests(unittest.TestCase):
         if "vanilla" not in inspect.signature(harness.prepare_case).parameters:
             self.fail("Explicit vanilla preparation mode is missing")
 
+    def test_live_series_snapshot_stays_small_and_never_discards_final_evidence(self):
+        rows = [dict(meka=115, weapon=1, status='passed', chain={'start': 'x' * 2048}) for _ in range(500)]
+        rows.append(dict(meka=116, weapon=2, status='waiting', chain={}))
+        rows.append(dict(meka=116, weapon=3, status='pending', chain={}))
+        state = dict(status='running', background_plan={'menus': [{}]}, menu_previews=rows,
+                     resource_budget={'jobVerified': True}, process={'pid': 1})
+        snapshot = harness._running_snapshot(state)
+        self.assertLess(len(json.dumps(snapshot)), 1024)
+        self.assertEqual(snapshot['preview_progress']['counts'], dict(passed=500, waiting=1, pending=1))
+        self.assertEqual(snapshot['preview_progress']['last'], dict(meka=116, weapon=2, status='waiting'))
+        self.assertEqual(snapshot['resource_budget'], state['resource_budget'])
+        for status in ('checking_inputs', 'failed', 'exited', 'stopped'):
+            state['status'] = status
+            self.assertIs(harness._running_snapshot(state), state)
+            self.assertEqual(len(state['menu_previews'][0]['chain']['start']), 2048)
+        legacy = dict(state, status='running', background_plan={'mode': 'menu_preview'})
+        self.assertIs(harness._running_snapshot(legacy), legacy)
+
     def test_io_limited_preview_hashes_every_byte_and_refuses_overwrite(self):
         from bhe_background_test.responsiveness import limited_io
         large = self.base / "data.bin"

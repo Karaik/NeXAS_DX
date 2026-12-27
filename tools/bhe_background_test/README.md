@@ -1,6 +1,6 @@
 # BSDX后台静音测试
 
-后台与静音只限制前台占用和播放音量，不限制 CPU、GPU 或磁盘开销。装备预览启动时连续 15 秒没有新的进度，整批会停止。退出请求只发送一次，未确认退出时不会切换下一台。发生系统卡顿或异常重启时保留原现场，勿重用用例目录。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+装备预览需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。监测异常或进度停滞会终止本次预览，不自动重试。没有设置 GPU 上限，其他回放和关卡模式也没有这套资源限制。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
 
 ## OVERDRIVE
 
@@ -41,20 +41,35 @@ python -B tools/bhe_background_test/stage.py --label "on-$tag" --row-offset 100 
 
 两次都通过原生菜单操作，不直接写标志。第二次的 `background.quickExit.before` 应为 `false`，启用后的 `active`、`saved` 应为 `true`。不要把测试用的配置复制到真实目录。
 
-## 同一批复用一份私有游戏
+## 装备预览与断点续测
 
 在仓库根目录准备独立的 127 机体测试存档。下面沿用命名包和当前 EXE，也可给每条命令指定同一批次的 `--exe` 与 `--pac`。没有这两个参数时读取 `target/bhe-user-playable/game`。每次测试都使用新的标签。
 
 ```powershell
 $tag = Get-Date -Format 'yyyyMMdd-HHmmss'
 $seed = 'target/NeXAS-Recommended-SET20'
-python -B tools/bhe_background_test/preview_batch.py --label "menu-$tag" --seed $seed
-python -B tools/bhe_background_test/preview_batch.py --label "objects-$tag" --seed $seed --persistent-only
+python -B tools/bhe_background_test/preview_batch.py --label "menu-$tag" --seed $seed --one-process
+# 只调查留场物件时，单独选择下面这条命令
+python -B tools/bhe_background_test/preview_batch.py --label "objects-$tag" --seed $seed --one-process --persistent-only
 ```
 
 第一条批次命令覆盖 24 台机体的 1,028 个可见武装槽。第二条只复查八个有留场物件的槽及其后续动作。单项 `run.py` 仍按原始 READY 条件验收。批量入口也要求请求、机体、动作和菜单焦点一一对应。已知留场类还须收招后双方空闲、脚本结束、指定弹体组和动作号连续存在至少 15 帧，再等下一项原生启动或菜单正常退出。报告将其列为 `lingering`，不会计入 `ready`。出现未知超时、异常或未复核的交接会中止。
 
-每例重新建立 Documents、存档、驱动缓存和日志。只在上一进程确实结束、原输入未改动、保护脚本退出、私有文件清单与哈希完全一致时，在同一启动器内移动私有 game 目录。拒绝软链接、目录联接、额外文件和多链接文件。移交记录与删除记录分别保留，最后一例负责核对原件并回收可重建的副本。进程异常中断后不会自动接管遗留目录。
+建议用 `--one-process`。游戏只启动一次。每台完成后用普通 B 键输入离开装备界面，核实已回到训练菜单，再换下一台。机体、菜单序号和预览请求必须对应，前一台的记录不能用于下一台。期间仅使用本次的独立存档。省略此选项时每台单独启动，并重新建立 Documents、存档、驱动缓存和日志。前一例的游戏副本只在进程已退出、保护脚本已释放、原输入与副本逐项核对一致后移交。移交和删除分开计数。异常中断后不会自动接管遗留目录。
+
+可先试两台的首招，再接着测这两台剩下的武装和其他机体。下例是独立的分批方案，和上面的全量命令任选其一。在同一个 PowerShell 会话中使用新的 `$tag` 和相同的 `$seed`。
+
+```powershell
+$runner = 'tools/bhe_background_test/preview_batch.py'
+$actors = @(115..126)
+python -B $runner --label "pilot-$tag" --seed $seed --one-process --actors 115 116 --limit 1
+if ($LASTEXITCODE -ne 0) { throw 'Preview pilot failed' }
+python -B $runner --label "rest-$tag" --seed $seed --one-process --actors @actors --skip-tested "pilot-$tag"
+if ($LASTEXITCODE -ne 0) { throw 'Preview series failed' }
+python -B $runner --label "rest-$tag" --one-process --actors @actors --skip-tested "pilot-$tag" --report
+```
+
+`--skip-tested` 只接受已成功结束的单进程标签。程序重放日志、核实每台的退出和输入，再按机体与武装编号组合扣除已测项。两批的完整游戏文件清单与存档种子哈希必须一致。最后一条 `--report` 只读复核，不启动游戏。手选范围可用 `--weapons 0 1`，或用 `--skip-first N` 和 `--limit N` 控制每台的起点和数量。手选跳过的项不会记为通过。
 
 ## 特典四人定点试招
 
