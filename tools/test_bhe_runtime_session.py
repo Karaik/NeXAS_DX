@@ -1621,6 +1621,74 @@ console.log('native structures preserved');
                 "guard_cleanup_complete": True, "cleanup_pending": False,
                 "manifest_sha256": harness.file_record(case / "manifest.json")["sha256"]}
 
+    def park_game(self, case, batch, **overrides):
+        manifest = harness.verify_prepared(case, self.runtime)
+        state = dict(self.cleanup_state(case), status="exited", case=str(case), game_files=manifest["game_files"],
+                     exit_code=0, failure=None, background_complete=True, guard_violations=[], external_write_count=0,
+                     game_files_after=manifest["game_files"], original_save_check={"unchanged": True},
+                     original_base_check={"unchanged": True}, source_files_check={str(self.exe): True},
+                     background={"ownForegroundSamples": 0, "foregroundSamples": 5, "plays": 2, "mutedPlays": 2})
+        state.update(overrides)
+        batch.park(case, manifest, state)
+        harness.write_json(case / "state.json", state)
+
+    def test_batch_moves_only_verified_private_game_not_save_or_driver_state(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("one", game_batch=batch)
+            old_file = first / "game/Update3.pac"
+            identity = old_file.stat().st_ino
+            self.assertNotEqual(identity, self.pac.stat().st_ino)
+            self.park_game(first, batch)
+            (first / "docs" / harness.SAVE_SUFFIX / "Config.dat").write_bytes(b"finished")
+            second = self.prepare("two", game_batch=batch)
+            self.assertFalse((first / "game").exists())
+            self.assertEqual(identity, (second / "game/Update3.pac").stat().st_ino)
+            self.assertEqual((second / "game/Update3.pac").stat().st_nlink, 1)
+            self.assertEqual(b"user configuration", (second / "docs" / harness.SAVE_SUFFIX / "Config.dat").read_bytes())
+            self.assertFalse((first / harness.NVIDIA_DRS_COPY / "nested/db.bin").samefile(
+                second / harness.NVIDIA_DRS_COPY / "nested/db.bin"))
+            self.park_game(second, batch)
+        state1, state2 = (json.loads((c / "state.json").read_bytes()) for c in (first, second))
+        self.assertEqual(state1["input_copy_cleanup"]["transferred_to"], "two")
+        self.assertEqual(state1["input_copy_cleanup"]["removed"], [])
+        self.assertEqual(sorted(state2["input_copy_cleanup"]["removed"]), sorted(state2["game_files"]))
+        self.assertEqual([], list((second / "game").iterdir()))
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+        self.assertEqual(1, batch.transfers)
+
+    def test_reuse_rejects_mutated_game_or_new_artifact_and_incomplete_cleanup(self):
+        case = self.prepare("one")
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            for states in ({"owned_process_exit_confirmed": False}, {"guard_cleanup_complete": False},
+                           {"failure": "failed"}, {"status": "stopped"}, {"background_complete": False},
+                           {"original_save_check": {"unchanged": False}}, {"guard_violations": ["outside"]}):
+                with self.assertRaises(ValueError):
+                    self.park_game(case, batch, **states)
+            self.park_game(case, batch)
+            (case / "game/Update3.pac").write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                self.prepare("two", game_batch=batch)
+            self.assertEqual(0, batch.transfers)
+        self.assertEqual(b"changed", (case / "game/Update3.pac").read_bytes())
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+
+    def test_reuse_rejects_different_source_bytes_and_private_hardlinks(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("one")
+            self.park_game(first, batch)
+            replacement = self.root / "other" / self.pac.name
+            replacement.parent.mkdir()
+            replacement.write_bytes(b"replaced")
+            with self.assertRaises(ValueError):
+                self.prepare("two", game_batch=batch, pac_paths=[replacement])
+            saved = first / "game/Update3.pac"
+            saved.unlink()
+            os.link(self.pac, saved)
+            with self.assertRaises(ValueError):
+                self.prepare("three", game_batch=batch)
+            self.assertEqual(0, batch.transfers)
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+
     def test_other_runtime_root_is_rejected_before_creating_anything(self):
         outside = self.root / "other-target"
         with self.assertRaisesRegex(ValueError, "repository target"):

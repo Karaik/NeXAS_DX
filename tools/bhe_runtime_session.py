@@ -73,10 +73,8 @@ def file_record(path):
     path = check_no_links(path)
     if not path.is_file():
         raise ValueError(f"Not a regular file: {path}")
-    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(4 * 1024 * 1024), b""):
-            digest.update(chunk)
+        digest = hashlib.file_digest(stream, "sha256")
     return {"size": path.stat().st_size, "sha256": digest.hexdigest()}
 
 
@@ -318,7 +316,8 @@ def overlay_exclusions(base, pacs, *, prepared=False):
 
 
 def prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime_root=RUNTIME_ROOT, vanilla=False,
-                 fresh_save=False, save_seed_dir=None, app_manifest_path=None, native_driver_state=False):
+                 fresh_save=False, save_seed_dir=None, app_manifest_path=None, native_driver_state=False,
+                 game_batch=None):
     case_path(runtime_root, case_name)  # Reject external output before touching any input or creating directories.
     if native_driver_state:
         raise ValueError("Native driver-state writes are disabled by the repository-only policy")
@@ -330,11 +329,11 @@ def prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime_
         return _prepare_case(base_dir=base_dir, exe_path=exe_path, pac_paths=pac_paths,
                              save_dir=save_dir, case_name=case_name, runtime_root=runtime_root,
                              vanilla=vanilla, fresh_save=fresh_save, save_seed_dir=save_seed_dir,
-                             app_manifest_path=app_manifest_path, native_driver_state=False)
+                             app_manifest_path=app_manifest_path, native_driver_state=False, game_batch=game_batch)
 
 
 def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime_root, vanilla,
-                  fresh_save, save_seed_dir, app_manifest_path, native_driver_state):
+                  fresh_save, save_seed_dir, app_manifest_path, native_driver_state, game_batch=None):
     case = case_path(runtime_root, case_name)
     if case.exists():
         raise FileExistsError(f"Case already exists; nothing removed: {case}")
@@ -430,30 +429,25 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
         if inf_before != inf_after or inf_copied != inf_before:
             raise ValueError("Observed PNF caches changed during copying; evidence retained")
         game = case / "game"
-        if excluded:
-            # Do not copy stale overlays, even temporarily. Nested assets keep their own names.
-            shutil.copytree(base, game, ignore=lambda directory, names: excluded if Path(directory) == base else ())
-        else:
-            shutil.copytree(base, game)
-        # These are newly owned copies. Original inputs never become destinations.
-        existing_exe = next((p for p in game.iterdir() if p.name.casefold() == "baldrsky.exe"), None)
-        destination_exe = existing_exe or game / "BaldrSky.exe"
-        shutil.copy2(exe, destination_exe)
+        # Resolve all overlays before taking a previous case. Only the game
+        # directory moves. Driver, Documents and all other state remain local.
         expected_game = {name: record for name, record in source_base.items() if name not in excluded}
-        expected_game[destination_exe.name] = source_files[str(exe)]
+        spelling = {name.casefold(): name for name in expected_game if "/" not in name}
+        destination_exe = game / spelling.get("baldrsky.exe", "BaldrSky.exe")
+        additions = {destination_exe.name: exe}
         app_manifest_name = None
         if app_manifest is not None:
-            app_manifest_name = destination_exe.name + ".manifest"
-            existing_manifest = next((p for p in game.iterdir() if p.name.casefold() == app_manifest_name.casefold()), None)
-            destination_manifest = existing_manifest or game / app_manifest_name
-            shutil.copy2(app_manifest, destination_manifest)
-            app_manifest_name = destination_manifest.name
-            expected_game[app_manifest_name] = source_files[str(app_manifest)]
+            app_manifest_name = spelling.get("baldrsky.exe.manifest", destination_exe.name + ".manifest")
+            additions[app_manifest_name] = app_manifest
         for pac in pacs:
-            existing_pac = next((p for p in game.iterdir() if p.name.casefold() == pac.name.casefold()), None)
-            destination = existing_pac or game / pac.name
-            shutil.copy2(pac, destination)
-            expected_game[destination.name] = source_files[str(pac)]
+            additions[spelling.get(pac.name.casefold(), pac.name)] = pac
+        expected_game.update({name: source_files[str(path)] for name, path in additions.items()})
+        reused = game_batch.take(case, expected_game) if game_batch is not None else None
+        if reused is None:
+            skip = excluded | set(additions)
+            shutil.copytree(base, game, ignore=lambda directory, names: skip if Path(directory) == base else ())
+            for name, path in additions.items():
+                shutil.copy2(path, game / name)
         if seed_source is None:
             (documents / SAVE_SUFFIX).mkdir(parents=True)
         else:
@@ -489,6 +483,8 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                                      "relative_path": None if native_driver_state else NVIDIA_DRS_COPY.as_posix(),
                                      "files": driver_before, "file_count": len(driver_before),
                                      "total_bytes": sum(item["size"] for item in driver_before.values())}}
+        if reused is not None:
+            manifest["game_reused_from"] = reused
         write_json(case / "manifest.json", manifest)
         state.pop("preparing_inputs")
         state.update(status="prepared", manifest_sha256=file_record(case / "manifest.json")["sha256"])
@@ -576,8 +572,7 @@ def verify_prepared(case_dir, runtime_root=RUNTIME_ROOT):
     return manifest
 
 
-def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME_ROOT):
-    """Remove only this launcher's unchanged, still reproducible input copies after exit."""
+def _verified_copy_root(case_dir, manifest, state, runtime_root):
     case = check_no_links(case_dir)
     if case != case_path(runtime_root, case.name) or manifest.get("case") != str(case):
         raise ValueError("Copy cleanup does not belong to the managed case")
@@ -591,6 +586,97 @@ def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME
     game = check_no_links(case / "game")
     if game.parent != case:
         raise ValueError("Game copies escape their managed case")
+    return game
+
+
+class PrivateGameBatch:
+    """One launcher owns one private game tree. Never resume from persisted state."""
+
+    def __init__(self, runtime_root=RUNTIME_ROOT):
+        self.root = runtime_root
+        self.owner = (os.getpid(), threading.get_ident())
+        self.held = None
+        self.transfers = 0
+        self.active = False
+
+    def _require_owner(self):
+        if not self.active or self.owner != (os.getpid(), threading.get_ident()):
+            raise ValueError("No active game batch on this thread")
+
+    def __enter__(self):
+        if self.active or self.held is not None:
+            raise ValueError("Game batch is already active")
+        self.active = True
+        return self
+
+    def park(self, case, manifest, state):
+        self._require_owner()
+        _verified_copy_root(case, manifest, state, self.root)
+        bg = state.get("background") or {}
+        if (self.held is not None or state.get("status") != "exited" or state.get("exit_code") != 0
+                or state.get("failure") or state.get("background_complete") is not True
+                or state.get("guard_violations") or state.get("external_write_count") != 0
+                or state.get("case") != str(case) or not state.get("source_files_check")
+                or not all(state["source_files_check"].values())
+                or not state.get("original_base_check", {}).get("unchanged")
+                or not state.get("original_save_check", {}).get("unchanged")
+                or not bg.get("foregroundSamples") or bg.get("ownForegroundSamples") != 0
+                or not bg.get("plays") or bg.get("plays") != bg.get("mutedPlays")
+                or state.get("game_files") != manifest["game_files"]
+                or state.get("game_files_after") != manifest["game_files"]):
+            raise ValueError("Unverified runtime result, not reusable")
+        state["input_copy_cleanup"] = {"batch_pending": True}
+        self.held = (case, manifest, state)
+
+    def take(self, case, expected):
+        self._require_owner()
+        if self.held is None:
+            return None
+        old, manifest, state = self.held
+        game = _verified_copy_root(old, manifest, state, self.root)
+        if (case == old or case != case_path(self.root, case.name) or (case / "game").exists()
+                or expected != manifest["game_files"]):
+            raise ValueError("Game batch destination or payload changed")
+        if json.loads(check_no_links(old / "state.json").read_bytes()) != state:
+            raise ValueError("Runtime state changed before batch transfer")
+        require_unchanged(game, expected, "Reusable private game")
+        # Reject links and extra directories before moving anything.
+        parents = {parent for name in expected for parent in Path(name).parents}
+        for path in game.rglob("*"):
+            check_no_links(path)
+            if path.is_dir() and path.relative_to(game) in parents:
+                continue
+            if (not path.is_file() or path.stat().st_nlink != 1
+                    or path.relative_to(game).as_posix() not in expected):
+                raise ValueError("Unexpected batch game member: " + str(path))
+        game.rename(case / "game")
+        self.held = None
+        self.transfers += 1
+        state["input_copy_cleanup"] = {"removed": [], "removed_bytes": 0, "transferred_to": case.name,
+                                       "transferred_bytes": sum(item["size"] for item in expected.values()),
+                                       "retained_changed_or_unique": [], "errors": []}
+        write_json(old / "state.json", state)
+        return old.name
+
+    def __exit__(self, *exc):
+        self._require_owner()
+        self.active = False
+        if self.held is not None:
+            case, manifest, state = self.held
+            sources = [manifest["base_dir"], *manifest["source_files"]]
+            with artifact_use_leases(sources):
+                result = remove_verified_input_copies(case, manifest, state, self.root)
+            state["input_copy_cleanup"] = result
+            write_json(case / "state.json", state)
+            self.held = None
+            if result["errors"]:
+                raise ValueError("Private batch cleanup failed, inspect " + str(case))
+
+
+def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME_ROOT):
+    """Remove only this launcher's unchanged, still reproducible input copies after exit."""
+    game = _verified_copy_root(case_dir, manifest, state, runtime_root)
+    case = game.parent
     result = {"removed": [], "removed_bytes": 0, "retained_changed_or_unique": [], "errors": []}
     candidates = []
     pac_sources = {Path(p).name.casefold(): Path(p) for p in manifest["pac_sources"]}
@@ -618,7 +704,7 @@ def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME
             original = check_no_links(original)
             if original.is_relative_to(case):
                 raise ValueError("Original input overlaps copied game")
-            if (not target.is_file() or not original.is_file()
+            if (not target.is_file() or not original.is_file() or target.stat().st_nlink != 1
                     or file_record(target) != expected or file_record(original) != expected):
                 result["retained_changed_or_unique"].append(name)
                 continue
@@ -631,7 +717,7 @@ def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME
         try:
             check_no_links(target)
             check_no_links(original)
-            if file_record(target) != expected or file_record(original) != expected:
+            if target.stat().st_nlink != 1 or file_record(target) != expected or file_record(original) != expected:
                 result["retained_changed_or_unique"].append(name)
                 continue
             target.unlink()
@@ -1418,7 +1504,7 @@ def apply_background_batch_event(state, payload, plan):
 
 
 def launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_ROOT,
-                observe_gameplay=False, observe_combat=False, background_plan=None):
+                observe_gameplay=False, observe_combat=False, background_plan=None, game_batch=None):
     if observe_combat and not observe_gameplay:
         raise ValueError("Combat observation requires gameplay observation")
     case = check_no_links(case_dir)
@@ -1433,11 +1519,12 @@ def launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_R
             return _launch_case(case, timeout=timeout, ready_timeout=ready_timeout,
                                 runtime_root=runtime_root, prepared_manifest=verified,
                                 observe_gameplay=observe_gameplay, observe_combat=observe_combat,
+                                **({'game_batch': game_batch} if game_batch is not None else {}),
                                 **({'background_plan': background_plan} if background_plan is not None else {}))
 
 
 def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_ROOT,
-                 prepared_manifest, observe_gameplay=False, observe_combat=False, background_plan=None):
+                 prepared_manifest, observe_gameplay=False, observe_combat=False, background_plan=None, game_batch=None):
     if observe_combat and not observe_gameplay:
         raise ValueError("Combat observation requires gameplay observation")
     if os.name != "nt":
@@ -1836,13 +1923,6 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         state["cleanup_pending"] = not (state["owned_process_exit_confirmed"]
                                         and state["guard_cleanup_complete"])
         state["guard_session_retained"] = not state["guard_cleanup_complete"]
-        try:
-            state["input_copy_cleanup"] = remove_verified_input_copies(case, manifest, state, runtime_root)
-            if state["input_copy_cleanup"]["errors"]:
-                failure = failure or "input_copy_cleanup_failed"
-        except BaseException as exc:
-            state["input_copy_cleanup_error"] = repr(exc)
-            failure = failure or repr(exc)
         if not failure and not state["stop_reason"]:
             if not state["hook_ready"] or (state["redirect_count"] == 0 and state["save_path_redirect_success_count"] == 0):
                 failure = "documents_or_successful_save_io_redirection_was_not_observed"
@@ -1853,6 +1933,24 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         if preview_evidence is not None:
             preview_evidence.interrupt(failure or state['stop_reason'] or 'Game exited before item completion')
             state['preview_menu_exited'] = preview_evidence.menu_exited
+        try:
+            reusable = game_batch is not None and state["status"] == "exited" and all(
+                row.get("status") in ("passed", "lingering") for row in state.get("menu_previews", []))
+            if reusable:
+                try:
+                    game_batch.park(case, manifest, state)
+                except ValueError as exc:
+                    reusable = False
+                    failure = "batch_rejected: " + str(exc)
+            if not reusable:
+                state["input_copy_cleanup"] = remove_verified_input_copies(case, manifest, state, runtime_root)
+                if state["input_copy_cleanup"]["errors"]:
+                    failure = failure or "input_copy_cleanup_failed"
+        except BaseException as exc:
+            state["input_copy_cleanup_error"] = repr(exc)
+            failure = failure or repr(exc)
+        if failure:
+            state.update(status="failed", failure=failure)
         cleanup_record({"event": "finished", "status": state["status"], "failure": failure})
         write_json(case / "state.json", state)
         log.close()
