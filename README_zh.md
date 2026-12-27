@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.5.0" src="https://img.shields.io/badge/Windows_x64-v1.5.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
@@ -24,13 +24,13 @@
   <a href="docs/README.md">文档索引</a>
 </p>
 
-## Windows x64 · v1.4.0
+## Windows x64 · v1.5.0
 
-**[直接下载 ZIP · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [发布说明](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [纯文字模式](docs/sfw.md)
+**[直接下载 ZIP · 52.7 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.5.0/NeXASConverter-1.5.0-win-x64.zip)** · [发布说明](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.5.0) · [纯文字模式](docs/sfw.md)
 
 完整解压 ZIP 后，从下面四个入口中选一个。已内置 Java，请保留程序旁边的 `app` 和 `runtime` 目录。游戏资源和角色 MOD 需另行准备。
 
-> **版本提示**　下文的白色主题、127 个机体 ID 和 50 关 OVERDRIVE 需要当前源码构建的版本。v1.4.0 下载包沿用旧机体编号。[构建与安装](tools/bfe_delivery/README.md) · [旧配装迁移](tools/bfe_delivery/README.md#旧配装迁移)
+> **v1.5.0** 默认白色界面，支持 127 个机体 ID，内置 50 关 OVERDRIVE 工程。用 **Project → Game Compatibility** 检查本机游戏版本。[性能对照与回归结果](docs/desktop-performance.md) · [推荐配装图解](docs/stage-studio.md#推荐配装)
 
 | 用途 | 常规启动 | 纯文字启动 |
 | --- | --- | --- |
@@ -55,12 +55,12 @@
 
 ## 打开地狱关卡，对照地图和脚本
 
-在 NeXAS_DX 中打开已解包的《BALDR SKY DiveX》资源目录，切到 **Hell Script**。从左侧选择关卡，就能同时查看地图、敌方机体和 BIN 脚本。图中的第 071 关加载了四种カゲロウ。
+点 **Hell Script** 打开已解包的《BALDR SKY DiveX》资源目录。下图选中的是列表第 **014** 行。点 **Stage** 查看地图和关卡信息，点 **Enemies** 查看选关表里的八个敌机槽，右侧直接编辑 `Hell100：ノイ.bin`。
 
 要编辑已有的 **BIN 伪代码和 ASM**，从转换器进入 **Hell Script**，或在 **Workspace** 中右击 BSDX 的 `.bin`，选择 **Open as pseudo code**。独立窗口会直接回写所选文件，建议先复制一份。
 
 <p align="center">
-  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="第 071 关的地图预览、四个敌方机体槽位和内嵌脚本" width="100%"></a>
+  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script 中的第 014 行、地图 45、关卡表单和内嵌脚本" width="100%"></a>
 </p>
 
 **Save Metadata** 将关卡设置写入 `mod/HellConfig.dat`，**Compile Back** 将当前脚本写入 `mod/`。确认修改后，点击 **Package Update4.pac** 打包。[关卡编辑步骤 →](docs/workspace.md#hell-script)
@@ -68,14 +68,14 @@
 <details>
 <summary><strong>展开对照同一段脚本的 ASM 和伪代码</strong></summary>
 
-以 `Hell359：カゲロウ.bin` 为例，左边 ASM 的 `0015` 号指令，对应右边 Pseudo 的第一处 `LoadMek` 调用。点击图片可查看原图。
+两张图是同一份 `Hell100：ノイ.bin`。左边 ASM 的多条参数指令，在右边 Pseudo 中合成一次 `LoadMek` 调用。点图可放大。
 
 <p align="center">
-  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="ASM 模式下的 LoadMek 调用和参数" width="49%"></a>
-  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo 模式下的四次 LoadMek 调用" width="49%"></a>
+  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="Hell100 的 ASM 指令和操作数" width="49%"></a>
+  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Hell100 的 Pseudo 视图及选中的 LoadMek" width="49%"></a>
 </p>
 
-**v1.4.0 提醒** · 从 **Pseudo** 切到 **ASM** 或重新加载 BIN 之前，先点 **Compile Back**。否则未回编的修改会丢失。[BIN 编辑器说明](docs/bin-pseudo-editor.md)
+切换 **Pseudo / ASM**、重载或关闭窗口前会提示处理未保存内容。回编失败时，原稿会保留在编辑器里。[BIN 编辑器图解与快捷键](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -96,16 +96,16 @@
 ## 从一个 WAZ 文件开始
 
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.4.0 的 Workspace，01–04 标出引擎、目录、Kou.waz 选择和导出结果" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.5.0 的 Workspace，01–04 标出引擎、目录、Kou.waz 选择和导出结果" width="100%"></a>
 </p>
 
 **01** · 打开 `NeXASConverter.exe`，进入 **Workspace**，选择 **BALDR SKY DIVEX**。
 
 **02** · 将 **Input** 设为 [WAZ 样本目录](src/main/resources/game/bsdx/waz)，取消勾选 **Lock output path**，把 **Output** 指向另一个目录。
 
-**03** · 在 **Binary files** 选中 `Kou.waz`，点击 **Parse selected**。
+**03** · 在 WAZ 卡片里选择 `Kou.waz`，按 **Parse selected**。
 
-**04** · 确认日志显示成功 1、失败 0，在输出目录找到 `Kou.waz.json`。
+**04** · 在 **Activity** 确认出现 **1 converted**，再去输出目录查看 `Kou.waz.json`。
 
 要回写，把 **Input** 换成 JSON 所在目录，再指定一个新的 **Output** 目录。保留 `Kou.waz.json` 文件名和 `extensionName` 字段，点击 **Generate selected**。
 
@@ -114,13 +114,13 @@
 
 | 引擎 | 解析 | 生成 |
 | --- | --- | --- |
-| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | 同左 |
+| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | 同左，`__GLOBAL.bin` 只读 |
 | **BHE** · BALDR HEART EXE | `.waz` `.mek` `.spm` `.grp` | `.spm` `.grp` |
 | **BFE** · BALDR FORCE EXE | `.waz` `.cpu` `.grp` 及指定名称的 DAT、SPR、MZX | 同左 |
 | **CLARIAS** | `.dat` `.mek` `.grp` | 同左 |
-| **KINGDOM** | 已有 `.tfn` 解析器，目录扫描存在已知限制 | 未提供 |
+| **KINGDOM** | `.tfn` | 只读 |
 
-BFE 按文件名识别 `Tama.dat`、`EquipmentInfo.dat`、`Tooru.dat`、`Tooru2.dat`、`Tooru.spr` 和 `Tooru.mzx`。BSDX、BHE 的地图等格式在服务层另有支持。**BSDX Resources** 暂为占位页。[格式边界与字符集](docs/workspace.md)
+BFE 按文件名识别 `Tama.dat`、`EquipmentInfo.dat`、`Tooru.dat`、`Tooru2.dat`、`Tooru.spr`、`Tooru.mzx`。日文原版用 `windows-31j`，实测的 PC 汉化样本用 `GBK`。导出和回编时请使用相同编码。[目录、格式与限制](docs/workspace.md)
 
 </details>
 
@@ -137,15 +137,15 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 在 IDE 中打开项目，运行 `com.giga.nexas.MainApplication` 即可启动桌面端。
 
 <details>
-<summary><strong>生成 JAR 和 Windows 发行包</strong></summary>
+<summary><strong>打包四个 Windows 启动器</strong></summary>
 
-将 `JAVA_HOME` 指向包含 JavaPackager 所需 JavaFX 模块的 JDK。
+将 `JAVA_HOME` 指向带 JavaFX 的完整 JDK 17。在 PowerShell 7 中使用 Python 3.11 或以上版本，从已提交源码构建到新的输出目录。
 
 ```powershell
-mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
+python -B tools/desktop_checks/build_image.py --out target/desktop-release
 ```
 
-带依赖的 JAR 为 `target/NeXAS_DX-1.4.0-FULL.jar`，Windows 打包名称为 `NeXASConverter`。
+打包结果位于 `target/desktop-release/NeXASConverter`。分发前可运行[发行包验证及回归命令](tools/desktop_checks/README.md)。
 
 </details>
 
