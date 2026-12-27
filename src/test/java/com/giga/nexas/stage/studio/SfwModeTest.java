@@ -192,6 +192,55 @@ class SfwModeTest {
         });
     }
 
+    @Test
+    void editingTheDelayThenChangingTheTriggerKeepsTheNewValue() throws Exception {
+        onFx(() -> {
+            var view = new StudioView(new Stage(), StageProject.example(), new SfwMode(List.of("--sfw")));
+            try {
+                new Scene(view, 1450, 900);
+                button(view, "+ Wave").fire();
+                assertTextOnly(view);
+                var delay = view.lookupAll(".numeric").stream().filter(javafx.scene.control.TextField.class::isInstance)
+                        .map(javafx.scene.control.TextField.class::cast).filter(e -> e.getText().equals("60"))
+                        .findFirst().orElseThrow();
+                delay.setText("90");
+                delay.fireEvent(new javafx.event.ActionEvent());
+                assertEquals(90, view.stage().waves().get(0).delay());
+                var selector = view.lookupAll(".combo-box").stream()
+                        .filter(n -> n instanceof javafx.scene.control.ComboBox<?> c && c.getItems().contains("Timer"))
+                        .map(javafx.scene.control.ComboBox.class::cast).findFirst().orElseThrow();
+                selector.getSelectionModel().select(4);
+                selector.fireEvent(new javafx.event.ActionEvent());
+                assertEquals(3, view.stage().waves().get(0).remaining());
+                assertEquals(90, view.stage().waves().get(0).delay());
+            } finally { view.close(); }
+            return null;
+        });
+    }
+
+    @Test
+    void replacementModeTravelsWithTheSavedProjectAndDoesNotLeakIntoTheNextOne(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+        onFx(() -> {
+            var view = new StudioView(new Stage(), StageProject.example(), new SfwMode(List.of("--sfw")));
+            try {
+                new Scene(view, 1450, 900);
+                view.append(false);
+                view.rename("Replacement pack");
+                var f = temp.resolve("pack.json");
+                view.project().save(f);
+                view.load(StageProject.example());
+                assertTrue(view.append());
+                view.load(StageProject.read(f));
+                assertFalse(view.append());
+                assertFalse(view.dirty());
+                view.append(true);
+                assertTrue(view.dirty());
+            } finally { view.close(); }
+            return null;
+        });
+    }
+
     private static void assertTextOnly(Parent root) {
         root.applyCss();
         root.layout();

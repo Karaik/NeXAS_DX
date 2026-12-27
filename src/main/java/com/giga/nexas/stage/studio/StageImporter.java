@@ -44,7 +44,7 @@ public final class StageImporter {
             boolean append = compiler.isAppended(loose);
             var rows = append ? compiler.readBackAppended(base, loose, slots) : compiler.readBack(base, loose, slots);
             if (append && !compiler.validateAppended(rows).isEmpty()) throw new IOException("Appended stage slots must be consecutive.");
-            return new Result(new StageProject("Imported Stages", rows).checked(), append);
+            return new Result(new StageProject("Imported Stages", rows, append).checked(), append);
         } finally {
             StageExporter.release(work);
         }

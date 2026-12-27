@@ -109,7 +109,6 @@ final class StudioFiles {
                     if (!before.equals(editor.project()) && !mayDiscard()) return;
                     file = null;
                     editor.load(value.project());
-                    editor.append(value.append());
                     editor.message("Recovered " + value.project().stages().size() + " stages from PAC. Save to create a JSON project.", false);
                 });
     }
@@ -173,6 +172,20 @@ final class StudioFiles {
         if (chosen != null) editor.attach(chosen.toPath());
     }
 
+    void numbering() {
+        var dialog = this.<ButtonType>dialog("Stage numbering", 455);
+        var mode = new ToggleGroup();
+        var add = new RadioButton("Append after the original stages (101–256)");
+        var replace = new RadioButton("Replace selected original slots (1–100)");
+        add.setToggleGroup(mode);
+        replace.setToggleGroup(mode);
+        mode.selectToggle(editor.append() ? add : replace);
+        dialog.getDialogPane().setContent(new VBox(12, add, replace,
+                note("Save the project to remember this choice. The game folder stays unchanged.")));
+        dialog.getDialogPane().getButtonTypes().addAll(OK, CANCEL);
+        if (dialog.showAndWait().orElse(CANCEL) == OK) editor.append(add.isSelected());
+    }
+
     void export() {
         if (editor.library() == null) {
             connect();
@@ -196,7 +209,6 @@ final class StudioFiles {
         dlg.getDialogPane().setContent(pane);
         if (dlg.showAndWait().orElse(CANCEL) != destination) return;
         boolean add = append.isSelected();
-        editor.append(add);
         var compiler = new HellStageCompiler();
         var issues = add ? compiler.validateAppended(snapshot.stages()) : compiler.validate(snapshot.stages());
         if (!issues.isEmpty()) {
@@ -210,6 +222,9 @@ final class StudioFiles {
         Path out = chosen.toPath().resolve("NeXAS-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
         GameLibrary source = editor.library();
         editor.submit("Compiling stages and verifying the pack…", () -> StageExporter.export(source, snapshot, out, add), path -> {
+            // Commit the choice only when the export succeeded and the user
+            // has not switched to another project while the worker was busy.
+            if (editor.project() == snapshot) editor.append(add);
             editor.message("Exported to " + path, false);
             var done = this.<ButtonType>dialog("Stage Pack Verified", 490);
             var location = new TextField(path.toString());

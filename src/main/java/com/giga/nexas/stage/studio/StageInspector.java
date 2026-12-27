@@ -117,7 +117,7 @@ final class StageInspector extends VBox {
             mode.setOnAction(ev -> {
                 int n = mode.getSelectionModel().getSelectedIndex();
                 int remaining = n == 1 ? 99 : Math.max(0, n - 1);
-                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, rule.delay())));
+                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, e.waves.get(wave - 1).delay())));
             });
             add(pair(new VBox(4, label("Trigger", "hint"), mode),
                     number("Delay (frames)", rule.delay(),

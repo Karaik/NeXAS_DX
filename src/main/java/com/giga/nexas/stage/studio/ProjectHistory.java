@@ -48,7 +48,7 @@ final class ProjectHistory {
     void replace(int index, HellStage stage) {
         var stages = new ArrayList<>(current.stages());
         stages.set(index, stage);
-        change(new StageProject(current.name(), stages));
+        change(current.withStages(stages));
     }
 
     void add(int after, boolean duplicate) {
@@ -58,13 +58,13 @@ final class ProjectHistory {
         var edit = new StageEdit(duplicate ? stages.get(after) : StageEdit.empty(slot));
         edit.slot = slot;
         stages.add(after + 1, edit.freeze());
-        change(new StageProject(current.name(), stages));
+        change(current.withStages(stages));
     }
 
     void remove(int index) {
         var stages = new ArrayList<>(current.stages());
         stages.remove(index);
-        change(new StageProject(current.name(), stages));
+        change(current.withStages(stages));
     }
 
     void renumber() {
@@ -74,6 +74,6 @@ final class ProjectHistory {
             edit.slot = result.size() + 1;
             result.add(edit.freeze());
         }
-        change(new StageProject(current.name(), result));
+        change(current.withStages(result));
     }
 }

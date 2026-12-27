@@ -79,7 +79,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private int rowIndex, wave, unit;
     private volatile long loadId;
     private int currentMap = -1;
-    private boolean append = true;
     private NameMode names = NameMode.EN;
     private boolean busy;
 
@@ -131,6 +130,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
                 item("Edit Stage Script…", this::editScript), item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
+                item("Stage numbering…", files::numbering),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
                 new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
@@ -319,8 +319,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     StageProject project() { return history.current(); }
     boolean dirty() { return history.dirty(); }
     boolean busy() { return busy; }
-    boolean append() { return append; }
-    void append(boolean value) { append = value; refresh(false); }
+    boolean append() { return project().append(); }
+    void append(boolean value) {
+        if (value != append()) modify(() -> history.change(new StageProject(project().name(), project().stages(), value)), false);
+    }
 
     void markSaved() {
         history.markSaved();
@@ -336,7 +338,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     void rename(String name) {
-        modify(() -> history.change(new StageProject(name, project().stages())), false);
+        modify(() -> history.change(new StageProject(name, project().stages(), append())), false);
     }
 
     void attach(Path game) {
@@ -405,7 +407,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         for (int i = 0; i < levels.size(); i++) {
             var row = levels.get(i);
             String location = mapName(row.mapId());
-            String code = "%03d".formatted(row.slot() + (append ? 100 : 0));
+            String code = "%03d".formatted(row.slot() + (append() ? 100 : 0));
             if (!(StageLabels.title(row) + " " + row.title() + " " + NameMode.JP.map(row.mapId()) + " " + NameMode.EN.map(row.mapId()) + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
             var numeric = label(code, "mono", "entry-id");
             numeric.setMinWidth(30);
@@ -594,7 +596,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         redo.setDisable(!history.canRedo());
         sceneTitle.setText(names.title(stage()));
         sceneTitle.setTooltip(new Tooltip(names.briefing(stage()).replace("@n", "\n")));
-        slotLabel.setText("%03d".formatted(stage().slot() + (append ? 100 : 0)));
+        slotLabel.setText("%03d".formatted(stage().slot() + (append() ? 100 : 0)));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
         mapButton.setTooltip(new Tooltip("Choose map · " + mapName(stage().mapId())));
         rank.setText("Hell  " + stage().level());
