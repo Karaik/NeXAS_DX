@@ -1,6 +1,8 @@
 package com.giga.nexas.controller;
 
 import com.giga.nexas.dto.bsdx.bin.Bin;
+import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
+import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.dto.bsdx.bin.pseudo.recognizer.BsdxBinRecognizer;
 import com.giga.nexas.dto.bsdx.bin.pseudo.renderer.BsdxBinRenderer;
 import com.giga.nexas.service.BsdxBinService;
@@ -48,7 +50,8 @@ final class BinEditorDocument {
 
     private static Bin parse(Path source, String charset) throws IOException {
         // Keep the service's sibling __GLOBAL.bin symbol handling, including after a layer change.
-        Object data = new BsdxBinService().parse(source.toString(), charset).getData();
+        var scripts = new BsdxBinService(List.of(new BinParser()));
+        Object data = scripts.parse(source.toString(), charset).getData();
         if (!(data instanceof Bin parsed)) throw new IOException("Expected a script BIN.");
         parsed.setExtensionName("bin");
         parsed.setCharset(charset);
@@ -93,8 +96,7 @@ final class BinEditorDocument {
         Files.createDirectories(path.getParent());
         Path staged = Files.createTempFile(path.getParent(), ".nexas-script-", ".bin");
         try {
-            var service = new BsdxBinService();
-            service.generate(staged.toString(), result, result.getCharset());
+            new BinGenerator().generate(staged.toString(), result, result.getCharset());
             Bin readBack = parse(staged, result.getCharset());
             verify(result, readBack);
             var document = new BinEditorDocument(path, readBack);

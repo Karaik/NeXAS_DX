@@ -7,13 +7,16 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -136,6 +139,14 @@ public class BinPseudoEditorController {
     @FXML
     public void initialize() {
         help = new BinEditorHelp(pseudoArea);
+        // Keep hints available to assistive technology from the first frame. Construct popup
+        // controls only for commands the pointer actually visits.
+        for (Control command : List.of(asmModeButton, pseudoModeButton, reloadButton, compileButton,
+                searchPreviousButton, searchNextButton)) {
+            command.addEventHandler(MouseEvent.MOUSE_ENTERED, event -> {
+                if (command.getTooltip() == null) command.setTooltip(new Tooltip(command.getAccessibleHelp()));
+            });
+        }
         ToggleGroup modes = new ToggleGroup();
         asmModeButton.setToggleGroup(modes);
         pseudoModeButton.setToggleGroup(modes);
@@ -154,8 +165,11 @@ public class BinPseudoEditorController {
         searchField.textProperty().addListener((obs, old, value) -> {
             if (!updatingView) reindex(value);
         });
-        pseudoArea.textProperty().addListener((obs, old, value) -> {
+        pseudoArea.textProperty().addListener(observable -> {
+            // A ChangeListener would ask TextArea to rebuild a String from all paragraphs
+            // even while rendering a clean view, before the guard could run.
             if (updatingView || document == null) return;
+            String value = pseudoArea.getText();
             boolean changed = !document.text(currentMode).equals(value);
             if (dirty != changed) {
                 dirty = changed;
@@ -345,7 +359,7 @@ public class BinPseudoEditorController {
             dirty = false;
             help.setEnabled(mode == Mode.PSEUDO);
             pseudoArea.setText(text);
-            searchField.setText(search().query());
+            if (!search().query().equals(searchField.getText())) searchField.setText(search().query());
             search().restore(pseudoArea);
             indexLines(text);
             refreshSearch();

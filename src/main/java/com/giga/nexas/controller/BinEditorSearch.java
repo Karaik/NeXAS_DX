@@ -74,9 +74,10 @@ final class BinEditorSearch {
     }
 
     void restore(TextArea area) {
-        area.selectRange(anchor, caret);
-        area.setScrollLeft(left);
-        area.setScrollTop(top);
+        // A no-op selectRange still walks the full JavaFX document to update selected text.
+        if (area.getAnchor() != anchor || area.getCaretPosition() != caret) area.selectRange(anchor, caret);
+        if (area.getScrollLeft() != left) area.setScrollLeft(left);
+        if (area.getScrollTop() != top) area.setScrollTop(top);
     }
 
     void clearPosition() {

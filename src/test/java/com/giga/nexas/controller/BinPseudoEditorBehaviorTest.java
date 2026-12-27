@@ -445,4 +445,75 @@ class BinPseudoEditorBehaviorTest {
         assertTrue(BinEditorHelp.describe(BinEditorHelp.lookup("call SetMekLockPriority"))
                 .contains("3 parameters"));
     }
+
+    @Test
+    void commandHintsRemainAccessibleAndAppearOnFirstHover() throws Exception {
+        Path path = script();
+        runFx(() -> {
+            var root = BinPseudoEditorController.createEmbeddedEditor(path, ENCODING, null).root();
+            for (String id : List.of("#pseudoModeButton", "#asmModeButton", "#compileButton",
+                    "#reloadButton", "#searchPreviousButton", "#searchNextButton")) {
+                var control = (javafx.scene.control.Control) root.lookup(id);
+                assertNotNull(control.getAccessibleHelp(), id);
+                control.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_ENTERED,
+                        0, 0, 0, 0, javafx.scene.input.MouseButton.NONE, 0,
+                        false, false, false, false, false, false, false, false, false, false, null));
+                assertNotNull(control.getTooltip(), id);
+                assertEquals(control.getAccessibleHelp(), control.getTooltip().getText(), id);
+            }
+        });
+    }
+
+    @Test
+    void laidOutModesKeepIndependentScrollSelectionsAndSearchAfterThemeChanges() throws Exception {
+        Path script = Path.of("src/main/resources/game/bsdx/bin/Hell100：ノイ.bin");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(script));
+        runFx(() -> {
+            var handle = BinPseudoEditorController.createEmbeddedEditor(script, ENCODING, null);
+            var view = handle.root();
+            new Scene(view, 650, 400);
+            view.applyCss();
+            view.layout();
+            var text = (TextArea) view.lookup("#pseudoArea");
+            var query = (TextField) view.lookup("#searchField");
+            var pseudo = (RadioButton) view.lookup("#pseudoModeButton");
+            var asm = (RadioButton) view.lookup("#asmModeButton");
+            query.setText("marker");
+            int marker = text.getText().indexOf("marker", 500);
+            text.selectRange(marker, marker + 6);
+            text.setScrollTop(420);
+            view.layout();
+            double pseudoScroll = text.getScrollTop();
+            assertTrue(pseudoScroll > 0);
+            asm.fire();
+            view.applyCss();
+            view.layout();
+            query.setText("CALL");
+            int call = text.getText().indexOf("CALL", 2000);
+            text.selectRange(call + 4, call);
+            text.setScrollTop(1200);
+            view.layout();
+            double assemblyScroll = text.getScrollTop();
+            assertTrue(assemblyScroll > pseudoScroll);
+
+            for (int i = 0; i < 3; i++) {
+                text.fireEvent(key(KeyCode.F7, false, false));
+                pseudo.fire();
+                view.applyCss();
+                view.layout();
+                assertEquals("marker", query.getText());
+                assertEquals("marker", text.getSelectedText());
+                assertEquals(marker, text.getAnchor());
+                assertEquals(pseudoScroll, text.getScrollTop(), 1);
+                asm.fire();
+                view.applyCss();
+                view.layout();
+                assertEquals("CALL", query.getText());
+                assertEquals("CALL", text.getSelectedText());
+                assertEquals(call, text.getCaretPosition());
+                assertEquals(assemblyScroll, text.getScrollTop(), 1);
+                assertFalse(handle.controller().hasUnsavedChanges());
+            }
+        });
+    }
 }

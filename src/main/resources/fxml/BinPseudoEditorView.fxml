@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 
 <BorderPane fx:id="root" xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.giga.nexas.controller.BinPseudoEditorController"
@@ -10,33 +16,27 @@
             <HBox alignment="CENTER_LEFT" spacing="8">
                 <Label fx:id="fileLabel" styleClass="bin-file" minWidth="32" maxWidth="Infinity"
                        textOverrun="CENTER_ELLIPSIS" HBox.hgrow="ALWAYS"/>
-                <Button fx:id="reloadButton" text="Reload" minWidth="-Infinity">
-                    <tooltip><Tooltip text="Reload from disk  (Ctrl+R)"/></tooltip>
-                </Button>
-                <Button fx:id="compileButton" text="Compile Back" styleClass="bin-compile" minWidth="-Infinity">
-                    <tooltip><Tooltip text="Compile, verify and write this BIN  (Ctrl+S)"/></tooltip>
-                </Button>
+                <Button fx:id="reloadButton" text="Reload" minWidth="-Infinity"
+                        accessibleHelp="Reload from disk  (Ctrl+R)"/>
+                <Button fx:id="compileButton" text="Compile Back" styleClass="bin-compile" minWidth="-Infinity"
+                        accessibleHelp="Compile, verify and write this BIN  (Ctrl+S)"/>
             </HBox>
             <HBox alignment="CENTER_LEFT" spacing="6">
                 <HBox alignment="CENTER" styleClass="bin-switch" spacing="2" minWidth="-Infinity">
-                    <RadioButton fx:id="pseudoModeButton" text="Pseudo">
-                        <tooltip><Tooltip text="Edit readable script statements"/></tooltip>
-                    </RadioButton>
-                    <RadioButton fx:id="asmModeButton" text="ASM">
-                        <tooltip><Tooltip text="Edit raw opcodes and operands"/></tooltip>
-                    </RadioButton>
+                    <RadioButton fx:id="pseudoModeButton" text="Pseudo"
+                        accessibleHelp="Edit readable script statements"/>
+                    <RadioButton fx:id="asmModeButton" text="ASM"
+                        accessibleHelp="Edit raw opcodes and operands"/>
                 </HBox>
                 <TextField fx:id="searchField" promptText="Find in script  (Ctrl+F)" accessibleText="Find in current view"
                            minWidth="62" HBox.hgrow="ALWAYS"/>
                 <Label fx:id="searchStatusLabel" styleClass="bin-results" minWidth="0" alignment="CENTER"/>
                 <Button fx:id="searchPreviousButton" text="←" accessibleText="Previous match"
-                        styleClass="bin-step" minWidth="-Infinity">
-                    <tooltip><Tooltip text="Previous match  (Shift+F3)"/></tooltip>
-                </Button>
+                        styleClass="bin-step" minWidth="-Infinity"
+                        accessibleHelp="Previous match  (Shift+F3)"/>
                 <Button fx:id="searchNextButton" text="→" accessibleText="Next match"
-                        styleClass="bin-step" minWidth="-Infinity">
-                    <tooltip><Tooltip text="Next match  (F3)"/></tooltip>
-                </Button>
+                        styleClass="bin-step" minWidth="-Infinity"
+                        accessibleHelp="Next match  (F3)"/>
             </HBox>
         </VBox>
     </top>
