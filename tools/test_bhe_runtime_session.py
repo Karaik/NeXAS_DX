@@ -1629,6 +1629,8 @@ console.log('native structures preserved');
                      original_base_check={"unchanged": True}, source_files_check={str(self.exe): True},
                      background={"ownForegroundSamples": 0, "foregroundSamples": 5, "plays": 2, "mutedPlays": 2})
         state.update(overrides)
+        if batch.pending is not None:
+            batch.begin_launch(case)
         batch.park(case, manifest, state)
         harness.write_json(case / "state.json", state)
 
@@ -1695,6 +1697,118 @@ console.log('native structures preserved');
                 self.prepare("three", game_batch=batch)
             self.assertEqual(0, batch.transfers)
         self.assertEqual(b"new resources", self.pac.read_bytes())
+
+    def test_batch_unlaunched_copy_is_reclaimed_after_post_prepare_failure(self):
+        for i, where in enumerate(("plan", "preflight", "manifest", "save", "launch-receipt")):
+            with self.subTest(where=where):
+                previous = self.runtime / f"old-{i}"
+                current = self.runtime / f"new-{i}"
+                publish, copytree = harness.write_json, shutil.copytree
+
+                def fail_save(src, dest, *args, **kwargs):
+                    if where == "save" and Path(dest) == current / "docs" / harness.SAVE_SUFFIX:
+                        raise OSError("fault injected at " + where)
+                    return copytree(src, dest, *args, **kwargs)
+
+                def fail_publish(path, value):
+                    if path.parent == current and ((where == "manifest" and path.name == "manifest.json")
+                                                  or (where == "launch-receipt" and value.get("status") == "launching")):
+                        raise OSError("fault injected at " + where)
+                    return publish(path, value)
+
+                with self.assertRaisesRegex(OSError, "fault injected at " + where):
+                    with harness.PrivateGameBatch(self.runtime) as batch:
+                        self.prepare(previous.name, game_batch=batch)
+                        self.park_game(previous, batch)
+                        with patch.object(harness.shutil, "copytree", fail_save), \
+                                patch.object(harness, "write_json", fail_publish):
+                            self.prepare(current.name, game_batch=batch)
+                            if where == "plan":
+                                raise OSError("fault injected at plan")
+                            if where == "preflight":
+                                with patch.object(harness, "verify_prepared", side_effect=OSError("fault injected at preflight")):
+                                    harness.launch_case(current, runtime_root=self.runtime, game_batch=batch)
+                            if where == "launch-receipt":
+                                with patch.dict(sys.modules, {"frida": types.SimpleNamespace()}), \
+                                        patch.object(harness, "OwnedProcess", side_effect=AssertionError("not launched")):
+                                    harness.launch_case(current, runtime_root=self.runtime, game_batch=batch)
+                prior = json.loads((previous / "state.json").read_bytes())
+                self.assertTrue(harness.game_copies_reclaimed(previous, prior, self.runtime))
+                self.assertFalse(any(f.is_file() for p in (current, previous) for f in (p / "game").rglob("*")))
+                self.assertEqual((self.save / "Config.dat").read_bytes(), b"user configuration")
+                self.assertEqual(self.pac.read_bytes(), b"new resources")
+                self.assertNotEqual(json.loads((current / "state.json").read_bytes())["status"], "exited")
+
+    def test_batch_first_unlaunched_case_reclaims_only_unchanged_files(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            case = self.prepare("unlaunched", game_batch=batch)
+            (case / "game/Update3.pac").write_bytes(b"changed")
+            (case / "game/unique.txt").write_bytes(b"evidence")
+        self.assertFalse((case / "game/BaldrSky.exe").exists())
+        self.assertEqual((case / "game/Update3.pac").read_bytes(), b"changed")
+        self.assertEqual((case / "game/unique.txt").read_bytes(), b"evidence")
+        self.assertEqual((case / "docs" / harness.SAVE_SUFFIX / "Config.dat").read_bytes(), b"user configuration")
+        self.assertEqual(self.pac.read_bytes(), b"new resources")
+
+    def test_batch_does_not_discard_prepared_copy_if_other_launcher_claims_it(self):
+        with self.assertRaises((ValueError, FileExistsError)):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("claimed-elsewhere", game_batch=batch)
+                (case / "launch.lock").write_bytes(b"another launcher")
+        self.assertEqual((case / "launch.lock").read_bytes(), b"another launcher")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
+
+    def test_batch_does_not_reclaim_an_unlaunched_copy_after_manifest_drift(self):
+        with self.assertRaises(ValueError):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("drift-prepared", game_batch=batch)
+                (case / "manifest.json").write_bytes(b"changed")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
+
+    def test_batch_failed_abort_receipt_still_reclaims_returned_game(self):
+        old = self.runtime / "return-owner"
+        new = self.runtime / "receipt-failure"
+        publish = harness.write_json
+
+        def fail_abort(path, value):
+            if path.parent == new and value.get("status") == "cancelled_before_launch":
+                raise OSError("receiver status blocked")
+            publish(path, value)
+
+        with patch.object(harness, "write_json", fail_abort):
+            with self.assertRaisesRegex(OSError, "receiver status blocked"):
+                with harness.PrivateGameBatch(self.runtime) as batch:
+                    self.prepare(old.name, game_batch=batch)
+                    self.park_game(old, batch)
+                    self.prepare(new.name, game_batch=batch)
+        self.assertFalse(batch.active)
+        self.assertFalse((new / "game").exists())
+        self.assertTrue(harness.game_copies_reclaimed(old, json.loads((old / "state.json").read_bytes()), self.runtime))
+
+    def test_batch_mocked_process_failure_uses_normal_exit_guard_not_preflight_recovery(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("first-launch", game_batch=batch)
+            self.park_game(first, batch)
+            second = self.prepare("second-launch", game_batch=batch)
+            with patch.dict(sys.modules, {"frida": types.SimpleNamespace()}), \
+                    patch.object(harness, "OwnedProcess", side_effect=OSError("test child unavailable")) as child:
+                self.assertEqual(harness.launch_case(second, runtime_root=self.runtime, game_batch=batch), 1)
+            child.assert_called_once()
+        outcome = json.loads((second / "state.json").read_bytes())
+        self.assertEqual(outcome["status"], "failed")
+        self.assertTrue(outcome["owned_process_exit_confirmed"])
+        self.assertTrue(outcome["guard_cleanup_complete"])
+        self.assertTrue(harness.game_copies_reclaimed(first, json.loads((first / "state.json").read_bytes()), self.runtime))
+        self.assertNotIn("game_returned_to", outcome)
+
+    def test_batch_cannot_validate_after_the_game_directory_has_been_replaced(self):
+        with self.assertRaises(ValueError):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("changed-identity", game_batch=batch)
+                old = case / "old-game"
+                (case / "game").rename(old)
+                shutil.copytree(old, case / "game")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
 
     def test_other_runtime_root_is_rejected_before_creating_anything(self):
         outside = self.root / "other-target"
