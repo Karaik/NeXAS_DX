@@ -20,6 +20,20 @@ import win32security
 from measure import ROOT, private_desktop
 
 
+def private_job():
+    """Only our child processes belong to this lifetime. Some jpackage launchers start a second EXE."""
+    job = win32job.CreateJobObject(None, "NexasCheck" + uuid.uuid4().hex)
+    try:
+        kind = win32job.JobObjectExtendedLimitInformation
+        settings = win32job.QueryInformationJobObject(job, kind)
+        settings["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(job, kind, settings)
+    except Exception:
+        job.Close()
+        raise
+    return job
+
+
 def run(args: list[str], log: Path, timeout: int) -> int:
     log = log.resolve()
     target = ROOT / "target"
@@ -32,14 +46,9 @@ def run(args: list[str], log: Path, timeout: int) -> int:
     env["TMP"] = env["TEMP"] = env["TMPDIR"] = str(log.parent)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     log.parent.mkdir(parents=True, exist_ok=True)
-    job = win32job.CreateJobObject(None, "NexasCheck" + uuid.uuid4().hex)
+    job = private_job()
     handles = [job]
     try:
-        # A failed assertion in a modal dialog must not leave the test JVM behind.
-        kind = win32job.JobObjectExtendedLimitInformation
-        settings = win32job.QueryInformationJobObject(job, kind)
-        settings["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        win32job.SetInformationJobObject(job, kind, settings)
         start = win32process.STARTUPINFO()
         start.dwFlags = win32con.STARTF_USESTDHANDLES
         access = win32security.SECURITY_ATTRIBUTES()
