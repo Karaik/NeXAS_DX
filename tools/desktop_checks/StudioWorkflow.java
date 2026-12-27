@@ -81,7 +81,7 @@ public final class StudioWorkflow {
                     if (item instanceof Stage child && child.getScene().getRoot() instanceof DialogPane pane) {
                         var prompt = prompts.poll();
                         var timer = new PauseTransition(Duration.millis(prompt == null ? 60 : prompt.delay()));
-                        timer.setOnFinished(e -> {
+                        timer.setOnFinished(e -> Platform.runLater(() -> {
                             try {
                                 if (prompt == null) throw new AssertionError("Unexpected dialog " + child.getTitle());
                                 verify(child.getTitle().equals(prompt.title()),
@@ -91,7 +91,7 @@ public final class StudioWorkflow {
                                 dialogFailure = err;
                                 child.hide();
                             }
-                        });
+                        }));
                         timer.play();
                     }
                 }
@@ -119,7 +119,17 @@ public final class StudioWorkflow {
     private static <T> T call(Callable<T> action) throws Exception {
         var task = new FutureTask<>(action);
         Platform.runLater(task);
-        return task.get(60, TimeUnit.SECONDS);
+        try {
+            return task.get(15, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException timeout) {
+            Thread.getAllStackTraces().forEach((thread, trace) -> {
+                if (thread.getName().startsWith("JavaFX") || thread.getName().startsWith("stage-")) {
+                    System.err.println(thread.getName() + " " + thread.getState());
+                    for (var frame : trace) System.err.println("  " + frame);
+                }
+            });
+            throw timeout;
+        }
     }
 
     private void step(String label, Step action) throws Exception {
@@ -583,6 +593,42 @@ public final class StudioWorkflow {
         if (file.toRealPath().startsWith(folder.toRealPath()) && !Files.isSymbolicLink(file)) Files.delete(file);
     }
 
+    /** Screens used by the numbered guide. Change a real stage and undo all changes before export. */
+    private void guide() throws Exception {
+        step("guide stage selection", () -> {
+            ((ListView<?>) view.lookup("#stage-list")).getSelectionModel().select(9);
+            verify(view.stage().slot() == 10 && view.stage().mapId() == 434, "Stage 110");
+        });
+        waitUntil("stage 110", () -> floorReady(view));
+        step("map, inspector and both script languages on stage 110", () -> {
+            shot(view, "guide-studio");
+            click(view, "Stage");
+            shot(view, "guide-details");
+            click(view, "Enemies");
+            click(view, "Script");
+            var editor = script();
+            shot(editor, "guide-script");
+            click(editor, "Low-level");
+            shot(editor, "guide-native");
+            click(editor, "Cancel");
+            click(view, "+ Wave");
+            view.change(draft -> {
+                draft.condition(1, 3, 90);
+                draft.enemy(1, 0, new com.giga.nexas.stage.compiler.HellStage.Enemy(119, 0, 0, 520, 0));
+            });
+            verify(view.members().get(0).mekaId() == 119, "Reinforcement edit");
+            shot(view, "guide-waves");
+            click(view, "Delete Wave");
+            click(view, "SFW");
+            click(view, "Dark");
+            shot(view, "guide-sfw");
+            click(view, "Dark");
+            click(view, "SFW");
+            verify(!view.dirty(), "Screenshots changed the project");
+        });
+        waitUntil("guide artwork", () -> floorReady(view));
+    }
+
     private void run(boolean full) throws Exception {
         step("show window", this::open);
         projects();
@@ -590,6 +636,7 @@ public final class StudioWorkflow {
         deployment();
         scripts();
         maps();
+        guide();
         if (full) {
             equipment();
             export();

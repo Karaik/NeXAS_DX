@@ -85,8 +85,42 @@ public final class ConverterWorkflow {
         verify(main.getOutputField().isDisabled(), "Output lock");
         main.getLockOutPutPath().fire();
         verify(!main.getOutputField().isDisabled(), "Unlock");
-        main.getInputField().setText(directory.resolve("Editor").toString());
+    }
+
+    private static void folders(Path input, Path output) {
+        main.getInputField().setText(input.toString());
         main.getInputField().fireEvent(new ActionEvent());
+        main.getOutputField().setText(output.toString());
+        main.getOutputField().fireEvent(new ActionEvent());
+    }
+
+    private static void convert(Path input, Path output, boolean parse) throws Exception {
+        call(() -> { folders(input, output); return null; });
+        var state = main.getWorkspaceState();
+        waitFor(() -> !state.isScanning() && state.getCategories().size() == 1);
+        call(() -> {
+            var root = main.getRoot();
+            root.applyCss();
+            root.layout();
+            var list = (ListView<?>) root.lookup(parse ? ".binary-files" : ".json-files");
+            var expected = parse ? "Kou.waz" : "Kou.waz.json";
+            for (int i = 0; i < list.getItems().size(); i++) {
+                if (((Path) list.getItems().get(i)).getFileName().toString().equals(expected)) {
+                    list.getSelectionModel().select(i);
+                }
+            }
+            var run = (Button) root.lookup(".branch-selected");
+            verify(!run.isDisabled() && run.getText().equals(parse ? "Parse selected" : "Generate selected"), expected);
+            run.fire();
+            verify(state.isBusy(), "Missing conversion worker");
+            return null;
+        });
+        waitFor(() -> !state.isBusy());
+        call(() -> {
+            verify(main.getProgressLabel().getText().equals("1 converted"), main.getLogArea().getText());
+            shot(main.getRoot(), parse ? "workspace-parse" : "workspace-generate");
+            return null;
+        });
     }
 
     private static void showScript() throws Exception {
@@ -220,6 +254,20 @@ public final class ConverterWorkflow {
         Platform.startup(() -> Platform.setImplicitExit(false));
         try {
             call(() -> { show(); return null; });
+            var waz = Files.createDirectory(editor.resolve("WAZ"));
+            var json = Files.createDirectory(editor.resolve("JSON"));
+            var rebuilt = Files.createDirectory(editor.resolve("Generated"));
+            for (String file : List.of("Aki.waz", "Chris.waz", "Kou.waz", "Zako021a.waz")) {
+                Files.copy(Path.of("src/main/resources/game/bsdx/waz").resolve(file), waz.resolve(file));
+            }
+            convert(waz, json, true);
+            convert(json, rebuilt, false);
+            verify(Files.mismatch(waz.resolve("Kou.waz"), rebuilt.resolve("Kou.waz")) == -1, "WAZ changed");
+            call(() -> {
+                main.getLogArea().clear();
+                folders(editor, editor);
+                return null;
+            });
             waitFor(() -> !main.getWorkspaceState().isScanning() && main.getWorkspaceState().getCategories().size() == 3);
             call(() -> { showScript(); return null; });
             call(() -> { script(); return null; });
