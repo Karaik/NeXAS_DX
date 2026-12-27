@@ -1,0 +1,239 @@
+{
+  "scope": "Targeted smoke test of the final 05 (display ranks only changed since the Genha retest). No inputs during combat.",
+  "files": {
+    "BaldrSky.exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "f0bec432a432303e21d01fe13c20b9ce96aa6f351711df798f996967c60043d9"
+  },
+  "case": "frida-background-stage-nx1-ranks",
+  "manifest": "66c7553d92837f6520ca67991137d53535871662716cdc2ca1a41c3c3593ca35",
+  "projectSha256": "d3fec3ee70d646bd8ff1c329a317e660f1361310ccc9668531443496ed88ab71",
+  "exitCode": 0,
+  "foregroundSamples": 11167,
+  "ownForegroundSamples": 0,
+  "muted": 6667,
+  "plays": 6667,
+  "externalWrites": 0,
+  "privateGameRemoved": 6105893634,
+  "originalSaveUnchanged": true,
+  "exceptions": {
+    "system": 1
+  },
+  "recordedOption": true,
+  "stages": [
+    {
+      "slot": 10,
+      "menuNumber": 110,
+      "title": "拳闘祭",
+      "script": "HellEX010.bin",
+      "rank": 71,
+      "map": 434,
+      "player": 115,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2582,
+      "exitCounter": 2612,
+      "firstEnemyAttack": 255,
+      "radar": {
+        "enabled": true,
+        "name": "R_bhe_mapB06_SeaBase05.spm",
+        "visible": true,
+        "width": 96,
+        "height": 75
+      },
+      "firstCounter": 181,
+      "lastCounter": 2612,
+      "adjustedPositions": [
+        {
+          "slot": 3,
+          "x": 2134,
+          "y": 1551,
+          "requestedX": 2132,
+          "requestedY": 1544
+        },
+        {
+          "slot": 4,
+          "x": 2329,
+          "y": 1555,
+          "requestedX": 2332,
+          "requestedY": 1544
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          110,
+          2,
+          1778,
+          17,
+          17
+        ],
+        [
+          2,
+          109,
+          2,
+          1778,
+          15,
+          15
+        ],
+        [
+          3,
+          115,
+          2,
+          1778,
+          19,
+          19
+        ],
+        [
+          4,
+          104,
+          2,
+          1822,
+          18,
+          18
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 25,
+      "menuNumber": 125,
+      "title": "ねこフォース集合",
+      "script": "HellEX025.bin",
+      "rank": 72,
+      "map": 377,
+      "player": 124,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 2491,
+      "exitCounter": 2521,
+      "firstEnemyAttack": 263,
+      "radar": {
+        "enabled": true,
+        "name": "R_bhe_mapB06_Kouya03.spm",
+        "visible": true,
+        "width": 55,
+        "height": 75
+      },
+      "firstCounter": 181,
+      "lastCounter": 2521,
+      "adjustedPositions": [
+        {
+          "slot": 4,
+          "x": 1769,
+          "y": 2467,
+          "requestedX": 1770,
+          "requestedY": 2458
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          123,
+          0,
+          1874,
+          24,
+          24
+        ],
+        [
+          2,
+          124,
+          0,
+          1874,
+          15,
+          15
+        ],
+        [
+          3,
+          125,
+          0,
+          1874,
+          25,
+          25
+        ],
+        [
+          4,
+          126,
+          0,
+          1874,
+          24,
+          24
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    },
+    {
+      "slot": 50,
+      "menuNumber": 150,
+      "title": "双殻の最終防衛線",
+      "script": "HellEX050.bin",
+      "rank": 85,
+      "map": 422,
+      "player": 121,
+      "initialHp": 2000,
+      "endHp": 0,
+      "deathCounter": 3749,
+      "exitCounter": 3779,
+      "firstEnemyAttack": 245,
+      "radar": {
+        "enabled": true,
+        "name": "R_bhe_mapB06_Scrap08.spm",
+        "visible": true,
+        "width": 49,
+        "height": 75
+      },
+      "firstCounter": 181,
+      "lastCounter": 3779,
+      "adjustedPositions": [
+        {
+          "slot": 2,
+          "x": 1738,
+          "y": 5674,
+          "requestedX": 1740,
+          "requestedY": 5665
+        }
+      ],
+      "cpu": [
+        [
+          1,
+          121,
+          2,
+          2971,
+          27,
+          27
+        ],
+        [
+          2,
+          122,
+          2,
+          2975,
+          37,
+          37
+        ],
+        [
+          3,
+          124,
+          0,
+          2971,
+          24,
+          24
+        ],
+        [
+          4,
+          125,
+          0,
+          2979,
+          41,
+          41
+        ]
+      ],
+      "queued": 0,
+      "arrived": []
+    }
+  ]
+}
