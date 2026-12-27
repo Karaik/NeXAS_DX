@@ -105,12 +105,17 @@ class BheArenaAssetsTest {
         // A map preview (T_*.bmp) and the combat radar (R_*.spm) are
         // independent. Reuse the shipped geometry, with tiny stand-in PNG payloads.
         var catalog = StageMaps.all().stream().filter(entry -> StageMaps.isBhe(entry.id())).toList();
-        assertEquals(112, catalog.size());
+        assertEquals(114, catalog.size());
+        while (groups.getGroupList().size() < 35) groups.getGroupList().add(new MapGroupGrp.MapGroup());
+        var nativeMap = group("mapRoadARK_L01", false);
+        addObject(nativeMap, 43, 8, 107, 1);
+        Files.write(inherited.resolve("bhe_設置物.spm"), sprite());
         for (var entry : catalog) {
             while (groups.getGroupList().size() < entry.id()) groups.getGroupList().add(new MapGroupGrp.MapGroup());
             String resource = entry.resource();
-            group(resource, true);
-            Files.write(inherited.resolve(resource + ".map"), map("", ""));
+            var map = group(resource, true);
+            if (entry.id() == 506) addObject(map, 0, 0, 8, 148);
+            Files.write(inherited.resolve(resource + ".map"), map("", entry.id() == 507 ? "bhe_設置物.spm" : ""));
             String stem = resource.substring(4).toLowerCase(java.util.Locale.ROOT);
             String filename = "r_" + stem + ".spm";
             Files.copy(Path.of("src/main/resources/game/bhe/spm", filename), media.resolve(filename));
@@ -137,6 +142,50 @@ class BheArenaAssetsTest {
         }
         assertTrue(Files.exists(output.resolve("R_bhe_mapB06_NogamiN02 .spm")));
         assertFalse(Files.exists(output.resolve("RadarMap.spm")));
+    }
+
+    private void addObject(MapGroupGrp.MapGroup group, int page, int waz, int action, int flag) {
+        var item = new MapGroupGrp.Item();
+        item.setInt1(page);
+        item.setInt2(waz);
+        item.setInt3(action);
+        item.setInt4(flag);
+        group.getItems().add(item);
+        group.getArray1().get(0).getValues().add(action);
+    }
+
+    @Test
+    void rebindsOnlyTheKnownRoadarkObjectAndPreservesNativeGroups() throws Exception {
+        while (groups.getGroupList().size() < 35) groups.getGroupList().add(new MapGroupGrp.MapGroup());
+        var nativeMap = group("mapRoadARK_L01", false);
+        addObject(nativeMap, 43, 8, 107, 1);
+        nativeMap.getArray2().get(0).getValues().add(3);
+        while (groups.getGroupList().size() < 506) groups.getGroupList().add(new MapGroupGrp.MapGroup());
+        var gate = group("bhe_mapB06_HellGate02", true);
+        addObject(gate, 0, 0, 8, 148);
+        BheArenaAssets.bindRoadark(groups);
+        BheArenaAssets.bindRoadark(groups);
+        assertEquals(nativeMap.getItems(), gate.getItems());
+        assertEquals(nativeMap.getArray1(), gate.getArray1());
+        assertEquals(nativeMap.getArray2(), gate.getArray2());
+        assertEquals(nativeMap.getArray3(), gate.getArray3());
+        assertEquals("bhe_mapB06_HellGate02", gate.getGroupResourceName());
+        gate.getArray1().get(0).getValues().add(17);
+        gate.getItems().get(0).setInt3(44);
+        assertEquals(List.of(107), nativeMap.getArray1().get(0).getValues());
+        assertEquals(107, nativeMap.getItems().get(0).getInt3());
+        assertThrows(IOException.class, () -> BheArenaAssets.bindRoadark(groups));
+    }
+
+    @Test
+    void flattensOnlyTheCheckedHellGateLotusSprite() throws Exception {
+        var map = new MapData("test.map");
+        map.setSpriteMap("..\\..\\00：オブジェクト素材\\03：設置物\\bhe_設置物.spm");
+        assertTrue(BheArenaAssets.flattenLotusSprite(map));
+        assertEquals("bhe_設置物.spm", map.getSpriteMap());
+        assertFalse(BheArenaAssets.flattenLotusSprite(map));
+        map.setSpriteMap("../../other/bhe_設置物.spm");
+        assertThrows(IOException.class, () -> BheArenaAssets.flattenLotusSprite(map));
     }
 
     private Set<String> members() throws IOException {

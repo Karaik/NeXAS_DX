@@ -82,11 +82,25 @@ public final class GameLibrary {
         for (var entry : StageMaps.all()) {
             int id = entry.id();
             if (id >= mapGroups.getGroupList().size()) continue;
+            // Keep the 01-only copies out of the stage picker. Hell Gate II requires
+            // DX's ROADARK material table and III needs the flattened object SPM.
+            if (GameCompatibility.isHellGate(id)) {
+                if (!GameCompatibility.completeHellGate(mod, entry.resource())) continue;
+                if (id == 506 && !sameRoadark(mapGroups)) continue;
+            }
             var row = mapGroups.getGroupList().get(id);
             if (row.getExistFlag() == 0 || !entry.resource().equalsIgnoreCase(row.getGroupResourceName())) continue;
             if (row.getArray2().size() < seCount || source(entry.resource() + ".map", bmp) == null) continue;
             maps.put(id, new Arena(id, entry.english(), row.getGroupResourceName()));
         }
+    }
+
+    private static boolean sameRoadark(MapGroupGrp maps) {
+        var nativeMap = maps.getGroupList().get(35);
+        var gate = maps.getGroupList().get(506);
+        return nativeMap.getItems().size() == 1 && nativeMap.getItems().get(0).getInt3() == 107
+                && nativeMap.getItems().equals(gate.getItems()) && nativeMap.getArray1().equals(gate.getArray1())
+                && nativeMap.getArray2().equals(gate.getArray2()) && nativeMap.getArray3().equals(gate.getArray3());
     }
 
     private PacIndex source(String name, PacIndex fallback) {

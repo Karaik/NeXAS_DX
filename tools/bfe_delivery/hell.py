@@ -157,7 +157,7 @@ def se_group_count(patch):
         return count
 
 
-def map_rows(data):
+def map_rows(data, *, body=False):
     """Yield the enabled entries and array2 byte span without re-encoding CP932 strings."""
     pos = 4
     for index in range(uint(data, 0)):
@@ -170,6 +170,7 @@ def map_rows(data):
         end = data.index(0, pos)
         resource = data[pos:end].decode("cp932").casefold()
         pos = end + 1
+        body_start = pos + 4  # item count, items, then the three material vectors
         pos += 8 + uint(data, pos + 4) * 16
         occupied = False
         for bank in range(3):
@@ -182,7 +183,8 @@ def map_rows(data):
                 pos += 4 + length * 4
             if bank == 1:
                 se_span = offset, count, pos
-        yield index, resource, occupied, se_span
+        row = index, resource, occupied, se_span
+        yield (*row, (body_start, pos)) if body else row
     require(pos == len(data), "Truncated or trailing MapGroup.grp data")
 
 
@@ -201,7 +203,7 @@ def padded_maps(data, lanes):
     return bytes(result)
 
 
-def map_resources(data, first):
+def map_resources(data, first, *, lotus=False):
     """Locate only the eight resource slots, then the foreground and sprite map."""
     require(data.startswith(b"MAPDATA "), "Invalid BHE map")
     pos = data.index(0) + 1
@@ -230,9 +232,18 @@ def map_resources(data, first):
         pos += 4 + 12 * uint(data, pos)
     tail = data[pos:].split(b"\0")
     require(len(tail) == 3 and not tail[-1], "Invalid BHE map tail")
-    if slots:
+    sprite = tail[1].decode("cp932")
+    if lotus:
+        # Only HellGate03 has been checked against this exact installed SPM and its page 367.
+        expected = "../../00：オブジェクト素材/03：設置物/bhe_設置物.spm"
+        require(sprite.replace("\\", "/") == expected and "bhe_設置物.spm" in first.members,
+                "Unexpected HellGate03 sprite path")
+        sprite = "bhe_設置物.spm"
+        patched.extend(data[start:pos + len(tail[0]) + 1])
+        patched.extend(sprite.encode("cp932") + b"\0")
+    elif slots:
         patched.extend(data[start:])
-    return tail[0].decode("cp932").casefold(), tail[1].decode("cp932").casefold(), slots, patched
+    return tail[0].decode("cp932").casefold(), sprite.casefold(), slots, patched
 
 
 def sprite_images(data):
@@ -286,19 +297,23 @@ def arena_media(patch, resources=None, *, require_radars=False):
     # Old receipts have no radar layer. Every new roster must include all
     # selectable arenas. Validate only these maps, never unrelated SPMs.
     radars = require_radars or any(k.startswith("r_bhe_") and k.endswith(".spm") for k in patch.members)
+    from nightmare_maps import GATES, verify_gate_pack
     maps, sprites, slots, hashes = [], {}, {}, {}
     images = set()
+    gates = verify_gate_pack(patch)
     with ExitStack() as stack:
         first, *later = [Archive(checked(base.RELEASE / "game" / name), stack) for name in named.RENAMES.values()]
         mounted = set().union(*(pack.members.keys() for pack in (first, *later)))
         for index, resource, occupied, _ in map_rows(patch.read(MAP_GROUP)):
             # The named BHE import uses 372..507 for arenas. 508 is the black backdrop.
-            if index not in range(372, 508) or occupied or not resource.startswith("bhe_"):
+            gate = gates and index in GATES
+            if index not in range(372, 508) or (occupied and not gate) or not resource.startswith("bhe_"):
                 continue
             key = resource + ".map"
             require(key in first.members, f"Missing original arena: {key}")
-            fg, sprite, fixed, expected = map_resources(first.read(key), first)
+            fg, sprite, fixed, expected = map_resources(first.read(key), first, lotus=gate and index == 507)
             if (fg and fg not in first.members) or (sprite and sprite not in first.members):
+                require(not gate, f"Missing required Hell Gate arena media: {key}")
                 continue
             maps.append(index)
             if radars:

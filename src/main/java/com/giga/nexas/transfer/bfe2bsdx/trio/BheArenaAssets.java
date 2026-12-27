@@ -11,6 +11,8 @@ import com.giga.nexas.stage.compiler.StageMaps;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -37,15 +39,27 @@ final class BheArenaAssets {
 
             // DX indexes the SE lanes by the final SeGroup width even for a silent map.
             while (group.getArray2().size() < sounds) group.getArray2().add(new MapGroupGrp.IntArray());
-            if (!available.containsKey("T_" + name + ".bmp") || hasMaterialReferences(group)) continue;
+            boolean gate = id == 506 || id == 507;
+            if (id == 506) bindRoadark(maps);
+            if (id != 506 && hasMaterialReferences(group)) {
+                if (gate) throw new IOException("Unexpected Hell Gate materials " + id);
+                continue;
+            }
             Path source = available.get(name + ".map");
-            if (source == null) continue;
+            if (source == null || !available.containsKey("T_" + name + ".bmp")) {
+                if (gate) throw new IOException("Missing Hell Gate map or thumbnail " + id);
+                continue;
+            }
             var map = new MapDataParser().parse(Files.readAllBytes(source), name, ENCODING);
-            if (!present(available, map.getForegroundImage()) || !present(available, map.getSpriteMap())) continue;
+            boolean lotus = id == 507 && flattenLotusSprite(map);
+            if (!present(available, map.getForegroundImage()) || !present(available, map.getSpriteMap())) {
+                if (gate) throw new IOException("Missing Hell Gate foreground or sprite " + id);
+                continue;
+            }
             if (!map.getSpriteMap().isEmpty()) sprites.add(map.getSpriteMap());
             if (StageMaps.isBhe(id)) installRadar(id, name, originals, output);
 
-            if (flattenSlots(map, available)) {
+            if (flattenSlots(map, available) || lotus) {
                 Path target = output.resolve(source.getFileName());
                 new MapDataGenerator().generate(target.toString(), map, ENCODING);
             }
@@ -101,6 +115,61 @@ final class BheArenaAssets {
         String target = "R_" + resource + ".spm";
         if (Files.exists(output.resolve(target))) throw new IOException("Duplicate radar " + target);
         new SpmGenerator().generate(output.resolve(target).toString(), radar, ENCODING);
+    }
+
+    /** BHE #148 and DX #107 are ROADARK, the same six-phase security apparatus.
+     * The BHE materials contain page pairs and bank 197. DX must preload its own
+     * object, sprites, and sounds. Retain the Hell Gate name and geometry. */
+    static void bindRoadark(MapGroupGrp maps) throws IOException {
+        var nativeMap = maps.getGroupList().get(35);
+        var gate = maps.getGroupList().get(506);
+        if (!"mapRoadARK_L01".equalsIgnoreCase(nativeMap.getGroupResourceName())
+                || !"bhe_mapB06_HellGate02".equalsIgnoreCase(gate.getGroupResourceName())
+                || !object(nativeMap, 43, 8, 107, 1) || !hasMaterialReferences(nativeMap)) {
+            throw new IOException("Missing DX ROADARK map object or preload data");
+        }
+        if (nativeMap.getItems().equals(gate.getItems()) && nativeMap.getArray1().equals(gate.getArray1())
+                && nativeMap.getArray2().equals(gate.getArray2()) && nativeMap.getArray3().equals(gate.getArray3())) return;
+        // The legacy importer retained the first four fields of the five-word BHE row.
+        if (!object(gate, 0, 0, 8, 148) || !hasMaterialReferences(gate)) {
+            throw new IOException("Unknown Hell Gate object data");
+        }
+        var item = new MapGroupGrp.Item();
+        item.setInt1(43);
+        item.setInt2(8);
+        item.setInt3(107);
+        item.setInt4(1);
+        gate.setItems(new ArrayList<>(List.of(item)));
+        gate.setArray1(copyLanes(nativeMap.getArray1()));
+        gate.setArray2(copyLanes(nativeMap.getArray2()));
+        gate.setArray3(copyLanes(nativeMap.getArray3()));
+    }
+
+    private static boolean object(MapGroupGrp.MapGroup group, int page, int waz, int action, int flag) {
+        if (group.getItems().size() != 1) return false;
+        var item = group.getItems().get(0);
+        return item.getInt1() == page && item.getInt2() == waz && item.getInt3() == action && item.getInt4() == flag;
+    }
+
+    private static List<MapGroupGrp.IntArray> copyLanes(List<MapGroupGrp.IntArray> source) {
+        var copy = new ArrayList<MapGroupGrp.IntArray>(source.size());
+        for (var lane : source) {
+            var next = new MapGroupGrp.IntArray();
+            next.setValues(new ArrayList<>(lane.getValues()));
+            copy.add(next);
+        }
+        return copy;
+    }
+
+    /** HellGate03 places page 367 of a shared SPM. The editor's source path cannot be mounted in a PAC. */
+    static boolean flattenLotusSprite(MapData map) throws IOException {
+        String name = map.getSpriteMap().replace('\\', '/');
+        if ("bhe_設置物.spm".equals(name)) return false;
+        if (!"../../00：オブジェクト素材/03：設置物/bhe_設置物.spm".equals(name)) {
+            throw new IOException("Unexpected Hell Gate Lotus sprite path");
+        }
+        map.setSpriteMap("bhe_設置物.spm");
+        return true;
     }
 
     private static boolean hasMaterialReferences(MapGroupGrp.MapGroup group) {

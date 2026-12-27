@@ -148,7 +148,7 @@ class FormationPlacementTest {
             count++;
         }
         System.out.printf("Boss formation on %d BHE maps, flagged layouts %d -> %d%n", count, geometric, flagged);
-        assertEquals(112, count);
+        assertEquals(library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112, count);
         assertTrue(flagged <= 7 && geometric >= 62);
     }
 }

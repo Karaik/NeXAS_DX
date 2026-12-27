@@ -96,10 +96,10 @@ class TerrainLoadingTest {
         var archive = PacIndex.open(GAME.resolve("01ModBhe.pac"));
         for (var map : maps) {
             String name = map.key() + ".map";
-            check(archive.read(name), name);
+            check((library.mod().contains(name) ? library.mod() : archive).read(name), name);
             assertNotNull(library.terrain(map));
         }
-        assertEquals(112, maps.size());
+        assertEquals(library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112, maps.size());
         assertTrue(maps.stream().filter(m -> library.cachedTerrain(m.id()) != null).count() <= 8);
         var small = maps.get(0);
         var expected = library.terrain(small);

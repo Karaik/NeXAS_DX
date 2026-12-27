@@ -25,7 +25,8 @@ class GameCompatibilityTest {
         assertFalse(report.exportable());
         assertTrue(report.summary().contains("BaldrSky.exe"));
         assertThrows(IOException.class, () -> report.requireExport(101));
-        assertEquals(112, report.radars());
+        assertEquals(library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112, report.radars());
+        assertEquals(report.radars(), report.radarMaps());
         assertEquals(55, report.voiceGroups());
         assertTrue(report.foundClips() < report.registeredClips(), "A lone 05 lacks the BHE and Tooru banks");
         assertFalse(report.replayOption());

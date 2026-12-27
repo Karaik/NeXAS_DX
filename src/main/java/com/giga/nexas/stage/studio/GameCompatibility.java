@@ -94,8 +94,15 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         var voices = voices(mod, units, layers, warnings);
         checkMountOrder(game.resolve("Config.pac"), errors, warnings);
         int radars = 0, maps = 0;
+        boolean gates = hasHellGateOverlay(mod);
         for (var entry : StageMaps.all()) {
             if (!StageMaps.isBhe(entry.id())) continue;
+            if (isHellGate(entry.id())) {
+                if (!gates) continue;  // Legacy 01 contains unusable authoring paths for these maps.
+                if (!completeHellGate(mod, entry.resource())) {
+                    errors.add("Incomplete Hell Gate map or radar " + entry.id());
+                }
+            }
             maps++;
             // Map 470 really has a space before the extension. Never trim a resource key.
             String key = entry.resource();
@@ -109,6 +116,22 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
         return new GameCompatibility(image.capacity, count, players, image.stageLimit, image.paged, plugin && image.quickExit,
                 plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps, errors, warnings);
+    }
+
+    static boolean isHellGate(int id) { return id == 506 || id == 507; }
+
+    private static boolean hasHellGateOverlay(PacIndex mod) {
+        for (int id : List.of(506, 507)) {
+            String name = StageMaps.find(id).resource();
+            if (mod.contains(name + ".map") || mod.contains("R_" + name + ".spm")
+                    || mod.contains("R_" + name + ".png") || mod.contains("S_" + name + ".png")) return true;
+        }
+        return false;
+    }
+
+    static boolean completeHellGate(PacIndex mod, String name) {
+        return mod.contains(name + ".map") && mod.contains("R_" + name + ".spm")
+                && mod.contains("R_" + name + ".png") && mod.contains("S_" + name + ".png");
     }
 
     private static void checkMenu(PacIndex mod, int players, List<String> errors) {

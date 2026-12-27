@@ -46,11 +46,11 @@ class MapPickerTest {
                 var source = (ComboBox<?>) view.lookup("#map-source");
                 var search = (TextField) view.lookup("#map-search");
                 var choices = (ListView<?>) view.lookup("#map-list");
-                assertEquals(112, choices.getItems().size());
+                assertEquals(library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112, choices.getItems().size());
                 source.getSelectionModel().select(2);
                 assertEquals(70, choices.getItems().size());
                 source.getSelectionModel().select(0);
-                assertEquals(182, choices.getItems().size());
+                assertEquals(library.maps().size(), choices.getItems().size());
                 for (var map : library.maps()) {
                     search.setText(map.key());
                     assertFalse(choices.getItems().isEmpty());

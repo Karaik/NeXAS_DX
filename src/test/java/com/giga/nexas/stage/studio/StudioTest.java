@@ -156,8 +156,13 @@ class StudioTest {
             assertThrows(IllegalArgumentException.class, () -> library.map(373));
             return;
         }
-        assertEquals(182, library.maps().size());
-        assertEquals(112, library.maps().stream().filter(a -> a.id() >= 372).count());
+        int arenas = library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112;
+        assertEquals(70 + arenas, library.maps().size());
+        assertEquals(arenas, library.maps().stream().filter(a -> a.id() >= 372).count());
+        for (int id : java.util.List.of(506, 507)) {
+            if (arenas == 112) assertThrows(IllegalArgumentException.class, () -> library.map(id));
+            else assertNotNull(library.terrain(library.map(id)));
+        }
         for (var stage : example.stages()) {
             var map = library.map(stage.mapId());
             assertTrue(map.key().toLowerCase(java.util.Locale.ROOT).startsWith("bhe_"));
