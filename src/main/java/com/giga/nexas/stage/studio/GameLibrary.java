@@ -6,9 +6,7 @@ import com.giga.nexas.dto.bsdx.grp.parser.impl.MapGroupGrpParser;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.MekaGroupGrpParser;
 import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.io.BinaryReader;
-import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.StageMaps;
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import java.util.LinkedHashMap;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -49,6 +47,7 @@ public final class GameLibrary {
     private final Map<Integer, String> jpUnits = new ConcurrentHashMap<>();
     private final Map<Integer, Terrain> terrain = new ConcurrentHashMap<>();
     private final List<String> units;
+    private final GameCompatibility compatibility;
 
     public static GameLibrary open(Path directory) throws IOException {
         var root = Files.isRegularFile(directory.resolve("05ModBfe.pac")) ? directory : directory.resolve("game");
@@ -70,14 +69,8 @@ public final class GameLibrary {
         var mapGroups = (MapGroupGrp) new MapGroupGrpParser().parse(new BinaryReader(mod.read("MapGroup.grp"), ENCODING));
         var meka = (MekaGroupGrp) new MekaGroupGrpParser().parse(new BinaryReader(mod.read("MekaGroup.grp"), ENCODING));
         units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
-        // Older 123-ID installations can still open their original projects.
-        var supported = units.size() == BfeRoster.SHINDOU
-                ? HellPilotAi.mekaIds() : HellPilotAi.allIds();
-        for (int id : supported) {
-            if (units.size() <= id || !HellPilotAi.fileName(id).equalsIgnoreCase(units.get(id) + ".mek")) {
-                throw new IOException("The character mod does not match the roster at unit ID " + id);
-            }
-        }
+        // A mixed installation can be browsed. Publication always repeats these checks.
+        compatibility = GameCompatibility.inspect(game, mod, units);
         // MapGroup is sparse. Old character packs can advertise BHE maps while still
         // missing their resources or the SE lanes used by the native loader.
         int seCount = java.nio.ByteBuffer.wrap(mod.read("SeGroup.grp"))
@@ -110,6 +103,16 @@ public final class GameLibrary {
                 return name;
             }
         });
+    }
+
+    public GameCompatibility compatibility() { return compatibility; }
+
+    void requireExport(int lastStage) throws IOException {
+        for (var layer : visuals) layer.verifySource();
+        system.verifySource();
+        bmp.verifySource();
+        update.verifySource();
+        GameCompatibility.inspect(game, mod, units).requireExport(lastStage);
     }
 
     public Path game() { return game; }

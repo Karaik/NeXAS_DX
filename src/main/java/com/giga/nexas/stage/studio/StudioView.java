@@ -132,7 +132,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
                 item("Stage numbering…", files::numbering),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
-                new SeparatorMenuItem(), item("Recommended Equipment…", files::equipment),
+                new SeparatorMenuItem(), item("Game Compatibility…", files::compatibility),
+                item("Recommended Equipment…", files::equipment),
                 item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
         projectActions.getChildren().addAll(menu, button("Open", "Open project  Ctrl+O", files::open), save, undo, redo);
@@ -352,7 +353,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
             connect.setTooltip(new Tooltip(game.toString()));
             refresh(true);
-            message("Game connected    ·    " + data.maps().size() + " maps    ·    " + data.units().size() + " units", false);
+            var report = data.compatibility();
+            message(report.summary() + " · " + data.maps().size() + " maps · Project → Game Compatibility", !report.exportable());
         });
     }
 

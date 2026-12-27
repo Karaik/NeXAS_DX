@@ -191,6 +191,10 @@ final class StudioFiles {
             connect();
             return;
         }
+        if (!editor.library().compatibility().exportable()) {
+            compatibility();
+            return;
+        }
         var snapshot = editor.project();
         var dlg = this.<ButtonType>dialog("Export Stage Pack", 475);
         var modes = new ToggleGroup();
@@ -254,10 +258,44 @@ final class StudioFiles {
         });
     }
 
+    void compatibility() {
+        var data = editor.library();
+        if (data == null) {
+            editor.message("Connect a game folder first.", true);
+            return;
+        }
+        var state = data.compatibility();
+        var dialog = this.<ButtonType>dialog("Game Compatibility", 525);
+        var summary = new VBox(10, label(state.exportable() ? "Stage export available" : "Browse only", "scene-title"),
+                note(data.game().toString()), new Separator());
+        var details = new GridPane();
+        details.setHgap(32);
+        details.setVgap(9);
+        details.addRow(0, label("Executable / PAC", "subtle"), new Label(state.capacity() + " / " + state.units() + " units"));
+        details.addRow(1, label("Unit selection", "subtle"), new Label(state.players() + (state.paged() ? " slots · two pages" : " slots")));
+        details.addRow(2, label("Stage limit", "subtle"), new Label(state.stageLimit() == 0 ? "Unknown" : Integer.toString(state.stageLimit())));
+        details.addRow(3, label("BHE radar files", "subtle"), new Label(state.radars() + " / " + state.radarMaps() + " sets"));
+        details.addRow(4, label("Early exit", "subtle"), new Label(state.quickExit() ? "Available" : "Unavailable"));
+        details.addRow(5, label("Battle voice groups", "subtle"), new Label(Integer.toString(state.voiceGroups())));
+        summary.getChildren().add(details);
+        for (String message : state.errors()) summary.getChildren().add(style(note(message), "error"));
+        for (String message : state.warnings()) summary.getChildren().add(note(message));
+        summary.getChildren().add(note("Reconnect after changing game files. Export checks the installation again."));
+        var scroller = scroll(summary);
+        scroller.setPrefViewportHeight(Math.min(450, 320 + 32 * (state.errors().size() + state.warnings().size())));
+        dialog.getDialogPane().setContent(scroller);
+        dialog.getDialogPane().getButtonTypes().add(OK);
+        dialog.showAndWait();
+    }
+
     void equipment() {
         var game = editor.library();
         if (game == null) {
             editor.message("Connect the game before choosing equipment.", true);
+            return;
+        }
+        if (!game.compatibility().exportable()) {
+            compatibility();
             return;
         }
         var picker = new FileChooser();

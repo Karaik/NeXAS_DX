@@ -45,6 +45,8 @@ public final class StageExporter {
                 && game.units().size() < BfeRoster.CAPACITY) {
             throw new IllegalArgumentException("Stages after 139 require the matching 127-unit mod and game executable.");
         }
+        int lastStage = 100 + (append ? rows.size() : 0);
+        game.requireExport(lastStage);
         validateMapBounds(game, rows);
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
@@ -78,6 +80,7 @@ public final class StageExporter {
             }
             var archive = work.resolve("05ModBfe.pac");
             PacOverlay.write(game.mod(), archive, changes, retired);
+            game.requireExport(lastStage);
             return Files.move(archive, destination);
         } finally {
             release(work);
