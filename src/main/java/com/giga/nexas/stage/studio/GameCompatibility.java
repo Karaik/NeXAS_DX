@@ -20,7 +20,8 @@ import java.util.List;
 
 /** Diagnose the selected installation without launching it. Never infer EXE capabilities from a PAC count. */
 public record GameCompatibility(int capacity, int units, int players, int stageLimit, boolean paged,
-                                boolean quickExit, int voiceGroups, int radars, int radarMaps,
+                                boolean quickExit, boolean replayOption, int voiceGroups, int foundClips, int registeredClips,
+                                int radars, int radarMaps,
                                 List<String> errors, List<String> warnings) {
     private static final int GRID = 0x492600, SECTION = 0x2c8, TEXT_DELTA = 0x400c00;
     private static final int LEGACY = BfeRoster.SHINDOU;
@@ -44,6 +45,10 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     }
 
     static GameCompatibility inspect(Path game, PacIndex mod, List<String> units) {
+        return inspect(game, mod, units, List.of(mod));
+    }
+
+    static GameCompatibility inspect(Path game, PacIndex mod, List<String> units, List<PacIndex> layers) {
         var errors = new ArrayList<String>();
         var warnings = new ArrayList<String>();
         var image = executable(game.resolve("BaldrSky.exe"), errors);
@@ -61,7 +66,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             }
         }
         checkMenu(mod, players, errors);
-        int voices = voices(mod, units, warnings);
+        var voices = voices(mod, units, layers, warnings);
+        checkMountOrder(game.resolve("Config.pac"), errors, warnings);
         int radars = 0, maps = 0;
         for (var entry : StageMaps.all()) {
             if (!StageMaps.isBhe(entry.id())) continue;
@@ -77,7 +83,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         if (!image.paged && image.capacity != 0) warnings.add("Legacy single-page selection");
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
         return new GameCompatibility(image.capacity, count, players, image.stageLimit, image.paged, plugin && image.quickExit,
-                voices, radars, maps, errors, warnings);
+                plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps, errors, warnings);
     }
 
     private static void checkMenu(PacIndex mod, int players, List<String> errors) {
@@ -100,10 +106,28 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         }
     }
 
-    private static int voices(PacIndex mod, List<String> units, List<String> warnings) {
+    private static void checkMountOrder(Path config, List<String> errors, List<String> warnings) {
+        if (!Files.isRegularFile(config)) {
+            warnings.add("Config.pac missing · Cannot check game mount order");
+            return;
+        }
+        try {
+            var bytes = PacIndex.open(config).read("System.dat");
+            String names = String.join("\0", "Update", "Update2", "01ModBhe", "02ModBhe", "03ModBfe", "04ModBfe", "05ModBfe");
+            String data = "\0" + new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+            if (!data.contains("\0" + names + "\0")) errors.add("Config.pac does not mount the named MOD files in order");
+        } catch (IOException | RuntimeException e) {
+            errors.add("Cannot read the mount order in Config.pac");
+        }
+    }
+
+    private record Voices(int groups, int found, int registered) {}
+
+    private static Voices voices(PacIndex mod, List<String> units, List<PacIndex> layers, List<String> warnings) {
         try {
             var table = (BatVoiceGrp) new BatVoiceGrpParser().parse(new BinaryReader(mod.read("BatVoice.grp"), "windows-31j"));
             var banks = table.getVoiceList();
+            int found = 0, registered = 0;
             int expected = units.size() == MODERN ? 55 : 51;
             if (banks.size() != expected) warnings.add("Expected " + expected + " battle voice groups");
             for (int i = 30; i < Math.min(expected, banks.size()); i++) {
@@ -113,11 +137,23 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                 if (!code.equalsIgnoreCase(group.getCharacterCodeName()) || group.getVoices().isEmpty()) {
                     warnings.add("Check battle voice group " + i + " · " + code);
                 }
+                for (var voice : group.getVoices()) {
+                    if (voice.getExistFlag() == 0) continue;
+                    registered++;
+                    String file = voice.getVoiceFileName() + ".ogg";
+                    for (var layer : layers) {
+                        if (layer.contains(file)) {
+                            found++;
+                            break;
+                        }
+                    }
+                }
             }
-            return banks.size();
+            if (found != registered) warnings.add((registered - found) + " missing MOD voice files · Check 01, 03 and 05");
+            return new Voices(banks.size(), found, registered);
         } catch (IOException | RuntimeException e) {
             warnings.add("Cannot read BatVoice.grp");
-            return 0;
+            return new Voices(0, 0, 0);
         }
     }
 
@@ -133,7 +169,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         }
     }
 
-    private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit) {}
+    private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit, boolean replay) {}
 
     private static Image executable(Path file, List<String> errors) {
         try {
@@ -160,10 +196,14 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                     && branch(exe, 0x51f6c0, 5, true, true);
             if (count == MODERN && (!history || !paged || !quick)) errors.add("Incomplete 127-unit runtime");
             if (count != MODERN && count != LEGACY) errors.add("Unsupported BaldrSky.exe roster");
-            return new Image(count, players, history ? 256 : 139, paged, quick);
+            int capture = 0x44622d - TEXT_DELTA;
+            boolean original = exe.getInt(capture) == 0x34247c8d && exe.getShort(capture + 4) == (short) 0xa5f3;
+            boolean replay = quick && branch(exe, 0x44622d, 6, true, true) && exe.getInt(capture - 9) == 306;
+            if (!original && !replay) errors.add("Unknown replay snapshot layout");
+            return new Image(count, players, history ? 256 : 139, paged, quick, replay);
         } catch (IOException | RuntimeException ex) {
             errors.add("Missing or unrecognized BaldrSky.exe");
-            return new Image(0, 0, 0, false, false);
+            return new Image(0, 0, 0, false, false, false);
         }
     }
 

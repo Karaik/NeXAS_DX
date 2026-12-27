@@ -27,6 +27,8 @@ class GameCompatibilityTest {
         assertThrows(IOException.class, () -> report.requireExport(101));
         assertEquals(112, report.radars());
         assertEquals(55, report.voiceGroups());
+        assertTrue(report.foundClips() < report.registeredClips(), "A lone 05 lacks the BHE and Tooru banks");
+        assertFalse(report.replayOption());
     }
 
     @Test void actualGameAndIndependentHeaderDrift() throws Exception {
@@ -38,6 +40,8 @@ class GameCompatibilityTest {
         assertEquals(94, report.players());
         assertEquals(256, report.stageLimit());
         assertTrue(report.quickExit());
+        assertEquals(1029, report.registeredClips());
+        assertEquals(report.registeredClips(), report.foundClips());
         assertTrue(report.warnings().isEmpty(), report.warnings().toString());
         report.requireExport(256);
         assertThrows(IOException.class, () -> report.requireExport(257));
@@ -50,6 +54,24 @@ class GameCompatibilityTest {
             var rejected = GameCompatibility.inspect(temp, library.mod(), library.units());
             assertFalse(rejected.exportable(), "Accepted " + Integer.toHexString(site));
         }
+    }
+
+    @Test void replayExtensionAndConfigAreCheckedIndependently() throws Exception {
+        Path latest = Path.of("target/bfe-neko-builds/latest.json");
+        assumeTrue(Files.isRegularFile(latest) && Files.isRegularFile(GAME.resolve("05ModBfe.pac")));
+        var library = GameLibrary.open(GAME);
+        Path image = Path.of(new com.fasterxml.jackson.databind.ObjectMapper().readTree(latest.toFile()).get("exe").asText());
+        var exe = Files.copy(image, temp.resolve("BaldrSky.exe"));
+        var report = GameCompatibility.inspect(temp, library.mod(), library.units());
+        assertTrue(report.replayOption());
+        assertFalse(report.warnings().isEmpty());
+        byte[] bad = Files.readAllBytes(exe);
+        bad[0x44622e - 0x400c00] ^= 32;
+        Files.write(exe, bad);
+        assertFalse(GameCompatibility.inspect(temp, library.mod(), library.units()).exportable());
+        Files.copy(image, exe, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(temp.resolve("Config.pac"), "unknown");
+        assertFalse(GameCompatibility.inspect(temp, library.mod(), library.units()).exportable());
     }
 
     @Test void prior123ReleaseCanUseItsOwnStagesButNeverTheNewPac() throws Exception {

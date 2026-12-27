@@ -70,7 +70,7 @@ public final class GameLibrary {
         var meka = (MekaGroupGrp) new MekaGroupGrpParser().parse(new BinaryReader(mod.read("MekaGroup.grp"), ENCODING));
         units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
         // A mixed installation can be browsed. Publication always repeats these checks.
-        compatibility = GameCompatibility.inspect(game, mod, units);
+        compatibility = GameCompatibility.inspect(game, mod, units, visuals);
         // MapGroup is sparse. Old character packs can advertise BHE maps while still
         // missing their resources or the SE lanes used by the native loader.
         int seCount = java.nio.ByteBuffer.wrap(mod.read("SeGroup.grp"))
@@ -112,7 +112,7 @@ public final class GameLibrary {
         system.verifySource();
         bmp.verifySource();
         update.verifySource();
-        GameCompatibility.inspect(game, mod, units).requireExport(lastStage);
+        GameCompatibility.inspect(game, mod, units, visuals).requireExport(lastStage);
     }
 
     public Path game() { return game; }

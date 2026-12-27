@@ -20,6 +20,21 @@ def scene(slot):
 
 
 class StageTest(unittest.TestCase):
+    def test_native_set_twenty_addresses_skip_working_equipment_and_other_actors(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stagePresetRows:read}=require(process.argv[1]);
+const rows=read(127,x=>x);
+assert.equal(rows.length,10);
+assert.equal(rows[0].actor,103);
+assert.equal(rows[9].actor,112);
+assert.equal(rows[0].set20.length,14);
+assert.equal(rows[0].set20[0],103*4336+0x7C+19*208);
+assert.equal(rows[9].set20[13],112*4336+0x7C+19*208+13*4);
+assert.deepEqual(read(123,x=>x),[]);
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
     def test_direction_route_reaches_every_button_on_a_partial_page(self):
         script = r"""
 const assert=require('node:assert/strict');

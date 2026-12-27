@@ -63,7 +63,16 @@ function stageSummary(result) {
     allOpeningCpuActive:result.initial.filter(a=>a.team===2&&a.slot<100).every(a=>
       activity.some(item=>item.actor===a.actor&&item.slot===a.slot&&item.meka===a.meka&&item.cpuTicks>0))};
 }
-if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep};
+// 452F30 serializes the first 0x1080 bytes of each 4336-byte record verbatim.
+// Only read SET20's numeric IDs for the ten supported pilots. Never read names.
+function stagePresetRows(count, read) {
+  if(count!==127) return [];
+  return Array.from({length:10},(_,i)=>{
+    const actor=103+i,offset=actor*4336+0x7C+19*0xD0;
+    return {actor,set20:Array.from({length:14},(_,slot)=>read(offset+4*slot))};
+  });
+}
+if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep,stagePresetRows};
 
 let bgStageIndex=0, bgStageResult=null;
 function bgStagePlan() { return backgroundPlan.stages[bgStageIndex]; }
@@ -112,6 +121,10 @@ function bgStageMenu(menu) {
   // the actual menu row. Read their extents before letting the menu scroll.
   const players=bgPointer(0x875F54),endPlayers=bgPointer(0x875F58),player=bgU32(0x86CD54);
   stageAssert(!players.isNull()&&endPlayers.sub(players).toInt32()>=(player+1)*4336,'No selected player history');
+  if(bgStageIndex===0) {
+    const rows=stagePresetRows(endPlayers.sub(players).toInt32()/4336,offset=>players.add(offset).readS32());
+    if(rows.length) bgEmit('background_stage_presets',{rows});
+  }
   const history=[4224,4248].map(offset=>{
     const vector=players.add(player*4336+offset);
     return vector.add(16).readPointer().sub(vector.add(12).readPointer()).toInt32()/2;
