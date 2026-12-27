@@ -101,7 +101,7 @@ public final class GameLibrary {
             String filename = name + ".mek";
             if (!mod.contains(filename)) return name;
             try {
-                String original = new MekParser().parse(mod.read(filename), filename, ENCODING).getMekBasicInfo().getMekName();
+                String original = new MekParser().readBasicInfo(mod.read(filename), ENCODING).getMekName();
                 return original == null || original.isBlank() ? name : original;
             } catch (IOException | RuntimeException ignored) {
                 return name;
