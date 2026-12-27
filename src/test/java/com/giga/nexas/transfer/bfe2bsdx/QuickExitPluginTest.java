@@ -27,13 +27,23 @@ class QuickExitPluginTest {
         QuickExitPlugin.install(temp);
         var original = read(BASE.resolve("PlugIn.dat")).getData();
         var rows = read(temp.resolve("PlugIn.dat")).getData();
-        assertEquals(307, rows.size());
+        assertEquals(311, rows.size());
         assertEquals(original, rows.subList(0, 306));
         assertEquals("オーバーキラー", rows.get(36).get(6));
         assertEquals(List.of(1, 1, 1, 1, 1, 0, "自機の早期退場"), rows.get(306).subList(0, 7));
         var order = new ArrayList<>(read(temp.resolve("PlugInList.dat")).getData());
         assertEquals(List.of(36), order.get(36));
         assertEquals(List.of(306), order.remove(37));
+        for (int i = 0; i < 4; i++) {
+            assertEquals(List.of(307 + i), order.remove(37));
+            var item = rows.get(307 + i);
+            int price = i % 2 == 0 ? 500 : 1000;
+            assertEquals(List.of(1, 1, 0, 0, 0, price), item.subList(0, 6));
+            assertTrue(item.get(7).toString().contains(price + "コイン"));
+            var picture = ImageIO.read(temp.resolve("【" + item.get(6) + "】.png").toFile());
+            assertEquals(80, picture.getWidth());
+            assertEquals(60, picture.getHeight());
+        }
         assertEquals(read(BASE.resolve("PlugInList.dat")).getData(), order);
         assertFalse(Files.exists(temp.resolve("BQPlugInList.dat")));
         var icon = ImageIO.read(temp.resolve("【自機の早期退場】.png").toFile());

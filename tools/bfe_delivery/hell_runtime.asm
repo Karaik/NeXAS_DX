@@ -7,10 +7,15 @@
 .long exit_timer
 .long save_plugin
 .long record_exit
+.long combat_bonus
+.long check_price
+.long pay_coin
+.long account_cost
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.
-; Stock actors, party allies, previews and other modes retain native controls.
+; Extra Hell rows may include stock pilots. Their first attack uses the same
+; opening grace as an imported opponent. Allies and other modes stay native.
 attack_check:
     cmp dword ptr [0x86cd58], 6
     jne choose
@@ -23,6 +28,11 @@ attack_check:
     jz choose
     cmp dword ptr [eax + 0x1594], 2
     jne choose
+    cmp dword ptr [0xca7538], 100
+    jb check_import
+    cmp dword ptr [0xca7538], 256
+    jb grace
+check_import:
     mov eax, [eax + 0x158]
     test eax, eax
     jz choose
@@ -30,6 +40,7 @@ attack_check:
     sub eax, 103
     cmp eax, 23
     ja choose
+grace:
     cmp dword ptr [0x870ca0], 241
     jb hold_attack
     ; A zero-HP player can remain airborne while a combo resolves. Refuse
@@ -108,21 +119,46 @@ copy_plugins:
     ; 20 = ordinary item. Once the user selects OFF (08), keep that choice.
     mov dword ptr [esi + 1224], 0x26
 copy_ready:
-    mov ecx, 307
+    ; The four newly used slots used to contain padding (often 0x20).
+    ; A fresh slot must show a price, not silently unlock a bonus.
+    push eax
+    mov ecx, 4
+init_price:
+    mov eax, [esi + 1224 + ecx * 4]
+    and eax, 0x3f
+    cmp eax, 0x26
+    je init_next
+    cmp eax, 0x2a
+    je init_next
+    cmp eax, 0x1a
+    je init_next
+    mov dword ptr [esi + 1224 + ecx * 4], 0x1a
+init_next:
+    loop init_price
+    pop eax
+    mov ecx, 311
     ret
 
 ; The normal menu writes its 306 flags back six at a time (51F6D0).
 ; That loop must not run a 52nd time and touch the five spare slots.
-; Copy only the extra option and honour the native session-only flag.
+; Copy only the five extra options and honour the native session-only flag.
 ; The ES branch skips this site entirely.
 save_plugin:
     mov eax, [esi + 0x210]
     cmp eax, 0x8750e4
     jne save_done
-    mov eax, [eax + 1224]
-    test eax, 0x100
-    jnz save_done
-    mov [0x872f54], eax
+    push ecx
+    push edx
+    mov ecx, 5
+save_one:
+    mov edx, [eax + 1220 + ecx * 4]
+    test edx, 0x100
+    jnz save_next
+    mov [0x872f50 + ecx * 4], edx
+save_next:
+    loop save_one
+    pop edx
+    pop ecx
 save_done:
     mov eax, 8
     ret
@@ -164,6 +200,12 @@ record_exit:
     and ecx, 4
     or ecx, 0x4e580100
     mov [edi + 0x5bc], ecx
+    ; Keep NX1 intact. NX2 is an independent tag at seed + 2724.
+    push eax
+    call live_bonus_mask
+    or eax, 0x4e580200
+    mov [edi + 0x5b8], eax
+    pop eax
     xor ecx, ecx
     ret
 
@@ -182,4 +224,133 @@ replay_exit:
     ret
 legacy_exit:
     clc
+    ret
+
+; IDs 307..310 are paid +1000 HP, +1000 HP, +1 booster, +1 booster.
+; A menu item must be visible, purchased AND enabled. The native session flag
+; does not change the effective setting. Preserve EDX and ECX for callers.
+live_bonus_mask:
+    push ecx
+    push edx
+    mov ecx, 4
+    xor eax, eax
+mask_bit:
+    shl eax, 1
+    mov edx, [0x8755ac + ecx * 4]
+    and edx, 0x3f
+    cmp edx, 0x26
+    jne mask_next
+    inc eax
+mask_next:
+    loop mask_bit
+    pop edx
+    pop ecx
+    ret
+
+; At both 62D130 call sites ECX is the stats block and ESI is CUnit.
+; Adjust the supplied modifier once, never the already accumulated result.
+; 62D130 sets the base HP to 1000, and the stock extensions supply 0..1000.
+combat_bonus:
+    cmp dword ptr [esi + 32], 0
+    jne native_bonus
+    cmp dword ptr [esi + 40], 1
+    jne native_bonus
+    cmp byte ptr [0x86cd23], 0
+    jne native_bonus
+    cmp dword ptr [0x86cd58], 2
+    je native_bonus
+    cmp dword ptr [0x86cd5c], 1
+    je bonus_mode
+    cmp dword ptr [0x86cd5c], 4
+    jne native_bonus
+bonus_mode:
+    cmp dword ptr [0x86cd24], 0
+    jne replay_bonus
+    call live_bonus_mask
+    jmp apply_bonus
+replay_bonus:
+    mov eax, [0x8701d0]
+    xor eax, 0x4e580200
+    cmp eax, 15
+    ja native_bonus
+apply_bonus:
+    cmp dword ptr [esp + 8], 0
+    jne extra_boost
+    test al, 1
+    jz hp_second
+    add dword ptr [esp + 12], 1000
+hp_second:
+    test al, 2
+    jz native_bonus
+    add dword ptr [esp + 12], 1000
+    jmp native_bonus
+extra_boost:
+    test al, 4
+    jz boost_second
+    inc dword ptr [esp + 12]
+boost_second:
+    test al, 8
+    jz native_bonus
+    inc dword ptr [esp + 12]
+native_bonus:
+    jmp 0x624720
+
+; The normal Hell and Survival screens reset the transient Force counter.
+; Only the four new IDs use the persistent coin wallet (452EB0). Leave
+; the other prices and the entire Quest shop on their native accounts.
+check_price:
+    mov ebx, [ebp + 0x20c]
+    cmp ebx, 0x8750dc
+    jne price_ready
+    cmp edi, 307
+    jb price_ready
+    cmp edi, 310
+    ja price_ready
+    mov ebx, 0x875f78
+price_ready:
+    ret
+
+; At 51FC79 the native confirmation has already selected a valid table row.
+; Debit with the native coin routine to preserve the spending statistics.
+pay_coin:
+    mov edx, [edx + ecx + 0x14]
+    cmp eax, 0x8750dc
+    jne native_force
+    cmp ebx, 307
+    jb native_force
+    cmp ebx, 310
+    ja native_force
+    mov ecx, [edi + 0x210]
+    test dword ptr [ecx + ebx * 4], 0x10
+    jz cancel_payment
+    test edx, edx
+    jle cancel_payment
+    cmp [0x875f78], edx
+    jl cancel_payment
+    neg edx
+    push 0
+    push edx
+    mov ecx, 0x870ca8
+    call 0x452ed0
+    jmp 0x51fc7f
+native_force:
+    sub [eax], edx
+    jmp 0x51fc7f
+cancel_payment:
+    pop edi
+    pop esi
+    pop ebx
+    ret 4
+
+; Stock Force spent is tracked separately from coins.
+account_cost:
+    cmp ebx, 307
+    jb add_force
+    cmp ebx, 310
+    ja add_force
+    cmp dword ptr [edi + 0x20c], 0x8750dc
+    je cost_done
+add_force:
+    add [0x873814], eax
+cost_done:
     ret

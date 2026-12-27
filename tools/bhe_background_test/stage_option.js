@@ -3,7 +3,9 @@
 // and direction/confirm/cancel inputs are sent. The two flag banks are read-only.
 function pluginChoice(order,current,enabled,requested) {
   const target=order.indexOf(306),index=order.indexOf(current);
-  if(target<1||order[target-1]!==36||order[target+1]!==37||order.lastIndexOf(306)!==target||index<0)
+  const tail=order[target+1]===307?[307,308,309,310,37]:[37];
+  if(target<1||order[target-1]!==36||!tail.every((v,i)=>order[target+1+i]===v)||
+      order.lastIndexOf(306)!==target||index<0)
     throw new Error('Unrecognized quick-exit menu order');
   if(current!==306) return index<target?0x10:0x01;
   return enabled===requested?0x200:0x100;
@@ -25,9 +27,10 @@ function bgStageOption(sys,now,requested=backgroundPlan.quickExit==='on') {
     const cmd=[13,42].find(bgButtonAvailable);
     if(cmd===undefined) return true;
     const start=bgPointer(0xBE8864),end=bgPointer(0xBE8868);
-    stageAssert(bgPointer(0xBE8820).sub(bgPointer(0xBE881C)).toInt32()===307*80&&
-       !start.isNull()&&end.sub(start).toInt32()===303*4,'Quick-exit DATs are not mounted');
-    const order=Array.from({length:303},(_,i)=>start.add(4*i).readS32());
+    const rows=bgPointer(0xBE8820).sub(bgPointer(0xBE881C)).toInt32()/80;
+    stageAssert([307,311].includes(rows)&&!start.isNull()&&end.sub(start).toInt32()===(rows-4)*4,
+      'Quick-exit DATs are not mounted');
+    const order=Array.from({length:rows-4},(_,i)=>start.add(4*i).readS32());
     bgOption={order,requested,before:flag(0x8755AC),
       overKiller:bgU32(0x875174),changed:false,closing:false,wait:38,deadline:now+30000};
     bgCommand(sys,cmd);

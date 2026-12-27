@@ -10,7 +10,8 @@ BASE = 0xce1440
 SOURCE = Path(__file__).with_name("hell_runtime.asm")
 RESOURCE = SOURCE.resolve().parents[2] / "src/main/resources/exe/hell_runtime.hex"
 CODE = bytes.fromhex(RESOURCE.read_text("ascii"))
-GATE, WINS, ATTEMPTS, COPY_PLUGINS, EXIT_TIMER, SAVE_PLUGIN = struct.unpack_from("<6I", CODE)
+(GATE, WINS, ATTEMPTS, COPY_PLUGINS, EXIT_TIMER, SAVE_PLUGIN, RECORD,
+ BONUS, PRICE, PAY, ACCOUNT) = struct.unpack_from("<11I", CODE)
 
 
 def assemble():
@@ -81,6 +82,12 @@ class TestRuntime(unittest.TestCase):
         self.assertFalse(delayed(117, 2000))
         self.assertFalse(delayed(102, 182))
         self.assertFalse(delayed(127, 182))
+        for row in (99, 100, 167, 179, 193, 199, 200, 255, 256, 0xffffffff):
+            self.put(0xca7538, row)
+            for actor in (0, 18, 19, 25, 26):
+                self.assertEqual(delayed(actor, 240), 100 <= row < 256)
+                self.assertFalse(delayed(actor, 241))
+                self.assertFalse(delayed(actor, 1, team=1))
 
     def test_native_quick_exit_toggle_defaults_and_scope(self):
         machine, r = self.machine, self.reg
@@ -96,9 +103,9 @@ class TestRuntime(unittest.TestCase):
         for previous, expected in ((0, 0x26), (0x20, 0x26), (0x26, 0x26), (0x2a, 0x2a)):
             self.put(0x872f54, previous)
             invoke(COPY_PLUGINS, 0x872a8c)
-            self.assertEqual(machine.reg_read(r.UC_X86_REG_ECX), 307)
+            self.assertEqual(machine.reg_read(r.UC_X86_REG_ECX), 311)
             self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
-        self.put(0x872f58, 0x13572468)
+        self.put(0x872f68, 0x13572468)
         for block, active, expected in ((0x8750e4, 0x2a, 0x2a), (0x8750e4, 0x26, 0x26),
                                         (0x8750e4, 0x12a, 0x26), (0x874400, 0x2a, 0x26)):
             self.put(0x872f54, 0x26)
@@ -106,7 +113,7 @@ class TestRuntime(unittest.TestCase):
             self.put(block + 1224, active)
             self.assertEqual(invoke(SAVE_PLUGIN), 8)
             self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
-            self.assertEqual(machine.mem_read(0x872f58, 4), number(0x13572468))
+            self.assertEqual(machine.mem_read(0x872f68, 4), number(0x13572468))
         self.put(0x86cf88, 0x390000)
         for enabled, hp, expected in [(False, 0, 77), (True, 1, 77), (True, 0, 0xfffffc19)]:
             self.put(0x8755ac, 0x26 if enabled else 0x2a)
@@ -137,7 +144,7 @@ class TestRuntime(unittest.TestCase):
         machine, r = self.machine, self.reg
         save_seed, = struct.unpack_from("<I", CODE, 24)
         self.assertIn(save_seed, range(BASE + 28, BASE + len(CODE)))
-        self.assertLessEqual(len(CODE), 0x600 - 0x440)
+        self.assertLessEqual(len(CODE), 0x1000 - 0x440)
         seed = self.stack + 0x14  # CALL entered with ESP one word below the native function
         pilot = 0x390000
         self.put(0x86cf88, pilot)
@@ -174,7 +181,7 @@ class TestRuntime(unittest.TestCase):
             machine.reg_write(r.UC_X86_REG_ESI, 0x8750e4)
             call(save_seed)
             marker = 0x4e580100 | (choice & 4)
-            expected = raw[:36] + raw[:1224] + raw[1260:-4] + number(marker)
+            expected = raw[:36] + raw[:1224] + raw[1260:-8] + number(0x4e580200) + number(marker)
             self.assertEqual(expected, machine.mem_read(seed, 2732))
             self.assertEqual(number(0x13572468), machine.mem_read(seed + 2732, 4))
             self.assertEqual(0, machine.reg_read(r.UC_X86_REG_ECX))
@@ -185,6 +192,116 @@ class TestRuntime(unittest.TestCase):
                     for legacy in (0, 4, 0xffffffff, 0x4e580204):
                         self.assertEqual(timer(live, playback, legacy), 77)
                 self.assertEqual(timer(live, 0, marker), 0xfffffc19 if live & 4 else 77)
+
+    def test_paid_slots_start_locked_migrate_and_persist_without_writing_quest(self):
+        machine, r = self.machine, self.reg
+        def call(ip, esi):
+            self.put(self.stack, self.stop)
+            machine.reg_write(r.UC_X86_REG_ESI, esi)
+            machine.reg_write(r.UC_X86_REG_ESP, self.stack)
+            machine.emu_start(ip, self.stop, count=128)
+            self.assertEqual(machine.reg_read(r.UC_X86_REG_ESP), self.stack + 4)
+        for value in (0, 0x20, 0x1a, 0x26, 0x2a):
+            for i in range(4):
+                self.put(0x872f58 + 4 * i, value)
+            self.put(0x872f68, 1234)
+            call(COPY_PLUGINS, 0x872a8c)
+            self.assertEqual(machine.mem_read(0x872f58, 16), number(value if value >= 0x26 else 0x1a) * 4)
+            self.assertEqual(machine.mem_read(0x872f68, 4), number(1234))
+        machine.mem_write(0x8755b0, struct.pack('<4I', 0x26, 0x2a, 0x1a, 0x126))
+        self.put(0x390210, 0x873150)
+        call(SAVE_PLUGIN, 0x390000)
+        self.assertEqual(machine.mem_read(0x872f58, 16), number(0x2a) * 4)
+        self.put(0x390210, 0x8750e4)
+        call(SAVE_PLUGIN, 0x390000)
+        self.assertEqual(machine.mem_read(0x872f58, 16), struct.pack('<4I', 0x26, 0x2a, 0x1a, 0x2a))
+
+    def test_coin_balance_and_debit_use_the_normal_shop_without_changing_force(self):
+        m, r = self.machine, self.reg
+        menu = 0x360000
+        # The original helper subtracts coins and records the amount spent.
+        import keystone
+        stub = 'mov eax,[esp+4]; add [ecx+21200],eax; sub [0x873818],eax; ret 8'
+        m.mem_write(0x452ed0, bytes(keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32).asm(stub)[0]))
+        for item, wallet, expected in ((306, 0x8750dc, 0x8750dc), (311, 0x8750dc, 0x8750dc),
+                                       (310, 0x87383c, 0x87383c), (307, 0x8750dc, 0x875f78)):
+            self.put(menu + 524, wallet)
+            self.put(self.stack, self.stop)
+            m.reg_write(r.UC_X86_REG_EBP, menu)
+            m.reg_write(r.UC_X86_REG_EDI, item)
+            m.reg_write(r.UC_X86_REG_ESP, self.stack)
+            m.emu_start(PRICE, self.stop, count=32)
+            self.assertEqual(m.reg_read(r.UC_X86_REG_EBX), expected)
+        for balance, flags, accepted in ((499, 0x1a, False), (500, 0x1a, True), (999, 0x26, False)):
+            self.put(0x875f78, balance)
+            self.put(0x8755b0, flags)
+            self.put(0x8750dc, 123)
+            self.put(0x873818, 10)
+            self.put(0x873814, 9)
+            self.put(menu + 528, 0x8750e4)
+            self.put(0x370014, 500)
+            self.put(self.stack + 12, 0x51fc7f)
+            m.reg_write(r.UC_X86_REG_EBX, 307)
+            m.reg_write(r.UC_X86_REG_EDI, menu)
+            m.reg_write(r.UC_X86_REG_EAX, 0x8750dc)
+            m.reg_write(r.UC_X86_REG_ECX, 0x370000)
+            m.reg_write(r.UC_X86_REG_EDX, 0)
+            m.reg_write(r.UC_X86_REG_ESP, self.stack)
+            m.emu_start(PAY, 0x51fc7f, count=64)
+            self.assertEqual(m.reg_read(r.UC_X86_REG_ESP), self.stack if accepted else self.stack + 20)
+            self.assertEqual(m.mem_read(0x875f78, 4), number(balance - (500 if accepted else 0)))
+            self.assertEqual(m.mem_read(0x8750dc, 4), number(123))
+            self.assertEqual(m.mem_read(0x873818, 4), number(510 if accepted else 10))
+        self.put(self.stack, self.stop)
+        m.reg_write(r.UC_X86_REG_ESP, self.stack)
+        m.reg_write(r.UC_X86_REG_EDI, menu)
+        m.reg_write(r.UC_X86_REG_EBX, 307)
+        m.reg_write(r.UC_X86_REG_EAX, 500)
+        m.emu_start(ACCOUNT, self.stop, count=32)
+        self.assertEqual(m.mem_read(0x873814, 4), number(9))
+
+    def test_bonus_caps_and_playback_are_limited_to_the_players_two_modes(self):
+        m, r = self.machine, self.reg
+        unit = 0x390000
+        def bonus(field, outer=4, team=1, slot=0, preview=0, mode=6):
+            self.put(unit + 32, slot)
+            self.put(unit + 40, team)
+            self.put(0x86cd5c, outer)
+            self.put(0x86cd58, mode)
+            m.mem_write(0x86cd23, bytes([preview]))
+            m.mem_write(self.stack, struct.pack('<4I', self.stop, 3, field, (1000, 4)[field]))
+            m.reg_write(r.UC_X86_REG_ESI, unit)
+            m.reg_write(r.UC_X86_REG_ECX, 0x380400)
+            m.reg_write(r.UC_X86_REG_ESP, self.stack)
+            m.emu_start(BONUS, 0x624720, count=128)
+            self.assertEqual(m.reg_read(r.UC_X86_REG_EIP), 0x624720)
+            self.assertEqual(m.reg_read(r.UC_X86_REG_ECX), 0x380400)
+            self.assertEqual(m.reg_read(r.UC_X86_REG_ESP), self.stack)
+            return struct.unpack('<I', m.mem_read(self.stack+12, 4))[0] + (0 if field else 1000)
+        for mask in range(16):
+            for n in range(4):
+                self.put(0x8755b0+4*n, 0x26 if mask & (1 << n) else 0x1a)
+            expected = (2000 + 1000 * (mask & 3).bit_count(), 4 + (mask >> 2).bit_count())
+            self.put(0x86cd24, 0)
+            self.assertEqual((bonus(0), bonus(1)), expected)
+            self.assertEqual((bonus(0, 1, mode=3), bonus(1, 1, mode=3)), expected)
+            m.reg_write(r.UC_X86_REG_EDI, self.stack + 0x14)
+            m.reg_write(r.UC_X86_REG_ESI, 0x8750e4)
+            m.reg_write(r.UC_X86_REG_ECX, 306)
+            m.reg_write(r.UC_X86_REG_ESP, self.stack)
+            self.put(self.stack, self.stop)
+            m.emu_start(RECORD, self.stop, count=512)
+            tag = m.mem_read(self.stack + 0x14 + 2724, 4)
+            self.assertEqual(tag, number(0x4e580200 | mask))
+            m.mem_write(0x8701d0, bytes(tag))
+            self.put(0x86cd24, 1)
+            self.assertEqual((bonus(0), bonus(1)), expected)
+            self.put(0x8701d0, 0)
+            self.assertEqual((bonus(0), bonus(1)), (2000, 4))
+        self.put(0x86cd24, 0)
+        for excluded in [dict(team=2), dict(slot=1), dict(preview=1), dict(mode=2),
+                         dict(outer=0), dict(outer=2), dict(outer=3)]:
+            self.assertEqual((bonus(0, **excluded), bonus(1, **excluded)), (2000, 4))
 
     def test_extra_scores_are_sums_of_persisted_player_words(self):
         machine, r = self.machine, self.reg

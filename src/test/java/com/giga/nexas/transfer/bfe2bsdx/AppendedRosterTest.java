@@ -70,7 +70,9 @@ class AppendedRosterTest {
         byte[] next = BfeRoster.expand(source, 123, 127);
         int site = 0x44622d - 0x400c00;
         var view = ByteBuffer.wrap(next).order(ByteOrder.LITTLE_ENDIAN);
-        assertEquals(source.length, next.length);
+        assertEquals(0x492600 + view.getInt(0x2c8 + 16), next.length);
+        assertEquals(0x3d9000 + view.getInt(0x2c8 + 16), view.getInt(0x124));
+        assertTrue(next.length > source.length && next.length <= 0x492600 + 4096);
         assertEquals(0xe8, Byte.toUnsignedInt(next[site]));
         assertEquals(0x90, Byte.toUnsignedInt(next[site + 5]));
         assertEquals(view.getInt(0x492a40 + 24), 0x44622d + 5 + view.getInt(site + 1));

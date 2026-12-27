@@ -23,11 +23,18 @@ final class HellRuntime {
 
     private HellRuntime() {}
 
-    static void install(byte[] image) {
+    static byte[] install(byte[] selector) {
         byte[] code = program();
+        // Keep all additions in the existing .roster RX page. FileAlignment
+        // is 512 B, so the 1.08 image gains only as much as the code needs.
+        int rawSize = (ENTRY + code.length + 511) & ~511;
+        if (selector.length != SECTION + 0x600 || rawSize < 0x600 || rawSize > 4096) {
+            throw new IllegalStateException("Unexpected selector or runtime size");
+        }
+        byte[] image = Arrays.copyOf(selector, SECTION + rawSize);
         var exe = ByteBuffer.wrap(image).order(ByteOrder.LITTLE_ENDIAN);
         int start = SECTION + ENTRY;
-        if (image.length != SECTION + 0x600 || exe.getInt(SECTION) != 94
+        if (exe.getInt(0x124) != 0x3d9600 || exe.getInt(0x158) != 0x8e2000 || exe.getInt(SECTION) != 94
                 || exe.getInt(HEADER + 8) > ENTRY || exe.getInt(HEADER + 12) != 0x8e1000
                 || exe.getInt(HEADER + 16) != 0x600 || exe.getInt(HEADER + 20) != SECTION
                 || exe.getInt(HEADER + 36) != 0x60000020 || start + code.length > image.length
@@ -35,6 +42,8 @@ final class HellRuntime {
             throw new IllegalStateException("Expected a complete paged roster with free read-only code space");
         }
         exe.putInt(HEADER + 8, ENTRY + code.length);
+        exe.putInt(HEADER + 16, rawSize);
+        exe.putInt(0x124, 0x3d9000 + rawSize);
         exe.position(start).put(code);
         // CCpu's movement call at 6606A6 is not an attack. Only delay the two
         // attack/counter branches. Their original thiscall ABI is unchanged.
@@ -55,13 +64,21 @@ final class HellRuntime {
             throw new IllegalStateException("Unexpected replay equipment boundary");
         }
         install(exe, 0x44622d, "8d7c2434f3a5", true, 6);
+        // Keep the 1000 HP base and boost capacity separate from the two
+        // original expansion tracks. Only the player receives these bonuses.
+        install(exe, 0x62d1c1, "e85a75ffff", true, 7);
+        install(exe, 0x62d210, "e80b75ffff", true, 7);
+        install(exe, 0x52519a, "8b9d0c020000", true, 8);
+        install(exe, 0x51fc79, "8b540a142910", false, 9);
+        install(exe, 0x51fcfa, "010514388700", true, 10);
+        return image;
     }
 
     private static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
         int offset = va - 0x400c00;
         int target = exe.getInt(SECTION + ENTRY + index * 4);
         byte[] expected = HEX.parseHex(original);
-        if (target < ADDRESS + 28 || target >= 0xce1000 + exe.getInt(HEADER + 8)
+        if (target < ADDRESS + 11 * Integer.BYTES || target >= 0xce1000 + exe.getInt(HEADER + 8)
                 || !Arrays.equals(exe.array(), offset, offset + expected.length, expected, 0, expected.length)) {
             throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
         }

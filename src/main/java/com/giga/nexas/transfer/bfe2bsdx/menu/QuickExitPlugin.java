@@ -15,8 +15,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A free, independent combat option next to Over Killer in the standard Plug-In menu.
- * Keep every original ID including the off-list tutorial and the replay switch.
+/** Standard Plug-In additions. Preserve every original ID, the off-list tutorial
+ * and Quest's separate menu. The first option is free. The next four use coins.
  */
 public final class QuickExitPlugin {
     private static final Path BASE = Path.of("src/main/resources/game/bsdx/dat");
@@ -27,6 +27,13 @@ public final class QuickExitPlugin {
 
     // The game loads this CP932 file name directly from the plug-in caption.
     public static final String ICON = "【" + TITLE + "】.png";
+
+    public record Upgrade(String title, int coins, String change) {}
+    public static final List<Upgrade> UPGRADES = List.of(
+            new Upgrade("追加耐久ゲージ１", 500, "耐久力＋１０００"),
+            new Upgrade("追加耐久ゲージ２", 1000, "耐久力＋１０００"),
+            new Upgrade("追加ブースター１", 500, "ブースター＋１"),
+            new Upgrade("追加ブースター２", 1000, "ブースター＋１"));
 
     private QuickExitPlugin() {}
 
@@ -45,6 +52,17 @@ public final class QuickExitPlugin {
         plugins.addRow(List.of(1, 1, 1, 1, 1, 0, TITLE,
                 "自機の耐久力が０になると、@n追撃を待たずに退場します。"));
         menu.getData().add(after, new ArrayList<>(List.of(ID)));
+        // Distinct IDs let both upgrades stack and let either be turned off.
+        // On first load the runtime gives each new row native flags 0x1a
+        // (visible, locked, off). The Quest-specific list does not include them.
+        for (int i = 0; i < UPGRADES.size(); i++) {
+            var item = UPGRADES.get(i);
+            String detail = "地獄・サバイバルの自機のみ@n" + item.change()
+                    + "（重複可）@n購入価格　" + item.coins() + "コイン";
+            plugins.addRow(List.of(1, 1, 0, 0, 0, item.coins(), item.title(), detail));
+            menu.getData().add(after + 1 + i, new ArrayList<>(List.of(ID + 1 + i)));
+            writeUpgradeIcon(output.resolve("【" + item.title() + "】.png"), i >= 2, i % 2 + 1);
+        }
         write(io, output, "PlugIn.dat", plugins);
         write(io, output, "PlugInList.dat", menu);
         writeIcon(output.resolve(ICON));
@@ -79,6 +97,45 @@ public final class QuickExitPlugin {
             g.fillRect(9, 46, 62, 6);
             g.setColor(new Color(0xff5446));
             g.fillRect(10, 47, 3, 4);
+        } finally {
+            g.dispose();
+        }
+        try (var file = Files.newOutputStream(path, StandardOpenOption.CREATE_NEW);
+             var out = new MemoryCacheImageOutputStream(file)) {
+            if (!ImageIO.write(picture, "png", out)) throw new IOException("Cannot encode plug-in picture");
+        }
+    }
+
+    private static void writeUpgradeIcon(Path path, boolean thrust, int tier) throws IOException {
+        var picture = new BufferedImage(80, 60, BufferedImage.TYPE_INT_RGB);
+        var g = picture.createGraphics();
+        try {
+            g.setColor(new Color(0x0b1626));
+            g.fillRect(0, 0, 80, 60);
+            int bright = thrust ? 0xb7faff : 0x96ffcf;
+            int edge = thrust ? 0x058cc3 : 0x14ac79;
+            if (thrust) {
+                for (int x : new int[]{10, 28, 46}) {
+                    arrow(g, x, 10, edge);
+                    arrow(g, x, 7, bright);
+                }
+            } else {
+                g.setColor(new Color(edge));
+                g.fillRect(30, 8, 20, 33);
+                g.fillRect(21, 15, 38, 19);
+                g.setColor(new Color(bright));
+                g.fillRect(34, 11, 12, 27);
+                g.fillRect(26, 19, 28, 11);
+            }
+            for (int i = 0; i < 2; i++) {
+                int x = 10 + i * 31;
+                g.setColor(new Color(edge));
+                g.drawRect(x, 46, 28, 6);
+                if (i < tier) {
+                    g.setColor(new Color(bright));
+                    g.fillRect(x + 2, 48, 25, 3);
+                }
+            }
         } finally {
             g.dispose();
         }
