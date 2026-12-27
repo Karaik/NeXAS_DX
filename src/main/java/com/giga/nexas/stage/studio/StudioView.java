@@ -35,7 +35,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Stage window;
     private final StudioFiles files;
     private final Map<Integer, Image> portraits = new HashMap<>();
-    private final Map<Integer, Image> previews = new HashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "stage-assets");
         t.setDaemon(true);
@@ -234,7 +233,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         currentMap = -1;
         if (textOnly) {
             portraits.clear();
-            previews.clear();
             canvas = null;
             style(this, "sfw");
             table = new DeploymentTable(this);
@@ -338,7 +336,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             library = data;
             currentMap = -1;
             portraits.clear();
-            previews.clear();
             connect.setText("●  Connected");
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
             connect.setTooltip(new Tooltip(game.toString()));
@@ -373,15 +370,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             }
         }
         return right < left ? null : new WritableImage(pixels, left, top, right - left + 1, bottom - top + 1);
-    }
-
-    Image preview(int mapId) {
-        if (sfw() || library == null) return null;
-        if (!previews.containsKey(mapId)) {
-            try { previews.put(mapId, image(library.preview(library.map(mapId)))); }
-            catch (IOException ignored) { previews.put(mapId, null); }
-        }
-        return previews.get(mapId);
     }
 
     private static Image image(byte[] bytes) {

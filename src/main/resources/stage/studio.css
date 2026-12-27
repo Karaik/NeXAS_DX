@@ -133,6 +133,26 @@
 .source-code .content { -fx-padding: 16 18; -fx-background-radius: 7; }
 .script-editor .viewport { -fx-background-color: transparent; }
 
+#map-list, #map-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0 2;
+    -fx-graphic-text-gap: 0;
+}
+#map-list .map-choice {
+    -fx-background-color: -nx-subtle;
+    -fx-text-fill: -nx-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 6 8;
+}
+#map-list .map-choice.active, #map-list .map-choice:hover {
+    -fx-text-fill: -nx-accent;
+    -fx-background-color: -nx-selected;
+}
+#map-list .map-choice:focused, #map-list:focused .list-cell:filled:selected .map-choice {
+    -fx-border-color: -nx-accent;
+}
+
 /* Text-only layout leaves more vertical space for source at laptop resolutions. */
 .sfw .top-bar { -fx-padding: 9 14; }
 .sfw .sidebar { -fx-pref-width: 232; }
