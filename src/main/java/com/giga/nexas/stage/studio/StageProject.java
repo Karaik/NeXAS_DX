@@ -36,10 +36,16 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
         stages = List.copyOf(stages);
     }
 
-    public static StageProject example() throws IOException {
+    private static StageProject sample;
+
+    public static synchronized StageProject example() throws IOException {
+        if (sample != null) return sample;
         try (var in = StageProject.class.getResourceAsStream("/stage/overdrive.json")) {
             if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
-            return decode(JSON.readTree(in));
+            // Jackson hands us mutable nested lists. Freeze them before sharing the bundled example.
+            var project = decode(JSON.readTree(in));
+            sample = project.withStages(project.stages().stream().map(stage -> new StageEdit(stage).freeze()).toList());
+            return sample;
         }
     }
 

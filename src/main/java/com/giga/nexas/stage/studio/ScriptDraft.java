@@ -27,6 +27,7 @@ final class ScriptDraft {
 
     private final HellStage original;
     private final EnumMap<Language, Source> sources = new EnumMap<>(Language.class);
+    private final EnumMap<Language, String> initial = new EnumMap<>(Language.class);
     private Language language;
 
     ScriptDraft(HellStage stage) {
@@ -41,18 +42,22 @@ final class ScriptDraft {
 
     void reset() {
         sources.clear();
-        sources.put(language, new Source(original, language.render(original)));
+        sources.put(language, new Source(original, canonical(language)));
     }
 
     Language language() { return language; }
     String text() { return sources.get(language).text(); }
 
+    private String canonical(Language value) {
+        return initial.computeIfAbsent(value, key -> key.render(original));
+    }
+
     boolean hasEdits(String current) {
-        var source = sources.get(language);
-        if (!text().equals(current) || !original.equals(source.stage())) return true;
-        // Switching languages can retain a comment-only draft with an identical stage.
-        return sources.entrySet().stream().anyMatch(entry ->
-                !entry.getValue().text().equals(entry.getKey().render(original)));
+        if (!current.equals(canonical(language))) return true;
+        // A comment in the inactive language also needs protection when moving to another stage.
+        var other = language == Language.HIGH ? Language.LOW : Language.HIGH;
+        var source = sources.get(other);
+        return source != null && !source.text().equals(canonical(other));
     }
 
     HellStage check(String current) throws IOException {
@@ -61,9 +66,12 @@ final class ScriptDraft {
 
     void convert(Language to, String current) throws IOException {
         if (to == language) return;
-        HellStage parsed = check(current);
+        // A previously converted source was already checked. Never bypass parsing a new draft.
+        HellStage parsed = text().equals(current) ? sources.get(language).stage() : check(current);
         Source target = sources.get(to);
-        if (target == null || !target.stage().equals(parsed)) target = new Source(parsed, to.render(parsed));
+        if (target == null || !target.stage().equals(parsed)) {
+            target = new Source(parsed, parsed.equals(original) ? canonical(to) : to.render(parsed));
+        }
         sources.put(language, new Source(parsed, current));
         sources.put(to, target);
         language = to;

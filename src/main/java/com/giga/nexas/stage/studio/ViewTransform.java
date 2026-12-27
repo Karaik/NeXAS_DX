@@ -5,8 +5,8 @@ final class ViewTransform {
     double width, height;
     double x, y, scale = 1;
 
-    double px(int world) { return (world - x) * scale + width / 2; }
-    double py(int world) { return (world - y) * scale + height / 2; }
+    double px(double world) { return (world - x) * scale + width / 2; }
+    double py(double world) { return (world - y) * scale + height / 2; }
     double wx(double pixel) { return (pixel - width / 2) / scale + x; }
     double wy(double pixel) { return (pixel - height / 2) / scale + y; }
 
