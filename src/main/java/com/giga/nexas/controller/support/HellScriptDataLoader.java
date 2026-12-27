@@ -7,6 +7,7 @@ import com.giga.nexas.dto.ResponseDTO;
 import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ public class HellScriptDataLoader {
         Path hellBinPath = session.resolveReadPath(HELL_BIN_FILE)
                 .orElseThrow(() -> new IllegalStateException("Missing " + HELL_BIN_FILE));
 
-        Dat hellConfig = (Dat) parse(hellConfigPath, charset).getData();
+        Dat hellConfig = HellStageCompiler.parseMenu(hellConfigPath);
         Bin hellBin = (Bin) parse(hellBinPath, charset).getData();
 
         List<HellStageDescriptor> result = new ArrayList<>();
@@ -79,7 +80,7 @@ public class HellScriptDataLoader {
     /**
      * 从 `Hell.bin` 字符串表推导实际子脚本文件名。
      */
-    private String resolveStageScriptFileName(List<String> strings, int stageIndex) {
+    static String resolveStageScriptFileName(List<String> strings, int stageIndex) {
         int stringIndex = stageIndex + HELL_BIN_STRING_OFFSET;
         if (stringIndex < 0 || stringIndex >= strings.size()) {
             return null;
@@ -88,7 +89,14 @@ public class HellScriptDataLoader {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        return raw.toLowerCase(Locale.ROOT).endsWith(".bin") ? raw : raw + ".bin";
+        raw = raw.strip();
+        String file = raw.toLowerCase(Locale.ROOT).endsWith(".bin") ? raw : raw + ".bin";
+        // Never expose the symbol table or the dispatcher itself as an editable stage script.
+        if (file.contains("/") || file.contains("\\") || file.contains(":")
+                || "__GLOBAL.bin".equalsIgnoreCase(file) || HELL_BIN_FILE.equalsIgnoreCase(file)) {
+            return null;
+        }
+        return file;
     }
 
     /**

@@ -58,13 +58,16 @@ public class HellEditorReferenceService {
             throw new IllegalArgumentException("BSDX overlay session is required.");
         }
 
-        List<MekaLookupEntry> mekaEntries = loadMekaEntries(session, charset);
+        // A flat editing folder can include just one catalog. Missing map art must not hide unit names.
+        List<MekaLookupEntry> mekaEntries = session.exists(MEKA_GROUP_FILE)
+                ? loadMekaEntries(session, charset) : List.of();
         Map<Integer, MekaLookupEntry> mekaByIndex = new LinkedHashMap<>();
         for (MekaLookupEntry entry : mekaEntries) {
             mekaByIndex.put(entry.getMekaIndex(), entry);
         }
 
-        List<MapLookupEntry> mapEntries = loadMapEntries(session, charset);
+        List<MapLookupEntry> mapEntries = session.exists(MAP_GROUP_FILE)
+                ? loadMapEntries(session, charset) : List.of();
         Map<Integer, MapLookupEntry> mapById = new LinkedHashMap<>();
         for (MapLookupEntry entry : mapEntries) {
             mapById.put(entry.getMapId(), entry);

@@ -239,8 +239,8 @@ public final class HellStageCompiler {
         return parseMenu(folder.resolve(MENU)).getData().size() > SLOT_COUNT;
     }
 
-    private static Dat parseMenu(Path path) throws IOException {
-        // 通用 DAT 解码器按列定义循环到 EOF，空列或错误的列类型无法推进读取位置。
+    /** 工坊与 Hell Script 共用实际的 23 列菜单校验。行数取决于调用方的追加或覆盖模式。 */
+    public static Dat parseMenu(Path path) throws IOException {
         byte[] bytes = Files.readAllBytes(path);
         ByteBuffer header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
         int columns = DESCRIPTION + 1;
@@ -255,6 +255,11 @@ public final class HellStageCompiler {
             }
         }
         return new DatParser().parse(bytes, MENU, CHARSET.name());
+    }
+
+    /** 对旧编辑器生成的覆盖层也核对每个关卡分支的实际调用目标。 */
+    public static void verifyDispatch(Bin dispatch, int count) throws IOException {
+        HellDispatch.verify(dispatch, count);
     }
 
     private static Dat loadMenu(Path path, boolean append) throws IOException {

@@ -7,13 +7,18 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
@@ -28,9 +33,8 @@ import java.util.function.Supplier;
  */
 public class HellMekaLookupController {
 
-    private static final String DEFAULT_HINT_TEXT = "Click an enemy type field first, then double-click a meka row to fill it.";
-    private static final String ACTIVE_SLOT_FIELD_STYLE = "-fx-background-color: #fff7d6; -fx-border-color: #f0a500; -fx-border-width: 1.4;";
-    private static final String ACTIVE_SLOT_NAME_STYLE = "-fx-background-color: #fff7d6;";
+    private static final String DEFAULT_HINT_TEXT = "Select an enemy type, then double-click a unit or press Enter.";
+    private static final String ACTIVE_SLOT = "hell-active-slot";
 
     private final TableView<MekaLookupEntry> mekaLookupTable;
     private final TextField mekaLookupFilterField;
@@ -45,7 +49,6 @@ public class HellMekaLookupController {
     private final SortedList<MekaLookupEntry> sortedMekaEntries = new SortedList<>(filteredMekaEntries);
 
     private TextField activeEnemyTypeField;
-    private int activeSlotIndex = -1;
 
     public HellMekaLookupController(
             TableView<MekaLookupEntry> mekaLookupTable,
@@ -111,7 +114,7 @@ public class HellMekaLookupController {
      */
     public void refreshMekaLookupFilter() {
         String filter = mekaLookupFilterField.getText();
-        String keyword = filter == null ? "" : filter.trim().toLowerCase();
+        String keyword = filter == null ? "" : filter.trim().toLowerCase(Locale.ROOT);
         filteredMekaEntries.setPredicate(entry -> keyword.isEmpty() || entry.getSearchText().contains(keyword));
     }
 
@@ -132,7 +135,7 @@ public class HellMekaLookupController {
         fileColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().getMekFileName()));
         fileColumn.setPrefWidth(160);
 
-        mekaLookupTable.getColumns().setAll(idColumn, nameColumn, codeColumn, fileColumn);
+        mekaLookupTable.getColumns().setAll(List.of(idColumn, nameColumn, codeColumn, fileColumn));
         mekaLookupTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         mekaLookupTable.setPlaceholder(new Label("No meka reference data loaded."));
         mekaLookupTable.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
@@ -140,8 +143,14 @@ public class HellMekaLookupController {
         sortedMekaEntries.comparatorProperty().bind(mekaLookupTable.comparatorProperty());
         mekaLookupTable.setItems(sortedMekaEntries);
         mekaLookupTable.setOnMouseClicked(event -> {
-            if (event.getClickCount() >= 2) {
+            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
                 fillFocusedEnemyTypeFromLookup();
+            }
+        });
+        mekaLookupTable.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                fillFocusedEnemyTypeFromLookup();
+                event.consume();
             }
         });
     }
@@ -152,22 +161,28 @@ public class HellMekaLookupController {
             TextField field = enemyTypeFields.get(i);
             field.textProperty().addListener((obs, oldValue, newValue) -> refreshEnemyTypeName(slotIndex));
             field.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
-                if (isFocused) {
-                    activeEnemyTypeField = field;
-                    activateSlotHighlight(slotIndex);
-                    mekaLookupHintLabel.setText(buildFocusedHint(slotIndex));
-                    syncLookupSelectionToEnemyTypeField(field);
-                }
+                if (isFocused) selectSlot(slotIndex);
+            });
+            field.setOnAction(event -> {
+                selectSlot(slotIndex);
+                mekaLookupTable.requestFocus();
+                if (mekaLookupTable.getSelectionModel().isEmpty()) mekaLookupTable.getSelectionModel().selectFirst();
             });
         }
         mekaLookupHintLabel.setText(DEFAULT_HINT_TEXT);
+    }
+
+    private void selectSlot(int slotIndex) {
+        activeEnemyTypeField = enemyTypeFields.get(slotIndex);
+        activateSlotHighlight(slotIndex);
+        mekaLookupHintLabel.setText(buildFocusedHint(slotIndex));
+        syncLookupSelectionToEnemyTypeField(activeEnemyTypeField);
     }
 
     /**
      * 给指定 slot 增加高亮，其它 slot 去掉高亮。
      */
     private void activateSlotHighlight(int slotIndex) {
-        activeSlotIndex = slotIndex;
         for (int i = 0; i < enemyTypeFields.size(); i++) {
             boolean active = i == slotIndex;
             applySlotHighlight(i, active);
@@ -178,14 +193,16 @@ public class HellMekaLookupController {
         if (slotIndex < 0 || slotIndex >= enemyTypeFields.size()) {
             return;
         }
-        TextField typeField = enemyTypeFields.get(slotIndex);
-        typeField.setStyle(active ? ACTIVE_SLOT_FIELD_STYLE : "");
-        if (slotIndex < enemyTypeNameLabels.size()) {
-            enemyTypeNameLabels.get(slotIndex).setStyle(active ? ACTIVE_SLOT_NAME_STYLE : "");
-        }
+        highlight(enemyTypeFields.get(slotIndex), active);
+        if (slotIndex < enemyTypeNameLabels.size()) highlight(enemyTypeNameLabels.get(slotIndex), active);
         if (enemyCountFields != null && slotIndex < enemyCountFields.size()) {
-            enemyCountFields.get(slotIndex).setStyle(active ? ACTIVE_SLOT_FIELD_STYLE : "");
+            highlight(enemyCountFields.get(slotIndex), active);
         }
+    }
+
+    private void highlight(Node node, boolean active) {
+        node.getStyleClass().remove(ACTIVE_SLOT);
+        if (active) node.getStyleClass().add(ACTIVE_SLOT);
     }
 
     /**
@@ -195,13 +212,12 @@ public class HellMekaLookupController {
         for (int i = 0; i < enemyTypeFields.size(); i++) {
             applySlotHighlight(i, false);
         }
-        activeSlotIndex = -1;
         activeEnemyTypeField = null;
         mekaLookupHintLabel.setText(DEFAULT_HINT_TEXT);
     }
 
     private String buildFocusedHint(int slotIndex) {
-        return "Filling enemy slot " + slotIndex + ". Double-click a meka row to fill this slot.";
+        return "Enemy slot " + slotIndex + " · Double-click a unit or press Enter to fill this slot.";
     }
 
     private void fillFocusedEnemyTypeFromLookup() {

@@ -101,6 +101,21 @@ class HellEditorReferenceServiceTest {
         }
     }
 
+    @Test
+    void incompleteReferenceFoldersStillOfferTheAvailableCatalog(@org.junit.jupiter.api.io.TempDir Path root)
+            throws Exception {
+        Path maps = Files.createDirectory(root.resolve("maps"));
+        Path units = Files.createDirectory(root.resolve("units"));
+        copyRequired(maps, GAME_GRP_DIR.resolve("MapGroup.grp"));
+        copyRequired(units, GAME_GRP_DIR.resolve("MekaGroup.grp"));
+        var onlyMaps = service.loadReferenceData(BsdxOverlayResourceSession.open(maps), CHARSET);
+        var onlyUnits = service.loadReferenceData(BsdxOverlayResourceSession.open(units), CHARSET);
+        Assertions.assertFalse(onlyMaps.getMapEntries().isEmpty());
+        Assertions.assertTrue(onlyMaps.getMekaEntries().isEmpty());
+        Assertions.assertTrue(onlyUnits.getMapEntries().isEmpty());
+        Assertions.assertFalse(onlyUnits.getMekaEntries().isEmpty());
+    }
+
     /**
      * 把指定资源复制到测试平铺目录。
      */
@@ -115,8 +130,8 @@ class HellEditorReferenceServiceTest {
      * 清理测试目录。
      */
     private void deleteRecursively(Path root) throws Exception {
-        Files.walk(root)
-                .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                .forEach(path -> path.toFile().delete());
+        try (var paths = Files.walk(root)) {
+            for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+        }
     }
 }

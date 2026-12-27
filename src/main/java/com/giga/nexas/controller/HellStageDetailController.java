@@ -9,7 +9,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 
@@ -46,6 +48,10 @@ public class HellStageDetailController {
 
     private final IntSupplier stageCountSupplier;
     private final BiConsumer<Integer, HellStageDescriptor> statusBarUpdater;
+
+    private List<String> savedFields = List.of();
+    private String defaultAppendTitle = "";
+    private boolean hasStage;
 
     public HellStageDetailController(
             TextField titleField,
@@ -103,10 +109,9 @@ public class HellStageDetailController {
         }
 
         HellStageMetadataDraft draft = HellStageMetadataDraft.fromStage(stage);
+        mekaLookupController.clearActiveEnemySlotHighlight();
         setMetadataEditorDisabled(false);
         titleField.setText(nullToEmpty(draft.getTitle()));
-        scriptLabel.setText(stage.getScriptFileName() == null ? "-" : stage.getScriptFileName());
-        layerLabel.setText(formatLayer(stage));
         mapField.setText(formatInteger(draft.getMapId()));
         hellLevelField.setText(formatInteger(draft.getHellLevel()));
         shopField.setText(formatInteger(draft.getShopId()));
@@ -116,12 +121,57 @@ public class HellStageDetailController {
         fillSlotFields(enemyTypeFields, draft.getEnemyTypes());
         fillSlotFields(enemyCountFields, draft.getEnemyCounts());
         mekaLookupController.refreshAllEnemyTypeNames();
-        mapPreviewController.refreshMapSection(stage.getMapId());
-        refreshAppendStageArea(stage);
+        hasStage = true;
+        updateSavedFields(stage, false);
+    }
 
+    /** Compare raw input so that an incomplete number also counts as a pending edit. */
+    public boolean hasMetadataDraft() {
+        return hasStage && !savedFields.equals(fieldValues());
+    }
+
+    public boolean hasAppendTitleDraft() {
+        return hasStage && !Objects.equals(defaultAppendTitle, appendTitleField.getText());
+    }
+
+    public boolean hasEditedTitle() {
+        return hasStage && !Objects.equals(savedFields.get(0), titleField.getText());
+    }
+
+    private List<String> fieldValues() {
+        List<String> values = new ArrayList<>(HellConfigLayout.COLUMN_COUNT);
+        values.add(titleField.getText());
+        values.add(descriptionArea.getText());
+        values.add(hellLevelField.getText());
+        values.add(mapField.getText());
+        values.add(shopField.getText());
+        values.add(portraitField.getText());
+        values.add(balloonField.getText());
+        enemyTypeFields.forEach(field -> values.add(field.getText()));
+        enemyCountFields.forEach(field -> values.add(field.getText()));
+        return values;
+    }
+
+    public void metadataSaved(HellStageDescriptor stage) {
+        updateSavedFields(stage, hasAppendTitleDraft());
+    }
+
+    private void updateSavedFields(HellStageDescriptor stage, boolean keepAppendTitle) {
+        savedFields = fieldValues();
+        mapPreviewController.refreshMapSection(stage.getMapId());
+        refreshAppendStageArea(stage, keepAppendTitle);
+        updateSource(stage);
+    }
+
+    /** Updating a BIN source must never replace uncommitted metadata. */
+    public void updateSource(HellStageDescriptor stage) {
+        scriptLabel.setText(stage.getScriptFileName() == null ? "-" : stage.getScriptFileName());
+        layerLabel.setText(formatLayer(stage));
         openScriptButton.setDisable(stage.getScriptFileName() == null);
         saveMetadataButton.setDisable(false);
-        appendStageButton.setDisable(stage.getScriptFileName() == null);
+        boolean noCopy = stage.getActiveScriptPath() == null || stageCountSupplier.getAsInt() >= HellConfigLayout.MAX_STAGES;
+        appendStageButton.setDisable(noCopy);
+        appendTitleField.setDisable(noCopy);
         statusBarUpdater.accept(stageCountSupplier.getAsInt(), stage);
     }
 
@@ -170,6 +220,9 @@ public class HellStageDetailController {
     }
 
     private void clearForm() {
+        hasStage = false;
+        savedFields = List.of();
+        defaultAppendTitle = "";
         titleField.setText("");
         scriptLabel.setText("-");
         layerLabel.setText("-");
@@ -192,15 +245,19 @@ public class HellStageDetailController {
         statusBarUpdater.accept(stageCountSupplier.getAsInt(), null);
     }
 
-    private void refreshAppendStageArea(HellStageDescriptor stage) {
-        String blueprintText = String.format("%03d %s", stage.getIndex(), stage.getTitle());
-        appendBlueprintLabel.setText(blueprintText);
-        appendTitleField.setDisable(false);
-        appendTitleField.setText(nullToEmpty(stage.getTitle()) + " Copy");
-        appendScriptHintLabel.setText(
-                "A new mod script file will be generated automatically from blueprint "
-                        + nullToEmpty(stage.getScriptFileName()) + "."
-        );
+    private void refreshAppendStageArea(HellStageDescriptor stage, boolean keepAppendTitle) {
+        appendBlueprintLabel.setText(String.format("%03d %s", stage.getIndex(), stage.getTitle()));
+        defaultAppendTitle = nullToEmpty(stage.getTitle()) + " Copy";
+        if (!keepAppendTitle) appendTitleField.setText(defaultAppendTitle);
+        if (stageCountSupplier.getAsInt() >= HellConfigLayout.MAX_STAGES) {
+            appendScriptHintLabel.setText("Stage limit reached (" + HellConfigLayout.MAX_STAGES + ").");
+        } else if (stage.getActiveScriptPath() == null) {
+            appendScriptHintLabel.setText("The blueprint script is missing.");
+        } else {
+            appendScriptHintLabel.setText("Copies the current fields and " + stage.getScriptFileName()
+                    + " into a new stage. Stages above " + HellConfigLayout.LEGACY_STAGES
+                    + " require the matching 127-unit game executable.");
+        }
     }
 
     private void clearAppendStageArea() {

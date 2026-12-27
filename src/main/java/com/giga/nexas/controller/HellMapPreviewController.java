@@ -5,6 +5,7 @@ import com.giga.nexas.controller.model.HellEditorReferenceData;
 import com.giga.nexas.controller.model.MapLookupEntry;
 import com.giga.nexas.controller.model.MapPreviewDescriptor;
 import com.giga.nexas.controller.support.HellEditorReferenceService;
+import com.giga.nexas.controller.support.HellEditorUi;
 import com.giga.nexas.controller.support.HellMapPreviewChooser;
 import javafx.scene.Cursor;
 import javafx.scene.control.Alert;
@@ -12,10 +13,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
@@ -43,6 +41,8 @@ public class HellMapPreviewController {
     private final ImageView mapPreviewImageView;
     private final Label mapPreviewStatusLabel;
     private StackPane previewPane;
+    private double originalMinimumHeight;
+    private double originalPreferredHeight;
     private boolean sfw;
     private Integer selectedMap;
     private final TextField stageMapField;
@@ -86,6 +86,12 @@ public class HellMapPreviewController {
      */
     public void setup() {
         previewPane = (StackPane) mapPreviewImageView.getParent();
+        originalMinimumHeight = previewPane.getMinHeight();
+        originalPreferredHeight = previewPane.getPrefHeight();
+        stageMapField.setOnAction(event -> showEnteredMap());
+        stageMapField.focusedProperty().addListener((property, before, focused) -> {
+            if (!focused && !stageMapField.isDisabled()) showEnteredMap();
+        });
         mapPreviewImageView.setPreserveRatio(true);
         mapPreviewImageView.setFitHeight(MAP_PREVIEW_FIXED_HEIGHT);
         mapPreviewImageView.setFitWidth(0);
@@ -109,6 +115,16 @@ public class HellMapPreviewController {
         });
     }
 
+    private void showEnteredMap() {
+        String text = stageMapField.getText();
+        try {
+            int id = Integer.parseInt(text == null ? "" : text.strip());
+            if (selectedMap == null || selectedMap != id) refreshMapSection(id);
+        } catch (NumberFormatException ex) {
+            resetMapDisplay("Enter a map number.");
+        }
+    }
+
     public void setSfw(boolean enabled) {
         if (sfw == enabled) return;
         sfw = enabled;
@@ -119,8 +135,8 @@ public class HellMapPreviewController {
             previewPane.setPrefHeight(36);
         } else {
             previewPane.getChildren().add(0, mapPreviewImageView);
-            previewPane.setMinHeight(320);
-            previewPane.setPrefHeight(320);
+            previewPane.setMinHeight(originalMinimumHeight);
+            previewPane.setPrefHeight(originalPreferredHeight);
             if (selectedMap != null) refreshMapSection(selectedMap);
             else clearMapPreview("Select a stage to inspect the current map.");
         }
@@ -173,7 +189,7 @@ public class HellMapPreviewController {
                 return;
             }
 
-            mapPreviewImageView.setImage(toFxImage(preview));
+            mapPreviewImageView.setImage(HellEditorUi.preview(preview));
             mapPreviewImageView.setManaged(true);
             mapPreviewImageView.setVisible(true);
             mapPreviewStatusLabel.setManaged(false);
@@ -232,33 +248,15 @@ public class HellMapPreviewController {
         }
         stageMapField.setText(Integer.toString(mapEntry.getMapId()));
         refreshMapSection(mapEntry.getMapId());
-        editorStatusLabel.setText(
+        HellEditorUi.status(editorStatusLabel,
                 "Selected map " + mapEntry.getMapId() + " (" + nullToEmpty(mapEntry.getGroupResourceName())
-                        + "). Click Save Metadata to persist."
-        );
-        editorStatusLabel.setStyle("-fx-text-fill: #e65100;");
-    }
-
-    /**
-     * 把 BufferedImage 转成 JavaFX Image。
-     */
-    private Image toFxImage(BufferedImage image) {
-        WritableImage fxImage = new WritableImage(image.getWidth(), image.getHeight());
-        PixelWriter writer = fxImage.getPixelWriter();
-        for (int y = 0; y < image.getHeight(); y++) {
-            for (int x = 0; x < image.getWidth(); x++) {
-                writer.setArgb(x, y, image.getRGB(x, y));
-            }
-        }
-        return fxImage;
+                        + "). Save metadata to apply it.", HellEditorUi.WARNING);
     }
 
     private void showInfo(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
         Window owner = mapPreviewStatusLabel.getScene() == null ? null : mapPreviewStatusLabel.getScene().getWindow();
-        if (owner != null) {
-            alert.initOwner(owner);
-        }
+        HellEditorUi.attach(alert, owner);
         alert.setTitle(title);
         alert.setHeaderText(title);
         alert.showAndWait();

@@ -65,10 +65,24 @@ class HellScriptDataLoaderTest {
             Assertions.assertEquals(45, noi.getMapId());
             Assertions.assertEquals("Hell100：ノイ.bin", noi.getScriptFileName());
         } finally {
-            Files.walk(flattenedRoot)
-                    .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                    .forEach(path -> path.toFile().delete());
+            try (var paths = Files.walk(flattenedRoot)) {
+                for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            }
         }
+    }
+
+    @Test
+    void malformedHeadersAreRejectedBeforeTheGenericDatReaderStarts(@org.junit.jupiter.api.io.TempDir Path root)
+            throws Exception {
+        copyMinimalFlatResource(root, GAME_BIN_DIR.resolve("Hell.bin"));
+        Path table = root.resolve("HellConfig.dat");
+        Files.write(table, new byte[4]);
+        var session = BsdxOverlayResourceSession.open(root);
+        Assertions.assertThrows(java.io.IOException.class, () -> loader.loadStages(session, CHARSET));
+        var columns = java.util.Arrays.copyOf(Files.readAllBytes(GAME_DAT_DIR.resolve("HellConfig.dat")), 96);
+        columns[8] = 9;
+        Files.write(table, columns);
+        Assertions.assertThrows(java.io.IOException.class, () -> loader.loadStages(session, CHARSET));
     }
 
     /**
