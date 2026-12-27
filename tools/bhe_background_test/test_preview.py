@@ -93,6 +93,61 @@ class MenuPreviewTests(unittest.TestCase):
         tracker.consume({'type': 'background_preview_focus', **focus})
         return {'type': 'background_preview_selected', **focus}
 
+    def lingering_fixture(self, track=True, exit_only=False):
+        preview = self.module()
+        plan = preview.make_preview_plan(105, [16] if exit_only else [16, 17], track_lingering=track)
+        tracker = preview.PreviewEvidence(plan)
+        key = dict(index=0, meka=105, weapon=16)
+        focus = dict(**key, command=374, descriptor="0x1", preview="0x2", variant=0)
+        start = dict(meka=105, weapon=16, variant=0, actor="0x3", tick=50, startSeq=7, requestSeq=3)
+        for event in (dict(type="background_preview_begin", **key), dict(type="background_preview_focus", **focus),
+                      dict(type="background_preview_selected", **focus),
+                      dict(type="actor_menu_request", tick=49, requestSeq=3, **focus),
+                      dict(type="gameplay_start", previewMode=1, **start),
+                      dict(type="actor_menu_matched_start", **start)):
+            tracker.consume(event)
+        release = dict(type="gameplay_release_or_cancel", tick=66, requestSeq=3, meka=105, actor="0x3",
+                       active=16, previewMode=1, tama=1, script=0)
+        check = dict(type="background_preview_objects", **key, tick=100, actor="0x3", enemy="0x4",
+                     playerActive=-1, enemyActive=-1, script=0, tama=1, objects=[[5, 330]], since=82)
+        return tracker, release, check
+
+    def test_lingering_requires_a_real_release_and_matching_persistent_object(self):
+        for mutation in ({"objects": [[5, 331]]}, {"actor": "0x12"}, {"script": 1}, {"tama": 2},
+                         {"playerActive": 16}, {"enemyActive": 55}, {"since": 42}, {"tick": 90}):
+            tracker, release, check = self.lingering_fixture()
+            self.assertIsNone(tracker.consume(check))
+            tracker.consume(release)
+            self.assertIsNone(tracker.consume(dict(check, **mutation)))
+        tracker, release, check = self.lingering_fixture(False)
+        tracker.consume(release)
+        self.assertIsNone(tracker.consume(check))
+        self.assertEqual(tracker.results[0]["status"], "waiting")
+
+    def test_released_is_not_ready_and_a_new_start_or_terminal_exit_is_required(self):
+        tracker, release, check = self.lingering_fixture(exit_only=True)
+        tracker.consume(release)
+        self.assertEqual("released", tracker.consume(check)["status"])
+        self.assertNotIn("ready", tracker.results[0]["chain"])
+        tracker.consume(dict(type="background_complete", previewMenuExited=True))
+        self.assertEqual("lingering", tracker.results[0]["status"])
+        self.assertEqual("menu_exit", tracker.results[0]["confirmedBy"])
+        tracker, release, check = self.lingering_fixture()
+        tracker.consume(release)
+        tracker.consume(check)
+        key = dict(index=1, meka=105, weapon=17)
+        focus = dict(**key, command=375, descriptor="0x5", preview="0x2", variant=0)
+        start = dict(meka=105, weapon=17, variant=0, actor="0x3", tick=112, startSeq=8, requestSeq=4)
+        for event in (dict(type="background_preview_begin", **key), dict(type="background_preview_focus", **focus),
+                      dict(type="background_preview_selected", **focus),
+                      dict(type="actor_menu_request", tick=111, requestSeq=4, **focus),
+                      dict(type="gameplay_start", previewMode=1, **start)):
+            tracker.consume(event)
+        self.assertEqual("released", tracker.results[0]["status"])
+        tracker.consume(dict(type="actor_menu_matched_start", **start))
+        self.assertEqual("lingering", tracker.results[0]["status"])
+        self.assertEqual("next_start", tracker.results[0]["confirmedBy"])
+
     def test_source_complete_chain_requires_confirmed_real_focus_and_independent_start_seq(self):
         tracker = self.tracker([14, 0])
         tracker.consume({'type': 'gameplay_observer_error', 'invalidatedRequestSeq': None})

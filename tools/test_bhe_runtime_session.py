@@ -1655,6 +1655,13 @@ console.log('native structures preserved');
         self.assertEqual([], list((second / "game").iterdir()))
         self.assertEqual(b"new resources", self.pac.read_bytes())
         self.assertEqual(1, batch.transfers)
+        self.assertTrue(harness.game_copies_reclaimed(first, state1, self.runtime))
+        self.assertTrue(harness.game_copies_reclaimed(second, state2, self.runtime))
+        state2["input_copy_cleanup"]["removed"].pop()
+        harness.write_json(second / "state.json", state2)
+        self.assertFalse(harness.game_copies_reclaimed(first, state1, self.runtime))
+        state1["input_copy_cleanup"]["transferred_to"] = first.name
+        self.assertFalse(harness.game_copies_reclaimed(first, state1, self.runtime))
 
     def test_reuse_rejects_mutated_game_or_new_artifact_and_incomplete_cleanup(self):
         case = self.prepare("one")

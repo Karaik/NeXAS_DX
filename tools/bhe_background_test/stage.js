@@ -284,6 +284,7 @@ function bgStageChooseActor(sys,now) {
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
+  if(backgroundPlan.replay_slot&&bgCrossUi(sys,now)) return;
   if(stage==='boot'||stage==='hell_start_focus') bgHellUiDecision(sys,now);
   else if(stage==='hell_setup_wait') {
     if(backgroundPlan.quickExit&&bgStageOption(sys,now)) return;
@@ -480,6 +481,15 @@ function bgStageObserve() {
         const weapon=this.context.ebx.toInt32(),counter=bgU32(0x870CA0);
         stageAssert(weapon>=0&&actor.add(0x18DC).readS32()===weapon,'Unexpected enemy START');
         if(++item.starts===1) item.firstStart=counter;
+        // Count actual committed actions, including repeated use of the same
+        // weapon. Distance here is a launch distance, not proof of a hit.
+        const target=bgPointer(0x86CF88);
+        if(counter-bgStageResult.firstCounter<=600&&!target.isNull()) {
+          const dx=actor.add(0xA0).readS32()-target.add(0xA0).readS32();
+          const dy=actor.add(0xA4).readS32()-target.add(0xA4).readS32();
+          item.openingStarts=(item.openingStarts||0)+1;
+          if(dx*dx+dy*dy>=250*250) item.distantStarts=(item.distantStarts||0)+1;
+        }
         if(!item.weapons.includes(weapon)) {
           item.weapons.push(weapon);
           bgEmit('background_stage_start',{slot:item.slot,meka:item.meka,weapon,counter,actor:item.actor});
@@ -517,6 +527,9 @@ function bgStageInput() {
     }
     stageAssert(own.toString()===r.player,'Hell player changed');
     r.playerHp=own.add(0x161C).readS32();
+    if(r.firstDamageCounter===undefined&&r.playerHp<r.initial.find(a=>a.actor===r.player).hp)
+      r.firstDamageCounter=counter;
+    if(counter-r.firstCounter===600) r.hpAt600=r.playerHp;
     if(r.playerHp===0&&r.playerDeathCounter===null) r.playerDeathCounter=counter;
     if((counter-r.firstCounter)%15===0) {
       const actors=bgHellReadActors();
@@ -552,6 +565,7 @@ function bgStageFinish(reason) {
 function bgStagePoll(now) {
   if(bgStats.stage==='completed') return;
   stageAssert(now<bgHellState.deadline,'Hell stage timeout at '+bgStats.stage);
+  if(backgroundPlan.replay_slot&&bgCrossPoll(now)) return;
   if(bgStats.stage==='stage_battle') {
     const r=bgStageResult;
     if(backgroundPlan.frames>0&&r.lastCounter-r.firstCounter>=backgroundPlan.frames) {
@@ -569,4 +583,5 @@ function bgStagePoll(now) {
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_stages') {
   bgHellState={deadline:bgStarted+120000,decisionFrame:-1,command:-1,inputCheck:null};
   bgStageObserve();
+  if(backgroundPlan.replay_slot) bgCrossObserve();
 }

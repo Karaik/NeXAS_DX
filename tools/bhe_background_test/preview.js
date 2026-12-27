@@ -31,6 +31,48 @@ function bgPreviewLeaveEquipment(sys, menu, now) {
   bgTemplatePulse(0x200, sameEquipment, 'preview_leaving');
 }
 
+// Only inspect the live list for a specifically pinned persistent action.
+// Sampling happens on the game's own menu tick. An incomplete list gives no evidence.
+function bgPreviewObjects(item) {
+  const pair = backgroundPlan.object_checks?.[String(item.identity.weapon)];
+  if (!pair) return;
+  const tick = bgU32(0x879A5C);
+  if (tick === item.lastSample) return;
+  item.lastSample = tick;
+  const player = bgPointer(0x86CF88), preview = bgPointer(0x86CE14);
+  const enemy = preview.add(0x144).readPointer();
+  const tama = bgU32(0x86CE8C), script = bgU32(0x86CEA8);
+  if (player.isNull() || enemy.isNull() || tama < 1 || tama > 64 || script !== 0 ||
+      player.add(0x18DC).readS32() !== -1 || enemy.add(0x18DC).readS32() !== -1 ||
+      preview.add(0x150).readPointer().toString() !== item.focus.descriptor) {
+    item.since = undefined;
+    return;
+  }
+  const head = bgPointer(0x86CE88), objects = [];
+  if (head.isNull()) return;
+  let node = head.readPointer();
+  while (!node.isNull() && !node.equals(head) && objects.length < tama) {
+    const object = node.add(8).readPointer();
+    if (object.isNull()) return;
+    objects.push([object.add(0x15B8).readU32(), object.add(0x15BC).readU32()]);
+    node = node.readPointer();
+  }
+  if (!node.equals(head) || objects.length !== tama || !objects.some(([g, a]) => g === pair[0] && a === pair[1])) {
+    item.since = undefined;
+    if (item.lastMismatch === undefined || tick - item.lastMismatch >= 180) {
+      item.lastMismatch = tick;
+      bgEmit('menu_object_sample', {...item.identity, tick, objects, tama, script});
+    }
+    return;
+  }
+  if (item.since === undefined) item.since = tick;
+  if (tick - item.since >= 15 && (item.reported === undefined || tick - item.reported >= 30)) {
+    item.reported = tick;
+    bgEmit('background_preview_objects', {...item.identity, tick, since: item.since,
+      actor: player.toString(), enemy: enemy.toString(), playerActive: -1, enemyActive: -1, script, tama, objects});
+  }
+}
+
 function bgPreviewTick(sys, now) {
   const menu = bgTemplateEquipmentMenu();
   if (bgStats.stage === 'preview_leaving' ||
@@ -53,7 +95,7 @@ function bgPreviewTick(sys, now) {
     recv('preview-result', message => {
       const result = message.payload;
       if (!bgPreviewItem || result.index !== identity.index || result.weapon !== identity.weapon ||
-          !['passed', 'failed'].includes(result.status)) {
+          !['passed', 'failed', 'released'].includes(result.status)) {
         bgFail('Host acknowledged an unexpected menu preview');
         return;
       }
@@ -132,4 +174,5 @@ function bgPreviewTick(sys, now) {
     bgEmit('background_preview_selected', item.focus);
     bgStats.stage = 'preview_wait';
   }
+  if (bgStats.stage === 'preview_wait') bgPreviewObjects(item);
 }

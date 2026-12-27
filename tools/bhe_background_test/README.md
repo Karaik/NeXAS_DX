@@ -39,6 +39,34 @@ python -B tools/bhe_background_test/stage.py --label "on-$tag" --row-offset 100 
 
 两次都通过原生菜单操作，不直接写标志。第二次的 `background.quickExit.before` 应为 `false`，启用后的 `active`、`saved` 应为 `true`。不要把测试用的配置复制到真实目录。
 
+## 同一批复用一份私有游戏
+
+在仓库根目录准备独立的 127 机体测试存档。下面沿用命名包和当前 EXE，也可给每条命令指定同一批次的 `--exe` 与 `--pac`。没有这两个参数时读取 `target/bhe-user-playable/game`。每次测试都使用新的标签。
+
+```powershell
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+$seed = 'target/NeXAS-Recommended-SET20'
+python -B tools/bhe_background_test/preview_batch.py --label "menu-$tag" --seed $seed
+python -B tools/bhe_background_test/preview_batch.py --label "objects-$tag" --seed $seed --persistent-only
+```
+
+第一条批次命令覆盖 24 台机体的 1,028 个可见武装槽。第二条只复查八个有留场物件的槽及其后续动作。单项 `run.py` 仍按原始 READY 条件验收。批量入口也要求请求、机体、动作和菜单焦点一一对应。已知留场类还须收招后双方空闲、脚本结束、指定弹体组和动作号连续存在至少 15 帧，再等下一项原生启动或菜单正常退出。报告将其列为 `lingering`，不会计入 `ready`。出现未知超时、异常或未复核的交接会中止。
+
+每例重新建立 Documents、存档、驱动缓存和日志。只在上一进程确实结束、原输入未改动、保护脚本退出、私有文件清单与哈希完全一致时，在同一启动器内移动私有 game 目录。拒绝软链接、目录联接、额外文件和多链接文件。移交记录与删除记录分别保留，最后一例负责核对原件并回收可重建的副本。进程异常中断后不会自动接管遗留目录。
+
+## 退场录像与压力评级
+
+使用游戏设置开启地狱录像。仅在独立存档的空槽操作。先记录一场，在游戏内切换到相反的早期退场选项，再从原生菜单载入。校验槽号、机体、装备、关卡、退场计数和录像散列。旧录像和未知版本使用原版退场时序。切换录像不会改变菜单偏好。
+
+```powershell
+python -B tools/bhe_background_test/stage.py --label "replay-$tag" --row-offset 100 --slots 25 --players 0 --quick-exit on --exit-replay 4 --seed $seed
+$pilots = @(1..50 | ForEach-Object { 0 })
+python -B tools/bhe_background_test/stage.py --label "pressure-$tag" --row-offset 100 --players $pilots --quick-exit on --repeat 3 --seed $seed
+python -B tools/bhe_background_test/difficulty.py --campaign "pressure-$tag-1" --campaign "pressure-$tag-2" --campaign "pressure-$tag-3" --output "target/rating-$tag"
+```
+
+评级工具只向新目录写入建议工程与测量明细。三个完整批次使用同一份机体、关卡和存档，固定甲的初始 HP 为 2,000。前 600 个操作帧内记录实际出招次数、至少在 250 距离起手过的敌机数、首次失血和第 600 帧 HP，另计待机到零血的时长及四名敌人的耐久总和。采用各指标的中位数。远处起手不等于命中，待机记录不能推算玩家通关率。
+
 ## 通用入口
 
 从[本地交付说明](../bfe_delivery/README.md)确定本次验收的候选包，再按本页准备静音用例。游戏中的 `イニシャライザ` 在本项目也写作“初始器”或“初始化器”。本页的放射线指事件 64 集中线。角色按钮、配装和实测范围见[玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。

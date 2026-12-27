@@ -673,6 +673,42 @@ class PrivateGameBatch:
                 raise ValueError("Private batch cleanup failed, inspect " + str(case))
 
 
+def game_copies_reclaimed(case_dir, state, runtime_root=RUNTIME_ROOT):
+    """Trace real handoffs to the final deletion. Missing receipts or cycles fail closed."""
+    case = check_no_links(case_dir)
+    expected = state["game_files"]
+    seen = set()
+    while case not in seen:
+        if case != case_path(runtime_root, case.name) or str(case) != state.get("case"):
+            return False
+        seen.add(case)
+        cleanup = state.get("input_copy_cleanup") or {}
+        if (state.get("cleanup_pending") is not False or not state.get("owned_process_exit_confirmed")
+                or not state.get("guard_cleanup_complete") or cleanup.get("batch_pending")
+                or cleanup.get("errors") or cleanup.get("retained_changed_or_unique")
+                or state.get("game_files") != expected or state.get("game_files_after") != expected
+                or state.get("manifest_sha256") != file_record(case / "manifest.json")["sha256"]):
+            return False
+        next_case = cleanup.get("transferred_to")
+        game = check_no_links(case / "game")
+        if not next_case:
+            return (sorted(cleanup.get("removed", [])) == sorted(expected)
+                    and cleanup.get("removed_bytes") == sum(f["size"] for f in expected.values())
+                    and not any(p.is_file() for p in game.rglob("*")))
+        if (game.exists() or cleanup.get("removed") or not isinstance(next_case, str)
+                or cleanup.get("transferred_bytes") != sum(f["size"] for f in expected.values())):
+            return False
+        receiver = case_path(runtime_root, next_case)
+        if receiver in seen or not receiver.is_dir():
+            return False
+        received = json.loads(check_no_links(receiver / "manifest.json").read_bytes())
+        if received.get("game_reused_from") != case.name or received.get("game_files") != expected:
+            return False
+        case = receiver
+        state = json.loads(check_no_links(case / "state.json").read_bytes())
+    return False
+
+
 def remove_verified_input_copies(case_dir, manifest, state, runtime_root=RUNTIME_ROOT):
     """Remove only this launcher's unchanged, still reproducible input copies after exit."""
     game = _verified_copy_root(case_dir, manifest, state, runtime_root)

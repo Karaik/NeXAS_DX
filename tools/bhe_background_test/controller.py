@@ -339,7 +339,8 @@ def script_for_case(exe_path, replay_path, plan):
         duration = plan.get('item_timeout_ms')
         if type(duration) is not int or duration % 1000:
             raise ValueError('Unexpected preview plan timeout')
-        actual = make_preview_plan(plan.get('player_meka'), plan.get('weapon_ids'), duration // 1000)
+        actual = make_preview_plan(plan.get('player_meka'), plan.get('weapon_ids'), duration // 1000,
+                                   track_lingering='object_checks' in plan)
         if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
             raise ValueError('Unexpected preview plan')
     elif hell:
@@ -407,6 +408,8 @@ def script_for_case(exe_path, replay_path, plan):
                          stage_reserve=0x675960, stage_queue=0x5EF820, stage_profile=0x62CB80,
                          stage_choose=0x660120, stage_start=0x620A72,
                          stage_death=0x6225D8, stage_exit=0x621EF0)
+    if stages and 'replay_slot' in plan:
+        addresses.update(stage_replay_load=0x44B450)
     if initializer_arms:
         addresses.update(radial_work=0x64DE80, radial_manager=0x77E0C0, resolve_sprite=0x61C5E0)
     if hell or bfe_groups or initializer_groups:
@@ -425,6 +428,18 @@ def script_for_case(exe_path, replay_path, plan):
             raise ValueError('Unmapped background hook: ' + name)
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
+    if stages and 'replay_slot' in plan:
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
+        if profile['exeSha256'] != PAGED_NEKO_EXE_SHA256:
+            raise ValueError('This replay check requires NX v1')
+        case = check_no_links(Path(exe_path).parent.parent)
+        from bhe_runtime_session import RUNTIME_ROOT, SAVE_SUFFIX, case_path
+        if case != case_path(RUNTIME_ROOT, case.name):
+            raise ValueError('Use a private case to save a Hell replay')
+        output = _hell_path(case / 'docs' / SAVE_SUFFIX / ('HellReplay%03d.dat' % plan['replay_slot']))
+        if output.exists():
+            raise ValueError('Replay slot is already occupied')
+        config['output_path'] = str(output)
     if bfe_groups:
         config['bfe_voice_groups'] = bfe_groups
     if initializer_groups:
@@ -449,6 +464,8 @@ def script_for_case(exe_path, replay_path, plan):
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell or stages else '')
             + ((SOURCE_ROOT / 'stage_option.js').read_text(encoding='utf-8') + '\n'
                if stages and 'quickExit' in plan else '')
+            + ((SOURCE_ROOT / 'stage_replay.js').read_text(encoding='utf-8') + '\n'
+               if stages and 'replay_slot' in plan else '')
             + ((SOURCE_ROOT / 'stage.js').read_text(encoding='utf-8') + '\n' if stages else '')
             + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
                if hell or bfe_groups or initializer_groups else '') + '})();\n')

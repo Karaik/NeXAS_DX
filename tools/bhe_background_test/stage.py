@@ -6,6 +6,7 @@ basename per stage. A zero frame limit waits for the game's own end and allows
 multiple stages per launch. No incoming replay, save edits or combat inputs.
 """
 import argparse
+from contextlib import nullcontext
 import json
 import os
 import struct
@@ -61,7 +62,7 @@ def stage_spec(source):
                 centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
 
 
-def make_plan(stages, frames=0, quick_exit=None):
+def make_plan(stages, frames=0, quick_exit=None, exit_replay=None):
     items = [stage_spec(item) for item in stages]
     require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
     require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
@@ -70,11 +71,15 @@ def make_plan(stages, frames=0, quick_exit=None):
     if quick_exit is not None:
         require(quick_exit in ('on', 'off'), 'Expected an on/off quick-exit preference')
         plan['quickExit'] = quick_exit
+    if exit_replay is not None:
+        require(not frames and len(items) == 1 and quick_exit is not None, "A replay check needs one complete stage and --quick-exit")
+        plan["replay_slot"] = number(exit_replay, 1, 100)
+        plan["timeout_ms"] += 720000
     return plan
 
 
 def checked_plan(plan):
-    expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'))
+    expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'), plan.get('replay_slot'))
     require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
     return expected
 
@@ -83,7 +88,7 @@ def read(path):
     return json.loads(session.check_no_links(path).read_bytes())
 
 
-def load_plan(path, slots, frames, players=None, row_offset=0, quick_exit=None):
+def load_plan(path, slots, frames, players=None, row_offset=0, quick_exit=None, exit_replay=None):
     path = session.check_no_links(path)
     require(path.is_relative_to(session.PROJECT_ROOT), 'Use a stage pack in this repository')
     items = read(path)['stages']
@@ -95,7 +100,7 @@ def load_plan(path, slots, frames, players=None, row_offset=0, quick_exit=None):
     if players:
         require(len(players) == len(items), 'Provide exactly one player per stage')
         items = [dict(item, player=player) for item, player in zip(items, players)]
-    return make_plan(items, frames, quick_exit)
+    return make_plan(items, frames, quick_exit, exit_replay)
 
 
 def report(case):
@@ -121,7 +126,7 @@ def report(case):
             and state.get('original_save_check', {}).get('unchanged')
             and state.get('original_base_check', {}).get('unchanged') and bool(sources) and all(sources.values())
             and not cleanup.get('errors') and not cleanup.get('retained_changed_or_unique')
-            and len(cleanup.get('removed', [])) == len(state['game_files'])
+            and session.game_copies_reclaimed(case, state)
             and status.get('foregroundSamples', 0) > 0 and status.get('ownForegroundSamples') == 0
             and status.get('plays', 0) > 0 and status['plays'] == status.get('mutedPlays')
             and 'access-violation' not in exceptions)
@@ -130,6 +135,22 @@ def report(case):
         check = status.get('quickExit', {})
         wanted = plan['quickExit'] == 'on'
         complete = complete and check.get('active') is wanted and check.get('saved') is wanted
+    if "replay_slot" in plan:
+        from hashlib import sha256
+        from bhe_replay_input_fixture import parse_hell_replay, replay_exit_setting
+        saved = session.check_no_links(case / "docs" / session.SAVE_SUFFIX / ("HellReplay%03d.dat" % plan["replay_slot"]))
+        require(saved.stat().st_size <= 8 * 1024 * 1024, "Unexpected replay length")
+        raw = saved.read_bytes()
+        recording = parse_hell_replay(raw)
+        seed = recording.blocks[1].decoded
+        cross = status.get("exitReplay", {})
+        complete = (complete and replay_exit_setting(seed) is wanted and len(results) == 1
+                    and struct.unpack_from("<I", seed, 4)[0] == results[0]["playerMeka"]
+                    and struct.unpack_from("<I", seed, 2664)[0] == results[0]["row"]
+                    and list(struct.unpack_from("<14i", seed, 1260)) == results[0]["equipment"]
+                    and cross.get("sha256") == sha256(raw).hexdigest() and cross.get("recorded") is wanted
+                    and cross.get("active") is (not wanted) and cross.get("saved") is (not wanted)
+                    and cross.get("exit") == results[0]["playerExitCounter"] and cross.get("loaded") is True)
     active = complete and all(item['allOpeningCpuActive'] and item['enemyStarts'] > 0 for item in results)
     out = dict(case=case.name, complete=complete, active=active, requested=slots, finished=finished,
                exceptions=exceptions, results=results, game=state['game_files']['BaldrSky.exe'],
@@ -146,6 +167,7 @@ def report(case):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--label', required=True, help='A fresh managed case suffix')
+    parser.add_argument('--repeat', type=int, default=1, help='Repeat in fresh cases named LABEL-1, LABEL-2, ...')
     parser.add_argument('--spec', type=Path, default=DEFAULT_SPEC)
     parser.add_argument('--seed', type=Path, help='Optional private Save input under target, e.g. a migrated Config.dat folder')
     parser.add_argument('--exe', type=Path, help='Matching roster build inside target, used only in the isolated copy')
@@ -157,34 +179,52 @@ def main():
     parser.add_argument('--frames', type=int, default=0, help='Stop after this many observed frames in a single stage')
     parser.add_argument('--quick-exit', choices=('on', 'off'),
                         help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
+    parser.add_argument('--exit-replay', type=int, help='Save this one battle to an empty private slot and replay with the opposite preference')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
     temporary = session.check_no_links(WORK / 'tmp')
     temporary.mkdir(parents=True, exist_ok=True)
     os.environ.update(TEMP=str(temporary), TMP=str(temporary), TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE='1')
-    case = session.case_path(session.RUNTIME_ROOT, PREFIX + args.label)
+    labels = [args.label] if args.repeat == 1 else [f"{args.label}-{i+1}" for i in range(number(args.repeat, 2, 20))]
+    cases = [session.case_path(session.RUNTIME_ROOT, PREFIX + label) for label in labels]
     if args.report:
-        return report(case)
-    require(not case.exists(), 'A case cannot be reused')
-    plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit)
+        return max(report(case) for case in cases)
+    require(not any(case.exists() for case in cases), 'A case cannot be reused')
+    plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit, args.exit_replay)
     exe = session.check_no_links(args.exe or GAME / 'BaldrSky.exe')
     require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target'),
             'Expected the installed or staged BaldrSky.exe under target')
     pacs = overlays(args.pac)
     from bhe_background_test.controller import script_for_case
-    script_for_case(exe, None, plan)
+    if args.exit_replay is None:
+        script_for_case(exe, None, plan)
+    else:
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
+        require(session.file_record(exe)["sha256"] == PAGED_NEKO_EXE_SHA256, "Expected NX v1 replay support")
     ensure_idle()
     seed = session.check_no_links(args.seed) if args.seed else None
     if seed is not None:
         require(seed.is_relative_to(session.PROJECT_ROOT / 'target') and (seed / 'Config.dat').is_file(),
                 'Expected a separate configuration under target')
-    session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
-                         save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX, save_seed_dir=seed)
-    session.write_json(case / 'background-plan.json', plan)
-    ensure_idle()
-    session.launch_case(case, timeout=plan['timeout_ms'] / 1000 + 30, observe_gameplay=True, background_plan=plan)
-    ensure_idle()
-    return report(case)
+    if args.exit_replay is not None:
+        original = seed or Path.home() / "Documents" / session.SAVE_SUFFIX
+        require(not (original / ("HellReplay%03d.dat" % args.exit_replay)).exists(), "Choose an empty replay slot")
+    completed = []
+    with session.artifact_use_leases([GAME, exe, *pacs]), (session.PrivateGameBatch() if args.repeat > 1 else nullcontext()) as batch:
+        for case in cases:
+            ensure_idle()
+            session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
+                                 save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX, save_seed_dir=seed,
+                                 game_batch=batch)
+            session.write_json(case / 'background-plan.json', plan)
+            ensure_idle()
+            result = session.launch_case(case, timeout=plan['timeout_ms'] / 1000 + 30, observe_gameplay=True,
+                                         background_plan=plan, game_batch=batch)
+            ensure_idle()
+            completed.append(case)
+            if result:
+                break
+    return max(report(case) for case in completed)
 
 
 if __name__ == '__main__':

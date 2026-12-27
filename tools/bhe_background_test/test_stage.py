@@ -43,6 +43,22 @@ assert.throws(()=>step(94,0,94));
 """
         subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
 
+    def test_cross_option_replay_requires_a_single_complete_stage_and_an_empty_private_slot(self):
+        for option in ("on", "off"):
+            plan = stage.make_plan([scene(3)], quick_exit=option, exit_replay=4)
+            self.assertEqual(4, plan["replay_slot"])
+            self.assertEqual(plan, stage.checked_plan(plan))
+        for bad in (dict(exit_replay=1), dict(quick_exit="on", exit_replay=101),
+                    dict(quick_exit="off", exit_replay=1, frames=60), dict(quick_exit="on", exit_replay=True)):
+            with self.assertRaises(ValueError):
+                stage.make_plan([scene(3)], **bad)
+        with self.assertRaises(ValueError):
+            stage.make_plan([scene(3), scene(4)], quick_exit="on", exit_replay=1)
+        from bhe_replay_input_fixture import replay_exit_setting
+        for marker, expected in ((0x4e580100, False), (0x4e580104, True), (0, None), (0x4e580204, None)):
+            raw = bytes(2728) + marker.to_bytes(4, "little")
+            self.assertIs(expected, replay_exit_setting(raw))
+
     def test_quick_exit_is_opt_in_and_uses_physical_list_order(self):
         plan = stage.make_plan([scene(3)])
         self.assertNotIn('quickExit', plan)

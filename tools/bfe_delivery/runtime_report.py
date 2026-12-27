@@ -48,10 +48,32 @@ def preview_keys(state):
         yield key
 
 
+def persistent_previews(state):
+    """These inputs released into a known persistent object, never the ordinary READY chain."""
+    rows = state.get("menu_previews", [])
+    for i, row in enumerate(rows):
+        if row["status"] != "lingering":
+            continue
+        chain = row["chain"]
+        start, release, sample = chain["start"], chain["release"], chain["objects"]
+        confirm = row["confirmedBy"]
+        following = rows[i + 1]["chain"] if i + 1 < len(rows) else None
+        require(state["preview_menu_exited"] and "ready" not in chain and sample["objects"]
+                and start["meka"] == row["meka"] and start["weapon"] == release["active"] == row["weapon"]
+                and start["previewMode"] == release["previewMode"] == 1
+                and start["actor"] == release["actor"] and start["requestSeq"] == release["requestSeq"]
+                and start["tick"] <= release["tick"] <= sample["tick"] - 15
+                and ((following is None and confirm == "menu_exit") or
+                     (following and confirm == "next_start" and following["match"]["tick"] >= sample["tick"])),
+                "Unconfirmed persistent object")
+        yield dict(meka=row["meka"], weapon=row["weapon"], start=start["tick"], release=release["tick"],
+                   objects=sample["objects"], observed=sample["tick"], confirmed=confirm)
+
+
 def open_previews(state, path):
     rows = state.get("menu_previews", [])
     for i, row in enumerate(rows):
-        if row["status"] == "passed":
+        if row["status"] in ("passed", "lingering"):
             continue
         start = row["chain"]["start"]
         key = row["meka"], row["weapon"]
@@ -115,7 +137,7 @@ def combat(path, state, plan):
 
 def collect(names, roster="original"):
     cases, previews, starts = {}, {}, {}
-    pending = []
+    pending, persistent = [], []
     identity = None
     for name in names:
         require(name == Path(name).name and name not in ("", ".", ".."), "Invalid case name")
@@ -139,13 +161,15 @@ def collect(names, roster="original"):
         for key in preview_keys(state):
             previews.setdefault(key, name)
         pending.extend(dict(case=name, **entry) for entry in open_previews(state, case / "events.jsonl"))
+        persistent.extend(dict(case=name, **entry) for entry in persistent_previews(state))
         for key, entry in combat(case / "events.jsonl", state, load(case / "background-plan.json")):
             if key not in starts or (entry["closed"], entry["damage"]) > (starts[key]["closed"], starts[key]["damage"]):
                 starts[key] = dict(case=name, **entry)
     keys = expected(roster)
-    released = {(e["meka"], e["weapon"]) for e in pending}
+    released = {(e["meka"], e["weapon"]) for e in pending + persistent}
     return dict(files=identity, cases=cases, expected=len(keys), previews=len(keys & previews.keys()),
                 previewStarts=len(keys & (previews.keys() | released)), openPreviews=pending,
+                persistentPreviews=persistent,
                 starts=len(keys & starts.keys()), closed=sum(starts[k]["closed"] for k in keys & starts.keys()),
                 entries=[dict(meka=m, weapon=w, preview=previews.get((m, w)), combat=starts.get((m, w)))
                          for m, w in sorted(keys)])
