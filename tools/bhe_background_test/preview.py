@@ -46,12 +46,17 @@ def _pointer(value):
 class PreviewEvidence:
     """The host alone acknowledges a target. The menu waits with its focus held."""
 
+    # The controller normally emits status once a second during startup.
+    STARTUP_SILENCE = 15
+
     def __init__(self, plan):
         self.actor = plan['player_meka']
         self.menu_prefix = 'sou_' if self.actor == 113 else 'actor_'
         self.objects = plan.get('object_checks', {})
         self.item_seconds = plan['item_timeout_ms'] / 1000
         self.deadline = None
+        self.startup_deadline = None
+        self.startup_samples = -1
         self.menu_exited = False
         self.results = [{'index': i, 'weapon': weapon, 'meka': self.actor, 'variant': 0,
                          'status': 'pending', 'chain': {}} for i, weapon in enumerate(plan['weapon_ids'])]
@@ -80,6 +85,13 @@ class PreviewEvidence:
     def check_deadline(self, now):
         if self.menu_exited:
             return
+        # A stall before the first menu request must end this batch promptly. Never
+        # apply this shorter limit to an action that can legitimately stay on screen.
+        if self.index < 0:
+            if self.startup_deadline is None:
+                self.startup_deadline = now + self.STARTUP_SILENCE
+            if now >= self.startup_deadline:
+                raise TimeoutError("Preview startup stopped reporting progress")
         if self.deadline is None:
             self.deadline = now + 120
         if now >= self.deadline:
@@ -89,6 +101,12 @@ class PreviewEvidence:
 
     def consume(self, event):
         kind = event.get('type')
+        if self.index < 0 and kind == 'background_status':
+            samples = event.get('foregroundSamples')
+            if type(samples) is int and samples > self.startup_samples:
+                self.startup_deadline = monotonic() + self.STARTUP_SILENCE
+                self.startup_samples = samples
+            return None
         if isinstance(kind, str) and kind.startswith(('sou_', 'actor_')):
             # Historical Sou request/match/candidate records carried actor 113
             # in the observer gate. All other characters require explicit IDs.

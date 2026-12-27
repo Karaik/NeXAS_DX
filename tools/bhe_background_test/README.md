@@ -1,5 +1,7 @@
 # BSDX后台静音测试
 
+后台与静音只限制前台占用和播放音量，不限制 CPU、GPU 或磁盘开销。装备预览启动时连续 15 秒没有新的进度，整批会停止。退出请求只发送一次，未确认退出时不会切换下一台。发生系统卡顿或异常重启时保留原现场，勿重用用例目录。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+
 ## OVERDRIVE
 
 127 ID 版分批轮换 24 台新增机体，检查第 101～150 关的部署、开场保护和退场。[50 关记录](../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选机与武装](../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [旧 123 ID 版 20 关记录](../../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。

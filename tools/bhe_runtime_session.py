@@ -868,6 +868,7 @@ class OwnedProcess:
         self.thread_handle = None
         self.closed = []
         self.resumed = False
+        self.termination_requested = False
         self.identity = None
 
         class StartupInfo(ctypes.Structure):
@@ -962,8 +963,12 @@ class OwnedProcess:
                 raise RuntimeError("Cannot terminate a resumed process without verified identity")
             # With no identity, this is the original CreateProcessW handle for a
             # never-resumed child. No PID lookup/reopen can select another process.
-            if not self.kernel.TerminateProcess(self.process_handle, 0xE0000001):
-                raise ctypes.WinError(ctypes.get_last_error())
+            # TerminateProcess is asynchronous. Once accepted, another request can return
+            # ERROR_ACCESS_DENIED while the last thread is still waiting in the kernel.
+            if not self.termination_requested:
+                if not self.kernel.TerminateProcess(self.process_handle, 0xE0000001):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                self.termination_requested = True
             if self.kernel.WaitForSingleObject(self.process_handle, 10000) != 0:
                 raise RuntimeError("Owned process did not terminate within 10 seconds")
 
@@ -1916,12 +1921,18 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             except BaseException as exc:
                 state["cleanup_log_error"] = repr(exc)
 
+        retained_state_written = False
+
         def publish_retained_state():
+            nonlocal retained_state_written
+            if retained_state_written:
+                return
             state.update(status="failed", failure=failure, cleanup_pending=True,
                          retained_handles={"process": child.process_handle, "thread": child.thread_handle},
                          guard_session_retained=attachment.get("session") is not None)
             try:
                 write_json(case / "state.json", state)
+                retained_state_written = True
             except BaseException as exc:
                 state["cleanup_state_error"] = repr(exc)
 
@@ -1934,9 +1945,14 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 grace_deadline = time.monotonic() + 5
                 while child.poll() is None and time.monotonic() < grace_deadline:
                     time.sleep(.05)
+            stop_requested = False
+            wait_seconds = 1
             while state["exit_code"] is None:
                 try:
-                    if child.poll() is None:
+                    if child.poll() is None and not stop_requested:
+                        # One shutdown request per case, even if Windows reports access denied.
+                        # Keep the guard and original handles until the process is signalled.
+                        stop_requested = True
                         cleanup_record({"event": "terminating_owned_process", "process": state["process"],
                                         "reason": failure or state["stop_reason"] or "launcher_cleanup"})
                         child.terminate()
@@ -1945,12 +1961,13 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                         raise RuntimeError("Owned process exit is still unconfirmed")
                 except BaseException as exc:
                     failure = failure or repr(exc)
-                    state["cleanup_error"] = repr(exc)
+                    state.setdefault("cleanup_error", repr(exc))
                     publish_retained_state()
-                    # Do not return from launch_case: doing so could release the
-                    # Frida session or let Python exit while the game is alive.
+                    # No more process operations besides checking the original handle. The
+                    # launcher must not progress to another actor or recycle the game folder.
                     try:
-                        time.sleep(0.25)
+                        time.sleep(wait_seconds)
+                        wait_seconds = min(30, wait_seconds * 2)
                     except BaseException as wait_exc:
                         state["cleanup_wait_error"] = repr(wait_exc)
             if worker:

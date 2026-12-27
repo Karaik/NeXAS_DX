@@ -249,6 +249,33 @@ class MenuPreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'menu exit'):
             tracker.consume({'type': 'background_complete'})
 
+    def test_boot_stall_stops_before_selecting_a_weapon(self):
+        for report in (False, True):
+            with self.subTest(report=report):
+                tracker = self.tracker([0, 2])
+                tracker.check_deadline(10)
+                if report:
+                    status = dict(type="background_status", stage="boot", foregroundSamples=103)
+                    with patch("bhe_background_test.preview.monotonic", return_value=10):
+                        tracker.consume(status)
+                    with patch("bhe_background_test.preview.monotonic", return_value=22):
+                        tracker.consume(status)  # Duplicate counter cannot keep a frozen boot alive.
+                tracker.check_deadline(24)
+                with self.assertRaisesRegex(TimeoutError, "startup"):
+                    tracker.check_deadline(25)
+                self.assertEqual([r["status"] for r in tracker.results], ["pending", "pending"])
+
+    def test_advancing_reports_do_not_shorten_active_weapon_observation(self):
+        tracker = self.tracker([0])
+        tracker.check_deadline(0)
+        for t in (1, 10, 20, 30):
+            with patch("bhe_background_test.preview.monotonic", return_value=t):
+                tracker.consume(dict(type="background_status", stage="boot", foregroundSamples=t))
+            tracker.check_deadline(t + 2)
+        with patch("bhe_background_test.preview.monotonic", return_value=34):
+            tracker.consume(self.begin(tracker, 0))
+        tracker.check_deadline(75)
+
     def test_unresponsive_menu_stops_this_case_while_preserving_each_item_status(self):
         tracker = self.tracker([0, 2])
         self.assertTrue(hasattr(tracker, 'check_deadline'), 'A stalled game must not consume the entire batch budget')

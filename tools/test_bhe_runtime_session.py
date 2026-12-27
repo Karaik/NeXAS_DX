@@ -1582,6 +1582,58 @@ console.log('native structures preserved');
         self.assertEqual(child.closed, ["thread_handle", "process_handle"])
         self.assertEqual(result, 1)
 
+    def test_accepted_termination_is_never_reissued_while_exit_is_pending(self):
+        kernel = FakeKernel(True)
+        calls = []
+        kernel.TerminateProcess = FakeNativeFunction(lambda *args: calls.append(args) or True)
+        with patch.object(harness.ctypes, "WinDLL", return_value=kernel), \
+                patch.object(harness.OwnedProcess, "current_identity", return_value={"image": str(self.exe)}):
+            child = harness.OwnedProcess(self.exe, self.base)
+            for _ in range(3):
+                with self.assertRaises(RuntimeError):
+                    child.terminate()
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(kernel.closed, [])
+
+    def test_stalled_exit_waits_without_retrying_or_rewriting_the_same_failure(self):
+        case = self.prepare("exit-draining")
+        child = FakeOwnedProcess()
+        failed_requests, pending_updates, delays = [], [], []
+        real_write = harness.write_json
+
+        def denied():
+            failed_requests.append(True)
+            raise PermissionError("test process is already exiting")
+
+        def store_status(path, data):
+            if data.get("cleanup_pending"):
+                pending_updates.append(dict(data))
+            real_write(path, data)
+
+        def wait(seconds):
+            if failed_requests:
+                delays.append(seconds)
+                if len(delays) == 8:
+                    child.dead.set()
+
+        def no_attach(pid):
+            raise RuntimeError("offline install failure")
+
+        with patch.object(harness, "OwnedProcess", return_value=child), \
+                patch.object(child, "terminate", side_effect=denied), \
+                patch.object(harness, "write_json", side_effect=store_status), \
+                patch.object(harness.time, "sleep", side_effect=wait), \
+                patch.dict(sys.modules, {"frida": types.SimpleNamespace(attach=no_attach)}):
+            result = harness.launch_case(case, runtime_root=self.runtime, ready_timeout=0.1)
+        self.assertEqual(result, 1)
+        self.assertEqual(len(failed_requests), 1)
+        self.assertEqual(len(pending_updates), 1)
+        self.assertGreaterEqual(delays[-1], 10)
+        self.assertEqual(child.closed, ["thread_handle", "process_handle"])
+        events = (case / "events.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(events.count('"event": "terminating_owned_process"'), 1)
+        self.assertNotIn('"status": "exited"', events)
+
     def test_identity_failure_retains_handles_when_termination_fails_or_times_out(self):
         for terminate_result in (False, True):
             with self.subTest(terminate_result=terminate_result):
