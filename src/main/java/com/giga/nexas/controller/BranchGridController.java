@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -29,6 +30,8 @@ import java.util.Objects;
 public class BranchGridController {
 
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
+    // Match .branch-files in converter.css so the virtual flow need not measure every row.
+    private static final int ROW_HEIGHT = 25;
     private final MainViewController view;
     private final WorkspaceState state;
     private final Map<String, VBox> cardById = new HashMap<>();
@@ -48,7 +51,6 @@ public class BranchGridController {
     public void selectCategoryFromCard(String categoryId, ModeTreeController treeController) {
         if (cardById.containsKey(categoryId) && treeController != null) {
             treeController.selectCategory(categoryId);
-            highlightCategory(categoryId);
         }
     }
 
@@ -64,19 +66,26 @@ public class BranchGridController {
     }
 
     private VBox buildCard(WorkspaceCategory category) {
-        Label title = new Label(category.getTitle());
+        var binaries = category.getBinaryFiles();
+        var json = category.getJsonFiles();
+        boolean mixed = !binaries.isEmpty() && !json.isEmpty();
+        Label title = new Label(binaries.isEmpty()
+                ? category.getExtension().toUpperCase(Locale.ROOT) + " JSON"
+                : category.getTitle());
         title.getStyleClass().add("branch-card-title");
         title.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(title, Priority.ALWAYS);
-        Label count = new Label(Integer.toString(category.getBinaryFiles().size() + category.getJsonFiles().size()));
+        Label count = new Label(Integer.toString(binaries.size() + json.size()));
         count.getStyleClass().add("branch-count");
         HBox header = new HBox(8, title, count);
         header.getStyleClass().add("branch-card-header");
         header.setAlignment(Pos.CENTER_LEFT);
 
-        var box = new VBox(12, header,
-                section(category, BranchActionType.PARSE, category.getBinaryFiles()),
-                section(category, BranchActionType.GENERATE, category.getJsonFiles()));
+        // A scan is immutable. A missing side has no selectable files or actions
+        // until Reload, so it needs neither a list skin nor a disabled toolbar.
+        var box = new VBox(12, header);
+        if (!binaries.isEmpty()) box.getChildren().add(section(category, BranchActionType.PARSE, binaries, mixed));
+        if (!json.isEmpty()) box.getChildren().add(section(category, BranchActionType.GENERATE, json, mixed));
         box.getStyleClass().add("branch-card");
         box.setMinWidth(280);
         box.setPrefWidth(320);
@@ -86,29 +95,35 @@ public class BranchGridController {
         return box;
     }
 
-    private VBox section(WorkspaceCategory category, BranchActionType type, List<Path> files) {
+    private VBox section(WorkspaceCategory category, BranchActionType type, List<Path> files, boolean mixed) {
         boolean parse = type == BranchActionType.PARSE;
         String action = parse ? "Parse" : "Generate";
         var engine = state.getEngineType().get();
-        boolean allowed = files.stream().anyMatch(path -> engine.supports(category, type, path));
-        var title = new Label((parse ? "Binary" : "JSON") + " · " + files.size()
-                + (allowed || files.isEmpty() ? "" : " · Read only"));
-        title.getStyleClass().add("branch-section-label");
+        boolean allowed = (parse ? category.isCanParse() : category.isCanGenerate())
+                && files.stream().anyMatch(path -> engine.supports(category, type, path));
+        var section = new VBox(6);
+        section.getStyleClass().add("branch-section");
+        if (mixed || !allowed) {
+            String label = (parse ? "Binary" : "JSON") + " · " + files.size();
+            var title = new Label(!mixed ? "Read only" : allowed ? label : label + " · Read only");
+            title.getStyleClass().add("branch-section-label");
+            section.getChildren().add(title);
+        }
 
         // Categories are immutable scan snapshots. Share them with the virtualized list.
         var list = new ListView<>(FXCollections.observableList(files));
         list.getStyleClass().addAll("branch-files", parse ? "binary-files" : "json-files");
         list.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-        list.setPrefHeight(116);
+        list.setAccessibleText(category.getTitle() + (parse ? " · Binary" : " · JSON"));
+        list.setFixedCellSize(ROW_HEIGHT);
+        int rows = Math.max(2, Math.min(files.size(), mixed ? 4 : 5));
+        list.setPrefHeight(rows * ROW_HEIGHT + 6);
         list.setCellFactory(ignored -> new ListCell<>() {
             @Override protected void updateItem(Path path, boolean empty) {
                 super.updateItem(path, empty);
                 setText(empty || path == null ? null : path.getFileName().toString());
             }
         });
-        var empty = new Label("No files");
-        empty.getStyleClass().add("branch-empty");
-        list.setPlaceholder(empty);
         VBox.setVgrow(list, Priority.ALWAYS);
 
         var all = new Button(action + " all");
@@ -120,8 +135,12 @@ public class BranchGridController {
         var selected = new Button(action + " selected");
         selected.getStyleClass().add("branch-selected");
         var selection = list.getSelectionModel().getSelectedItems();
-        selected.disableProperty().bind(state.getUnavailable().or(Bindings.createBooleanBinding(
-                () -> !allowed || selection.stream().noneMatch(path -> engine.supports(category, type, path)), selection)));
+        if (allowed) {
+            selected.disableProperty().bind(state.getUnavailable().or(Bindings.createBooleanBinding(
+                    () -> selection.stream().noneMatch(path -> engine.supports(category, type, path)), selection)));
+        } else {
+            selected.setDisable(true);
+        }
         selected.setOnAction(event -> triggerAction(category, type, List.copyOf(selection)));
         var menuAction = new MenuItem(selected.getText());
         menuAction.disableProperty().bind(selected.disableProperty());
@@ -137,8 +156,7 @@ public class BranchGridController {
         var actions = new HBox(8, all, selected);
         actions.getStyleClass().add("branch-actions");
         actions.setAlignment(Pos.CENTER_RIGHT);
-        var section = new VBox(6, title, list, actions);
-        section.getStyleClass().add("branch-section");
+        section.getChildren().addAll(list, actions);
         VBox.setVgrow(section, Priority.ALWAYS);
         return section;
     }

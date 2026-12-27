@@ -95,6 +95,15 @@
                     </bottom>
                 </BorderPane>
             </SplitPane>
+            <BorderPane fx:id="hellScriptEditorPane" visible="false" managed="false">
+                <center>
+                    <VBox alignment="CENTER" spacing="12" maxWidth="440" fx:id="hellPrompt">
+                        <Label text="Open Hell scripts" styleClass="empty-title"/>
+                        <Label fx:id="hellPromptText" wrapText="true" textAlignment="CENTER" styleClass="hint"/>
+                        <Button fx:id="chooseHellFolder" onAction="#chooseHellFolder" text="Choose BSDX folder" styleClass="primary"/>
+                    </VBox>
+                </center>
+            </BorderPane>
         </StackPane>
     </center>
     <bottom>

@@ -4,7 +4,63 @@
 <?import javafx.scene.layout.*?>
 
 <!-- Loaded once on first use, with the same window and session as the workspace. -->
-<BorderPane xmlns:fx="http://javafx.com/fxml" fx:id="hellScriptEditorPane" visible="false" managed="false">
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:id="hellContent">
+    <fx:define>
+        <ScrollPane fx:id="enemyScroll" fitToWidth="true" hbarPolicy="NEVER">
+            <VBox styleClass="hell-form" spacing="10" minWidth="0">
+                <Label text="Enemy slots" styleClass="section-title"/>
+                <GridPane hgap="6" vgap="5" styleClass="slots">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="15"/>
+                        <ColumnConstraints prefWidth="54"/>
+                        <ColumnConstraints minWidth="44" hgrow="ALWAYS"/>
+                        <ColumnConstraints prefWidth="54"/>
+                    </columnConstraints>
+                    <Label text="#" styleClass="hint"/>
+                    <Label text="ID" styleClass="hint" GridPane.columnIndex="1"/>
+                    <Label text="Unit" styleClass="hint" GridPane.columnIndex="2"/>
+                    <Label text="Count" styleClass="hint" GridPane.columnIndex="3"/>
+                    <Label text="0" GridPane.rowIndex="1"/>
+                    <TextField fx:id="hellEnemyType0Field" accessibleText="Enemy ID for slot 0" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <Label fx:id="hellEnemyType0NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                    <TextField fx:id="hellEnemyCount0Field" accessibleText="Enemy count for slot 0" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                    <Label text="1" GridPane.rowIndex="2"/>
+                    <TextField fx:id="hellEnemyType1Field" accessibleText="Enemy ID for slot 1" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label fx:id="hellEnemyType1NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                    <TextField fx:id="hellEnemyCount1Field" accessibleText="Enemy count for slot 1" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+                    <Label text="2" GridPane.rowIndex="3"/>
+                    <TextField fx:id="hellEnemyType2Field" accessibleText="Enemy ID for slot 2" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <Label fx:id="hellEnemyType2NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                    <TextField fx:id="hellEnemyCount2Field" accessibleText="Enemy count for slot 2" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+                    <Label text="3" GridPane.rowIndex="4"/>
+                    <TextField fx:id="hellEnemyType3Field" accessibleText="Enemy ID for slot 3" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                    <Label fx:id="hellEnemyType3NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+                    <TextField fx:id="hellEnemyCount3Field" accessibleText="Enemy count for slot 3" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
+                    <Label text="4" GridPane.rowIndex="5"/>
+                    <TextField fx:id="hellEnemyType4Field" accessibleText="Enemy ID for slot 4" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                    <Label fx:id="hellEnemyType4NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+                    <TextField fx:id="hellEnemyCount4Field" accessibleText="Enemy count for slot 4" GridPane.columnIndex="3" GridPane.rowIndex="5"/>
+                    <Label text="5" GridPane.rowIndex="6"/>
+                    <TextField fx:id="hellEnemyType5Field" accessibleText="Enemy ID for slot 5" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                    <Label fx:id="hellEnemyType5NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="6"/>
+                    <TextField fx:id="hellEnemyCount5Field" accessibleText="Enemy count for slot 5" GridPane.columnIndex="3" GridPane.rowIndex="6"/>
+                    <Label text="6" GridPane.rowIndex="7"/>
+                    <TextField fx:id="hellEnemyType6Field" accessibleText="Enemy ID for slot 6" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+                    <Label fx:id="hellEnemyType6NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="7"/>
+                    <TextField fx:id="hellEnemyCount6Field" accessibleText="Enemy count for slot 6" GridPane.columnIndex="3" GridPane.rowIndex="7"/>
+                    <Label text="7" GridPane.rowIndex="8"/>
+                    <TextField fx:id="hellEnemyType7Field" accessibleText="Enemy ID for slot 7" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+                    <Label fx:id="hellEnemyType7NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="8"/>
+                    <TextField fx:id="hellEnemyCount7Field" accessibleText="Enemy count for slot 7" GridPane.columnIndex="3" GridPane.rowIndex="8"/>
+                </GridPane>
+                <Separator/>
+                <Label text="Unit lookup" styleClass="section-title"/>
+                <TextField fx:id="hellMekaLookupFilterField" promptText="ID, name, code or file" accessibleText="Filter units"/>
+                <Label fx:id="hellMekaLookupHintLabel" styleClass="hint" wrapText="true"/>
+                <TableView fx:id="hellMekaLookupTable" minWidth="0" prefHeight="288" minHeight="175" accessibleText="Unit lookup"/>
+            </VBox>
+        </ScrollPane>
+    </fx:define>
     <top>
         <HBox spacing="16" alignment="CENTER_LEFT" styleClass="hell-session">
             <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="0">
@@ -30,10 +86,13 @@
                 <Label fx:id="hellAppendScriptHintLabel" styleClass="hint" minWidth="0" wrapText="true"/>
                 <Button fx:id="appendHellStageButton" text="Append to mod" maxWidth="Infinity"/>
             </VBox>
-            <BorderPane minWidth="277" styleClass="hell-details">
+            <BorderPane fx:id="hellDetails" minWidth="284" styleClass="hell-details">
                 <top>
                     <HBox spacing="5" alignment="CENTER_LEFT" styleClass="pane-toolbar">
-                        <Label text="Stage details" styleClass="section-title"/>
+                        <HBox styleClass="mode-tabs" spacing="1">
+                            <ToggleButton fx:id="hellDetailsTab" text="Stage" selected="true"/>
+                            <ToggleButton fx:id="hellEnemiesTab" text="Enemies"/>
+                        </HBox>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button fx:id="saveHellMetadataButton" text="Save Metadata">
                             <tooltip><Tooltip text="Write stage details to mod/HellConfig.dat"/></tooltip>
@@ -41,7 +100,7 @@
                     </HBox>
                 </top>
                 <center>
-                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                    <ScrollPane fx:id="detailsScroll" fitToWidth="true" hbarPolicy="NEVER">
                         <VBox styleClass="hell-form" spacing="10" minWidth="0">
                             <VBox spacing="4">
                                 <Label text="In-game title" styleClass="hint"/>
@@ -84,56 +143,6 @@
                                 <ImageView fx:id="hellMapPreviewImageView" preserveRatio="true" managed="false" visible="false"/>
                                 <Label fx:id="hellMapPreviewStatusLabel" wrapText="true" styleClass="pane-hint"/>
                             </StackPane>
-                            <Label text="Enemy slots" styleClass="section-title"/>
-                            <GridPane hgap="6" vgap="5" styleClass="slots">
-                                <columnConstraints>
-                                    <ColumnConstraints minWidth="15"/>
-                                    <ColumnConstraints prefWidth="54"/>
-                                    <ColumnConstraints minWidth="44" hgrow="ALWAYS"/>
-                                    <ColumnConstraints prefWidth="54"/>
-                                </columnConstraints>
-                                <Label text="#" styleClass="hint"/>
-                                <Label text="ID" styleClass="hint" GridPane.columnIndex="1"/>
-                                <Label text="Unit" styleClass="hint" GridPane.columnIndex="2"/>
-                                <Label text="Count" styleClass="hint" GridPane.columnIndex="3"/>
-                                <Label text="0" GridPane.rowIndex="1"/>
-                                <TextField fx:id="hellEnemyType0Field" accessibleText="Enemy ID for slot 0" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
-                                <Label fx:id="hellEnemyType0NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
-                                <TextField fx:id="hellEnemyCount0Field" accessibleText="Enemy count for slot 0" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
-                                <Label text="1" GridPane.rowIndex="2"/>
-                                <TextField fx:id="hellEnemyType1Field" accessibleText="Enemy ID for slot 1" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-                                <Label fx:id="hellEnemyType1NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
-                                <TextField fx:id="hellEnemyCount1Field" accessibleText="Enemy count for slot 1" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
-                                <Label text="2" GridPane.rowIndex="3"/>
-                                <TextField fx:id="hellEnemyType2Field" accessibleText="Enemy ID for slot 2" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-                                <Label fx:id="hellEnemyType2NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
-                                <TextField fx:id="hellEnemyCount2Field" accessibleText="Enemy count for slot 2" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
-                                <Label text="3" GridPane.rowIndex="4"/>
-                                <TextField fx:id="hellEnemyType3Field" accessibleText="Enemy ID for slot 3" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
-                                <Label fx:id="hellEnemyType3NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
-                                <TextField fx:id="hellEnemyCount3Field" accessibleText="Enemy count for slot 3" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
-                                <Label text="4" GridPane.rowIndex="5"/>
-                                <TextField fx:id="hellEnemyType4Field" accessibleText="Enemy ID for slot 4" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-                                <Label fx:id="hellEnemyType4NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
-                                <TextField fx:id="hellEnemyCount4Field" accessibleText="Enemy count for slot 4" GridPane.columnIndex="3" GridPane.rowIndex="5"/>
-                                <Label text="5" GridPane.rowIndex="6"/>
-                                <TextField fx:id="hellEnemyType5Field" accessibleText="Enemy ID for slot 5" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
-                                <Label fx:id="hellEnemyType5NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="6"/>
-                                <TextField fx:id="hellEnemyCount5Field" accessibleText="Enemy count for slot 5" GridPane.columnIndex="3" GridPane.rowIndex="6"/>
-                                <Label text="6" GridPane.rowIndex="7"/>
-                                <TextField fx:id="hellEnemyType6Field" accessibleText="Enemy ID for slot 6" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
-                                <Label fx:id="hellEnemyType6NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="7"/>
-                                <TextField fx:id="hellEnemyCount6Field" accessibleText="Enemy count for slot 6" GridPane.columnIndex="3" GridPane.rowIndex="7"/>
-                                <Label text="7" GridPane.rowIndex="8"/>
-                                <TextField fx:id="hellEnemyType7Field" accessibleText="Enemy ID for slot 7" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
-                                <Label fx:id="hellEnemyType7NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="8"/>
-                                <TextField fx:id="hellEnemyCount7Field" accessibleText="Enemy count for slot 7" GridPane.columnIndex="3" GridPane.rowIndex="8"/>
-                            </GridPane>
-                            <Separator/>
-                            <Label text="Unit lookup" styleClass="section-title"/>
-                            <TextField fx:id="hellMekaLookupFilterField" promptText="ID, name, code or file" accessibleText="Filter units"/>
-                            <Label fx:id="hellMekaLookupHintLabel" styleClass="hint" wrapText="true"/>
-                            <TableView fx:id="hellMekaLookupTable" minWidth="0" prefHeight="288" minHeight="175" accessibleText="Unit lookup"/>
                         </VBox>
                     </ScrollPane>
                 </center>

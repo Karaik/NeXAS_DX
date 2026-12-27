@@ -116,7 +116,14 @@ public class MainViewController {
     @FXML private ScrollPane branchScroll;
     @FXML private SplitPane workspacePane;
     @FXML private BorderPane hellScriptEditorPane;
-    @FXML private StackPane modeContentPane;
+    @FXML private VBox hellPrompt;
+    @FXML private Label hellPromptText;
+    @FXML private BorderPane hellContent;
+    @FXML private BorderPane hellDetails;
+    @FXML private ToggleButton hellDetailsTab;
+    @FXML private ToggleButton hellEnemiesTab;
+    @FXML private ScrollPane detailsScroll;
+    @FXML private ScrollPane enemyScroll;
     @FXML private TreeView<HellStageDescriptor> hellStageTree;
     @FXML private Label hellAppendBlueprintLabel;
     @FXML private TextField hellAppendTitleField;
@@ -179,7 +186,7 @@ public class MainViewController {
     @FXML
     private void initialize() {
         // The separate HellView.fxml injects the fields below on demand into the same window.
-        if (hellScriptEditorPane != null) return;
+        if (hellContent != null) return;
         WorkspaceState state = workspaceState;
         progressBar.setProgress(0);
 
@@ -233,7 +240,7 @@ public class MainViewController {
         branchScroll.viewportBoundsProperty().addListener((o, a, bounds) -> {
             double gap = branchGrid.getHgap();
             double width = bounds.getWidth();
-            int columns = Math.max(1, (int) ((width + gap) / (284 + gap)));
+            int columns = Math.max(1, (int) ((width + gap) / (310 + gap)));
             branchGrid.setPrefTileWidth(Math.max(280, Math.floor((width - gap * (columns - 1)) / columns)));
         });
         progressBar.visibleProperty().bind(workspaceState.busyProperty().or(workspaceState.scanningProperty()));
@@ -268,7 +275,14 @@ public class MainViewController {
         } catch (java.io.IOException error) {
             throw new UncheckedIOException("Cannot load Hell Script", error);
         }
-        modeContentPane.getChildren().add(hellScriptEditorPane);
+        hellDetailsTab.setOnAction(event -> showDetails(false));
+        hellEnemiesTab.setOnAction(event -> showDetails(true));
+        // A loaded BIN has its own Reload button. Only show the retry toolbar on an empty pane.
+        var retry = openSelectedHellScriptButton.getParent();
+        retry.visibleProperty().bind(Bindings.createBooleanBinding(
+                () -> hellScriptEditorHost.getChildren().contains(hellScriptEditorPlaceholderLabel),
+                hellScriptEditorHost.getChildren()));
+        retry.managedProperty().bind(retry.visibleProperty());
         var controller = new HellScriptEditorModeController(this, workspaceState);
         hellScriptEditorModeController = controller;
         controller.setup();
@@ -281,8 +295,30 @@ public class MainViewController {
         return hellMapPreviewImageView;
     }
 
-    public BorderPane getHellScriptEditorPane() {
+    private void showDetails(boolean enemies) {
+        hellDetailsTab.setSelected(!enemies);
+        hellEnemiesTab.setSelected(enemies);
+        hellDetails.setCenter(enemies ? enemyScroll : detailsScroll);
+    }
+
+    void openHellContent() {
         getHellScriptEditorModeController();
-        return hellScriptEditorPane;
+        hellScriptEditorPane.setCenter(hellContent);
+    }
+
+    void promptForHell() {
+        boolean bsdx = workspaceState.getEngineType().get() == EngineType.BSDX;
+        String text = bsdx ? "Choose an unpacked folder containing HellConfig.dat, Hell.bin and the stage scripts."
+                : "Hell Script uses BALDR SKY DIVEX files. Choose a folder to switch engines.";
+        hellPromptText.setText(text);
+        statusLabel.setText("Hell Script · Waiting for a BSDX folder");
+        hellScriptEditorPane.setCenter(hellPrompt);
+    }
+
+    @FXML private void chooseHellFolder() {
+        if (workspaceState.getEngineType().get() != EngineType.BSDX) {
+            workspaceState.getEngineType().set(EngineType.BSDX);
+        }
+        inputBrowse.fire();
     }
 }

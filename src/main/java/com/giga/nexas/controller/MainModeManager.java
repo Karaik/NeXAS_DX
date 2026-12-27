@@ -1,5 +1,6 @@
 package com.giga.nexas.controller;
 
+import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.MainViewMode;
 import com.giga.nexas.controller.model.WorkspaceState;
 import lombok.RequiredArgsConstructor;
@@ -15,17 +16,33 @@ public final class MainModeManager {
     private final ModeTreeController treeController;
     private MainViewMode active = WORKSPACE;
     private boolean switching;
+    private HellScriptEditorModeController editor;
 
     public void bind() {
         view.getWorkspaceModeButton().setOnAction(event -> request(WORKSPACE));
         view.getHellEditorModeButton().setOnAction(event -> request(HELL_SCRIPT_EDITOR));
         view.getHellEditorModeButton().disableProperty().bind(state.getLocked());
         state.getMainViewMode().addListener((o, old, target) -> request(target));
+        state.getInputDirectory().addListener((o, old, target) -> checkInput());
+        state.getEngineType().addListener((o, old, target) -> checkInput());
         request(state.getMainViewMode().get());
     }
 
     boolean canLeave(String reason) {
-        return active == WORKSPACE || view.getHellScriptEditorModeController().canLeave(reason);
+        return editor == null || editor.canLeave(reason);
+    }
+
+    private void checkInput() {
+        // Once open, the editor itself guards dirty drafts before reloading a changed source.
+        if (active != HELL_SCRIPT_EDITOR || editor != null) return;
+        var folder = state.getInputDirectory().get();
+        if (state.getEngineType().get() != EngineType.BSDX || folder == null || !java.nio.file.Files.isDirectory(folder)) {
+            view.promptForHell();
+            return;
+        }
+        view.openHellContent();
+        editor = view.getHellScriptEditorModeController();
+        editor.activate();
     }
 
     private void request(MainViewMode requested) {
@@ -34,17 +51,19 @@ public final class MainModeManager {
         try {
             var next = requested == null ? WORKSPACE : requested;
             if (next == active || state.isBusy() || state.isClosed() || !canLeave("mode-switch")) return;
-            var hell = view.getHellScriptEditorModeController();
             boolean workspace = next == WORKSPACE;
-            if (workspace) hell.deactivate();
+            if (workspace && editor != null) {
+                editor.deactivate();
+                editor = null;
+            }
             active = next;
             state.getMainViewMode().set(active);
             view.getWorkspacePane().setVisible(workspace);
             view.getWorkspacePane().setManaged(workspace);
-            hell.content().setVisible(!workspace);
-            hell.content().setManaged(!workspace);
+            view.getHellScriptEditorPane().setVisible(!workspace);
+            view.getHellScriptEditorPane().setManaged(!workspace);
             if (workspace) treeController.refreshViewState();
-            else hell.activate();
+            else checkInput();
         } finally {
             // ToggleButton has already toggled before its action is fired, including a rejected request.
             state.getMainViewMode().set(active);

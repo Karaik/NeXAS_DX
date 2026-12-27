@@ -23,7 +23,7 @@ public class ModeTreeController {
 
     public void setup() {
         var tree = view.getTree();
-        tree.setShowRoot(true);
+        tree.setFixedCellSize(26);
         tree.getSelectionModel().selectedItemProperty().addListener((obs, previous, item) -> {
             var node = item == null ? null : item.getValue();
             gridController.highlightCategory(node == null || node.getCategory() == null
@@ -42,12 +42,21 @@ public class ModeTreeController {
         state.getCategories().addListener((ListChangeListener<WorkspaceCategory>) change -> rebuildTree());
         state.scanningProperty().addListener((obs, previous, now) -> {
             if (state.isClosed()) return;
-            // An empty-to-empty scan does not fire a list change. Update the path
-            // and status even when neither directory contains a supported file.
-            if (!now && state.getCategories().isEmpty()) rebuildTree();
+            if (now) {
+                if (state.getMainViewMode().get() == MainViewMode.WORKSPACE) {
+                    view.getProgressLabel().setText("");
+                    view.getProgressBar().setProgress(0);
+                    view.getStatusLabel().setText("Scanning directory");
+                }
+                return;
+            }
+            // An empty-to-empty scan does not fire a list change.
+            Path current = state.getInputDirectory().get();
+            if (state.getCategories().isEmpty() && !java.util.Objects.equals(
+                    current, tree.getRoot().getValue().getFilePath())) rebuildTree();
             else refreshViewState();
         });
-        state.getEngineType().addListener((obs, previous, engine) -> refreshViewState());
+        state.getCharset().addListener((obs, previous, charset) -> refreshViewState());
         rebuildTree();
     }
 
@@ -58,36 +67,38 @@ public class ModeTreeController {
 
     /** Called again when returning from another mode. */
     public void refreshViewState() {
+        if (state.getMainViewMode().get() != MainViewMode.WORKSPACE || state.isBusy()) return;
         int groups = state.getCategories().size();
-        long files = state.getCategories().stream()
-                .mapToLong(category -> (long) category.getBinaryFiles().size() + category.getJsonFiles().size()).sum();
+        long files = 0;
+        for (var group : state.getCategories()) files += (long) group.getBinaryFiles().size() + group.getJsonFiles().size();
         String summary = state.getInputDirectory().get() == null ? "Choose a directory"
                 : files == 0 ? "No supported files"
                 : files + (files == 1 ? " file" : " files") + " · " + groups + (groups == 1 ? " group" : " groups");
         view.getTreeSummaryLabel().setText(summary);
-        if (state.getMainViewMode().get() == MainViewMode.WORKSPACE && !state.isBusy()) {
-            String status = state.getEngineType().get().getDisplayName() + " · " + summary;
-            if (state.getScanError() != null) status = state.getScanError();
-            view.getStatusLabel().setText(state.isScanning() ? "Scanning directory" : status);
-        }
+        String charset = state.getCharset().get();
+        if (charset == null || charset.isBlank()) charset = state.getEngineType().get().getDefaultCharset();
+        String status = state.getScanError() == null ? "Encoding · " + charset : state.getScanError();
+        view.getStatusLabel().setText(state.isScanning() ? "Scanning directory" : status);
     }
 
     private void rebuildTree() {
         Path directory = state.getInputDirectory().get();
-        String label = directory == null ? "No directory" : directory.toString();
+        String label = directory == null ? "" : directory.toString();
+        if (directory != null && directory.getFileName() != null) label = directory.getFileName().toString();
         var root = new TreeItem<>(new WorkspaceTreeNode(label, null, directory, WorkspaceNodeKind.ROOT));
         categoryItems.clear();
         for (var category : state.getCategories()) {
             var item = new TreeItem<>(new WorkspaceTreeNode(category.getTitle(), category, null, WorkspaceNodeKind.CATEGORY));
-            item.getChildren().add(group(category, true));
-            item.getChildren().add(group(category, false));
+            if (!category.getBinaryFiles().isEmpty()) item.getChildren().add(group(category, true));
+            if (!category.getJsonFiles().isEmpty()) item.getChildren().add(group(category, false));
             item.setExpanded(true);
             categoryItems.put(category.getId(), item);
             root.getChildren().add(item);
         }
         root.setExpanded(true);
+        view.getTree().setShowRoot(directory != null);
         view.getTree().setRoot(root);
-        refreshViewState();
+        if (!state.isScanning()) refreshViewState();
     }
 
     private TreeItem<WorkspaceTreeNode> group(WorkspaceCategory category, boolean binary) {
@@ -96,7 +107,6 @@ public class ModeTreeController {
         var fileKind = binary ? WorkspaceNodeKind.FILE_BINARY : WorkspaceNodeKind.FILE_JSON;
         String label = (binary ? "Binary" : "JSON") + " (" + files.size() + ")";
         var group = new TreeItem<>(new WorkspaceTreeNode(label, category, null, kind));
-        if (files.isEmpty()) return group;
 
         // A single real child gives JavaFX a disclosure arrow. Allocate the rest
         // only on first expansion, in one change instead of thousands of events.

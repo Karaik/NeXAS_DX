@@ -122,9 +122,10 @@
     -fx-font-size: 12px;
     -fx-cell-size: 25;
 }
-.branch-empty, .pane-hint { -fx-font-size: 12px; -fx-text-fill: -nx-muted; }
+.pane-hint { -fx-font-size: 12px; -fx-text-fill: -nx-muted; }
 .branch-actions .button { -fx-padding: 4 9; -fx-font-size: 12px; }
-.branch-actions .branch-selected:enabled { -fx-text-fill: -nx-accent; -fx-background-color: -nx-selected; }
+.branch-actions .branch-selected { -fx-text-fill: -nx-accent; -fx-background-color: -nx-selected; }
+.branch-actions .branch-selected:disabled { -fx-text-fill: -nx-muted; -fx-background-color: -nx-soft; }
 .hell-session { -fx-padding: 10 18; }
 .hell-session .path { -fx-text-fill: -nx-muted; -fx-font-size: 12px; }
 .hell-ready { -fx-text-fill: -nx-positive; }
@@ -137,6 +138,8 @@
     -fx-border-width: 0 0 1 0;
 }
 .pane-toolbar .button { -fx-padding: 4 9; -fx-font-size: 12px; }
+.hell-details .pane-toolbar { -fx-padding: 9 10; }
+.hell-details .mode-tabs .toggle-button { -fx-padding: 4 7; -fx-font-size: 12px; }
 .hell-form { -fx-padding: 12 16 20 16; }
 .hell-form .text-field { -fx-padding: 5 8; }
 .slots .text-field { -fx-font-family: "Consolas"; }

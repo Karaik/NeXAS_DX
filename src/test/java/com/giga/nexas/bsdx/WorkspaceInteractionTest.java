@@ -6,6 +6,7 @@ import com.giga.nexas.controller.FilePickerController;
 import com.giga.nexas.controller.MainViewController;
 import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.WorkspaceCategory;
+import com.giga.nexas.controller.model.WorkspaceNodeKind;
 import com.giga.nexas.controller.model.WorkspaceState;
 import com.giga.nexas.controller.support.DirectoryScanner;
 import com.giga.nexas.service.engine.BinaryEngineAdapter;
@@ -108,6 +109,60 @@ class WorkspaceInteractionTest {
                 false, false, false, false, false, false, false, false, false, true, null);
     }
 
+    @Test void onlyNonemptyGroupsBuildControlsAndAllFilesStayReachableAfterReload() throws Exception {
+        for (int i = 0; i < 102; i++) Files.createFile(temp.resolve("event-" + i + ".bin"));
+        for (String name : List.of("HellConfig.dat", "MapGroup.grp", "MekaGroup.grp")) {
+            Files.createFile(temp.resolve(name));
+        }
+        scan(temp, EngineType.BSDX);
+        fx(() -> {
+            view.getRoot().applyCss();
+            view.getRoot().layout();
+            var grid = view.getBranchGrid();
+            assertEquals(3, grid.lookupAll(".branch-card").size());
+            assertEquals(3, grid.lookupAll(".branch-files").size());
+            assertEquals(6, grid.lookupAll(".branch-actions .button").size());
+            assertTrue(grid.lookupAll(".branch-section-label").isEmpty());
+            assertNull(list(".json-files"));
+            assertEquals(105, grid.lookupAll(".binary-files").stream()
+                    .mapToInt(node -> ((ListView<?>) node).getItems().size()).sum());
+            assertTrue(view.getTreeSummaryLabel().getText().contains("105 files"));
+            assertTrue(view.getStatusLabel().getText().contains(state.getCharset().get()));
+            for (var item : view.getTree().getRoot().getChildren()) {
+                assertEquals(1, item.getChildren().size());
+                var binary = item.getChildren().get(0);
+                assertEquals(WorkspaceNodeKind.GROUP_BINARY, binary.getValue().getKind());
+                binary.setExpanded(true);
+                assertEquals(item.getValue().getCategory().getBinaryFiles().size(), binary.getChildren().size());
+                view.getTree().getSelectionModel().select(binary.getChildren().get(binary.getChildren().size() - 1));
+                assertFalse(view.getActionButton().isDisabled());
+            }
+            return null;
+        });
+        Files.createFile(temp.resolve("HellConfig.dat.json"));
+        Files.createFile(temp.resolve("new.spm.json"));
+        fx(() -> { view.getReloadButton().fire(); return null; });
+        waitFor(() -> !state.isScanning());
+        fx(() -> {
+            var grid = view.getBranchGrid();
+            assertEquals(4, grid.lookupAll(".branch-card").size());
+            assertEquals(5, grid.lookupAll(".branch-files").size());
+            assertEquals(2, grid.lookupAll(".branch-section-label").size());
+            var items = view.getTree().getRoot().getChildren();
+            assertEquals(2, items.get(1).getChildren().size());
+            var jsonOnly = items.get(3);
+            assertEquals(1, jsonOnly.getChildren().size());
+            var json = jsonOnly.getChildren().get(0);
+            assertEquals(WorkspaceNodeKind.GROUP_JSON, json.getValue().getKind());
+            view.getTree().getSelectionModel().select(json);
+            assertFalse(view.getActionButton().isDisabled());
+            var active = javafx.css.PseudoClass.getPseudoClass("active");
+            assertEquals(1, grid.lookupAll(".branch-card").stream()
+                    .filter(card -> card.getPseudoClassStates().contains(active)).count());
+            return null;
+        });
+    }
+
     @Test void disabledGenerationStaysOffAcrossTreeCardsContextAndDoubleClick() throws Exception {
         Files.writeString(temp.resolve("Font.TFN.json"), "{}");
         scan(temp, EngineType.KINGDOM);
@@ -120,7 +175,9 @@ class WorkspaceInteractionTest {
             files.fireEvent(doubleClick());
             files.getContextMenu().getItems().get(0).fire();
             var category = view.getTree().getRoot().getChildren().get(0);
-            var group = category.getChildren().get(1);
+            var group = category.getChildren().stream()
+                    .filter(child -> child.getValue().getKind() == WorkspaceNodeKind.GROUP_JSON)
+                    .findFirst().orElseThrow();
             group.setExpanded(true);
             for (var item : List.of(category, group, group.getChildren().get(0))) {
                 view.getTree().getSelectionModel().select(item);

@@ -251,7 +251,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             canvas = new DeploymentCanvas(this, this::portrait);
             canvas.setDark(theme().dark());
             surface.setCenter(mapView());
-            var logo = new ImageView(new Image(getClass().getResourceAsStream("/images/head.png"), 36, 36, true, true));
+            var logo = new ImageView(mode.logo());
+            logo.setFitWidth(36);
+            logo.setFitHeight(36);
+            logo.setPreserveRatio(true);
             branding.getChildren().add(logo);
             message("Drag units to move them. Press F8 for text and code only.", false);
         }
