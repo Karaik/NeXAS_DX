@@ -69,6 +69,14 @@ class TestRuntime(unittest.TestCase):
         self.assertFalse(delayed(117, 2000))
         self.put(0x8755ac, 0x26)
         self.assertTrue(delayed(117, 2000))
+        self.put(0x86cd24, 2)
+        self.put(0x8701d4, 0x4e580100)
+        self.assertFalse(delayed(117, 2000, recording=256))
+        self.put(0x8755ac, 0x2a)
+        self.put(0x8701d4, 0x4e580104)
+        self.assertTrue(delayed(117, 2000, recording=256))
+        self.put(0x86cd24, 0)
+        self.put(0x8755ac, 0x26)
         self.put(0x3714b8, 0x395000)
         self.assertFalse(delayed(117, 2000))
         self.assertFalse(delayed(102, 182))
@@ -124,6 +132,59 @@ class TestRuntime(unittest.TestCase):
         self.put(0x391908, 77)
         self.put(0x86cf88, 0x370000)
         self.assertEqual(invoke(EXIT_TIMER), 77)
+
+    def test_replay_tail_remembers_exit_without_moving_gear_or_changing_live_preferences(self):
+        machine, r = self.machine, self.reg
+        save_seed, = struct.unpack_from("<I", CODE, 24)
+        self.assertIn(save_seed, range(BASE + 28, BASE + len(CODE)))
+        self.assertLessEqual(len(CODE), 0x600 - 0x440)
+        seed = self.stack + 0x14  # CALL entered with ESP one word below the native function
+        pilot = 0x390000
+        self.put(0x86cf88, pilot)
+        self.put(pilot + 0x1618, 2000)
+        self.put(pilot + 0x161c, 0)
+        self.put(0x86cd58, 6)
+        self.put(0x872f54, 0x126)
+        raw = bytes(i % 251 for i in range(2732))
+
+        def call(ip):
+            self.put(self.stack, self.stop)
+            machine.reg_write(r.UC_X86_REG_ESP, self.stack)
+            machine.emu_start(ip, self.stop, count=512)
+            self.assertEqual(self.stop, machine.reg_read(r.UC_X86_REG_EIP))
+            self.assertEqual(self.stack + 4, machine.reg_read(r.UC_X86_REG_ESP))
+
+        def timer(player, playback, marker):
+            self.put(0x8755ac, player)
+            self.put(0x86cd24, playback)
+            self.put(0x8701d4, marker)
+            self.put(pilot + 0x1908, 77)
+            machine.reg_write(r.UC_X86_REG_ESI, pilot)
+            call(EXIT_TIMER)
+            self.assertEqual(machine.mem_read(0x8755ac, 4), number(player))
+            self.assertEqual(machine.mem_read(0x872f54, 4), number(0x126))
+            return machine.reg_read(r.UC_X86_REG_EAX)
+
+        for choice in (0x26, 0x2a):
+            self.put(0x8755ac, choice)
+            self.put(seed + 2732, 0x13572468)
+            machine.mem_write(seed, raw)
+            machine.mem_write(0x8750e4, raw[0:1224])
+            machine.reg_write(r.UC_X86_REG_ECX, 306)
+            machine.reg_write(r.UC_X86_REG_ESI, 0x8750e4)
+            call(save_seed)
+            marker = 0x4e580100 | (choice & 4)
+            expected = raw[:36] + raw[:1224] + raw[1260:-4] + number(marker)
+            self.assertEqual(expected, machine.mem_read(seed, 2732))
+            self.assertEqual(number(0x13572468), machine.mem_read(seed + 2732, 4))
+            self.assertEqual(0, machine.reg_read(r.UC_X86_REG_ECX))
+            self.assertEqual(seed + 1260, machine.reg_read(r.UC_X86_REG_EDI))
+            for live in (0x26, 0x2a):
+                for playback in (1, 2, 3, 4):
+                    self.assertEqual(timer(live, playback, marker), 0xfffffc19 if choice & 4 else 77)
+                    for legacy in (0, 4, 0xffffffff, 0x4e580204):
+                        self.assertEqual(timer(live, playback, legacy), 77)
+                self.assertEqual(timer(live, 0, marker), 0xfffffc19 if live & 4 else 77)
 
     def test_extra_scores_are_sums_of_persisted_player_words(self):
         machine, r = self.machine, self.reg

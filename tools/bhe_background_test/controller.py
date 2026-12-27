@@ -380,8 +380,8 @@ def script_for_case(exe_path, replay_path, plan):
         raise ValueError('Background plan/replay identity changed')
     profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
     if stages and 'quickExit' in plan:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
-        if profile['exeSha256'] != PAGED_NEKO_EXE_SHA256:
+        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
             raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]

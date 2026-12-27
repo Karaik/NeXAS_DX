@@ -65,6 +65,21 @@ class AppendedRosterTest {
     }
 
     @Test
+    void replayOptionUsesTheExistingReadOnlyTailAndExactOriginalInstructions() throws IOException {
+        byte[] source = Files.readAllBytes(file("eight", "exe"));
+        byte[] next = BfeRoster.expand(source, 123, 127);
+        int site = 0x44622d - 0x400c00;
+        var view = ByteBuffer.wrap(next).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(source.length, next.length);
+        assertEquals(0xe8, Byte.toUnsignedInt(next[site]));
+        assertEquals(0x90, Byte.toUnsignedInt(next[site + 5]));
+        assertEquals(view.getInt(0x492a40 + 24), 0x44622d + 5 + view.getInt(site + 1));
+        assertEquals(306, view.getInt(site - 9));
+        source[site + 5] ^= 1;
+        assertThrows(IllegalStateException.class, () -> BfeRoster.expand(source, 123, 127));
+    }
+
+    @Test
     void unexpectedExecutableCannotBeUsedAsAnAppendBase() throws IOException {
         byte[] source = Files.readAllBytes(file("playable", "souExe"));
         for (int address : new int[]{0x648a6, 0x5498b, 0x1521ca, 0x3a811d, 0x3d9352, 0x14e35c, 0x79add7 - 0x400c00, 0x2c8}) {

@@ -49,13 +49,19 @@ final class HellRuntime {
         install(exe, 0x4565d1, "b932010000", true, 3);
         install(exe, 0x6225d2, "8b8608190000", true, 4);
         install(exe, 0x51f6c0, "b808000000", true, 5);
+        // Keep ECX = 306, ESI and the position of the 14 equipment IDs unchanged.
+        // The helper performs the original LEA + REP MOVSD and tags the unused replay tail.
+        if (exe.getInt(0x446224 - 0x400c00) != 306 || exe.getInt(0x446229 - 0x400c00) != 0x8750e4) {
+            throw new IllegalStateException("Unexpected replay equipment boundary");
+        }
+        install(exe, 0x44622d, "8d7c2434f3a5", true, 6);
     }
 
     private static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
         int offset = va - 0x400c00;
         int target = exe.getInt(SECTION + ENTRY + index * 4);
         byte[] expected = HEX.parseHex(original);
-        if (target < ADDRESS + 24 || target >= 0xce1000 + exe.getInt(HEADER + 8)
+        if (target < ADDRESS + 28 || target >= 0xce1000 + exe.getInt(HEADER + 8)
                 || !Arrays.equals(exe.array(), offset, offset + expected.length, expected, 0, expected.length)) {
             throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
         }

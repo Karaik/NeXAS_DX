@@ -187,6 +187,13 @@ def mapping_evidence() -> dict:
             for relative, meaning in evidence.items()}
 
 
+def replay_exit_setting(seed: bytes) -> bool | None:
+    """NX v1 marker in the final DWORD. None means legacy or an unknown version."""
+    if len(seed) != 2732:
+        raise InvalidReplay("Expected the 2732-byte replay seed")
+    return {0x4e580100: False, 0x4e580104: True}.get(struct.unpack_from("<I", seed, 2728)[0])
+
+
 def inspect_replay(path: Path, replay: Replay) -> dict:
     seed = struct.unpack("<683I", replay.blocks[1].decoded)
     unknown = 0
@@ -201,6 +208,7 @@ def inspect_replay(path: Path, replay: Replay) -> dict:
                         "decoded_bytes": len(block.decoded), "encoded_sha256": digest(block.encoded),
                         "decoded_sha256": digest(block.decoded)} for block in replay.blocks],
             "initial_state": {"player_meka": seed[1], "enemy_meka": seed[2], "map": seed[3],
+                              "early_exit": replay_exit_setting(replay.blocks[1].decoded),
                               "equipment_ids": list(struct.unpack("<14i", replay.blocks[1].decoded[1260:1316]))},
             "controls": {name: f"0x{mask:03X}" for name, mask in CONTROLS.items()},
             "native_evidence": mapping_evidence(),

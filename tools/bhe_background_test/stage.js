@@ -498,7 +498,8 @@ function bgStageInput() {
     if(r.initial===null) {
       const actors=bgHellReadActors(),player=bgPointer(0x86CF88).toString();
       Object.assign(r,{row:bgU32(0xCA7538),rank:bgU32(0xCA7540),map:map.add(0x38).readS32(),
-        initial:actors,player,firstCounter:counter});
+        initial:actors,player,firstCounter:counter,
+        replayMode:bgU32(0x86CD24),replayExitTag:bgU32(0x8701D4),liveExitFlags:bgU32(0x8755AC)});
       bgEmit('background_stage_initial',{...r});
       stageCheckScene(p,r,actors,player,r.playerMeka,backgroundPlan.stages[bgStageIndex-1]);
       bgHellStage('stage_battle',Date.now(),540000);

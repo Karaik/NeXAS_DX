@@ -6,6 +6,7 @@
 .long copy_plugins
 .long exit_timer
 .long save_plugin
+.long record_exit
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.
@@ -34,8 +35,8 @@ attack_check:
     ; A zero-HP player can remain airborne while a combo resolves. Refuse
     ; new attacks on that player, but let in-flight actions finish normally.
     ; Other potential targets (including allies) remain valid.
-    test byte ptr [0x8755ac], 4
-    jz choose
+    call exit_enabled
+    jnc choose
     mov eax, [0x86cf88]
     test eax, eax
     jz choose
@@ -145,9 +146,40 @@ exit_timer:
     je leave_timer
     cmp dword ptr [esi + 0x18a4], 20
     je leave_timer
-    test byte ptr [0x8755ac], 4
-    jz leave_timer
+    call exit_enabled
+    jnc leave_timer
     mov eax, -999
     mov [esi + 0x1908], eax
 leave_timer:
+    ret
+
+; At 44622D the caller has set ESI to the live plug-ins and ECX to 306.
+; Keep the native copy size. After it, ESI points at ID 306 and EDI at
+; seed + 1260 (equipment). The final DWORD at +2728 is in the unused
+; 64-byte tail after fields 665 and 666. NX v1 stores only the ON bit.
+record_exit:
+    lea edi, [esp + 0x38]
+    rep movsd dword ptr es:[edi], dword ptr [esi]
+    mov ecx, [esi]
+    and ecx, 4
+    or ecx, 0x4e580100
+    mov [edi + 0x5bc], ecx
+    xor ecx, ecx
+    ret
+
+; CF is the effective setting. Replay playback (4492D0, 4C2A40) uses
+; 86F700 + 44 as its seed. A return from playback clears 86CD24.
+; Older / unknown tags use the native timer. Never edit either menu block.
+exit_enabled:
+    cmp dword ptr [0x86cd24], 0
+    jne replay_exit
+    bt dword ptr [0x8755ac], 2
+    ret
+replay_exit:
+    cmp dword ptr [0x8701d4], 0x4e580104
+    jne legacy_exit
+    stc
+    ret
+legacy_exit:
+    clc
     ret
