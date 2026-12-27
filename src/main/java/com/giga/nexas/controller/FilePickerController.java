@@ -4,25 +4,19 @@ import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.WorkspaceCategory;
 import com.giga.nexas.controller.model.WorkspaceState;
 import com.giga.nexas.controller.support.DirectoryScanner;
-import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.stage.DirectoryChooser;
-import javafx.stage.Stage;
 import lombok.RequiredArgsConstructor;
 
-import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.prefs.Preferences;
 
-/**
- * 负责目录选择与扫描逻辑的控制器。
- */
+/** Keep the displayed input, destination and engine in sync with one cancellable scan. */
 @RequiredArgsConstructor
 public class FilePickerController {
-
     private static final String PREF_INPUT_PATH = "lastInputPath";
     private static final String PREF_OUTPUT_PATH = "lastOutputPath";
     private static final String PREF_LOCK_OUTPUT = "lockOutputPath";
@@ -30,221 +24,168 @@ public class FilePickerController {
     private final MainViewController view;
     private final WorkspaceState state;
     private final DirectoryScanner scanner;
-
     private final Preferences prefs = Preferences.userNodeForPackage(FilePickerController.class);
 
-    private boolean userSelectedOutput = false;
-    private boolean lockOutput = false;
-
     public void setup() {
+        var input = view.getInputField();
+        var output = view.getOutputField();
+        var lock = view.getLockOutPutPath();
+        var destinationLocked = state.getLocked().or(lock.selectedProperty());
+        output.disableProperty().bind(destinationLocked);
+        view.getOutputBrowse().disableProperty().bind(destinationLocked);
+        input.disableProperty().bind(state.getLocked());
+        view.getInputBrowse().disableProperty().bind(state.getLocked());
+        view.getReloadButton().disableProperty().bind(state.getLocked());
+        view.getEngineSelector().disableProperty().bind(state.getLocked());
+        lock.disableProperty().bind(state.getLocked());
+
+        input.textProperty().addListener((obs, previous, text) -> state.getInputCommitted().set(false));
+        output.textProperty().addListener((obs, previous, text) -> state.getOutputCommitted().set(false));
+        input.setOnAction(event -> commitInput(true));
+        input.focusedProperty().addListener((obs, was, focused) -> {
+            if (!focused && !state.getInputCommitted().get()) commitInput(false);
+        });
+        output.setOnAction(event -> commitOutput());
+        output.focusedProperty().addListener((obs, was, focused) -> {
+            if (!focused && !state.getOutputCommitted().get()) commitOutput();
+        });
+
+        view.getInputBrowse().setOnAction(event -> {
+            Path selected = chooseDirectory("Select workspace directory", input.getText());
+            if (selected != null) loadDirectory(selected);
+        });
+        view.getOutputBrowse().setOnAction(event -> {
+            Path selected = chooseDirectory("Select output directory", output.getText());
+            if (selected != null) updateOutput(selected);
+        });
+        view.getReloadButton().setOnAction(event -> commitInput(true));
+        lock.setOnAction(event -> prefs.putBoolean(PREF_LOCK_OUTPUT, lock.isSelected()));
+        state.getEngineType().addListener((obs, previous, engine) -> {
+            Path root = state.getInputDirectory().get();
+            if (root != null && engine != null) scanWorkspace(root, engine);
+        });
         loadPreferences();
-        bindInputBrowse();
-        bindOutputBrowse();
-        bindLockToggle();
-        bindManualPathInput();
-        bindStateRescan();
-        bindReloadButton();
     }
 
-    public void loadDirectory(Path directory) {
-        if (directory == null) {
-            return;
-        }
-        if (!Files.isDirectory(directory)) {
-            appendLog("Input path is not a directory: " + directory);
-            return;
-        }
-        state.getInputDirectory().set(directory);
-        // Hell Script may have declined to leave an unsaved draft.
-        if (!directory.equals(state.getInputDirectory().get())) {
-            Path previous = state.getInputDirectory().get();
-            view.getInputField().setText(previous == null ? "" : previous.toString());
-            return;
-        }
-        view.getInputField().setText(directory.toString());
-        prefs.put(PREF_INPUT_PATH, directory.toString());
-
-        if (!userSelectedOutput && !lockOutput) {
-            updateOutputPath(directory);
-        }
-
-        scanWorkspace(directory);
+    protected Path chooseDirectory(String title, String current) {
+        var chooser = new DirectoryChooser();
+        chooser.setTitle(title);
+        Path previous = resolveDirectory(current);
+        if (previous != null) chooser.setInitialDirectory(previous.toFile());
+        var selected = chooser.showDialog(view.getRoot().getScene().getWindow());
+        return selected == null ? null : selected.toPath();
     }
 
     private void loadPreferences() {
         String lastInput = prefs.get(PREF_INPUT_PATH, "");
         String lastOutput = prefs.get(PREF_OUTPUT_PATH, "");
-        lockOutput = prefs.getBoolean(PREF_LOCK_OUTPUT, false);
+        view.getLockOutPutPath().setSelected(prefs.getBoolean(PREF_LOCK_OUTPUT, false));
+        view.getOutputField().setText(lastOutput);
+        Path output = resolveDirectory(lastOutput);
+        if (output != null) updateOutput(output);
+        view.getInputField().setText(lastInput);
+        Path input = resolveDirectory(lastInput);
+        if (input != null) acceptDirectory(input, lastOutput.isBlank());
+    }
 
-        view.getLockOutPutPath().setSelected(lockOutput);
-        applyLockState();
+    public void loadDirectory(Path directory) {
+        tryLoadDirectory(directory);
+    }
 
-        if (!lastInput.isBlank()) {
-            Path inputPath = Paths.get(lastInput);
-            if (Files.isDirectory(inputPath)) {
-                userSelectedOutput = false;
-                loadDirectory(inputPath);
-            } else {
-                view.getInputField().setText(lastInput);
-            }
+    boolean tryLoadDirectory(Path directory) {
+        if (directory == null || state.getLocked().get()) return false;
+        if (!Files.isDirectory(directory)) {
+            appendLog("Input directory unavailable · " + directory);
+            return false;
         }
+        boolean changed = !directory.equals(state.getInputDirectory().get());
+        return acceptDirectory(directory, changed && !view.getLockOutPutPath().isSelected());
+    }
 
-        if (!lastOutput.isBlank()) {
-            view.getOutputField().setText(lastOutput);
-            if (Files.isDirectory(Paths.get(lastOutput))) {
-                state.getOutputDirectory().set(Paths.get(lastOutput));
-            }
+    private boolean acceptDirectory(Path directory, boolean followInput) {
+        state.getInputDirectory().set(directory);
+        // Hell Script may have declined to leave an unsaved draft.
+        Path accepted = state.getInputDirectory().get();
+        view.getInputField().setText(accepted == null ? "" : accepted.toString());
+        state.getInputCommitted().set(accepted != null);
+        if (!directory.equals(accepted)) return false;
+        remember(PREF_INPUT_PATH, directory);
+        if (followInput || view.getOutputField().getText().isBlank() && state.getOutputDirectory().get() == null) {
+            updateOutput(directory);
         }
+        scanWorkspace(directory, state.getEngineType().get());
+        return true;
     }
 
-    private void bindInputBrowse() {
-        view.getInputBrowse().setOnAction(e -> {
-            DirectoryChooser chooser = new DirectoryChooser();
-            chooser.setTitle("Select workspace directory");
-            String current = view.getInputField().getText();
-            if (current != null && !current.isBlank()) {
-                File currentFile = new File(current);
-                if (currentFile.exists() && currentFile.isDirectory()) {
-                    chooser.setInitialDirectory(currentFile);
-                }
-            }
-            Stage stage = (Stage) view.getRoot().getScene().getWindow();
-            File selected = chooser.showDialog(stage);
-            if (selected != null) {
-                userSelectedOutput = false;
-                loadDirectory(selected.toPath());
-            }
-        });
-    }
-
-    private void bindOutputBrowse() {
-        view.getOutputBrowse().setOnAction(e -> {
-            if (lockOutput) {
-                return;
-            }
-            DirectoryChooser chooser = new DirectoryChooser();
-            chooser.setTitle("Select output directory");
-            String current = view.getOutputField().getText();
-            if (current != null && !current.isBlank()) {
-                File currentFile = new File(current);
-                if (currentFile.exists() && currentFile.isDirectory()) {
-                    chooser.setInitialDirectory(currentFile);
-                }
-            }
-            Stage stage = (Stage) view.getRoot().getScene().getWindow();
-            File selected = chooser.showDialog(stage);
-            if (selected != null) {
-                userSelectedOutput = true;
-                updateOutputPath(selected.toPath());
-            }
-        });
-    }
-
-    private void bindLockToggle() {
-        view.getLockOutPutPath().setOnAction(e -> {
-            lockOutput = view.getLockOutPutPath().isSelected();
-            prefs.putBoolean(PREF_LOCK_OUTPUT, lockOutput);
-            applyLockState();
-        });
-    }
-
-    private void bindManualPathInput() {
-        view.getInputField().focusedProperty().addListener((obs, oldFocused, newFocused) -> {
-            if (!newFocused) {
-                parseManualInput(view.getInputField().getText());
-            }
-        });
-        view.getInputField().setOnAction(e -> parseManualInput(view.getInputField().getText()));
-
-        view.getOutputField().setOnAction(e -> {
-            if (!lockOutput) {
-                Path path = resolveDirectory(view.getOutputField().getText());
-                if (path != null) {
-                    userSelectedOutput = true;
-                    updateOutputPath(path);
-                }
-            }
-        });
-    }
-
-    private void bindStateRescan() {
-        state.getEngineType().addListener((obs, oldEngine, newEngine) -> rescanIfAvailable());
-    }
-
-    private void bindReloadButton() {
-        if (view.getReloadButton() == null) {
-            return;
-        }
-        view.getReloadButton().setOnAction(e -> {
-            // 等价于“再次指定当前 input 路径”
-            Path current = state.getInputDirectory().get();
-            if (current != null && Files.isDirectory(current)) {
-                loadDirectory(current);
-            } else {
-                appendLog("No valid input directory to reload.");
-            }
-        });
-    }
-
-    private void applyLockState() {
-        view.getOutputField().setDisable(lockOutput);
-        view.getOutputBrowse().setDisable(lockOutput);
-    }
-
-    private void parseManualInput(String text) {
-        if (text == null || text.isBlank()) {
-            return;
-        }
-        Path path = resolveDirectory(text);
-        if (path != null) {
-            userSelectedOutput = false;
-            loadDirectory(path);
+    private void commitInput(boolean reload) {
+        if (state.getLocked().get()) return;
+        String text = view.getInputField().getText();
+        Path directory = resolveDirectory(text);
+        if (directory == null) {
+            state.getInputCommitted().set(false);
+            appendLog("Input directory unavailable · " + text);
+        } else if (reload || !directory.equals(state.getInputDirectory().get())) {
+            tryLoadDirectory(directory);
         } else {
-            appendLog("Input directory not found: " + text);
+            view.getInputField().setText(directory.toString());
+            state.getInputCommitted().set(true);
         }
     }
 
-    private Path resolveDirectory(String text) {
+    private void commitOutput() {
+        if (state.getLocked().get() || view.getLockOutPutPath().isSelected()) return;
+        String text = view.getOutputField().getText();
+        Path path = resolveDirectory(text);
+        if (path == null) {
+            state.getOutputCommitted().set(false);
+            appendLog("Output directory unavailable · " + text);
+        } else {
+            updateOutput(path);
+        }
+    }
+
+    private static Path resolveDirectory(String text) {
+        if (text == null || text.isBlank()) return null;
         try {
-            Path path = Paths.get(text.trim());
-            if (Files.isDirectory(path)) {
-                return path;
-            }
-        } catch (Exception ignored) {
+            Path path = Path.of(text.strip());
+            return Files.isDirectory(path) ? path : null;
+        } catch (InvalidPathException | SecurityException invalid) {
+            return null;
         }
-        return null;
     }
 
-    private void updateOutputPath(Path path) {
+    private void remember(String key, Path path) {
+        String text = path.toString();
+        if (text.length() <= Preferences.MAX_VALUE_LENGTH && !text.equals(prefs.get(key, ""))) {
+            prefs.put(key, text);
+        }
+    }
+
+    private void updateOutput(Path path) {
         view.getOutputField().setText(path.toString());
-        prefs.put(PREF_OUTPUT_PATH, path.toString());
         state.getOutputDirectory().set(path);
+        state.getOutputCommitted().set(true);
+        remember(PREF_OUTPUT_PATH, path);
     }
 
-    private void scanWorkspace(Path directory) {
-        EngineType engineType = state.getEngineType().get();
-        appendLog("Scanning " + directory + " (" + engineType.getDisplayName() + ")");
-        try {
-            List<WorkspaceCategory> categories = scanner.scan(directory, engineType);
-            Platform.runLater(() -> {
-                state.clearCategories();
-                state.getCategories().addAll(categories);
-            });
-            appendLog("Scan completed: " + categories.size() + " categories found.");
-        } catch (IOException ex) {
-            appendLog("Scan failed: " + ex.getMessage());
-        }
-    }
-
-    private void rescanIfAvailable() {
-        Path current = state.getInputDirectory().get();
-        if (current != null && Files.isDirectory(current)) {
-            scanWorkspace(current);
-        }
+    private void scanWorkspace(Path directory, EngineType engine) {
+        if (state.getLocked().get()) return;
+        appendLog("Scanning " + directory + " · " + engine.getDisplayName());
+        state.scan(new Task<>() {
+            @Override protected List<WorkspaceCategory> call() throws Exception {
+                return scanner.scan(directory, engine);
+            }
+        }, categories -> {
+            if (!directory.equals(state.getInputDirectory().get()) || engine != state.getEngineType().get()) return;
+            state.getCategories().setAll(categories);
+            appendLog("Found " + categories.size() + " file groups.");
+        }, failure -> {
+            state.clearCategories();
+            appendLog(state.getScanError());
+        });
     }
 
     private void appendLog(String line) {
-        view.getLogArea().appendText(line + System.lineSeparator());
+        LogContextMenuController.append(view.getLogArea(), line + System.lineSeparator());
     }
 }
-

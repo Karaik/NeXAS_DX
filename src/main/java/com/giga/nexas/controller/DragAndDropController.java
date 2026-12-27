@@ -1,15 +1,12 @@
 package com.giga.nexas.controller;
 
-import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import lombok.RequiredArgsConstructor;
 
 import java.io.File;
-import java.nio.file.Path;
+import java.util.List;
 
-/**
- * 处理目录拖拽交互的控制器。
- */
+/** A drop changes the single workspace only when the picker accepts it. */
 @RequiredArgsConstructor
 public class DragAndDropController {
 
@@ -18,25 +15,22 @@ public class DragAndDropController {
 
     public void setup() {
         view.getRoot().setOnDragOver(event -> {
-            Dragboard dragboard = event.getDragboard();
-            if (dragboard.hasFiles()) {
-                event.acceptTransferModes(TransferMode.COPY);
-            }
+            var board = event.getDragboard();
+            if (board.hasFiles() && supports(board.getFiles())) event.acceptTransferModes(TransferMode.COPY);
             event.consume();
         });
-
         view.getRoot().setOnDragDropped(event -> {
-            Dragboard dragboard = event.getDragboard();
-            boolean completed = false;
-            if (dragboard.hasFiles()) {
-                File first = dragboard.getFiles().get(0);
-                if (first.isDirectory()) {
-                    pickerController.loadDirectory(first.toPath());
-                    completed = true;
-                }
-            }
-            event.setDropCompleted(completed);
+            var board = event.getDragboard();
+            event.setDropCompleted(board.hasFiles() && acceptDrop(board.getFiles()));
             event.consume();
         });
+    }
+
+    private boolean supports(List<File> files) {
+        return !view.getWorkspaceState().getLocked().get() && files.size() == 1 && files.get(0).isDirectory();
+    }
+
+    protected boolean acceptDrop(List<File> files) {
+        return supports(files) && pickerController.tryLoadDirectory(files.get(0).toPath());
     }
 }

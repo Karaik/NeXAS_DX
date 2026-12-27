@@ -1,22 +1,18 @@
 package com.giga.nexas.controller;
 
 import com.giga.nexas.controller.model.*;
-import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
+import javafx.scene.input.MouseButton;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-/**
- * 用于构建工作区树形视图的控制器。
- */
+/** Builds the workspace tree and keeps its status separate from the Hell editor. */
 @RequiredArgsConstructor
 public class ModeTreeController {
 
@@ -24,148 +20,99 @@ public class ModeTreeController {
     private final WorkspaceState state;
     private final BranchGridController gridController;
     private final Map<String, TreeItem<WorkspaceTreeNode>> categoryItems = new HashMap<>();
-    private static final int STATUS_SEGMENT_LIMIT = 3;
 
     public void setup() {
-        TreeView<WorkspaceTreeNode> tree = view.getTree();
+        var tree = view.getTree();
         tree.setShowRoot(true);
-        tree.getSelectionModel().selectedItemProperty().addListener((obs, oldItem, newItem) -> {
-            if (newItem != null) {
-                WorkspaceTreeNode node = newItem.getValue();
-                if (node != null && node.getCategory() != null) {
-                    gridController.highlightCategory(node.getCategory().getId());
-                }
-            }
+        tree.getSelectionModel().selectedItemProperty().addListener((obs, previous, item) -> {
+            var node = item == null ? null : item.getValue();
+            gridController.highlightCategory(node == null || node.getCategory() == null
+                    ? null : node.getCategory().getId());
         });
         tree.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2) {
-                TreeItem<WorkspaceTreeNode> selected = tree.getSelectionModel().getSelectedItem();
-                if (selected != null) {
-                    WorkspaceNodeKind kind = selected.getValue().getKind();
-                    if (kind == WorkspaceNodeKind.FILE_BINARY || kind == WorkspaceNodeKind.FILE_JSON) {
-                        view.getActionButton().fire();
-                    }
-                }
+            if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() != 2) return;
+            var selected = tree.getSelectionModel().getSelectedItem();
+            if (selected == null || selected.getValue() == null) return;
+            var kind = selected.getValue().getKind();
+            if (kind == WorkspaceNodeKind.FILE_BINARY || kind == WorkspaceNodeKind.FILE_JSON) {
+                view.getActionButton().fire();
             }
         });
 
         state.getCategories().addListener((ListChangeListener<WorkspaceCategory>) change -> rebuildTree());
-        state.getInputDirectory().addListener((obs, oldPath, newPath) -> rebuildTree());
-        state.getEngineType().addListener((obs, oldEngine, newEngine) -> updateStatus());
-
+        state.scanningProperty().addListener((obs, previous, now) -> {
+            if (state.isClosed()) return;
+            // An empty-to-empty scan does not fire a list change. Update the path
+            // and status even when neither directory contains a supported file.
+            if (!now && state.getCategories().isEmpty()) rebuildTree();
+            else refreshViewState();
+        });
+        state.getEngineType().addListener((obs, previous, engine) -> refreshViewState());
         rebuildTree();
-        updateStatus();
     }
 
     public void selectCategory(String categoryId) {
-        TreeItem<WorkspaceTreeNode> item = categoryItems.get(categoryId);
-        if (item != null) {
-            view.getTree().getSelectionModel().select(item);
-        }
+        var item = categoryItems.get(categoryId);
+        if (item != null) view.getTree().getSelectionModel().select(item);
     }
 
-    /**
-     * 供其他模式在退出时恢复主工作区状态栏使用。
-     */
+    /** Called again when returning from another mode. */
     public void refreshViewState() {
-        updateSummary();
-        updateStatus();
+        int groups = state.getCategories().size();
+        long files = state.getCategories().stream()
+                .mapToLong(category -> (long) category.getBinaryFiles().size() + category.getJsonFiles().size()).sum();
+        String summary = state.getInputDirectory().get() == null ? "Choose a directory"
+                : files == 0 ? "No supported files"
+                : files + (files == 1 ? " file" : " files") + " · " + groups + (groups == 1 ? " group" : " groups");
+        view.getTreeSummaryLabel().setText(summary);
+        if (state.getMainViewMode().get() == MainViewMode.WORKSPACE && !state.isBusy()) {
+            String status = state.getEngineType().get().getDisplayName() + " · " + summary;
+            if (state.getScanError() != null) status = state.getScanError();
+            view.getStatusLabel().setText(state.isScanning() ? "Scanning directory" : status);
+        }
     }
 
     private void rebuildTree() {
-        Platform.runLater(() -> {
-            TreeItem<WorkspaceTreeNode> rootItem = buildRoot();
-            categoryItems.clear();
-            for (WorkspaceCategory category : state.getCategories()) {
-                TreeItem<WorkspaceTreeNode> catItem = buildCategoryItem(category);
-                categoryItems.put(category.getId(), catItem);
-                rootItem.getChildren().add(catItem);
-            }
-            rootItem.setExpanded(true);
-            view.getTree().setRoot(rootItem);
-            updateSummary();
-            updateStatus();
-        });
-    }
-
-    private TreeItem<WorkspaceTreeNode> buildRoot() {
-        Path dir = state.getInputDirectory().get();
-        String label = dir == null ? "No directory" : dir.toString();
-        return new TreeItem<>(new WorkspaceTreeNode(label, null, dir, WorkspaceNodeKind.ROOT));
-    }
-
-    private TreeItem<WorkspaceTreeNode> buildCategoryItem(WorkspaceCategory category) {
-        TreeItem<WorkspaceTreeNode> categoryItem = new TreeItem<>(new WorkspaceTreeNode(
-                category.getTitle(), category, null, WorkspaceNodeKind.CATEGORY));
-        categoryItem.setExpanded(true);
-
-        categoryItem.getChildren().add(buildGroupNode(
-                "Binary (" + category.getBinaryFiles().size() + ")",
-                category,
-                WorkspaceNodeKind.GROUP_BINARY,
-                WorkspaceNodeKind.FILE_BINARY,
-                category.getBinaryFiles()));
-
-        categoryItem.getChildren().add(buildGroupNode(
-                "JSON (" + category.getJsonFiles().size() + ")",
-                category,
-                WorkspaceNodeKind.GROUP_JSON,
-                WorkspaceNodeKind.FILE_JSON,
-                category.getJsonFiles()));
-
-        return categoryItem;
-    }
-
-    private TreeItem<WorkspaceTreeNode> buildGroupNode(String label,
-                                                       WorkspaceCategory category,
-                                                       WorkspaceNodeKind groupKind,
-                                                       WorkspaceNodeKind fileKind,
-                                                       List<Path> files) {
-        TreeItem<WorkspaceTreeNode> groupItem = new TreeItem<>(new WorkspaceTreeNode(label, category, null, groupKind));
-        for (Path file : files) {
-            groupItem.getChildren().add(new TreeItem<>(new WorkspaceTreeNode(
-                    file.getFileName().toString(), category, file, fileKind)));
+        Path directory = state.getInputDirectory().get();
+        String label = directory == null ? "No directory" : directory.toString();
+        var root = new TreeItem<>(new WorkspaceTreeNode(label, null, directory, WorkspaceNodeKind.ROOT));
+        categoryItems.clear();
+        for (var category : state.getCategories()) {
+            var item = new TreeItem<>(new WorkspaceTreeNode(category.getTitle(), category, null, WorkspaceNodeKind.CATEGORY));
+            item.getChildren().add(group(category, true));
+            item.getChildren().add(group(category, false));
+            item.setExpanded(true);
+            categoryItems.put(category.getId(), item);
+            root.getChildren().add(item);
         }
-        return groupItem;
+        root.setExpanded(true);
+        view.getTree().setRoot(root);
+        refreshViewState();
     }
 
-    private void updateSummary() {
-        int categoryCount = state.getCategories().size();
-        long fileCount = state.getCategories().stream()
-                .mapToLong(cat -> (long) cat.getBinaryFiles().size() + cat.getJsonFiles().size())
-                .sum();
-        view.getTreeSummaryLabel().setText(
-                categoryCount == 0
-                        ? "Select a directory to begin."
-                        : "Loaded " + categoryCount + " categories, " + fileCount + " entries.");
-    }
+    private TreeItem<WorkspaceTreeNode> group(WorkspaceCategory category, boolean binary) {
+        List<Path> files = binary ? category.getBinaryFiles() : category.getJsonFiles();
+        var kind = binary ? WorkspaceNodeKind.GROUP_BINARY : WorkspaceNodeKind.GROUP_JSON;
+        var fileKind = binary ? WorkspaceNodeKind.FILE_BINARY : WorkspaceNodeKind.FILE_JSON;
+        String label = (binary ? "Binary" : "JSON") + " (" + files.size() + ")";
+        var group = new TreeItem<>(new WorkspaceTreeNode(label, category, null, kind));
+        if (files.isEmpty()) return group;
 
-    private void updateStatus() {
-        EngineType engine = state.getEngineType().get();
-        int categoryCount = state.getCategories().size();
-        String summary;
-        if (categoryCount == 0) {
-            summary = "waiting for scan";
-        } else {
-            List<String> segments = state.getCategories().stream()
-                    .map(this::formatCategoryInfo)
-                    .collect(Collectors.toList());
-            String displayed = segments.stream()
-                    .limit(STATUS_SEGMENT_LIMIT)
-                    .collect(Collectors.joining(", "));
-            if (segments.size() > STATUS_SEGMENT_LIMIT) {
-                displayed += ", +" + (segments.size() - STATUS_SEGMENT_LIMIT) + " more";
-            }
-            summary = categoryCount + " categories | " + displayed;
+        // A single real child gives JavaFX a disclosure arrow. Allocate the rest
+        // only on first expansion, in one change instead of thousands of events.
+        group.getChildren().add(fileItem(category, fileKind, files.get(0)));
+        if (files.size() > 1) {
+            group.expandedProperty().addListener((obs, previous, expanded) -> {
+                if (!expanded || group.getChildren().size() > 1) return;
+                var rest = new ArrayList<TreeItem<WorkspaceTreeNode>>(files.size() - 1);
+                for (int i = 1; i < files.size(); i++) rest.add(fileItem(category, fileKind, files.get(i)));
+                group.getChildren().addAll(rest);
+            });
         }
-        String status = "Data files | " + engine.getDisplayName() + " | " + summary;
-        view.getStatusLabel().setText(status);
+        return group;
     }
 
-    private String formatCategoryInfo(WorkspaceCategory category) {
-        return category.getExtension().toUpperCase(Locale.ROOT)
-                + " (" + category.getBinaryFiles().size()
-                + "/" + category.getJsonFiles().size() + ")";
+    private TreeItem<WorkspaceTreeNode> fileItem(WorkspaceCategory category, WorkspaceNodeKind kind, Path file) {
+        return new TreeItem<>(new WorkspaceTreeNode(file.getFileName().toString(), category, file, kind));
     }
 }
-
