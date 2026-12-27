@@ -94,7 +94,7 @@ public class HellScriptEditorService {
         }
 
         session = session.refresh();
-        Dat dat = loadDat(session);
+        Dat dat = loadDat(session, charset);
         List<List<Object>> rows = dat.getData();
         if (draft.getIndex() < 0 || draft.getIndex() >= rows.size()) {
             throw new IllegalArgumentException("Stage index is outside HellConfig.dat range: " + draft.getIndex());
@@ -173,7 +173,7 @@ public class HellScriptEditorService {
         }
 
         session = session.refresh();
-        Dat hellConfig = loadDat(session);
+        Dat hellConfig = loadDat(session, charset);
         if (hellConfig.getData().size() >= HellConfigLayout.MAX_STAGES) {
             throw new IllegalArgumentException("The Hell stage limit is " + HellConfigLayout.MAX_STAGES + ".");
         }
@@ -224,10 +224,10 @@ public class HellScriptEditorService {
      *
      * <p>读取顺序是 `mod` 后 `root`。
      */
-    private Dat loadDat(BsdxOverlayResourceSession session) throws IOException {
+    private Dat loadDat(BsdxOverlayResourceSession session, String charset) throws IOException {
         Path path = session.resolveReadPath(HELL_CONFIG_FILE)
                 .orElseThrow(() -> new IllegalStateException("Missing " + HELL_CONFIG_FILE));
-        Dat dat = HellStageCompiler.parseMenu(path);
+        Dat dat = HellStageCompiler.parseMenu(path, charset);
         dat.setExtensionName("dat");
         return dat;
     }
@@ -246,7 +246,7 @@ public class HellScriptEditorService {
     }
 
     private void stageConfig(HellOverlayWrite write, String charset, Dat dat) throws IOException {
-        Charset encoding = Charset.forName(charset == null || charset.isBlank() ? "windows-31j" : charset);
+        Charset encoding = Charset.forName(com.giga.nexas.io.DatTableReader.effectiveCharset(charset));
         // DAT 的字符串以 NUL 分隔。编码替换或额外的 NUL 会让界面值与磁盘内容不一致。
         for (List<Object> row : dat.getData()) {
             for (Object value : row) {
@@ -258,7 +258,7 @@ public class HellScriptEditorService {
         }
         Path path = write.stage(HELL_CONFIG_FILE);
         bsdxBinService.generate(path.toString(), dat, charset);
-        Dat reloaded = HellStageCompiler.parseMenu(path);
+        Dat reloaded = HellStageCompiler.parseMenu(path, charset);
         if (!dat.getData().equals(reloaded.getData()) || !dat.getColumnTypes().equals(reloaded.getColumnTypes())) {
             throw new IOException("The saved HellConfig.dat did not round-trip.");
         }

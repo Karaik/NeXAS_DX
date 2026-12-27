@@ -51,7 +51,6 @@ public class HellScriptEditorModeController implements ModeController {
     private final MainViewController view;
     private final WorkspaceState state;
     private final HellScriptDataLoader loader = new HellScriptDataLoader();
-    private final HellScriptEditorService editorService = new HellScriptEditorService();
     private final HellEditorReferenceService referenceService = new HellEditorReferenceService();
     private final HellMapPreviewChooser mapPreviewChooser = new HellMapPreviewChooser(referenceService);
     private HellModPackService modPackService = new HellModPackService();
@@ -199,7 +198,7 @@ public class HellScriptEditorModeController implements ModeController {
                 view.getHellScriptEditorHost(),
                 view.getHellScriptEditorPlaceholderLabel(),
                 view.getHellEditorStatusLabel(),
-                text -> view.getLogArea().appendText(text + System.lineSeparator()),
+                text -> LogContextMenuController.append(view.getLogArea(), text + System.lineSeparator()),
                 () -> state.getBsdxOverlaySession().get(),
                 session -> state.getBsdxOverlaySession().set(session),
                 () -> sessionCharset,
@@ -397,7 +396,7 @@ public class HellScriptEditorModeController implements ModeController {
         if (stage == null || session == null || packaging) return false;
         try {
             var draft = stageDetailController.buildMetadataDraft(stage);
-            var refreshed = editorService.saveMetadata(session, sessionCharset, draft);
+            var refreshed = new HellScriptEditorService().saveMetadata(session, sessionCharset, draft);
             refreshDescriptors(refreshed, true);
             setEditorStatus("Saved metadata to mod/HellConfig.dat for stage " + stage.getIndex() + ".", HellEditorUi.READY);
             return true;
@@ -422,7 +421,7 @@ public class HellScriptEditorModeController implements ModeController {
                 return;
             }
             String targetTitle = copyTitle ? stageDetailController.getAppendTitleText() : null;
-            var result = editorService.duplicateStage(state.getBsdxOverlaySession().get(), sessionCharset,
+            var result = new HellScriptEditorService().duplicateStage(state.getBsdxOverlaySession().get(), sessionCharset,
                     stage, targetTitle, draft);
             var stages = loader.loadStages(result.session(), sessionCharset);
             state.getBsdxOverlaySession().set(result.session());
@@ -561,7 +560,7 @@ public class HellScriptEditorModeController implements ModeController {
     private void reportError(String description, Throwable problem) {
         String text = description + ": " + problem.getMessage();
         setEditorStatus(text, HellEditorUi.ERROR);
-        view.getLogArea().appendText(text + System.lineSeparator());
+        LogContextMenuController.append(view.getLogArea(), text + System.lineSeparator());
     }
 
     private Window owner() {

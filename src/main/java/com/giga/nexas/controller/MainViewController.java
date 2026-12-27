@@ -110,6 +110,7 @@ public class MainViewController {
     @FXML private ProgressBar progressBar;
     @FXML private Label progressLabel;
     @FXML private ComboBox<EngineType> engineSelector;
+    @FXML private ComboBox<String> charsetSelector;
     @FXML private Label statusLabel;
     @FXML private Label treeSummaryLabel;
     @FXML private TilePane branchGrid;

@@ -13,6 +13,27 @@ import java.nio.file.Path;
  */
 class BsdxOverlayResourceSessionTest {
 
+    @Test
+    void writableCopiesStayFlatAndNeverReplaceAnUnindexedMod(@org.junit.jupiter.api.io.TempDir Path root)
+            throws Exception {
+        Path input = Files.writeString(root.resolve("Intro.bin"), "original");
+        var session = BsdxOverlayResourceSession.open(root);
+        var mod = session.getModDirectory();
+        var late = Files.writeString(mod.resolve("New.bin"), "external edit");
+        Assertions.assertThrows(java.nio.file.FileAlreadyExistsException.class,
+                () -> session.copyIntoMod("Intro.bin", "New.bin"));
+        Assertions.assertEquals("external edit", Files.readString(late));
+        for (String invalid : java.util.List.of("nested/Intro.bin", ".", "..", "  ", "x:tag")) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> session.copyIntoMod("Intro.bin", invalid));
+        }
+        Assertions.assertEquals("original", Files.readString(input));
+        Path result = session.copyIntoMod("Intro.bin", "Copy.bin");
+        Assertions.assertEquals(-1, Files.mismatch(input, result));
+        Assertions.assertEquals(result, session.resolveReadPath("COPY.BIN").orElseThrow());
+        Assertions.assertThrows(java.io.IOException.class, () -> BsdxOverlayResourceSession.open(root.resolve("missing")));
+        Assertions.assertFalse(Files.exists(root.resolve("missing")));
+    }
+
     /**
      * 验证读取优先级与可写路径策略：
      * 读取优先命中 `mod`，写入始终落到 `mod`。
@@ -35,9 +56,9 @@ class BsdxOverlayResourceSessionTest {
             Assertions.assertTrue(refreshed.isOverridden("Hell.bin"));
             Assertions.assertEquals(writable.toAbsolutePath().normalize(), refreshed.resolveReadPath("Hell.bin").orElseThrow());
         } finally {
-            Files.walk(root)
-                    .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                    .forEach(path -> path.toFile().delete());
+            try (var files = Files.walk(root)) {
+                for (var path : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            }
         }
     }
 
@@ -60,9 +81,9 @@ class BsdxOverlayResourceSessionTest {
                     session.resolveReadPath("HellConfig.dat").orElseThrow()
             );
         } finally {
-            Files.walk(root)
-                    .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                    .forEach(path -> path.toFile().delete());
+            try (var files = Files.walk(root)) {
+                for (var path : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            }
         }
     }
 }

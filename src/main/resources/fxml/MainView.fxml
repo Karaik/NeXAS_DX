@@ -56,6 +56,9 @@
                             </GridPane>
                             <HBox alignment="CENTER_LEFT" spacing="8">
                                 <CheckBox fx:id="lockOutPutPath" text="Lock output path"/>
+                                <ComboBox fx:id="charsetSelector" prefWidth="132" minWidth="122" accessibleText="Text encoding">
+                                    <tooltip><Tooltip text="Text encoding for files that support it. Use windows-31j for Japanese and GBK for Simplified Chinese."/></tooltip>
+                                </ComboBox>
                                 <Pane HBox.hgrow="ALWAYS"/>
                                 <Button fx:id="reloadButton" text="Reload">
                                     <tooltip><Tooltip text="Scan the current input directory again"/></tooltip>

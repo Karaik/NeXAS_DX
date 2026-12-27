@@ -76,6 +76,24 @@ class MainViewLifecycleTest {
     }
 
     @Test
+    void encodingControlsTheCurrentConversionSessionAndDefaultsToJapanese() throws Exception {
+        inWindow(main -> {
+            var state = main.getWorkspaceState();
+            var charset = (javafx.scene.control.ComboBox<?>) main.getRoot().lookup("#charsetSelector");
+            assertNotNull(charset);
+            assertEquals("windows-31j", charset.getValue());
+            assertEquals(List.of("windows-31j", "GBK", "UTF-8"), charset.getItems());
+            main.getEngineSelector().setValue(EngineType.BFE);
+            charset.getSelectionModel().select(1);
+            assertEquals("GBK", state.getCharset().get());
+            state.getCharset().set("UTF-8");
+            assertEquals("UTF-8", charset.getValue());
+            state.close();
+            assertTrue(charset.isDisabled());
+        });
+    }
+
+    @Test
     void windowTitleIconPinAndCloseArePerSession() throws Exception {
         inWindow(main -> {
             var window = (Stage) main.getRoot().getScene().getWindow();
