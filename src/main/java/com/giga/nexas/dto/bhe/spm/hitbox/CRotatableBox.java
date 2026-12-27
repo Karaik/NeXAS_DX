@@ -2,6 +2,7 @@ package com.giga.nexas.dto.bhe.spm.hitbox;
 
 import com.giga.nexas.dto.bhe.spm.Spm;
 import com.giga.nexas.io.BinaryReader;
+import com.giga.nexas.io.BinaryWriter;
 import lombok.Data;
 
 import java.io.IOException;
@@ -22,6 +23,8 @@ public class CRotatableBox extends Spm.SPMHitArea {
     private Integer reserved1;
     // 低 16 位的属性标志。
     private Integer propertyFlags;
+    // Keep an unknown high word separate from the low flags used by conversion.
+    private Integer upperFlags;
 
     @Override
     public void readInfo(BinaryReader reader) throws IOException {
@@ -35,6 +38,20 @@ public class CRotatableBox extends Spm.SPMHitArea {
         reserved1 = reader.readInt();
         int raw = reader.readInt();
         propertyFlags = raw & 0xFFFF;
+        upperFlags = (raw >>> 16) == 0 ? null : raw >>> 16;
+    }
+
+    @Override
+    public void writeInfo(BinaryWriter writer) throws IOException {
+        writer.writeInt(centerX);
+        writer.writeInt(centerY);
+        writer.writeInt(centerZ);
+        writer.writeInt(sizeX);
+        writer.writeInt(sizeY);
+        writer.writeInt(sizeZ);
+        writer.writeInt(reserved0);
+        writer.writeInt(reserved1);
+        writer.writeInt(packFlags(propertyFlags, upperFlags));
     }
 
     @Override

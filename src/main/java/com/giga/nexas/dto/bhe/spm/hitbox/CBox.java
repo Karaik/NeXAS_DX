@@ -2,6 +2,7 @@ package com.giga.nexas.dto.bhe.spm.hitbox;
 
 import com.giga.nexas.dto.bhe.spm.Spm;
 import com.giga.nexas.io.BinaryReader;
+import com.giga.nexas.io.BinaryWriter;
 import lombok.Data;
 
 import java.io.IOException;
@@ -26,6 +27,16 @@ public class CBox extends Spm.SPMHitArea {
         maxX = reader.readInt();
         maxY = reader.readInt();
         maxZ = reader.readInt();
+    }
+
+    @Override
+    public void writeInfo(BinaryWriter writer) throws IOException {
+        writer.writeInt(minX);
+        writer.writeInt(minY);
+        writer.writeInt(minZ);
+        writer.writeInt(maxX);
+        writer.writeInt(maxY);
+        writer.writeInt(maxZ);
     }
 
     @Override

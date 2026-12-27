@@ -4,6 +4,7 @@ import com.giga.nexas.dto.bhe.Bhe;
 import com.giga.nexas.dto.bhe.grp.Grp;
 import com.giga.nexas.dto.bhe.map.MapData;
 import com.giga.nexas.dto.bhe.spm.Spm;
+import com.giga.nexas.dto.bhe.spm.parser.SpmParser;
 import com.giga.nexas.service.BheBinService;
 import com.giga.nexas.service.engine.BinaryEngineAdapter;
 
@@ -28,6 +29,10 @@ public class BheBinaryEngineAdapter implements BinaryEngineAdapter {
     }
 
     @Override public Path parse(Path input, Path output, String charset) throws IOException {
+        // Only round-tripping native sprites should preserve their original page-linked trailer.
+        if (input.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".spm")) {
+            return WorkspaceFiles.json(input, output, new SpmParser().parseForWorkspace(input, charset));
+        }
         return WorkspaceFiles.json(input, output, service.parse(input.toString(), charset).getData());
     }
 

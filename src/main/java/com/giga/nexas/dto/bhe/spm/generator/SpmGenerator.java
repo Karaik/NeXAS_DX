@@ -16,8 +16,6 @@ import java.io.OutputStream;
  * @Description SpmGenerator
  */
 public class SpmGenerator implements BheGenerator<Spm> {
-//    private static final String SPM_VERSION_202 = "SPM VER-2.02";
-//    private static String currentVersion;
 
     @Override
     public String supportExtension() {
@@ -33,7 +31,6 @@ public class SpmGenerator implements BheGenerator<Spm> {
 
             // 写入版本
             writer.writeNullTerminatedString(spm.getSpmVersion());
-//            currentVersion = spm.getSpmVersion();
 
             // 写入页面数据
             writer.writeInt(spm.getNumPageData());
@@ -51,6 +48,7 @@ public class SpmGenerator implements BheGenerator<Spm> {
             for (Spm.SPMAnimData anim : spm.getAnimData()) {
                 writeAnimData(writer, anim, spm.getPatPageNum());
             }
+            if (spm.getTrailingData() != null) writer.writeBytes(spm.getTrailingData());
         }
     }
 
@@ -64,10 +62,11 @@ public class SpmGenerator implements BheGenerator<Spm> {
         writer.writeInt(page.getRotateCenterY());
         writer.writeInt(page.getHitFlag().intValue());
 
-//        // SPM2.02
-//        if (SPM_VERSION_202.equals(currentVersion)) {
-//            writer.writeByte(page.getUnk3());
-//        }
+        // One collision shape follows for each set flag. A count mismatch
+        // would shift the chip table and every subsequent page.
+        if (Integer.bitCount(page.getHitFlag().intValue()) != page.getHitRects().size()) {
+            throw new IOException("BHE collision flags and shape count disagree.");
+        }
 
         for (Spm.SPMHitArea hitArea : page.getHitRects()) {
             writeHitArea(writer, hitArea);
@@ -86,10 +85,12 @@ public class SpmGenerator implements BheGenerator<Spm> {
     }
 
     private void writeHitArea(BinaryWriter writer, Spm.SPMHitArea hitArea) throws IOException {
-//        writeRect(writer, hitArea.getHitRect());
-//        writer.writeInt(hitArea.getUnk0());
-//        writer.writeInt(hitArea.getUnk1());
-//        writer.writeInt(hitArea.getUnk2());
+        if (hitArea.getId() == null || hitArea.getShapeType() == null) {
+            throw new IOException("Missing BHE shape ID or type. Export the original sprite again.");
+        }
+        writer.writeShort(hitArea.getId());
+        writer.writeShort(hitArea.getShapeType());
+        hitArea.writeInfo(writer);
     }
 
     private void writeChipData(BinaryWriter writer, Spm.SPMChipData chip) throws IOException {
@@ -99,11 +100,6 @@ public class SpmGenerator implements BheGenerator<Spm> {
         writer.writeInt(chip.getChipHeight());
         writeRect(writer, chip.getSrcRect());
         writer.writeInt(chip.getDrawOption().intValue());
-
-        // SPM2.02
-//        if (SPM_VERSION_202.equals(currentVersion)) {
-//            writer.writeByte(chip.getUnk5());
-//        }
 
         writer.writeInt(chip.getDrawOptionValue().intValue());
         writer.writeInt(chip.getOption());

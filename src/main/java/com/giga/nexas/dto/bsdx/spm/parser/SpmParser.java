@@ -4,6 +4,9 @@ import com.giga.nexas.dto.bsdx.BsdxParser;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.io.BinaryReader;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,26 +18,36 @@ import java.util.List;
 public class SpmParser implements BsdxParser<Spm> {
 
     private static final String SPM_VERSION_202 = "SPM VER-2.02";
-    private static String currentVersion;
 
     @Override
     public String supportExtension() {
         return "spm";
     }
 
+    /** Preserve opaque records only for native exports. The MOD remaps pages and writes its own tables. */
+    public Spm parseForWorkspace(Path input, String charset) throws IOException {
+        Spm spm = read(Files.readAllBytes(input), charset, true);
+        spm.setExtensionName(supportExtension());
+        return spm;
+    }
+
     @Override
     public Spm parse(byte[] data, String filename, String charset) {
+        return read(data, charset, false);
+    }
+
+    private Spm read(byte[] data, String charset, boolean workspace) {
         BinaryReader reader = new BinaryReader(data, charset);
         Spm spm = new Spm();
 
         spm.setSpmVersion(reader.readNullTerminatedString());
-        currentVersion = spm.getSpmVersion();
+        boolean version202 = SPM_VERSION_202.equals(spm.getSpmVersion());
 
         spm.setNumPageData(reader.readInt());
 
         List<Spm.SPMPageData> pageDataList = new ArrayList<>();
         for (int i = 0; i < spm.getNumPageData(); i++) {
-            pageDataList.add(parsePageData(reader));
+            pageDataList.add(parsePageData(reader, version202));
         }
         spm.setPageData(pageDataList);
 
@@ -54,11 +67,12 @@ public class SpmParser implements BsdxParser<Spm> {
             animDataList.add(parseAnimData(reader, spm.getPatPageNum()));
         }
         spm.setAnimData(animDataList);
+        if (workspace && reader.hasRemaining()) spm.setTrailingData(reader.readBytes(reader.remaining()));
 
         return spm;
     }
 
-    private Spm.SPMPageData parsePageData(BinaryReader reader) {
+    private Spm.SPMPageData parsePageData(BinaryReader reader, boolean version202) {
         Spm.SPMPageData page = new Spm.SPMPageData();
         page.setNumChipData(reader.readInt());
         page.setPageWidth(reader.readInt());
@@ -69,10 +83,7 @@ public class SpmParser implements BsdxParser<Spm> {
         page.setRotateCenterY(reader.readInt());
         page.setHitFlag(reader.readInt() & 0xFFFFFFFFL);
 
-        // SPM2.02
-        if (SPM_VERSION_202.equals(currentVersion)) {
-            page.setUnk3(reader.readByte());
-        }
+        if (version202) page.setUnk3(reader.readByte());
 
         List<Spm.SPMHitArea> hitRects = new ArrayList<>();
         for (int i = 0; i < 32; i++) {
@@ -84,7 +95,7 @@ public class SpmParser implements BsdxParser<Spm> {
 
         List<Spm.SPMChipData> chipData = new ArrayList<>();
         for (int i = 0; i < page.getNumChipData(); i++) {
-            chipData.add(parseChipData(reader));
+            chipData.add(parseChipData(reader, version202));
         }
         page.setChipData(chipData);
 
@@ -109,7 +120,7 @@ public class SpmParser implements BsdxParser<Spm> {
         return hitArea;
     }
 
-    private Spm.SPMChipData parseChipData(BinaryReader reader) {
+    private Spm.SPMChipData parseChipData(BinaryReader reader, boolean version202) {
         Spm.SPMChipData chipData = new Spm.SPMChipData();
         chipData.setImageNo(reader.readInt());
         chipData.setDstRect(parseRect(reader));
@@ -118,10 +129,7 @@ public class SpmParser implements BsdxParser<Spm> {
         chipData.setSrcRect(parseRect(reader));
         chipData.setDrawOption(reader.readInt() & 0xFFFFFFFFL);
 
-        // SPM2.02
-        if (SPM_VERSION_202.equals(currentVersion)) {
-            chipData.setUnk5(reader.readByte());
-        }
+        if (version202) chipData.setUnk5(reader.readByte());
 
         chipData.setDrawOptionValue(reader.readInt() & 0xFFFFFFFFL);
         chipData.setOption(reader.readInt());

@@ -2,6 +2,7 @@ package com.giga.nexas.dto.bhe.spm.hitbox;
 
 import com.giga.nexas.dto.bhe.spm.Spm;
 import com.giga.nexas.io.BinaryReader;
+import com.giga.nexas.io.BinaryWriter;
 import lombok.Data;
 
 import java.io.IOException;
@@ -22,6 +23,14 @@ public class CSphere extends Spm.SPMHitArea {
         centerY = reader.readInt();
         centerZ = reader.readInt();
         radius = reader.readInt();
+    }
+
+    @Override
+    public void writeInfo(BinaryWriter writer) throws IOException {
+        writer.writeInt(centerX);
+        writer.writeInt(centerY);
+        writer.writeInt(centerZ);
+        writer.writeInt(radius);
     }
 
     @Override
