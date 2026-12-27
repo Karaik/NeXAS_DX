@@ -279,7 +279,7 @@ public class BinPseudoEditorController {
         try {
             Bin result = document.compile(currentMode, pseudoArea.getText());
             Path output = Objects.requireNonNull(compileOutputPathSupplier.get(), "No BIN output is available.");
-            next = BinEditorDocument.save(output, result, currentMode);
+            next = document.save(output, result, currentMode);
         } catch (Exception ex) {
             error("Could not compile the BIN script", ex);
             return false;

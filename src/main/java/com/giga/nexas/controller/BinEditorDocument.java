@@ -12,6 +12,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.Objects;
 
@@ -32,30 +34,65 @@ final class BinEditorDocument {
 
     private final Path path;
     private final Bin model;
+    private final byte[] revision;
     private String lossless;
     private String pseudo;
     private String assembly;
 
-    private BinEditorDocument(Path path, Bin model) {
+    private BinEditorDocument(Path path, Bin model, byte[] revision) {
         this.path = path;
         this.model = model;
+        this.revision = revision;
     }
 
     static BinEditorDocument load(Path input, String charset, Mode mode) throws IOException {
         Path path = input.toAbsolutePath().normalize();
-        BinEditorDocument document = new BinEditorDocument(path, parse(path, charset));
+        var document = readRevision(path, path, charset);
         document.text(mode);
         return document;
     }
 
-    private static Bin parse(Path source, String charset) throws IOException {
+    private static BinEditorDocument readRevision(Path source, Path destination, String charset) throws IOException {
         // Keep the service's sibling __GLOBAL.bin symbol handling, including after a layer change.
-        var scripts = new BsdxBinService(List.of(new BinParser()));
+        var parser = new RevisionParser();
+        var scripts = new BsdxBinService(List.of(parser));
         Object data = scripts.parse(source.toString(), charset).getData();
         if (!(data instanceof Bin parsed)) throw new IOException("Expected a script BIN.");
         parsed.setExtensionName("bin");
         parsed.setCharset(charset);
-        return parsed;
+        return new BinEditorDocument(destination, parsed, parser.revision);
+    }
+
+    /** Fingerprint exactly the bytes passed to the parser, without a second file read or a retained BIN copy. */
+    private static final class RevisionParser extends BinParser {
+        private byte[] revision;
+
+        @Override
+        public Bin parse(byte[] data, String filename, String charset) {
+            revision = sha256().digest(data);
+            return super.parse(data, filename, charset);
+        }
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private void checkRevision() throws IOException {
+        if (Files.isRegularFile(path)) {
+            var digest = sha256();
+            try (var input = Files.newInputStream(path)) {
+                byte[] chunk = new byte[8192];
+                for (int n; (n = input.read(chunk)) >= 0; ) digest.update(chunk, 0, n);
+            }
+            if (MessageDigest.isEqual(revision, digest.digest())) return;
+        }
+        throw new IOException("The BIN changed on disk or was removed. Your draft is still open. "
+                + "Copy your edits before reloading " + path.getFileName() + ".");
     }
 
     Path path() {
@@ -90,25 +127,31 @@ final class BinEditorDocument {
         return result;
     }
 
-    static BinEditorDocument save(Path output, Bin result, Mode mode) throws IOException {
-        Path path = output.toAbsolutePath().normalize();
-        if (Files.isDirectory(path)) throw new IOException("The BIN target is a directory.");
-        Files.createDirectories(path.getParent());
-        Path staged = Files.createTempFile(path.getParent(), ".nexas-script-", ".bin");
+    BinEditorDocument save(Path output, Bin result, Mode mode) throws IOException {
+        Path target = output.toAbsolutePath().normalize();
+        if (Files.isDirectory(target)) throw new IOException("The BIN target is a directory.");
+        if (!target.equals(path)) Files.createDirectories(target.getParent());
+        Path staged = Files.createTempFile(target.getParent(), ".nexas-script-", ".bin");
         try {
             new BinGenerator().generate(staged.toString(), result, result.getCharset());
-            Bin readBack = parse(staged, result.getCharset());
-            verify(result, readBack);
-            var document = new BinEditorDocument(path, readBack);
-            document.text(mode);
-            try {
-                Files.move(staged, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(staged, path, StandardCopyOption.REPLACE_EXISTING);
-            }
-            return document;
+            var next = readRevision(staged, target, result.getCharset());
+            verify(result, next.model);
+            next.text(mode);
+            publish(this, staged, target);
+            return next;
         } finally {
             Files.deleteIfExists(staged);
+        }
+    }
+
+    /** Serialize the final comparison and replacement between editor instances. The initial source
+     * can be ROOT or an explicitly chosen input. Subsequent revisions belong to the verified output. */
+    private static synchronized void publish(BinEditorDocument previous, Path staged, Path target) throws IOException {
+        previous.checkRevision();
+        try {
+            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

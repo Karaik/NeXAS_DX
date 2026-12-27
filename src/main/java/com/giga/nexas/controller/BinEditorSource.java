@@ -1,11 +1,11 @@
 package com.giga.nexas.controller;
 
+import com.giga.nexas.dto.bsdx.bin.pseudo.recognizer.BsdxBinRecognizer;
+
 import java.util.Arrays;
 
 /** Bridges the editable source and the renderer's hidden per-line IR annotations. */
 final class BinEditorSource {
-    private static final String MARKER = "// IRHASH=";
-
     private BinEditorSource() { }
 
     static String visible(String lossless, String newline) {
@@ -46,12 +46,12 @@ final class BinEditorSource {
     }
 
     private static String withoutMetadata(String line) {
-        int marker = line.indexOf(MARKER);
+        int marker = BsdxBinRecognizer.pseudoMetadataStart(line);
         return marker < 0 ? line : line.substring(0, marker).stripTrailing();
     }
 
     private static String withMetadata(String draft, String original) {
-        int marker = original.indexOf(MARKER);
+        int marker = BsdxBinRecognizer.pseudoMetadataStart(original);
         if (marker < 0) return draft;
         String suffix = original.substring(marker);
         String content = draft.stripTrailing();
