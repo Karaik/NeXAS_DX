@@ -1,0 +1,110 @@
+/* Shared with the Hell script pane. The window root supplies the light or dark palette. */
+.bin-editor {
+    -fx-background-color: -nx-surface;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-faint-focus-color: transparent;
+    -fx-focus-color: -nx-accent;
+}
+.bin-editor .bin-toolbar {
+    -fx-background-color: -nx-surface;
+    -fx-padding: 14 16;
+    -fx-border-color: -nx-border;
+    -fx-border-width: 0 0 1 0;
+}
+.bin-editor .bin-file {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -nx-ink;
+}
+.bin-editor .button,
+.bin-editor .text-field {
+    -fx-border-color: -nx-border;
+    -fx-background-color: -nx-surface;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+    -fx-border-radius: 6;
+    -fx-text-fill: -nx-ink;
+    -fx-padding: 6 11;
+}
+.bin-editor .text-field {
+    -fx-prompt-text-fill: -nx-muted;
+    -fx-highlight-fill: -nx-selected;
+    -fx-highlight-text-fill: -nx-ink;
+}
+.bin-editor .button:hover { -fx-background-color: -nx-bg; }
+.bin-editor .button:focused,
+.bin-editor .text-field:focused { -fx-border-color: -nx-accent; }
+.bin-editor .button:pressed { -fx-background-color: -nx-selected; }
+.bin-editor .bin-compile {
+    -fx-background-color: -nx-accent;
+    -fx-border-color: -nx-accent;
+    -fx-text-fill: -nx-on-accent;
+    -fx-font-weight: bold;
+}
+.bin-editor .bin-compile:hover { -fx-background-color: -nx-accent-hover; }
+.bin-editor .bin-compile:focused { -fx-border-color: -nx-ink; }
+.bin-editor .bin-step {
+    -fx-padding: 4 8;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 16px;
+}
+.bin-editor .bin-switch {
+    -fx-padding: 2;
+    -fx-background-radius: 7;
+    -fx-background-color: -nx-bg;
+}
+.bin-editor .bin-switch .radio-button {
+    -fx-padding: 5 10;
+    -fx-background-insets: 0;
+    -fx-background-radius: 5;
+    -fx-border-color: transparent;
+    -fx-border-radius: 5;
+    -fx-text-fill: -nx-muted;
+    -fx-font-weight: bold;
+}
+.bin-editor .bin-switch .radio-button .radio,
+.bin-editor .bin-switch .radio-button .dot {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+.bin-editor .bin-switch .radio-button:hover { -fx-text-fill: -nx-ink; }
+.bin-editor .bin-switch .radio-button:selected {
+    -fx-background-color: -nx-selected;
+    -fx-text-fill: -nx-accent;
+}
+.bin-editor .bin-switch .radio-button:focused { -fx-border-color: -nx-accent; }
+.bin-editor .bin-code,
+.bin-editor .bin-code:focused {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 14px;
+    -fx-text-fill: -nx-ink;
+    -fx-background-color: -nx-surface;
+    -fx-control-inner-background: -nx-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-highlight-fill: -nx-selected;
+    -fx-highlight-text-fill: -nx-ink;
+}
+.bin-editor .bin-code .content,
+.bin-editor .bin-code:focused .content {
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-background-color: -nx-surface;
+    -fx-padding: 14 17;
+}
+.bin-editor .bin-footer {
+    -fx-padding: 9 16;
+    -fx-background-color: -nx-bg;
+    -fx-border-color: -nx-border;
+    -fx-border-width: 1 0 0 0;
+}
+.bin-editor .bin-results,
+.bin-editor .bin-footer .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -nx-muted;
+}
+.bin-editor .bin-position { -fx-font-family: "Consolas"; }

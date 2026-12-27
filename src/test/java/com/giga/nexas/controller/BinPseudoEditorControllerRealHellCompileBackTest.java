@@ -49,9 +49,13 @@ class BinPseudoEditorControllerRealHellCompileBackTest {
 
         String lossless = renderer.renderPseudo(original);
         String visible = BinPseudoEditorController.stripPseudoMetadataStatic(lossless);
+        // Guard each replacement against future operand renames before comparing the bytes.
+        Assertions.assertTrue(visible.contains("LoadMek(0, 127"));
+        Assertions.assertTrue(visible.contains("EraseMek(0, 127"));
+        Assertions.assertTrue(visible.contains("InitDeployMek(1, 2, 0, 10"));
         String edited = visible;
         edited = edited.replaceFirst("LoadMek\\(0, 127", "LoadMek(25, 127");
-        edited = edited.replaceFirst("LoadMekAlt\\(0, 127", "LoadMekAlt(25, 127");
+        edited = edited.replaceFirst("EraseMek\\(0, 127", "EraseMek(25, 127");
         edited = edited.replaceFirst("InitDeployMek\\(1, 2, 0, 10", "InitDeployMek(1, 2, 25, 10");
 
         String compileSource = BinPseudoEditorController.buildPseudoSourceForCompile(edited, lossless);
