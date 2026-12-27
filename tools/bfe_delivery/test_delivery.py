@@ -53,6 +53,23 @@ class DeliveryTest(unittest.TestCase):
         self.assertTrue(original.isdisjoint(roster))
         self.assertEqual(original | roster, runtime_report.expected("through-eight"))
 
+    def test_persistent_last_item_requires_its_own_exit_before_changing_actor(self):
+        row = dict(menuIndex=0, meka=105, weapon=16, status="lingering", confirmedBy="menu_exit",
+                   chain=dict(start=dict(meka=105, weapon=16, requestSeq=3, actor="pilot", tick=10, previewMode=1),
+                              release=dict(active=16, requestSeq=3, actor="pilot", tick=12, previewMode=1),
+                              objects=dict(actor="pilot", tick=40, objects=[[5, 330]])))
+        other = dict(menuIndex=1, meka=106, weapon=0, status="passed", chain=dict(match=dict(tick=50)))
+        returned = dict(menuIndex=0, meka=105, trainingReady=True)
+        state = dict(preview_menu_exited=True, background=dict(menuExits=[returned]), menu_previews=[row, other])
+        self.assertEqual(len(list(runtime_report.persistent_previews(state))), 1)
+        row["confirmedBy"] = "next_start"
+        with self.assertRaises(ValueError):
+            list(runtime_report.persistent_previews(state))
+        row["confirmedBy"] = "menu_exit"
+        returned["meka"] = 106
+        with self.assertRaises(ValueError):
+            list(runtime_report.persistent_previews(state))
+
     def test_ps2_previews_include_all_four_initializers_and_the_whole_127_id_roster(self):
         bonus = runtime_report.expected("neko")
         self.assertEqual({(m, w) for m in range(123, 127) for w in range(86)}, bonus)

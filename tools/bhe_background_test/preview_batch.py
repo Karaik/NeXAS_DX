@@ -15,6 +15,7 @@ from bhe_background_test.controller import script_for_case
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
 from bhe_background_test.preview import LINGERING, make_preview_plan
 from bhe_background_test.preview_series import SeriesEvidence, make_series_plan
+from bhe_background_test.responsiveness import PreviewBudget, Progress, limited_io
 from runtime_report import expected
 
 
@@ -87,26 +88,45 @@ def read(path):
     return json.loads(session.check_no_links(path).read_bytes())
 
 
+def validate_limits(limits):
+    require(isinstance(limits, dict) and limits.get("jobVerified") is True
+            and limits.get("exitOnJobClose") is True and limits.get("belowNormal") is True
+            and limits.get("cpuPercentLimit") == PreviewBudget.RATE / 100
+            and "desktopAlarm" in limits and limits["desktopAlarm"] is None
+            and limits.get("desktopSamples", 0) >= 8, "Missing or failed preview limits")
+
+
 def validate_case(case, state, plan):
     if "menus" not in plan:
         return validate_rows(state["menu_previews"], plan)
     # Replay the event stream independently. A summary flag alone cannot
     # prove that all B inputs landed or each menu returned to training.
     tracker = SeriesEvidence(plan)
-    created = 0
+    lifecycle = []
     with session.check_no_links(case / "events.jsonl").open(encoding="utf-8") as log:
         for line in log:
             event = json.loads(line)
-            if event.get("event") == "created_suspended":
-                created += 1
-                require(created == 1 and event.get("process") == state["process"], "Unexpected game identity")
+            kind = event.get("event")
+            if kind in ("created_suspended", "resumed", "preview_limits_verified", "preview_limits_final"):
+                lifecycle.append(kind)
+                if kind in ("created_suspended", "resumed"):
+                    require(event.get("process") == state["process"], "Unexpected game identity")
+                else:
+                    limits = event.get("limits")
+                    validate_limits(limits)
+                    if kind == "preview_limits_final":
+                        require(tracker.menu_exited and limits == state.get("resource_budget")
+                                and 0 <= limits["firstReportSeconds"] <= Progress.FIRST
+                                and 0 <= limits["maxReportGapSeconds"] <= Progress.GAP,
+                                "Missing or changed final preview limits")
             message = event.get("message", {})
             if message.get("type") == "send":
                 payload = message["payload"]
                 if payload.get("type") == "background_complete":
                     require(payload == state["background"], "Changed final background evidence")
                 tracker.consume(payload)
-    require(created == 1 and tracker.menu_exited and tracker.results == state["menu_previews"],
+    require(lifecycle == ["created_suspended", "preview_limits_verified", "resumed", "preview_limits_final"]
+            and tracker.menu_exited and tracker.results == state["menu_previews"],
             "Incomplete or inconsistent preview series evidence")
     ready, lingering = 0, []
     for menu, request in zip(tracker.menus, plan["menus"], strict=True):
@@ -248,6 +268,5 @@ def main():
 
 
 if __name__ == "__main__":
-    from bhe_background_test.responsiveness import limited_io
     with limited_io():
         raise SystemExit(session.run_cli(main))

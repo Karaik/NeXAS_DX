@@ -62,6 +62,16 @@ class SeriesTests(unittest.TestCase):
                  if e['type'] == 'background_preview_menu_exit']
         self.events.append(dict(type='background_complete', previewMenuExited=True, menuExits=exits))
 
+    def records(self, state, events):
+        limits = dict(jobVerified=True, belowNormal=True, exitOnJobClose=True, cpuPercentLimit=4,
+                      desktopSamples=8, desktopAlarm=None)
+        state['resource_budget'] = dict(limits, desktopSamples=80, firstReportSeconds=2, maxReportGapSeconds=1.1)
+        return [dict(event='created_suspended', process=state['process']),
+                dict(event='preview_limits_verified', limits=limits),
+                dict(event='resumed', process=state['process']),
+                *(dict(event='frida_message', message=dict(type='send', payload=e)) for e in events),
+                dict(event='preview_limits_final', limits=state['resource_budget'])]
+
     def run_node(self, script):
         result = subprocess.run(['node', '-'], input=script, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])
@@ -105,9 +115,7 @@ class SeriesTests(unittest.TestCase):
                      original_save_check={'unchanged': True}, original_base_check={'unchanged': True},
                      source_files_check={'exe': True}, background=dict(self.events[-1], foregroundSamples=100,
                                                                      ownForegroundSamples=0, mutedPlays=1, plays=1))
-        records = [dict(event='created_suspended', process=state['process'])]
-        records.extend(dict(event='frida_message', message=dict(type='send', payload=e))
-                       for e in self.events[:-1] + [state['background']])
+        records = self.records(state, self.events[:-1] + [state['background']])
         case = TOOLS.parent / 'target' / 'bhe-tmp' / 'mock-preview-series'
         data = {'manifest.json': manifest, 'state.json': state, 'background-plan.json': self.plan}
         jobs = preview_batch.plans(range(115, 127), False, 75)
@@ -206,8 +214,7 @@ class SeriesTests(unittest.TestCase):
         for event in self.events:
             tracker.consume(event)
         state = dict(process={'pid': 15}, background=self.events[-1], menu_previews=tracker.results)
-        records = [dict(event='created_suspended', process=state['process'])]
-        records.extend(dict(event='frida_message', message=dict(type='send', payload=e)) for e in self.events)
+        records = self.records(state, self.events)
 
         def verify(rows, summary):
             stream = io.StringIO(''.join(json.dumps(row) + '\n' for row in rows))
@@ -216,9 +223,17 @@ class SeriesTests(unittest.TestCase):
                 return preview_batch.validate_case(Path('unopened'), summary, self.plan)
 
         self.assertEqual(verify(records, state), (2, []))
-        for rows in (records[1:], records[:10] + records[11:], records[:-1], records[:1] + records):
+        for rows in (records[1:], records[:12] + records[13:], records[:-1], records[:1] + records,
+                     records[:1] + records[2:], [records[0], records[2], records[1], *records[3:]]):
             with self.assertRaises(ValueError):
                 verify(rows, state)
+        for field, value in [('desktopAlarm', 'stalled'), ('cpuPercentLimit', 50), ('belowNormal', False),
+                             ('exitOnJobClose', False), ('jobVerified', False), ('maxReportGapSeconds', 7)]:
+            altered = copy.deepcopy(state)
+            altered['resource_budget'][field] = value
+            modified = records[:-1] + [dict(records[-1], limits=altered['resource_budget'])]
+            with self.assertRaises(ValueError):
+                verify(modified, altered)
         altered = copy.deepcopy(state)
         altered['menu_previews'][1]['chain']['ready']['tama'] = 1
         with self.assertRaises(ValueError):

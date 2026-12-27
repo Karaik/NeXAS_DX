@@ -57,7 +57,20 @@ def persistent_previews(state):
         chain = row["chain"]
         start, release, sample = chain["start"], chain["release"], chain["objects"]
         confirm = row["confirmedBy"]
-        following = rows[i + 1]["chain"] if i + 1 < len(rows) else None
+        next_row = rows[i + 1] if i + 1 < len(rows) else None
+        if next_row is not None and next_row.get("menuIndex") != row.get("menuIndex"):
+            # In a series the next row may belong to a different training visit.
+            # Only this actor's own confirmed return can close its final object.
+            next_row = None
+        if next_row is None and "menuIndex" in row:
+            exits = state["background"]["menuExits"]
+            index = row["menuIndex"]
+            require(type(index) is int and 0 <= index < len(exits) and exits[index]["menuIndex"] == index
+                    and exits[index]["meka"] == row["meka"] and exits[index]["trainingReady"] is True,
+                    "Unverified equipment menu return")
+        if next_row is not None:
+            require(next_row["meka"] == row["meka"], "Changed actor inside one equipment menu")
+        following = next_row["chain"] if next_row else None
         require(state["preview_menu_exited"] and "ready" not in chain and sample["objects"]
                 and start["meka"] == row["meka"] and start["weapon"] == release["active"] == row["weapon"]
                 and start["previewMode"] == release["previewMode"] == 1
