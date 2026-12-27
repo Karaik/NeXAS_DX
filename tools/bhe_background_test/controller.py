@@ -10,6 +10,7 @@ from bhe_runtime_observer import profile_for_exe, require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 from bhe_background_test import BFE_VOICE_GROUPS, EQUIPMENT_SLOTS, INITIALIZER_ARMS, INITIALIZER_VOICES
 from bhe_background_test.preview import make_preview_plan
+from bhe_background_test.preview_series import checked_menu, make_series_plan
 
 SOURCE_ROOT = Path(__file__).resolve().parent
 SCHEMA = 'nexas.bhe-background-replay/v1'
@@ -336,11 +337,7 @@ def script_for_case(exe_path, replay_path, plan):
         if replay_path is not None:
             raise ValueError('Hell stage verification takes no replay')
     elif preview:
-        duration = plan.get('item_timeout_ms')
-        if type(duration) is not int or duration % 1000:
-            raise ValueError('Unexpected preview plan timeout')
-        actual = make_preview_plan(plan.get('player_meka'), plan.get('weapon_ids'), duration // 1000,
-                                   track_lingering='object_checks' in plan)
+        actual = make_series_plan(plan['menus']) if 'menus' in plan else checked_menu(plan)
         if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
             raise ValueError('Unexpected preview plan')
     elif hell:
@@ -390,6 +387,8 @@ def script_for_case(exe_path, replay_path, plan):
     table = pe + 24 + optional
     hooks = {}
     participants = plan['rounds'] if batch else plan['templates'] if templates else [plan]
+    if preview and 'menus' in plan:
+        participants = plan['menus']
     actors = {item.get(field) for item in participants for field in ('player_meka', 'enemy_meka')}
     bfe_groups = {actor: group for actor, group in BFE_VOICE_GROUPS.items() if actor in actors}
     initializer_arms = {}

@@ -1,4 +1,4 @@
-"""Check the full equipment menu in fresh sessions sharing just one private copy of the game."""
+"""Check equipment menus in isolated sessions or a single ordered training visit."""
 import argparse
 import json
 from pathlib import Path
@@ -14,6 +14,7 @@ import bhe_runtime_session as session
 from bhe_background_test.controller import script_for_case
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
 from bhe_background_test.preview import LINGERING, make_preview_plan
+from bhe_background_test.preview_series import SeriesEvidence, make_series_plan
 from runtime_report import expected
 
 
@@ -22,17 +23,27 @@ def require(value, message):
         raise ValueError(message)
 
 
-def plans(actors, persistent_only, timeout):
+def plans(actors, persistent_only, timeout, *, skip_first=0, limit=None, weapons=None):
     slots = expected("all")
     require(len(actors) == len(set(actors)) and set(actors) <= {a for a, _ in slots}, "Duplicate or unknown actor")
+    require(type(skip_first) is int and skip_first >= 0, "Negative skip count")
+    require(limit is None or (type(limit) is int and limit > 0), "Non-positive limit")
+    require(weapons is None or (weapons and not persistent_only), "Specify weapons or persistent-only")
     result = []
     for actor in actors:
         ids = sorted(w for a, w in slots if a == actor)
-        if persistent_only:
+        if weapons is not None:
+            require(all(type(w) is int and w in ids for w in weapons) and len(weapons) == len(set(weapons)),
+                    f"Duplicate or unavailable weapon for actor {actor}")
+            ids = weapons
+        elif persistent_only:
             # A following normal action provides independent proof that the
             # next native preview was accepted. Adjacent specials share it.
             checks = {w for a, w in LINGERING if a == actor}
             ids = [w for i, w in enumerate(ids) if w in checks or (i and ids[i - 1] in checks)]
+        # Skip per actor after filtering. Rebuild object checks for the exact
+        # remaining IDs, including lists with hidden slots (Tooru 63 and 64).
+        ids = ids[skip_first:][:limit]
         if ids:
             result.append(make_preview_plan(actor, ids, timeout, track_lingering=True))
     require(result, "No matching weapons")
@@ -76,6 +87,35 @@ def read(path):
     return json.loads(session.check_no_links(path).read_bytes())
 
 
+def validate_case(case, state, plan):
+    if "menus" not in plan:
+        return validate_rows(state["menu_previews"], plan)
+    # Replay the event stream independently. A summary flag alone cannot
+    # prove that all B inputs landed or each menu returned to training.
+    tracker = SeriesEvidence(plan)
+    created = 0
+    with session.check_no_links(case / "events.jsonl").open(encoding="utf-8") as log:
+        for line in log:
+            event = json.loads(line)
+            if event.get("event") == "created_suspended":
+                created += 1
+                require(created == 1 and event.get("process") == state["process"], "Unexpected game identity")
+            message = event.get("message", {})
+            if message.get("type") == "send":
+                payload = message["payload"]
+                if payload.get("type") == "background_complete":
+                    require(payload == state["background"], "Changed final background evidence")
+                tracker.consume(payload)
+    require(created == 1 and tracker.menu_exited and tracker.results == state["menu_previews"],
+            "Incomplete or inconsistent preview series evidence")
+    ready, lingering = 0, []
+    for menu, request in zip(tracker.menus, plan["menus"], strict=True):
+        passed, released = validate_rows(menu.results, request)
+        ready += passed
+        lingering.extend(released)
+    return ready, lingering
+
+
 def verify(cases, jobs):
     # Every transfer has a matching entry on the next case. Only the final
     # case may report that files were removed. Never count moves as deletion.
@@ -89,7 +129,8 @@ def verify(cases, jobs):
         original = original or files
         require(files == original == state["game_files"] == state["game_files_after"]
                 and session.file_record(case / "manifest.json")["sha256"] == state["manifest_sha256"]
-                and read(case / "background-plan.json") == plan and state["preview_menu_exited"]
+                and json.dumps(read(case / "background-plan.json"), sort_keys=True) == json.dumps(plan, sort_keys=True)
+                and state["preview_menu_exited"]
                 and state["status"] == "exited" and state["exit_code"] == 0 and state["background_complete"]
                 and state["owned_process_exit_confirmed"] and state["guard_cleanup_complete"]
                 and not state["cleanup_pending"] and not state["guard_violations"] and not state["external_write_count"]
@@ -107,28 +148,70 @@ def verify(cases, jobs):
         else:
             require(sorted(cleanup["removed"]) == sorted(files) and not any(p.is_file() for p in (case / "game").rglob("*")),
                     f"Incomplete cleanup in {case}")
-        passed, released = validate_rows(state["menu_previews"], plan)
+        passed, released = validate_case(case, state, plan)
         ready += passed
         lingering.extend(released)
     return dict(cases=[c.name for c in cases], ready=ready, lingering=lingering, avoided_copy_bytes=avoided,
                 exe=original["BaldrSky.exe"]["sha256"], patch=original["05ModBfe.pac"]["sha256"])
 
 
+def skip_verified(jobs, label):
+    """Only a successful, independently replayed series can supply exclusions."""
+    case = session.case_path(session.RUNTIME_ROOT, f"frida-background-{label}-series")
+    previous = read(case / "background-plan.json")
+    require("menus" in previous, "Expected a completed --one-process case")
+    verify([case], [previous])
+    done = {(m["player_meka"], w) for m in previous["menus"] for w in m["weapon_ids"]}
+    remaining = []
+    skipped = 0
+    for menu in jobs:
+        actor = menu["player_meka"]
+        ids = [w for w in menu["weapon_ids"] if (actor, w) not in done]
+        skipped += len(menu["weapon_ids"]) - len(ids)
+        if ids:
+            remaining.append(make_preview_plan(actor, ids, menu["item_timeout_ms"] // 1000, track_lingering=True))
+    require(skipped, "No verified weapons overlap this selection")
+    require(remaining, "All selected weapons have already been verified")
+    return remaining, read(case / "manifest.json"), skipped
+
+
+def require_same_inputs(case, previous):
+    # Compare existing staging hashes, not just EXE/patch names. No extra
+    # scans of the original game tree or writes to the previous case.
+    current = read(case / "manifest.json")
+    for field in ("game_files", "save_seed_files"):
+        require(previous.get(field) and previous[field] == current.get(field),
+                f"Cannot reuse preview results with different {field}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--label", required=True, help="New case stem")
     parser.add_argument("--actors", type=int, nargs="+", default=list(range(103, 127)))
+    parser.add_argument("--one-process", action="store_true", help="Return to training between actors without restarting")
+    parser.add_argument("--skip-first", type=int, default=0, metavar="N", help="Skip the first N items of each menu")
+    parser.add_argument("--skip-tested", metavar="LABEL", help="Exclude verified pairs from a prior --one-process case")
+    parser.add_argument("--limit", type=int, metavar="N", help="Check at most N remaining items per actor")
+    parser.add_argument("--weapons", type=int, nargs="+", help="Explicit ordered weapon IDs for every selected actor")
     parser.add_argument("--persistent-only", action="store_true")
     parser.add_argument("--item-timeout", type=int, default=75)
-    parser.add_argument("--seed", type=Path, required=True, help="Separate test Save under target")
+    parser.add_argument("--seed", type=Path, help="Separate test Save under target (required to launch)")
     parser.add_argument("--exe", type=Path, default=GAME / "BaldrSky.exe")
     parser.add_argument("--pac", type=Path, default=GAME / "05ModBfe.pac")
     parser.add_argument("--report", action="store_true", help="Verify existing sessions without launching a game")
     args = parser.parse_args()
-    jobs = plans(args.actors, args.persistent_only, args.item_timeout)
-    cases = [session.case_path(session.RUNTIME_ROOT, f"frida-background-{args.label}-{p['player_meka']}") for p in jobs]
+    jobs = plans(args.actors, args.persistent_only, args.item_timeout, skip_first=args.skip_first,
+                 limit=args.limit, weapons=args.weapons)
+    if args.skip_tested is not None:
+        require(args.one_process and args.label != args.skip_tested, "Use --one-process and a distinct earlier label")
+        jobs, previous, skipped = skip_verified(jobs, args.skip_tested)
+    if args.one_process:
+        jobs = [make_series_plan(jobs)]
+    cases = [session.case_path(session.RUNTIME_ROOT, f"frida-background-{args.label}-{p.get('player_meka', 'series')}")
+             for p in jobs]
     target = session.PROJECT_ROOT / "target"
     if not args.report:
+        require(args.seed is not None, "A separate --seed is required to launch")
         exe, seed = map(session.check_no_links, (args.exe, args.seed))
         require(exe.is_relative_to(target) and exe.name == "BaldrSky.exe" and seed.is_relative_to(target)
                 and (seed / "Config.dat").is_file(), "Choose a managed EXE and independent save seed")
@@ -144,6 +227,8 @@ def main():
                 session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
                                      save_dir=Path.home() / "Documents" / session.SAVE_SUFFIX,
                                      save_seed_dir=seed, game_batch=batch)
+                if args.skip_tested is not None:
+                    require_same_inputs(case, previous)
                 session.write_json(case / "background-plan.json", plan)
                 ensure_idle()
                 rc = session.launch_case(case, timeout=plan["timeout_ms"] / 1000 + 30, observe_gameplay=True,
@@ -152,12 +237,17 @@ def main():
                 require(rc == 0, "Session failed: " + case.name)
                 state = read(case / "state.json")
                 require(state["preview_menu_exited"], "Missing normal menu exit")
-                passed, released = validate_rows(state["menu_previews"], plan)
+                passed, released = validate_case(case, state, plan)
                 print(case.name, "ready", passed, "persistent", len(released), "seconds", round(time.monotonic() - begin, 1),
                       flush=True)
     result = verify(cases, jobs)
+    if args.skip_tested is not None:
+        require_same_inputs(cases[0], previous)
+        result.update(skipped_verified=skipped, verified_from=args.skip_tested)
     print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
-    raise SystemExit(session.run_cli(main))
+    from bhe_background_test.responsiveness import limited_io
+    with limited_io():
+        raise SystemExit(session.run_cli(main))

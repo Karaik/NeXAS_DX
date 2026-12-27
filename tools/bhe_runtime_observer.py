@@ -162,7 +162,14 @@ def require_menu_actor(actor):
 def observer_script(exe_path, *, observe_combat=False, replay_batch=False, menu_actor=None):
     """Validate before creating a process, then emit its passive Frida script."""
     profile = profile_for_exe(exe_path, observe_combat=observe_combat)
-    if menu_actor is not None:
+    if isinstance(menu_actor, tuple):
+        for actor in menu_actor:
+            require_menu_actor(actor)
+        if not menu_actor or len(set(menu_actor)) != len(menu_actor):
+            raise ValueError("Expected distinct actors in preview order")
+        profile["menuActors"] = list(menu_actor)
+        profile["menuActor"] = menu_actor[0]
+    elif menu_actor is not None:
         require_menu_actor(menu_actor)
         profile["menuActor"] = menu_actor
     if replay_batch:
@@ -179,8 +186,21 @@ if (Process.arch !== 'ia32' || Process.pointerSize !== 4)
 const base = Process.mainModule.base;
 const installed = [];
 let sequence = 0, startSequence = 0, cancelSequence = 0, cancelPending = 0, request = null;
-const menuActor = profile.menuActor === undefined ? 113 : profile.menuActor;
-const menuEventPrefix = menuActor === 113 ? 'sou_' : 'actor_';
+let menuActor = profile.menuActor === undefined ? 113 : profile.menuActor;
+let menuEventPrefix = menuActor === 113 ? 'sou_' : 'actor_';
+let menuIndex = 0;
+if (profile.menuActors) {
+  // The controller calls this only at a normal training return. A matching
+  // weapon number or reused pointer must never transfer an old request.
+  globalThis.__nexasAdvancePreview = (index, actor) => {
+    if (index !== menuIndex + 1 || index >= profile.menuActors.length || actor !== profile.menuActors[index])
+      throw new Error('Unexpected menu observer transition');
+    request = null;
+    menuIndex = index;
+    menuActor = actor;
+    menuEventPrefix = actor === 113 ? 'sou_' : 'actor_';
+  };
+}
 let heatSequence = 0, heatPending = 0;
 let replayFrame = null, replayConsumer = null, replayReadTick = null, previousInput = null;
 let recordingSequence = 0, recordingState = null, recordingCache = null;
@@ -325,6 +345,7 @@ if(batchEnabled) globalThis.bheReplayObserver={
 
 function emit(type, fields) {
   const metadata = {type: type, tick: tick()};
+  if (profile.menuActors) metadata.menuIndex = menuIndex;
   if (profile.observeCombat) Object.assign(metadata, {lastReplayFrame: replayFrame,
     lastReplayConsumer: replayConsumer, replayReadTick: replayReadTick});
   if(batchEnabled) {

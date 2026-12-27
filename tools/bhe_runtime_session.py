@@ -21,6 +21,8 @@ import threading
 import time
 import uuid
 
+from bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_ROOT = PROJECT_ROOT / "target" / "bhe-playable-runtime"
@@ -74,8 +76,24 @@ def file_record(path):
     if not path.is_file():
         raise ValueError(f"Not a regular file: {path}")
     with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256")
+        if io_limited():
+            digest = hashlib.sha256()
+            for chunk in blocks(stream):
+                digest.update(chunk)
+        else:
+            digest = hashlib.file_digest(stream, "sha256")
     return {"size": path.stat().st_size, "sha256": digest.hexdigest()}
+
+
+def _copy_private_input(source, destination):
+    """The preview runner owns a new directory. Never overwrite an unexpected file."""
+    source = check_no_links(source)
+    destination = check_no_links(destination)
+    with source.open("rb") as reader, destination.open("xb") as writer:
+        for chunk in blocks(reader, copying=True):
+            writer.write(chunk)
+    shutil.copystat(source, destination)
+    return destination
 
 
 def tree_manifest(directory):
@@ -477,10 +495,11 @@ def _prepare_case(*, base_dir, exe_path, pac_paths, save_dir, case_name, runtime
                 # pinned its file identity, even if a copy fails midway.
                 if any(game_batch.require_pending(case).iterdir()):
                     raise ValueError("Batch game directory must be empty")
+            copy_input = _copy_private_input if io_limited() else shutil.copy2
             shutil.copytree(base, game, ignore=lambda directory, names: skip if Path(directory) == base else (),
-                            dirs_exist_ok=game_batch is not None)
+                            dirs_exist_ok=game_batch is not None, copy_function=copy_input)
             for name, path in additions.items():
-                shutil.copy2(path, game / name)
+                copy_input(path, game / name)
         require_unchanged(game, expected_game, "Copied game")
         require_unchanged(documents / SAVE_SUFFIX, source_seed, "Private save seed")
         require_unchanged(base, source_base, "Original base")
@@ -1669,7 +1688,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         if background_plan is not None and background_plan.get("mode") == "replay_batch":
             observer_options["replay_batch"] = True
         if background_plan is not None and background_plan.get("mode") == "menu_preview":
-            observer_options["menu_actor"] = background_plan['player_meka']
+            observer_options["menu_actor"] = (tuple(m['player_meka'] for m in background_plan['menus'])
+                                              if 'menus' in background_plan else background_plan['player_meka'])
         script_source = (observer_script(case / "game" / manifest["exe_name"], **observer_options) + "\n" +
                          isolation_script(case, manifest))
     preview_evidence = None
@@ -1690,8 +1710,12 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         extension = script_for_case(case / 'game' / manifest['exe_name'], replay, background_plan)
         script_source += '\n' + extension
         if preview_mode:
-            from bhe_background_test.preview import PreviewEvidence
-            preview_evidence = PreviewEvidence(background_plan)
+            if 'menus' in background_plan:
+                from bhe_background_test.preview_series import SeriesEvidence
+                preview_evidence = SeriesEvidence(background_plan)
+            else:
+                from bhe_background_test.preview import PreviewEvidence
+                preview_evidence = PreviewEvidence(background_plan)
     import frida
     driver_mode = manifest["driver_state"].get("mode", "private")
     stop_file = case / "STOP"
@@ -1723,6 +1747,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         state['background_controller_sha256'] = hashlib.sha256(extension.encode('utf-8')).hexdigest()
     if templates_mode:
         state['template_readbacks'] = []
+    budget = PreviewBudget() if preview_evidence is not None else None
     if preview_evidence is not None:
         state['menu_previews'] = preview_evidence.results
     events = queue.Queue()
@@ -1763,11 +1788,20 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         except BaseException as exc:
             events.put({"event": "isolation_install_failed", "error": repr(exc)})
 
-    def consume():
+    def consume(*, draining=False):
         nonlocal failure
+        # A burst of observations must not starve STOP, the desktop monitor or the
+        # host deadline. Once the process is gone, retain all remaining evidence.
+        watching = budget is not None and not draining
+        count = 0
         while True:
+            if watching and count % 64 == 0:
+                budget.check()
+                if stop_file.exists():
+                    raise InterruptedError("STOP requested")
             try:
                 event = events.get_nowait()
+                count += 1
             except queue.Empty:
                 break
             record(event)
@@ -1787,9 +1821,11 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                     state.get('template_error') or len(state['template_readbacks']) != len(background_plan['templates'])):
                 failure = 'Incomplete normal UI template readbacks'
                 continue
+            if watching:
+                budget.observe(payload)
             if preview_evidence is not None:
                 ack = preview_evidence.consume(payload)
-                if ack is not None:
+                if ack is not None and not draining:
                     attachment['script'].post({'type': 'preview-result', 'payload': ack})
             if background_plan is not None and background_plan.get('mode') == 'replay_batch':
                 try:
@@ -1852,10 +1888,20 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         record({"event": "original_driver_state_prelaunch_audit",
                 "difference": state["original_driver_state_prelaunch_check"]})
         write_json(case / "state.json", state)
+        if budget is not None:
+            budget.preflight()
+            state["resource_budget"] = budget.snapshot()
+            if stop_file.exists():
+                raise InterruptedError("STOP requested before process creation")
         child = OwnedProcess(case / "game" / manifest["exe_name"], case / "game")
         state["process"] = child.identity
         state["status"] = "suspended_installing_hooks"
         record({"event": "created_suspended", "process": child.identity})
+        if budget is not None:
+            budget.limit(child.process_handle)
+            budget.check()
+            state["resource_budget"] = budget.snapshot()
+            record({"event": "preview_limits_verified", "limits": state["resource_budget"]})
         write_json(case / "state.json", state)
         worker = threading.Thread(target=install, name="frida-isolation-installer", daemon=True)
         worker.start()
@@ -1872,6 +1918,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         consume()
         if failure:
             raise RuntimeError(failure)
+        if budget is not None:
+            budget.arm()
         child.resume()
         state.update(status="running", resumed_at=utc_now())
         record({"event": "resumed", "process": child.identity})
@@ -1893,6 +1941,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 break
             if time.monotonic() - last_status >= 1:
                 state["runtime_seconds"] = round(elapsed, 3)
+                if budget is not None:
+                    state["resource_budget"] = budget.snapshot()
                 write_json(case / "state.json", state)
                 last_status = time.monotonic()
             time.sleep(0.1)
@@ -1927,6 +1977,8 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
             nonlocal retained_state_written
             if retained_state_written:
                 return
+            if budget is not None:
+                state["resource_budget"] = budget.snapshot()
             state.update(status="failed", failure=failure, cleanup_pending=True,
                          retained_handles={"process": child.process_handle, "thread": child.thread_handle},
                          guard_session_retained=attachment.get("session") is not None)
@@ -1998,10 +2050,18 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                     state["handle_close_error"] = repr(exc)
                 state["closed_handles"] = child.closed
             try:
-                consume()
+                consume(draining=True)
             except BaseException as exc:
                 failure = failure or repr(exc)
                 state["cleanup_log_error"] = repr(exc)
+        if budget is not None:
+            # Release the anonymous job only after the owned process has exited.
+            budget.close()
+            state["resource_budget"] = budget.snapshot()
+            if state["resource_budget"]["desktopAlarm"]:
+                failure = failure or state["resource_budget"]["desktopAlarm"]
+            record_limits = {"event": "preview_limits_final", "limits": state["resource_budget"]}
+            cleanup_record(record_limits)
         try:
             state["original_save_check"] = compare_manifest(manifest["original_save"], manifest["original_save_files"])
             if not state["original_save_check"]["unchanged"]:

@@ -1,0 +1,131 @@
+"""No game is started. The Windows job contract is checked with a sleeping test child."""
+import io
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bhe_background_test.responsiveness import (DesktopHealth, PreviewBudget, Progress,
+                                                  blocks, limited_io, RATE)
+
+
+class MenuProgressTests(unittest.TestCase):
+    def test_recorded_stall_is_caught_before_resetting_the_deadline(self):
+        progress = Progress(0)
+        progress.status(2.73, 2)
+        progress.status(3.73, 52)
+        with self.assertRaisesRegex(TimeoutError, "progress"):
+            progress.status(9.97, 103)
+        with self.assertRaises(TimeoutError):
+            progress.check(61.99)
+
+    def test_missing_first_report_and_duplicate_samples(self):
+        progress = Progress(5)
+        progress.check(14.99)
+        with self.assertRaisesRegex(TimeoutError, "first"):
+            progress.check(15)
+        progress = Progress(0)
+        progress.status(2, 1)
+        progress.status(4, 1)
+        with self.assertRaisesRegex(TimeoutError, "progress"):
+            progress.check(6)
+
+    def test_a_long_native_weapon_can_remain_healthy(self):
+        progress = Progress(1)
+        for i in range(120):
+            progress.status(3 + 1.33 * i, 40 + i * 7)
+        self.assertAlmostEqual(progress.max_gap, 1.33)
+        progress.check(164)
+
+    def test_preflight_and_sustained_desktop_pressure(self):
+        desktop = DesktopHealth(0)
+        for i in range(1, 21):
+            desktop.update(i / 4, .005, 10, 32768)
+        desktop.check(5.1)
+        with self.assertRaisesRegex(TimeoutError, "desktop"):
+            desktop.check(6.5)
+        for slow, cpu, memory, reason in ((.22, 7, 32000, "desktop"), (.004, 96, 32000, "CPU"),
+                                          (.003, 5, 1200, "memory")):
+            health = DesktopHealth(0)
+            for i in range(1, 13):
+                health.update(i / 4, slow, cpu, memory)
+            with self.assertRaisesRegex(TimeoutError, reason):
+                health.check(3)
+            # Recovery between two host polls cannot erase an alarm.
+            health.update(3.25, .003, 5, 32000)
+            with self.assertRaises(TimeoutError):
+                health.check(3.25)
+
+    def test_desktop_probe_cannot_hide_a_scheduler_gap(self):
+        desktop = DesktopHealth(0)
+        desktop.update(.2, .002, 2, 21000)
+        desktop.update(1.7, .001, 3, 21000)
+        with self.assertRaisesRegex(TimeoutError, "desktop"):
+            desktop.check(1.71)
+
+    def test_transient_cpu_spike_does_not_stop_healthy_display(self):
+        health = DesktopHealth(0)
+        for i in range(1, 20):
+            health.update(i / 4, .25 if i == 2 else .003, 96 if i % 2 == 0 else 8, 32000)
+        health.check(4.76)
+
+    def test_io_limit_counts_reads_and_writes_and_never_uses_a_previous_idle_period(self):
+        data = bytes(1024 * 1024 + 123)
+        for writes in (False, True):
+            with patch('bhe_background_test.responsiveness.time.sleep') as wait, \
+                    patch('bhe_background_test.responsiveness.time.monotonic', return_value=123):
+                with limited_io():
+                    chunks = list(blocks(io.BytesIO(data), copying=writes))
+                self.assertEqual(b''.join(chunks), data)
+                self.assertGreaterEqual(len(chunks), 2)
+                self.assertAlmostEqual(sum(c.args[0] for c in wait.call_args_list),
+                                       len(data) * (2 if writes else 1) / RATE)
+                self.assertEqual(list(blocks(io.BytesIO(b'abc'))), [b'abc'])
+                self.assertEqual(wait.call_count, len(chunks))
+
+    def test_incomplete_guards_and_late_completion_cannot_bypass_pause(self):
+        guard = PreviewBudget()
+        with self.assertRaises(RuntimeError):
+            guard.arm()
+        guard.verified = True
+        with self.assertRaises(RuntimeError):
+            guard.arm()
+        guard.ready.set()
+        guard.arm()
+        guard.observe(dict(type='background_status', foregroundSamples=3, renderedLoopCount=10))
+        self.assertEqual(guard.snapshot()['renderedLoopCount'], 10)
+        guard.progress.deadline = time.monotonic() - .1
+        with self.assertRaises(TimeoutError):
+            guard.observe(dict(type='background_complete'))
+        self.assertFalse(guard.completed)
+
+    @unittest.skipUnless(os.name == "nt", "Windows job object")
+    def test_rate_and_priority_are_verified_on_our_child_only(self):
+        with subprocess.Popen([sys.executable, "-B", "-c", "import time;time.sleep(6)"],
+                              creationflags=subprocess.CREATE_NO_WINDOW) as child:
+            try:
+                guard = PreviewBudget()
+                try:
+                    guard.limit(int(child._handle))
+                    settings = guard.snapshot()
+                    self.assertTrue(settings['belowNormal'])
+                    self.assertEqual(settings['cpuPercentLimit'], 4)
+                    self.assertTrue(settings['jobVerified'])
+                    self.assertTrue(settings['exitOnJobClose'])
+                    self.assertIsNone(child.poll())
+                finally:
+                    guard.close()
+                # Simulate the launcher disappearing, with no explicit TerminateProcess.
+                self.assertIsNotNone(child.wait(timeout=2))
+            finally:
+                if child.poll() is None:
+                    child.terminate()
+
+
+if __name__ == '__main__':
+    unittest.main()

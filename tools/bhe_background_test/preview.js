@@ -1,4 +1,12 @@
 // One outstanding menu selection. The host acknowledges the ordered native events.
+const bgPreviewSeries = Array.isArray(backgroundPlan.menus);
+const bgPreviewExits = [];
+function bgPreviewPlan() {
+  return bgPreviewSeries ? backgroundPlan.menus[bgPreviewExits.length] : backgroundPlan;
+}
+function bgPreviewScope() {
+  return bgPreviewSeries ? {menuIndex: bgPreviewExits.length, meka: bgPreviewPlan().player_meka} : {};
+}
 let bgPreviewIndex = 0, bgPreviewItem = null;
 let bgPreviewExitMenu = null, bgPreviewExitAttempts = 0, bgPreviewExitAfter = 0;
 
@@ -17,7 +25,7 @@ function bgPreviewLeaveEquipment(sys, menu, now) {
   const sameEquipment = () => {
     const current = bgTemplateEquipmentMenu();
     return !current.isNull() && current.toString() === bgPreviewExitMenu && current.add(0x180).readS32() < 0 &&
-      bgU32(0x86CD54) === backgroundPlan.player_meka && bgU8(0x86CD23) === 1 &&
+      bgU32(0x86CD54) === bgPreviewPlan().player_meka && bgU8(0x86CD23) === 1 &&
       bgU32(0x879A10) === 64 && bgGlobal(0x876F58).readU64().toString() === '32' &&
       bgPointer(0xBF240C).isNull() && bgPointer(0xBF2478).isNull();
   };
@@ -26,15 +34,45 @@ function bgPreviewLeaveEquipment(sys, menu, now) {
   bgPreviewExitAttempts++;
   bgPreviewExitAfter = now + 750;
   const selected = sys.add(0x24).readPointer();
-  bgEmit('background_preview_exit_input', {attempt: bgPreviewExitAttempts, menu: bgPreviewExitMenu,
+  bgEmit('background_preview_exit_input', {...bgPreviewScope(), attempt: bgPreviewExitAttempts, menu: bgPreviewExitMenu,
     selectedCommand: selected.isNull() ? null : selected.add(0x9C).readS32()});
   bgTemplatePulse(0x200, sameEquipment, 'preview_leaving');
+}
+
+// Called only after the equipment menu has closed and normal training is ready.
+// The observer changes actors here, never in response to a stray native request.
+function bgPreviewReturned() {
+  if (bgPreviewSeries) {
+    const meka = bgU32(0x86CD54);
+    if (bgPreviewItem !== null || bgPreviewIndex !== bgPreviewPlan().weapon_ids.length ||
+        meka !== bgPreviewPlan().player_meka || !bgPreviewExitAttempts || bgTemplateInputCheck !== null ||
+        bgInputSlot.readU32() !== 0) throw new Error('Unexpected equipment preview return');
+    const exit = {...bgPreviewScope(), menu: bgPreviewExitMenu, attempts: bgPreviewExitAttempts,
+      items: bgPreviewIndex, trainingReady: true, previewMode: bgU8(0x86CD23), uiState: bgU32(0x879A10)};
+    bgEmit('background_preview_menu_exit', exit);
+    bgPreviewExits.push(exit);
+    if (bgPreviewExits.length < backgroundPlan.menus.length) {
+      bgCurrentTemplate = bgPreviewPlan();
+      globalThis.__nexasAdvancePreview(bgPreviewExits.length, bgCurrentTemplate.player_meka);
+      bgPreviewIndex = 0;
+      bgPreviewExitMenu = null;
+      bgPreviewExitAttempts = bgPreviewExitAfter = 0;
+      bgTemplateCommandId = bgTemplateScrollFrom = -1;
+      bgTemplateScrollWeapon.inventorySent = false;
+      bgStats.stage = 'training';
+      return;
+    }
+    bgStats.menuExits = bgPreviewExits;
+  }
+  bgStats.stage = 'completed';
+  bgEmit('background_complete', {...bgStats, previewMenuExited: true});
+  bgQuit(0);
 }
 
 // Only inspect the live list for a specifically pinned persistent action.
 // Sampling happens on the game's own menu tick. An incomplete list gives no evidence.
 function bgPreviewObjects(item) {
-  const pair = backgroundPlan.object_checks?.[String(item.identity.weapon)];
+  const pair = bgPreviewPlan().object_checks?.[String(item.identity.weapon)];
   if (!pair) return;
   const tick = bgU32(0x879A5C);
   if (tick === item.lastSample) return;
@@ -74,9 +112,9 @@ function bgPreviewObjects(item) {
 }
 
 function bgPreviewTick(sys, now) {
-  const menu = bgTemplateEquipmentMenu();
+  const menu = bgTemplateEquipmentMenu(), plan = bgPreviewPlan();
   if (bgStats.stage === 'preview_leaving' ||
-      (bgPreviewItem === null && bgPreviewIndex === backgroundPlan.weapon_ids.length)) {
+      (bgPreviewItem === null && bgPreviewIndex === plan.weapon_ids.length)) {
     bgPreviewLeaveEquipment(sys, menu, now);
     return;
   }
@@ -84,17 +122,19 @@ function bgPreviewTick(sys, now) {
     if (bgPreviewItem) throw new Error('Equipment menu closed during a preview');
     return;
   }
-  if (bgU32(0x86CD54) !== backgroundPlan.player_meka || bgU8(0x86CD23) !== 1 ||
+  if (bgU32(0x86CD54) !== plan.player_meka || bgU8(0x86CD23) !== 1 ||
       menu.add(0x180).readS32() >= 0) throw new Error('Unexpected menu actor, preview mode or pending equipment');
   if (!bgPreviewItem) {
     if (bgPreviewIndex === 0)
-      bgEmit('background_menu_loadout', {meka: bgU32(0x86CD54), equipment: bgTemplateEquipment()});
-    const identity = {index: bgPreviewIndex, weapon: backgroundPlan.weapon_ids[bgPreviewIndex],
-      meka: backgroundPlan.player_meka};
-    bgPreviewItem = {identity, deadline: now + backgroundPlan.item_timeout_ms, focus: null, ack: null};
+      bgEmit('background_menu_loadout', {...bgPreviewScope(), meka: bgU32(0x86CD54), equipment: bgTemplateEquipment()});
+    const identity = {...bgPreviewScope(), index: bgPreviewIndex, weapon: plan.weapon_ids[bgPreviewIndex],
+      meka: plan.player_meka};
+    bgPreviewItem = {identity, deadline: now + plan.item_timeout_ms, focus: null, ack: null};
     recv('preview-result', message => {
       const result = message.payload;
-      if (!bgPreviewItem || result.index !== identity.index || result.weapon !== identity.weapon ||
+      if (!bgPreviewItem || bgPreviewItem.identity !== identity || result.index !== identity.index ||
+          result.weapon !== identity.weapon || (bgPreviewSeries && (result.menuIndex !== identity.menuIndex ||
+            result.meka !== identity.meka || result.status === 'failed')) ||
           !['passed', 'failed', 'released'].includes(result.status)) {
         bgFail('Host acknowledged an unexpected menu preview');
         return;

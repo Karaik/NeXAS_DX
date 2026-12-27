@@ -8,7 +8,7 @@ const bgPreviewMode=backgroundPlan.mode==='menu_preview';
 const bgTemplateBatchMode=backgroundPlan.mode==='create_templates';
 const bgUsesTemplateUi=backgroundPlan.mode==='create_template'||bgTemplateBatchMode||bgPreviewMode;
 let bgTemplateIndex=0,bgTemplateReadback=null;
-let bgCurrentTemplate=bgTemplateBatchMode?backgroundPlan.templates[0]:backgroundPlan;
+let bgCurrentTemplate=bgTemplateBatchMode?backgroundPlan.templates[0]:bgPreviewMode?bgPreviewPlan():backgroundPlan;
 let bgBatch=null,bgBatchNatural=null,bgBatchInitial=null,bgBatchObservedFrame=-1;
 const bgListeners = [], bgReplacements = [], bgBuffers = new Map(), bgHooked = new Set();
 let bgVoicePlayback = null;
@@ -522,7 +522,7 @@ function bgTemplateApplyInput() {
   const check=bgTemplateInputCheck; bgTemplateInputCheck=null;
   if(!check||!check()) throw new Error('Template UI changed before its ordinary input pulse');
   bgGlobal(0x876F78).writeU32(mask); bgGlobal(0x876F74).writeU32(mask);
-  bgEmit('background_ui_input',{edge:mask,held:mask,stage:bgStats.stage});
+  bgEmit('background_ui_input',{edge:mask,held:mask,stage:bgStats.stage,...(bgPreviewMode?bgPreviewScope():{})});
   return true;
 }
 // 7AAB80 calls 7207F0 at 7AAC44, then tests AL at 7AAC49. Only inject after
@@ -691,7 +691,7 @@ function bgTemplateTick(sys,now) {
   } else if(stage==='template_equipment_exit') {
     if(bgTemplateEquipmentMenu().isNull()&&bgTemplateTrainingReady()) {
       if(backgroundPlan.mode==='menu_preview') {
-        bgStats.stage='completed'; bgEmit('background_complete',{...bgStats,previewMenuExited:true}); bgQuit(0);
+        bgPreviewReturned();
       } else if(bgCurrentTemplate.training_opponent) {
         bgStats.stage='template_opponent_check';
       } else {
@@ -778,6 +778,8 @@ function bgTitleSelection() {
   } catch(error) { return {diagnosticError:String(error)}; }
 }
 function bgStatus(extra={}) {
+  // This independent frame counter is diagnostic only. Never gate input on it here.
+  extra = {...extra, renderedLoopCount: bgFrameCount.readU32()};
   bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString(),titleSelection:bgTitleSelection()});
 }
 bgListeners.push(Interceptor.attach(bgAddr('input'),{

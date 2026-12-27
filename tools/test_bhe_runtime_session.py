@@ -198,6 +198,83 @@ class RuntimeSessionTests(unittest.TestCase):
         if "vanilla" not in inspect.signature(harness.prepare_case).parameters:
             self.fail("Explicit vanilla preparation mode is missing")
 
+    def test_io_limited_preview_hashes_every_byte_and_refuses_overwrite(self):
+        from bhe_background_test.responsiveness import limited_io
+        large = self.base / "data.bin"
+        large.write_bytes(bytes(range(256)) * 4107 + b"tail")
+        before = harness.file_record(large)
+        with limited_io():
+            case = self.prepare("limited-copy")
+            target = case / "game/data.bin"
+            self.assertEqual(harness.file_record(target), before)
+            self.assertEqual(large.stat().st_mtime_ns, target.stat().st_mtime_ns)
+            with self.assertRaises(FileExistsError):
+                harness._copy_private_input(self.pac, target)
+            with target.open('ab') as stream:
+                stream.write(b"changed")
+            self.assertNotEqual(harness.file_record(target), before)
+            with self.assertRaisesRegex(ValueError, "Prepared game"):
+                harness.verify_prepared(case, self.runtime)
+        self.assertEqual(harness.file_record(large), before)
+
+    def test_preview_budget_aborts_only_its_owned_process_before_or_after_resume(self):
+        from bhe_background_test.preview import make_preview_plan
+        from bhe_background_test.preview_series import make_series_plan
+        from unittest.mock import Mock
+        plan = make_series_plan([make_preview_plan(a, [0]) for a in (115, 116)])
+        for fail_at in ('preflight', 'limit', 'arm', 'running'):
+            with self.subTest(fail_at=fail_at):
+                case = self.prepare("budget-" + fail_at)
+                child = FakeOwnedProcess(terminate_succeeds=True)
+                child.resumed = False
+                steps = []
+                session = Mock()
+                script = session.create_script.return_value
+
+                def dispatch(name, callback):
+                    self.assertEqual(name, 'message')
+                    for kind in ('hook_ready', 'background_ready'):
+                        callback(dict(type='send', payload=dict(type=kind)), None)
+
+                def step(name):
+                    steps.append(name)
+                    if name == fail_at:
+                        raise TimeoutError("offline budget stop")
+
+                def resume():
+                    step('resume')
+                    child.resumed = True
+
+                child.resume = resume
+                script.on.side_effect = dispatch
+                guard = Mock()
+                guard.snapshot.return_value = dict(desktopAlarm=None)
+                guard.preflight.side_effect = lambda: step('preflight')
+                guard.limit.side_effect = lambda handle: step('limit') if handle == 0x111 else step('wrong')
+                guard.arm.side_effect = lambda: step('arm')
+                guard.check.side_effect = lambda: step('running') if child.resumed else None
+                guard.close.side_effect = lambda: steps.append('closed' if child.dead.is_set() else 'no-child')
+                with patch.object(harness, "OwnedProcess", return_value=child) as create, \
+                        patch.object(harness, "PreviewBudget", return_value=guard), \
+                        patch.object(harness, "isolation_script", return_value="offline"), \
+                        patch("bhe_runtime_observer.observer_script", return_value="offline") as observer, \
+                        patch("bhe_background_test.controller.script_for_case", return_value="offline"), \
+                        patch.dict(sys.modules, {"frida": types.SimpleNamespace(attach=lambda pid: session)}):
+                    rc = harness.launch_case(case, runtime_root=self.runtime, ready_timeout=2,
+                                             observe_gameplay=True, background_plan=plan)
+                self.assertEqual(rc, 1)
+                self.assertEqual(observer.call_args.kwargs['menu_actor'], (115, 116))
+                state = json.loads((case / 'state.json').read_bytes())
+                self.assertIn('offline budget stop', state['failure'])
+                self.assertEqual(state['resource_budget'], guard.snapshot.return_value)
+                self.assertTrue(state['owned_process_exit_confirmed'])
+                self.assertEqual(create.called, fail_at != 'preflight')
+                self.assertEqual(child.termination_attempted.is_set(), create.called)
+                self.assertEqual(child.resumed, fail_at == 'running')
+                ordered = ['preflight', 'limit', 'arm', 'resume', 'running']
+                self.assertEqual(steps, ordered[:ordered.index(fail_at) + 1] +
+                                 ['closed' if create.called else 'no-child'])
+
     def test_preparing_lists_every_input_before_copying_the_game(self):
         snapshots = []
         publish = harness.write_json
