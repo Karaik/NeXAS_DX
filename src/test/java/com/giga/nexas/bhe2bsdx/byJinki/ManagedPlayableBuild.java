@@ -436,7 +436,16 @@ final class ManagedPlayableBuild implements AutoCloseable {
             for (Path consumer : entries) {
                 noAliases(consumer);
                 if (!Files.isDirectory(consumer, LinkOption.NOFOLLOW_LINKS)) continue;
-                ObjectNode state = object(consumer.resolve("state.json"));
+                ObjectNode state;
+                try {
+                    state = object(consumer.resolve("state.json"));
+                } catch (com.fasterxml.jackson.core.JsonProcessingException broken) {
+                    // After a system reset the state can contain only NULs. Preserve
+                    // the original evidence. Even then the manifest is a live lease:
+                    // a reference to this build must still block its retirement.
+                    if (!interruptedCopyHasNoPayload(consumer)) throw broken;
+                    state = JSON.createObjectNode();
+                }
                 boolean terminal = Set.of("stopped", "failed", "exited").contains(state.path("status").asText())
                         && state.path("cleanup_pending").isBoolean() && !state.path("cleanup_pending").booleanValue();
                 if (terminal) continue; // The shared usage lease still covers final source verification.
@@ -477,6 +486,35 @@ final class ManagedPlayableBuild implements AutoCloseable {
                     throw new IOException("Prepared/active/cleanup consumer retains build: " + consumer);
             }
         }
+    }
+
+    private static boolean interruptedCopyHasNoPayload(Path consumer) throws IOException {
+        Path state = consumer.resolve("state.json");
+        long length = Files.size(state);
+        if (length <= 0 || length > 1024 * 1024) return false;
+        byte[] raw = Files.readAllBytes(state);
+        if (raw.length != length) return false;
+        for (byte value : raw) if (value != 0) return false;
+        Path game = consumer.resolve("game");
+        noAliases(game);
+        if (!Files.isDirectory(game, LinkOption.NOFOLLOW_LINKS)) return false;
+        try (var files = Files.newDirectoryStream(game)) {
+            if (files.iterator().hasNext()) return false;
+        }
+        var lock = object(consumer.resolve("launch.lock"));
+        long owner = lock.path("launcher_pid").asLong(-1);
+        if (owner <= 0 || ProcessHandle.of(owner).filter(ProcessHandle::isAlive).isPresent()) return false;
+        var manifest = object(consumer.resolve("manifest.json"));
+        if (manifest.path("schema").asInt() != 1 || !consumer.toString().equals(manifest.path("case").asText())
+                || !manifest.path("pac_sources").isArray() || !manifest.path("source_files").isObject()
+                || manifest.path("source_files").isEmpty()) return false;
+        for (String key : List.of("base_dir", "original_save", "exe_source")) {
+            if (!manifest.path(key).isTextual() || !Path.of(manifest.path(key).textValue()).isAbsolute()) return false;
+        }
+        for (var input : manifest.path("pac_sources")) {
+            if (!input.isTextual() || !Path.of(input.textValue()).isAbsolute()) return false;
+        }
+        return true;
     }
 
     private static void collectPaths(JsonNode node, List<Path> paths) {

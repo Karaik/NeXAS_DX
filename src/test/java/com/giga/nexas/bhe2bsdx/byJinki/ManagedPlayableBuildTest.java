@@ -584,6 +584,48 @@ class ManagedPlayableBuildTest {
         assertTrue(Files.exists(old.resolve("sou/game.exe")));
     }
 
+    private Path interruptedConsumer(Path source) throws Exception {
+        Path folder = Files.createDirectories(project.resolve("target/bhe-playable-runtime/interrupted"));
+        Files.createDirectory(folder.resolve("game"));
+        Files.write(folder.resolve("state.json"), new byte[128]);
+        text(folder.resolve("launch.lock"), "{\"launcher_pid\":2147483647}");
+        text(folder.resolve("manifest.json"), JSON.writeValueAsString(Map.of("schema", 1, "case", folder.toString(),
+                "base_dir", project.resolve("playable").toString(), "original_save", project.resolve("save").toString(),
+                "exe_source", project.resolve("playable/game.exe").toString(), "pac_sources", List.of(source.toString()),
+                "source_files", Map.of(source.toString(), Map.of("size", 1)))));
+        return folder;
+    }
+
+    @Test
+    void zeroedCrashStateDoesNotBlockUnrelatedBuildsOrRewriteEvidence() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = interruptedConsumer(project.resolve("playable/game.pac"));
+        completed(null, "new");
+        assertFalse(Files.exists(old));
+        assertArrayEquals(new byte[128], Files.readAllBytes(consumer.resolve("state.json")));
+    }
+
+    @Test
+    void zeroedCrashStateStillProtectsReferencedBuilds() throws Exception {
+        Path old = completed(null, "old");
+        interruptedConsumer(old.resolve("sou/Update3.pac"));
+        try (var fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/game.exe")));
+    }
+
+    @Test
+    void zeroedStateNeverUnlocksACaseWithRetainedPayload() throws Exception {
+        Path old = completed(null, "old");
+        Path consumer = interruptedConsumer(project.resolve("playable/game.pac"));
+        text(consumer.resolve("game/mystery"), "not empty");
+        try (var fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/game.exe")));
+    }
+
     @Test
     void malformedActiveConsumerManifestCannotBeAssumedUnrelated() throws Exception {
         Path old = completed(null, "old");
