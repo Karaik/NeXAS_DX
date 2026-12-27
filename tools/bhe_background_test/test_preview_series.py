@@ -88,6 +88,19 @@ class SeriesTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 preview_batch.plans([114], False, 75, **bad)
 
+    def test_inclusive_resume_preserves_the_next_actors_and_validates_actual_slots(self):
+        jobs = preview_batch.plans(list(range(103, 127)), False, 75)
+        tail = preview_batch.from_slot(jobs, 123, 75)
+        self.assertEqual(tail[0]['weapon_ids'], list(range(75, 86)))
+        self.assertEqual(tail[1:], jobs[-3:])
+        self.assertEqual(len(SeriesEvidence(make_series_plan(tail)).results), 269)
+        self.assertEqual(preview_batch.from_slot(jobs, 126, 85)[0]['weapon_ids'], [85])
+        self.assertEqual(preview_batch.from_slot(jobs, 105, 16)[0]['object_checks'], {'16': [5, 330]})
+        for actor, weapon in ((114, 63), (114, 64), (123, -1), (127, 0), (115, True)):
+            with self.assertRaises(ValueError):
+                preview_batch.from_slot(jobs, actor, weapon)
+        self.assertEqual(jobs[-4]['weapon_ids'][0], 0)
+
     def test_plans_are_strict_before_any_game_reads(self):
         menu = self.plan['menus'][0]
         for menus in ([], [menu, menu], [dict(menu, mute=1)], [dict(menu, weapon_ids=[False])],

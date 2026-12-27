@@ -87,8 +87,9 @@ class DesktopHealth:
         self.slow = self.busy = self.low_memory = 0
         self.max_flush = self.max_interval = self.max_cpu = 0
         self.min_memory = None
+        self.first_ac = self.last_ac = None
 
-    def update(self, now, flush, cpu, memory_mib):
+    def update(self, now, flush, cpu, memory_mib, ac_online=None):
         gap = now - self.last
         self.last = now
         self.samples += 1
@@ -99,9 +100,17 @@ class DesktopHealth:
         self.max_interval = max(self.max_interval, gap)
         self.max_cpu = max(self.max_cpu, cpu)
         self.min_memory = memory_mib if self.min_memory is None else min(self.min_memory, memory_mib)
+        # A laptop may change its display and GPU policy when power changes.
+        # Record the observed transition only. Never set or restore any power plan.
+        if type(ac_online) is bool:
+            if self.first_ac is None:
+                self.first_ac = ac_online
+            self.last_ac = ac_online
         if self.alarm:
             return
-        if gap >= self.MAX_SILENCE or flush >= .6 or self.slow >= 2:
+        if self.first_ac != self.last_ac:
+            self.alarm = "Power source changed during preview"
+        elif gap >= self.MAX_SILENCE or flush >= .6 or self.slow >= 2:
             self.alarm = "Windows desktop response deteriorated"
         elif self.busy >= 8:
             self.alarm = "Sustained high system CPU usage"
@@ -178,8 +187,10 @@ class PreviewBudget:
                     raise RuntimeError(f"Desktop composition unavailable (HRESULT {result:#x})")
                 cpu = psutil.cpu_percent()
                 memory = psutil.virtual_memory().available // 1048576
+                battery = psutil.sensors_battery()
+                ac = battery.power_plugged if battery is not None else None
                 with self.lock:
-                    self.desktop.update(time.monotonic(), elapsed, cpu, memory)
+                    self.desktop.update(time.monotonic(), elapsed, cpu, memory, ac)
                     if self.desktop.alarm or self.desktop.samples >= 8:
                         self.ready.set()
                     if self.desktop.alarm:
@@ -280,6 +291,7 @@ class PreviewBudget:
                         cpuPercentLimit=self.RATE / 100 if self.verified else None,
                         exitOnJobClose=self.verified, peakJobCommitMiB=round(self.peak_commit / 1048576, 2),
                         desktopSamples=data.samples, desktopAlarm=data.alarm or self.failed,
+                        firstACOnline=data.first_ac, lastACOnline=data.last_ac,
                         maxDwmFlushMs=round(data.max_flush * 1000, 2),
                         maxDesktopSampleGapMs=round(data.max_interval * 1000, 2),
                         peakSystemCpuPercent=data.max_cpu, minAvailableMiB=data.min_memory,

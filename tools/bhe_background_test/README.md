@@ -71,6 +71,12 @@ python -B $runner --label "rest-$tag" --one-process --actors @actors --skip-test
 
 `--skip-tested` 只接受已成功结束的单进程标签。程序重放日志、核实每台的退出和输入，再按机体与武装编号组合扣除已测项。两批的完整游戏文件清单与存档种子哈希必须一致。最后一条 `--report` 只读复核，不启动游戏。手选范围可用 `--weapons 0 1`，或用 `--skip-first N` 和 `--limit N` 控制每台的起点和数量。手选跳过的项不会记为通过。
 
+遇到桌面或供电告警，先确认游戏已退出，核查原始事件与输入清单，等环境稳定后再用新标签。已中断的用例始终保留失败状态，不能用作 `--skip-tested` 的成功凭据。若已独立核对前面的项目，可从第一个尚未完成的可见编号开始。例如下列命令从机体 123 的武装 75 开始，含 75 本身，其后 124～126 都从首项开始。该命令只验收本次范围，不能证明跳过的项目已通过。
+
+```powershell
+python -B $runner --label "resume-$tag" --seed $seed --one-process --resume-at 123 75
+```
+
 ## 特典四人定点试招
 
 ```powershell

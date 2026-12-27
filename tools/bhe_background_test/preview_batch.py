@@ -51,6 +51,19 @@ def plans(actors, persistent_only, timeout, *, skip_first=0, limit=None, weapons
     return result
 
 
+def from_slot(jobs, actor, weapon):
+    """Select an inclusive starting slot, without crediting or editing any older session."""
+    for i, job in enumerate(jobs):
+        if job["player_meka"] == actor:
+            ids = job["weapon_ids"]
+            require(type(actor) is int and type(weapon) is int and weapon in ids,
+                    "Starting weapon not present in the selected equipment menu")
+            tail = make_preview_plan(actor, ids[ids.index(weapon):], job["item_timeout_ms"] // 1000,
+                                     track_lingering=True)
+            return [tail, *jobs[i + 1:]]
+    raise ValueError("Starting actor not present in selection")
+
+
 def validate_rows(rows, plan):
     require([r["weapon"] for r in rows] == plan["weapon_ids"], "Incomplete preview batch")
     ready, lingering = 0, []
@@ -213,6 +226,8 @@ def main():
     parser.add_argument("--skip-tested", metavar="LABEL", help="Exclude verified pairs from a prior --one-process case")
     parser.add_argument("--limit", type=int, metavar="N", help="Check at most N remaining items per actor")
     parser.add_argument("--weapons", type=int, nargs="+", help="Explicit ordered weapon IDs for every selected actor")
+    parser.add_argument("--resume-at", nargs=2, type=int, metavar=("ACTOR", "WEAPON"),
+                        help="Start at this visible slot (inclusive), keeping all later actors intact")
     parser.add_argument("--persistent-only", action="store_true")
     parser.add_argument("--item-timeout", type=int, default=75)
     parser.add_argument("--seed", type=Path, help="Separate test Save under target (required to launch)")
@@ -222,6 +237,11 @@ def main():
     args = parser.parse_args()
     jobs = plans(args.actors, args.persistent_only, args.item_timeout, skip_first=args.skip_first,
                  limit=args.limit, weapons=args.weapons)
+    if args.resume_at is not None:
+        require(args.one_process and not (args.persistent_only or args.skip_first or args.limit or
+                                          args.weapons or args.skip_tested),
+                "Use --resume-at with --one-process and no other slot filters")
+        jobs = from_slot(jobs, *args.resume_at)
     if args.skip_tested is not None:
         require(args.one_process and args.label != args.skip_tested, "Use --one-process and a distinct earlier label")
         jobs, previous, skipped = skip_verified(jobs, args.skip_tested)

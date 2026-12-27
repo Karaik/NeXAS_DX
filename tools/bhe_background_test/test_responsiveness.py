@@ -61,6 +61,18 @@ class MenuProgressTests(unittest.TestCase):
             with self.assertRaises(TimeoutError):
                 health.check(3.25)
 
+    def test_power_transition_is_latched_without_requiring_a_battery(self):
+        for power in (True, False, None):
+            desktop = DesktopHealth(0)
+            for i, sample in enumerate([power, None, power], 1):
+                desktop.update(i * .25, .005, 9, 32000, sample)
+            desktop.check(.9)
+            if power is not None:
+                desktop.update(1, .005, 9, 32000, not power)
+                desktop.update(1.25, .005, 9, 32000, power)
+                with self.assertRaisesRegex(TimeoutError, 'Power source'):
+                    desktop.check(1.25)
+
     def test_desktop_probe_cannot_hide_a_scheduler_gap(self):
         desktop = DesktopHealth(0)
         desktop.update(.2, .002, 2, 21000)
