@@ -58,8 +58,14 @@ class GenhaV2Test(unittest.TestCase):
         for item in nodes(actual):
             if "wazFileNo" in item:
                 g, n = item["wazFileNo"], item["wazSequenceNo"]
-                if g in FILES and n >= self.start[g]:
-                    item["wazSequenceNo"] = FIRST[g] + n - self.start[g]
+                # Validate the actual destination before reversing the mapping.
+                # A stale donor index would otherwise compare equal to itself.
+                if (g, n) in ((0, 98), (0, 104), (6, 67)):
+                    continue
+                self.assertIn(g, FILES, (g, n))
+                self.assertIn(n, range(self.start[g], len(self.result[FILES[g]]["skillList"])),
+                              f"Unrelocated Genha action {g}:{n} in {actual['skillNameJapanese']}")
+                item["wazSequenceNo"] = FIRST[g] + n - self.start[g]
             if item.get("spmFileSequence") == 152:
                 item["spmFileSequence"] = 134
             if item.get("slotNum") not in (52, 53) or "byteDataList" not in item:

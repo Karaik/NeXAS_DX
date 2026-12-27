@@ -72,7 +72,46 @@ function stagePresetRows(count, read) {
     return {actor,set20:Array.from({length:14},(_,slot)=>read(offset+4*slot))};
   });
 }
-if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep,stagePresetRows};
+function stageOrigin(victim, owner) {
+  if(!owner || ![1,2].includes(owner.team) || owner.slot<0) return 'unattributed';
+  if(owner.team!==victim.team) return 'opponent';
+  return owner.slot===victim.slot?'self':'teammate';
+}
+
+// 622B20 writes actual HP at 623302. Keep the attacking object separate
+// from its owner: traps and reflected rounds need not have the owner's team.
+// Refuse to read the function's stack if the exact post-subtract site differs.
+function bgStageDamageObserver() {
+  const site=bgGlobal(0x623308);
+  const bytes=[0x83,0xBE,0x1C,0x16,0,0,0,0x0F,0x8F,0xC4,1,0,0,0x83,0x7C,0x24];
+  if(!bytes.every((value,i)=>site.add(i).readU8()===value)) return;
+  function actor(address) {
+    if(address.isNull()||!address.readPointer().equals(bgGlobal(0x7F12AC))) return null;
+    const unit=address.add(0x158).readPointer();
+    if(unit.isNull()) return null;
+    return {slot:address.add(0x1590).readS32(),team:address.add(0x1594).readS32(),
+      meka:unit.add(0x2C).readU32(),active:address.add(0x18DC).readS32()};
+  }
+  bgListeners.push(Interceptor.attach(site,function() {
+    if(bgFailed||bgStats.stage!=='stage_battle') return;
+    try {
+      const victim=actor(this.context.esi),hp=this.context.esi.add(0x161C).readS32();
+      if(!victim) return;
+      const stack=this.context.esp;
+      const owner=actor(stack.add(0x14).readPointer());
+      const hit=stack.add(0x18).readPointer();
+      const attacker=stack.add(0x1EC).readPointer().readPointer();
+      const source={type:attacker.add(0x158C).readS32(),team:attacker.add(0x1594).readS32(),
+        group:attacker.add(0x15B8).readS32(),action:attacker.add(0x15BC).readS32(),
+        phase:attacker.add(0x15C0).readS32(),mask:hit.add(8).readU16()};
+      bgEmit('background_stage_damage',{slot:bgStagePlan().slot,counter:bgU32(0x870CA0),
+        victim,owner,source,origin:stageOrigin(victim,owner),damage:this.context.ecx.toInt32(),hp});
+    } catch(error) {
+      bgEmit('background_stage_damage_gap',{slot:bgStagePlan().slot,message:error.message});
+    }
+  }));
+}
+if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep,stagePresetRows,stageOrigin};
 
 let bgStageIndex=0, bgStageResult=null;
 function bgStagePlan() { return backgroundPlan.stages[bgStageIndex]; }
@@ -596,5 +635,6 @@ function bgStagePoll(now) {
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_stages') {
   bgHellState={deadline:bgStarted+120000,decisionFrame:-1,command:-1,inputCheck:null};
   bgStageObserve();
+  bgStageDamageObserver();
   if(backgroundPlan.replay_slot) bgCrossObserve();
 }

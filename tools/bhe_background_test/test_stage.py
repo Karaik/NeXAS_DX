@@ -20,6 +20,19 @@ def scene(slot):
 
 
 class StageTest(unittest.TestCase):
+    def test_damage_origin_keeps_team_self_and_unattributed_sources_distinct(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stageOrigin:kind}=require(process.argv[1]);
+const victim={slot:3,team:2};
+assert.equal(kind(victim,null),'unattributed');
+assert.equal(kind(victim,{slot:3,team:2}),'self');
+assert.equal(kind(victim,{slot:1,team:2}),'teammate');
+assert.equal(kind(victim,{slot:0,team:1}),'opponent');
+assert.equal(kind(victim,{slot:0,team:0}),'unattributed');
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
     def test_native_set_twenty_addresses_skip_working_equipment_and_other_actors(self):
         script = r"""
 const assert=require('node:assert/strict');
