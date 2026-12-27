@@ -64,6 +64,45 @@ class WeaponGuideTest {
         assertEquals(11, fixed);
     }
 
+    @Test void allVisibleWeaponsResolveInTheActualFinalLayers() throws Exception {
+        Path receipt = Path.of("target/bfe-neko-builds/latest.json");
+        assumeTrue(Files.isRegularFile(receipt));
+        var json = new ObjectMapper();
+        Path finalLayer = Path.of(json.readTree(receipt.toFile()).get("assetRoot").asText());
+        Path first = Path.of(json.readTree(Path.of("target/bfe-playable-builds/latest.json").toFile()).get("assetRoot").asText());
+        var heats = new java.util.HashSet<java.util.List<Integer>>();
+        int total = 0;
+        for (int id = 103; id <= 126; id++) {
+            var name = HellPilotAi.fileName(id);
+            var meka = new MekParser().parse(Files.readAllBytes(finalLayer.resolve(name)), name, "windows-31j");
+            var waz = name.replace(".mek", ".waz");
+            var path = Files.isRegularFile(finalLayer.resolve(waz)) ? finalLayer.resolve(waz) : first.resolve(waz);
+            var actions = new com.giga.nexas.dto.bsdx.waz.parser.WazParser()
+                    .parse(Files.readAllBytes(path), waz, "windows-31j").getSkillList();
+            int count = 0;
+            var heat = new java.util.ArrayList<Integer>();
+            for (var entry : meka.getMekWeaponInfoMap().entrySet()) {
+                var weapon = entry.getValue();
+                if ((weapon.getWeaponIdentifier() & 2) != 0) continue;
+                String key = name + "/" + entry.getKey();
+                assertTrue(entry.getKey() < 153, key);
+                assertFalse(weapon.getWeaponName().startsWith("SCRIPT:"), key);
+                assertFalse(weapon.getWeaponDescription().isBlank(), key);
+                if (weapon.getUpgradeExp() == 0) assertFalse(weapon.getWeaponDescription().contains("レベル"), key);
+                assertTrue(actions.get(weapon.getWazSequence()).getPhaseQuantity() > 0, key);
+                heat.add(weapon.getHeatMaxConsumption());
+                count++;
+            }
+            if (id == 113) assertEquals(153, count);
+            if (id >= 123) {
+                assertEquals(86, count);
+                assertTrue(heats.add(heat), "Identical bonus heat profile · " + name);
+            }
+            total += count;
+        }
+        assertEquals(1028, total);
+    }
+
     @Test void unexpectedWeaponIdentityRefusesBeforeAnyMutation() throws Exception {
         byte[] source = Files.readAllBytes(base().resolve("Tsukuyomi.mek"));
         int equipment = ByteBuffer.wrap(source).order(ByteOrder.LITTLE_ENDIAN).getInt(8);
