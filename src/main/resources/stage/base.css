@@ -1,0 +1,177 @@
+/* Session palette shared by the main windows, detached editors and dialogs. */
+.root, .dialog-pane {
+    -nx-bg: #f5f6f8;
+    -nx-surface: #ffffff;
+    -nx-ink: #1b2029;
+    -nx-secondary: #394453;
+    -nx-muted: #606978;
+    -nx-border: #dce0e6;
+    -nx-accent: #a9490d;
+    -nx-selected: #fff0dc;
+    -nx-highlight: #ffefd7;
+    -nx-highlight-edge: #f1c088;
+    -nx-accent-hover: #8d3807;
+    -nx-soft: #edf0f3;
+    -nx-subtle: #f9fafb;
+    -nx-hover: #e6eaef;
+    -nx-track: #cbd1d9;
+    -nx-track-hover: #9ba4b1;
+    -nx-positive: #176942;
+    -nx-danger: #ad3128;
+    -nx-danger-hover: #ffebe8;
+    -nx-input: #ffffff;
+    -nx-on-accent: #ffffff;
+    -fx-base: -nx-bg;
+    -fx-background: -nx-bg;
+    -fx-control-inner-background: -nx-input;
+    -fx-control-inner-background-alt: -nx-subtle;
+    -fx-accent: -nx-accent;
+    -fx-focus-color: -nx-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-text-fill: -nx-ink;
+    -fx-text-background-color: -nx-ink;
+    -fx-background-color: -nx-bg;
+}
+.root:dark, .dialog-pane:dark {
+    -nx-bg: #10161f;
+    -nx-surface: #19212c;
+    -nx-ink: #f1f3f6;
+    -nx-secondary: #d1d8e2;
+    -nx-muted: #aab5c5;
+    -nx-border: #354151;
+    -nx-accent: #ffb268;
+    -nx-selected: #493324;
+    -nx-highlight: #473226;
+    -nx-highlight-edge: #825535;
+    -nx-accent-hover: #ffc98f;
+    -nx-soft: #232e3c;
+    -nx-subtle: #161e28;
+    -nx-hover: #2e3c4d;
+    -nx-track: #48566b;
+    -nx-track-hover: #728196;
+    -nx-positive: #84dab2;
+    -nx-danger: #ff988c;
+    -nx-danger-hover: #452b2b;
+    -nx-input: #101924;
+    -nx-on-accent: #331a08;
+}
+.label, .check-box, .radio-button { -fx-text-fill: -nx-ink; }
+.button, .toggle-button, .menu-button, .combo-box-base, .choice-box {
+    -fx-background-color: -nx-soft;
+    -fx-background-insets: 0;
+    -fx-background-radius: 7;
+    -fx-border-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 7;
+    -fx-padding: 5 11 5 11;
+    -fx-text-fill: -nx-ink;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+}
+.button:hover, .toggle-button:hover, .menu-button:hover, .combo-box-base:hover, .choice-box:hover {
+    -fx-background-color: -nx-hover;
+}
+.button:focused, .toggle-button:focused, .menu-button:focused, .choice-box:focused,
+.combo-box-base:focused { -fx-border-color: -nx-accent; }
+.button:pressed, .menu-button:showing { -fx-background-color: -nx-border; }
+.toggle-button:selected, .button.active {
+    -fx-background-color: -nx-selected;
+    -fx-text-fill: -nx-accent;
+}
+.button.primary, .dialog-pane .button:default {
+    -fx-background-color: -nx-accent;
+    -fx-text-fill: -nx-on-accent;
+    -fx-padding: 6 15;
+}
+.button.primary:hover, .dialog-pane .button:default:hover { -fx-background-color: -nx-accent-hover; }
+.button.primary:focused { -fx-border-color: -nx-ink; }
+.button.quiet, .button.danger { -fx-background-color: transparent; }
+.button.danger { -fx-text-fill: -nx-danger; }
+.button.danger:hover { -fx-background-color: -nx-danger-hover; }
+.button.quiet:hover { -fx-background-color: -nx-soft; }
+.button:disabled, .toggle-button:disabled { -fx-opacity: 0.53; -fx-cursor: default; }
+.combo-box-base, .choice-box, .menu-button { -fx-padding: 0; }
+.menu-button > .label, .choice-box > .label, .combo-box > .list-cell {
+    -fx-padding: 6 10;
+    -fx-text-fill: -nx-ink;
+}
+.menu-button > .arrow-button, .combo-box > .arrow-button { -fx-padding: 0 10 0 2; }
+.menu-button > .arrow-button > .arrow, .combo-box > .arrow-button > .arrow {
+    -fx-background-color: -nx-muted;
+    -fx-padding: 2.5 4;
+}
+.text-input {
+    -fx-background-color: -nx-input;
+    -fx-background-radius: 7;
+    -fx-background-insets: 0;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 7;
+    -fx-padding: 6 9;
+    -fx-text-fill: -nx-ink;
+    -fx-prompt-text-fill: -nx-muted;
+    -fx-highlight-fill: -nx-accent;
+    -fx-highlight-text-fill: -nx-on-accent;
+}
+.text-input:focused { -fx-border-color: -nx-accent; }
+.text-area { -fx-padding: 1; }
+.text-area .content { -fx-background-color: -nx-input; -fx-background-insets: 0; -fx-padding: 9 10; }
+.text-area .scroll-pane, .scroll-pane, .scroll-pane > .viewport, .scroll-pane > .corner {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+.scroll-bar:horizontal, .scroll-bar:vertical { -fx-background-color: transparent; -fx-padding: 0; }
+.scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
+.scroll-bar .thumb {
+    -fx-background-color: -nx-track;
+    -fx-background-insets: 2;
+    -fx-background-radius: 9;
+}
+.scroll-bar .thumb:hover { -fx-background-color: -nx-track-hover; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 3; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+.scroll-bar:vertical { -fx-pref-width: 11; }
+.scroll-bar:horizontal { -fx-pref-height: 11; }
+.context-menu, .combo-box-popup .list-view {
+    -fx-background-color: -nx-surface;
+    -fx-border-color: -nx-border;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-padding: 5;
+    -fx-effect: dropshadow(gaussian, rgba(20,25,32,0.12), 14, 0.03, 0, 4);
+}
+.menu-item, .combo-box-popup .list-cell { -fx-padding: 7 11; -fx-background-radius: 5; }
+.menu-item:focused, .combo-box-popup .list-cell:filled:selected, .combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: -nx-selected;
+    -fx-text-fill: -nx-accent;
+}
+.menu-item:focused .label { -fx-text-fill: -nx-accent; }
+.tooltip {
+    -fx-font-size: 12px;
+    -fx-padding: 7 10;
+    -fx-background-color: #222b38;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+}
+.dialog-pane { -fx-background-color: -nx-surface; }
+.dialog-pane .header-panel { -fx-background-color: -nx-surface; -fx-padding: 16 18 2 18; }
+.dialog-pane .header-panel .label { -fx-font-size: 16px; -fx-font-weight: bold; }
+.dialog-pane > .content { -fx-padding: 18; }
+.dialog-pane > .button-bar > .container { -fx-padding: 6 18 16 18; }
+.separator *.line { -fx-border-color: -nx-border transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.check-box > .box {
+    -fx-background-color: -nx-input;
+    -fx-background-radius: 4;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 4;
+}
+.check-box:selected > .box { -fx-background-color: -nx-accent; -fx-border-color: -nx-accent; }
+.check-box:selected > .box > .mark { -fx-background-color: -nx-on-accent; }
+.check-box:focused > .box { -fx-border-color: -nx-accent; }
+.radio-button:selected .dot { -fx-background-color: -nx-accent; }
+.error { -fx-text-fill: -nx-danger; }
+.mono { -fx-font-family: "Consolas"; }
+.hint, .muted, .subtle { -fx-text-fill: -nx-muted; -fx-font-size: 12px; }

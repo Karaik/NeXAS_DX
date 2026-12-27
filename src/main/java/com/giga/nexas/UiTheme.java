@@ -24,11 +24,25 @@ public final class UiTheme {
 
     public boolean dark() { return dark.get(); }
 
+    /** Resolve the owning window's session without sharing settings between unrelated apps. */
+    public static UiTheme forOwner(javafx.stage.Window owner) {
+        while (owner != null) {
+            var scene = owner.getScene();
+            if (scene != null && scene.getRoot().getProperties().get(UiTheme.class) instanceof UiTheme theme) return theme;
+            if (owner instanceof javafx.stage.Stage stage) owner = stage.getOwner();
+            else if (owner instanceof javafx.stage.PopupWindow popup) owner = popup.getOwnerWindow();
+            else break;
+        }
+        return new UiTheme(List.of());
+    }
+
     /** Dialogs can be discarded without leaving their roots attached to the session. */
     public void follow(Parent root) {
+        if (root.getProperties().get(UiTheme.class) == this) return;
+        root.getProperties().put(UiTheme.class, this);
         root.pseudoClassStateChanged(DARK, dark());
         ChangeListener<Boolean> listener = (property, old, selected) -> root.pseudoClassStateChanged(DARK, selected);
-        root.getProperties().put(UiTheme.class, listener);
+        root.getProperties().put(DARK, listener);
         dark.addListener(new WeakChangeListener<>(listener));
         root.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.F7 && !event.isAltDown() && !event.isShortcutDown()) {

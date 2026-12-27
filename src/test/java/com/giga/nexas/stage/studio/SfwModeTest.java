@@ -56,6 +56,26 @@ class SfwModeTest {
     }
 
     @Test
+    void childWindowsShareOnlyTheirOwnersPaletteAndFollowOnce() throws Exception {
+        onFx(() -> {
+            var theme = new SfwMode(List.of()).theme();
+            var owner = new Stage();
+            var parent = new javafx.scene.layout.VBox();
+            owner.setScene(new Scene(parent));
+            theme.follow(parent);
+            theme.follow(parent);
+            assertSame(theme, com.giga.nexas.UiTheme.forOwner(owner));
+            var dialog = new Stage();
+            dialog.initOwner(owner);
+            assertSame(theme, com.giga.nexas.UiTheme.forOwner(dialog));
+            parent.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F7, false, false, false, false));
+            assertTrue(theme.dark());
+            assertFalse(com.giga.nexas.UiTheme.forOwner(null).dark());
+            return null;
+        });
+    }
+
+    @Test
     void startupAndSwitchesKeepOneProjectAndNoArtwork() throws Exception {
         onFx(() -> {
             var mode = new SfwMode(List.of("--game=game", "--sfw"));
