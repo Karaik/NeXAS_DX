@@ -54,7 +54,9 @@ public final class CompactLayout {
                 MainViewController main = loader.getController();
                 new Scene(converter, 1000, 620);
                 check(converter, "workspace");
-                main.getWorkspaceState().getInputDirectory().set(base.resolve("rework-127/Editor"));
+                var fixture = Path.of(args[1]).toRealPath();
+                if (!fixture.startsWith(base)) throw new IllegalArgumentException("Expected a target fixture");
+                main.getWorkspaceState().getInputDirectory().set(fixture);
                 main.getHellEditorModeButton().fire();
                 var tree = main.getHellStageTree();
                 tree.getSelectionModel().select(tree.getRoot().getChildren().get(14));

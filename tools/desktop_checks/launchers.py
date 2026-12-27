@@ -147,6 +147,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--app", type=Path, required=True)
     cli.add_argument("--out", type=Path, required=True)
+    cli.add_argument("--classes", type=Path, default=ROOT / "target/test-classes")
     cli.add_argument("--game", type=Path)
     opt = cli.parse_args()
     base = ROOT / "target"
@@ -158,7 +159,10 @@ if __name__ == "__main__":
     package = Path("com/giga/nexas")
     (isolated / package).mkdir(parents=True)
     for cls in ["IsolatedPreferences.class", "IsolatedPreferences$MemoryNode.class"]:
-        (isolated / package / cls).write_bytes((base / "test-classes" / package / cls).read_bytes())
+        source = (opt.classes / package / cls).resolve()
+        if not source.is_relative_to(base):
+            raise ValueError("Choose test classes under target/")
+        (isolated / package / cls).write_bytes(source.read_bytes())
     with private_desktop() as desktop_name:
         for launcher in ("NeXASConverter", "NeXASConverter-SFW", "NeXASStageStudio", "NeXASStageStudio-SFW"):
             run(opt.app.resolve() / (launcher + ".exe"), opt.out, desktop_name,
