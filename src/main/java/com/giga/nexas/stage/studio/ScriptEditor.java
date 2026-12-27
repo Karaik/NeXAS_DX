@@ -280,7 +280,7 @@ final class ScriptEditor extends BorderPane {
     }
 
     private void openSource() {
-        var file = chooser().showOpenDialog(getScene().getWindow());
+        var file = editor.paths().open(chooser(), getScene().getWindow());
         if (file == null || !allowDiscard()) return;
         try {
             if (file.length() > 1024 * 1024) throw new IOException("Source exceeds 1 MB.");
@@ -295,7 +295,7 @@ final class ScriptEditor extends BorderPane {
     private void saveSource() {
         var chooser = chooser();
         chooser.setInitialFileName("Stage-%03d-%s.txt".formatted(original.slot(), draft.language().label));
-        var file = chooser.showSaveDialog(getScene().getWindow());
+        var file = editor.paths().save(chooser, getScene().getWindow());
         if (file == null) return;
         try {
             Files.writeString(file.toPath(), source.getText().replace("\r\n", "\n").replace("\n", "\r\n"));

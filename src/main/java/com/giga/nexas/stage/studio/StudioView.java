@@ -34,6 +34,7 @@ import static com.giga.nexas.stage.studio.StudioControls.*;
 final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Stage window;
     private final StudioFiles files;
+    private final StudioPaths paths;
     private final Map<Integer, Image> portraits = new HashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "stage-assets");
@@ -78,7 +79,12 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private boolean busy;
 
     StudioView(Stage window, StageProject project, SfwMode mode) {
+        this(window, project, mode, new StudioPaths());
+    }
+
+    StudioView(Stage window, StageProject project, SfwMode mode, StudioPaths paths) {
         this.window = window;
+        this.paths = paths;
         this.mode = mode;
         history = new ProjectHistory(project);
         files = new StudioFiles(window, this);
@@ -220,6 +226,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         workspace.setMinWidth(360);
         return workspace;
     }
+
+    StudioPaths paths() { return paths; }
 
     UiTheme theme() { return mode.theme(); }
 

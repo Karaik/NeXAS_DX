@@ -62,7 +62,7 @@ final class StudioFiles {
     }
 
     void open() {
-        var path = projectChooser("Open Stage Project").showOpenDialog(window);
+        var path = editor.paths().open(projectChooser("Open Stage Project"), window);
         if (path != null) open(path.toPath());
     }
 
@@ -92,7 +92,7 @@ final class StudioFiles {
             chooser.setTitle("Import Stages from 05ModBfe.pac");
             chooser.setInitialDirectory(editor.library().game().toFile());
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("NeXAS PAC", "*.pac"));
-            var choice = chooser.showOpenDialog(window);
+            var choice = editor.paths().open(chooser, window);
             if (choice == null) return;
             selected = choice.toPath();
         }
@@ -144,7 +144,7 @@ final class StudioFiles {
             var chooser = projectChooser("Save Stage Project");
             String stem = editor.project().name().replaceAll("[^\\p{L}\\p{N}_. -]", "_");
             chooser.setInitialFileName(stem + ".json");
-            var chosen = chooser.showSaveDialog(window);
+            var chosen = editor.paths().save(chooser, window);
             if (chosen == null) return false;
             output = chosen.toPath().toAbsolutePath();
         }
@@ -164,7 +164,7 @@ final class StudioFiles {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Choose the game folder containing 05ModBfe.pac");
         if (editor.library() != null) chooser.setInitialDirectory(editor.library().game().toFile());
-        var chosen = chooser.showDialog(window);
+        var chosen = editor.paths().folder(chooser, window);
         if (chosen != null) editor.attach(chosen.toPath());
     }
 
@@ -236,7 +236,7 @@ final class StudioFiles {
     private void chooseOutput(GameLibrary source, StageProject snapshot, boolean add) {
         var chooser = new DirectoryChooser();
         chooser.setTitle("Choose where to create the stage pack folder");
-        var chosen = chooser.showDialog(window);
+        var chosen = editor.paths().folder(chooser, window);
         if (chosen == null) return;
         Path out = chosen.toPath().resolve("NeXAS-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
         editor.submit("Compiling stages and verifying the pack…", () -> StageExporter.export(source, snapshot, out, add), path -> {
@@ -299,7 +299,7 @@ final class StudioFiles {
         var picker = new FileChooser();
         picker.setTitle("Open a 127-unit Config.dat · Close the game first");
         picker.getExtensionFilters().add(new FileChooser.ExtensionFilter("DX settings", "*.dat"));
-        var source = picker.showOpenDialog(window);
+        var source = editor.paths().open(picker, window);
         if (source == null) return;
         record Input(EquipmentPresets config, java.util.Map<Integer, List<Integer>> rows) {}
         editor.submit("Checking presets and weapon slots…", () -> new Input(
@@ -314,7 +314,7 @@ final class StudioFiles {
             if (dialog.showAndWait().orElse(CANCEL) != create) return;
             var chooser = new DirectoryChooser();
             chooser.setTitle("Choose a parent folder for a new settings copy");
-            var parent = chooser.showDialog(window);
+            var parent = editor.paths().folder(chooser, window);
             if (parent == null) return;
             int set = view.set();
             var folder = parent.toPath().resolve("NeXAS-SET%02d-".formatted(set)
@@ -365,9 +365,11 @@ final class StudioFiles {
                 label("03    Plan reinforcements", "section-title"),
                 note("Select a wave at the bottom. Edit its trigger, delay and units on the right. Each stage supports up to 8 enemy types and 11 reinforcements. Players choose their own unit."),
                 label("04    Scripts and names", "section-title"),
-                note("Names switches stage, map and unit labels between EN and JP. Ctrl+E goes to the stage script. Use High-level for formations or Low-level for native calls. Check with F5. Ctrl+Enter applies the edit. Apply or Reset before leaving SFW. Save Source keeps comments."),
+                note("Use EN or JP to change display names. Ctrl+E opens the script. High-level uses offsets, Low-level uses world coordinates. Search Units or Maps and press Enter to insert a value. In SFW, open Source → Script Reference. F5 checks, Ctrl+Enter applies. Save Source keeps your comments."),
                 label("05    Save and export", "section-title"),
-                note("Ctrl+S saves your JSON project. Ctrl+Z undoes a change and Ctrl+Y redoes it. Export Pack builds a new 05ModBfe.pac using your connected game folder."));
+                note("Ctrl+S saves the JSON project. Ctrl+Z undoes a change, Ctrl+Y redoes it. Project → Stage numbering chooses whether to append up to 156 stages or replace original slots 1–100. Export Pack builds an independent 05ModBfe.pac."),
+                label("06    Check the game and equipment", "section-title"),
+                note("Project → Game Compatibility checks the EXE, packs, radar and voice registration. Recommended Equipment writes a separate Config.dat for a matching 127-unit install. Close the game and back up your settings first."));
         content.setPrefWidth(450);
         var help = scroll(content);
         help.setPrefViewportHeight(475);
