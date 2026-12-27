@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -114,8 +115,13 @@ public final class HellPilotAi {
     public static byte[] patch(int mekaId, byte[] original) throws IOException {
         var mek = new MekParser().parse(original, fileName(mekaId), CHARSET);
         var legacy = mek.getMekAiInfoList();
-        var head = mek.getMekHead();
         int slot = apply(mekaId, mek);
+        return writeProfile(original, mek, legacy, slot);
+    }
+
+    /** Both imported and stock opponents keep their earlier AI tables at the same indices. */
+    static byte[] writeProfile(byte[] original, Mek mek, List<Mek.MekAiInfo> legacy, int slot) throws IOException {
+        var head = mek.getMekHead();
         byte[] appended = encode(mek.getMekAiInfoList().get(slot));
         int replaced = legacy.size() > slot ? encode(legacy.get(slot)).length : 0;
         int delta = appended.length - replaced;
