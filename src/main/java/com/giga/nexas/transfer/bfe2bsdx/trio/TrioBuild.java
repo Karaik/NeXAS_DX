@@ -142,6 +142,7 @@ public final class TrioBuild {
         if (batch == Batch.NEKO) {
             QuickExitPlugin.install(assets);
             MenuOutlines.install(baseline, assets);
+            WeaponGuide.install(assets);
             HellPilotAi.installDefaults(assets);
         }
         if (batch == Batch.EIGHT) {
