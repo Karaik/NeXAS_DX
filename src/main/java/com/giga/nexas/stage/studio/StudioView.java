@@ -242,9 +242,9 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         mode.updateIcon(window);
         branding.getChildren().clear();
         pointer.setText("");
+        cancelMapLoad();
+        currentMap = -1;
         if (textOnly) {
-            cancelMapLoad();
-            currentMap = -1;
             portraits.clear();
             previews.clear();
             canvas = null;
@@ -603,12 +603,14 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         rank.setText("Hell  " + stage().level());
         list();
         timeline();
-        if (sfw()) {
+        checkPlacement();
+        boolean textOnly = sfw();
+        if (textOnly) {
             script.sync(stage());
             table.refresh();
-            return;
+        } else {
+            canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
         }
-        canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
         int nextMap = stage().mapId();
         if (library != null && currentMap != nextMap) {
             currentMap = nextMap;
@@ -621,9 +623,13 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                     var arena = data.map(nextMap);
                     var terrain = data.terrain(arena);
                     if (generation != loadId) return;
-                    var image = TerrainImage.render(data, arena, terrain);
+                    // SFW needs tile flags for placement, never a texture or preview.
+                    var image = textOnly ? null : TerrainImage.render(data, arena, terrain);
                     Platform.runLater(() -> {
-                        if (generation == loadId) canvas.artwork(terrain, image);
+                        if (generation == loadId) {
+                            if (!textOnly) canvas.artwork(terrain, image);
+                            checkPlacement();
+                        }
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
@@ -653,6 +659,40 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         inspector.choose(false);
         refresh(true);
         message("Applied script to the stage. Ctrl+Z undoes this edit.", false);
+        checkPlacement();
+    }
+
+    void placeOnMap(int id) {
+        var data = library;
+        var before = stage();
+        if (data == null) return;
+        submit("Looking for clear starting tiles…", () -> {
+            var terrain = data.terrain(data.map(id));
+            return FormationPlacement.suggest(id, terrain, before.opening());
+        }, point -> {
+            // A background search must never move a different stage or overwrite a newer draft.
+            if (stage() != before || library != data || editing) {
+                message("The stage changed. Choose the map again.", false);
+                return;
+            }
+            change(edit -> {
+                edit.mapId = id;
+                edit.centerX = point.x();
+                edit.centerY = point.y();
+            });
+            fitMap();
+            message("Formation moved · " + point.x() + ", " + point.y(), false);
+            checkPlacement();
+        });
+    }
+
+    private void checkPlacement() {
+        if (library == null) return;
+        var terrain = library.cachedTerrain(stage().mapId());
+        if (terrain == null) return;
+        String note = FormationPlacement.warning(terrain, stage());
+        if (!note.isEmpty()) message(note, true);
+        else if (status.getText().startsWith("Check tile flags")) message("Starting tiles are clear.", false);
     }
 
     void chooseMap() { files.chooseMap(); }

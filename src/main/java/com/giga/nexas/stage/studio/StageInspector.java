@@ -95,7 +95,11 @@ final class StageInspector extends VBox {
                         : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
         var choose = button("Choose Map", "Browse maps", editor::chooseMap);
         choose.setMaxWidth(Double.MAX_VALUE);
-        add(choose);
+        var reset = button("Reset Formation Position", "Keep the offsets and find a clear starting position",
+                () -> editor.placeOnMap(row.mapId()));
+        reset.setMaxWidth(Double.MAX_VALUE);
+        reset.setDisable(editor.library() == null);
+        add(choose, reset);
     }
 
     private void unitFields(HellStage stage) {

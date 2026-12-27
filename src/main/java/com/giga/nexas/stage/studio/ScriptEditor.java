@@ -277,7 +277,13 @@ final class ScriptEditor extends BorderPane {
     private HellStage check() {
         try {
             var stage = draft.check(source.getText());
-            if (editor.library() != null) StageExporter.validateMapBounds(editor.library(), List.of(stage));
+            if (editor.library() != null) {
+                var warnings = StageExporter.validateMapBounds(editor.library(), List.of(stage));
+                if (!warnings.isEmpty()) {
+                    status(warnings.get(0) + " · Apply to keep the specified coordinates.", false);
+                    return stage;
+                }
+            }
             int total = stage.waves().stream().mapToInt(w -> w.enemies().size()).sum();
             status("Valid    ·    " + editor.names().map(stage.mapId()) + "    ·    " + stage.opening().size()
                     + " starting    ·    " + total + " reinforcements    ·    " + stage.waves().size() + " waves", false);

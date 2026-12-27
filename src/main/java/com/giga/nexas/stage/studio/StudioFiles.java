@@ -215,12 +215,30 @@ final class StudioFiles {
             editor.message(String.join("   ", issues), true);
             return;
         }
+        GameLibrary source = editor.library();
+        editor.submit("Checking spawn positions…", () -> StageExporter.validateMapBounds(source, snapshot.stages()), warnings -> {
+            if (!warnings.isEmpty()) {
+                var check = this.<ButtonType>dialog("Review Spawn Positions", 560);
+                var details = new TextArea(String.join("\n", warnings));
+                details.setEditable(false);
+                details.setWrapText(true);
+                details.setPrefRowCount(6);
+                check.getDialogPane().setContent(new VBox(12, note("Some starting tiles have nonzero flags. "
+                        + "Test movement in the game or use Reset Formation Position under Stage."), details));
+                var keep = new ButtonType("Keep Positions", ButtonBar.ButtonData.OK_DONE);
+                check.getDialogPane().getButtonTypes().addAll(keep, CANCEL);
+                if (check.showAndWait().orElse(CANCEL) != keep) return;
+            }
+            chooseOutput(source, snapshot, add);
+        });
+    }
+
+    private void chooseOutput(GameLibrary source, StageProject snapshot, boolean add) {
         var chooser = new DirectoryChooser();
         chooser.setTitle("Choose where to create the stage pack folder");
         var chosen = chooser.showDialog(window);
         if (chosen == null) return;
         Path out = chosen.toPath().resolve("NeXAS-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
-        GameLibrary source = editor.library();
         editor.submit("Compiling stages and verifying the pack…", () -> StageExporter.export(source, snapshot, out, add), path -> {
             // Commit the choice only when the export succeeded and the user
             // has not switched to another project while the worker was busy.
@@ -334,22 +352,12 @@ final class StudioFiles {
         var scroll = scroll(choices);
         scroll.setPrefViewportHeight(463);
         dialog.getDialogPane().setContent(new VBox(12, row(8, stretch(input), source), scroll,
-                note("Changing maps centers the formation. Adjust Center X and Center Y under Stage.")));
+                note("Map changes keep offsets and favor clear tiles. Adjust the center under Stage.")));
         dialog.getDialogPane().getButtonTypes().add(CANCEL);
         dialog.setResultConverter(button -> null);
         dialog.showAndWait().ifPresent(map -> {
             if (map.id() == editor.stage().mapId()) return;
-            try {
-                var terrain = library.terrain(map);
-                editor.change(e -> {
-                    e.mapId = map.id();
-                    e.centerX = (terrain.left() + terrain.right()) / 2;
-                    e.centerY = (terrain.top() + terrain.bottom()) / 2 - 200;
-                });
-                editor.fitMap();
-            } catch (IOException ex) {
-                editor.message(errorText(ex), true);
-            }
+            editor.placeOnMap(map.id());
         });
     }
 

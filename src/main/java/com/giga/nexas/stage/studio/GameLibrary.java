@@ -141,6 +141,8 @@ public final class GameLibrary {
         return null;
     }
 
+    Terrain cachedTerrain(int map) { return terrain.get(map); }
+
     public Terrain terrain(Arena arena) throws IOException {
         var cached = terrain.get(arena.id());
         if (cached != null) return cached;
