@@ -1,0 +1,669 @@
+{
+  "scope": "Equipment previews only. Each slot counted once after replaying original events, matching the menu request to a native START, and checking READY or release with a known persistent object and a following START. Does not certify combat hits, combos or long ES runs. Counts include only unique requested slots. Automatic previews on menu entry are excluded. Session results are separated below.",
+  "files": {
+    "BaldrSky.exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "f0bec432a432303e21d01fe13c20b9ce96aa6f351711df798f996967c60043d9"
+  },
+  "seedConfigSha256": "8c37259117b5a18fd9e475a9e8a0878f25a0cc39c074c0acaaf75ed82eaad611",
+  "sameFullGameManifestAndSeed": true,
+  "interruption": "interrupted-previews.json preserves a separate earlier boot failure with no credited slot. The 12 preceding sessions handed the same private game directory forward. Transfers and deletions are counted separately.",
+  "totals": {
+    "distinctSlots": 1028,
+    "duplicates": 0,
+    "missing": 0,
+    "ready": 1020,
+    "persistentWithNextStart": 8,
+    "visibleInitializersWithRadialStartAndReset": 23,
+    "successfulSessions": 14,
+    "foregroundSamples": 228978,
+    "ownForegroundSamples": 0,
+    "plays": 32486,
+    "muted": 32486,
+    "externalWrites": 0,
+    "slotsInSuccessfulSessions": 750,
+    "readyBeforeControlledStop": 278,
+    "controlledStops": 1,
+    "unconfirmedEarlierBoot": 1
+  },
+  "guarded": "The pilot, controlled stop and continuation run with desktop monitoring and a CPU cap. DwmFlush measures desktop composition waits. The test did not cap GPU usage or change the renderer.",
+  "observedExceptions": [
+    {
+      "type": "system",
+      "module": "KERNELBASE.dll",
+      "offset": "0x16d6b4",
+      "count": 15
+    }
+  ],
+  "actorColumns": [
+    "id",
+    "matchedStarts",
+    "ready",
+    "persistentWithNextStart",
+    "initializerArm",
+    "radialWorkTick",
+    "radialResetTick"
+  ],
+  "actors": [
+    [
+      103,
+      22,
+      22,
+      0,
+      21,
+      4135,
+      4173
+    ],
+    [
+      104,
+      25,
+      25,
+      0,
+      18,
+      3997,
+      4035
+    ],
+    [
+      105,
+      21,
+      20,
+      1,
+      14,
+      3134,
+      3172
+    ],
+    [
+      106,
+      23,
+      23,
+      0,
+      16,
+      3256,
+      3294
+    ],
+    [
+      107,
+      24,
+      23,
+      1,
+      17,
+      2980,
+      3018
+    ],
+    [
+      108,
+      27,
+      25,
+      2,
+      20,
+      8516,
+      8554
+    ],
+    [
+      109,
+      26,
+      26,
+      0,
+      19,
+      4304,
+      4342
+    ],
+    [
+      110,
+      26,
+      26,
+      0,
+      19,
+      4263,
+      4301
+    ],
+    [
+      111,
+      23,
+      22,
+      1,
+      16,
+      7398,
+      7436
+    ],
+    [
+      112,
+      23,
+      22,
+      1,
+      16,
+      4995,
+      5033
+    ],
+    [
+      113,
+      153,
+      151,
+      2,
+      null,
+      null,
+      null
+    ],
+    [
+      114,
+      86,
+      86,
+      0,
+      87,
+      23481,
+      23519
+    ],
+    [
+      115,
+      25,
+      25,
+      0,
+      24,
+      8154,
+      8192
+    ],
+    [
+      116,
+      33,
+      33,
+      0,
+      32,
+      13339,
+      13377
+    ],
+    [
+      117,
+      30,
+      30,
+      0,
+      29,
+      19228,
+      19266
+    ],
+    [
+      118,
+      15,
+      15,
+      0,
+      14,
+      21817,
+      21855
+    ],
+    [
+      119,
+      25,
+      25,
+      0,
+      24,
+      25063,
+      25101
+    ],
+    [
+      120,
+      41,
+      41,
+      0,
+      40,
+      30421,
+      30459
+    ],
+    [
+      121,
+      17,
+      17,
+      0,
+      16,
+      32401,
+      32439
+    ],
+    [
+      122,
+      19,
+      19,
+      0,
+      18,
+      34543,
+      34581
+    ],
+    [
+      123,
+      86,
+      86,
+      0,
+      85,
+      6915,
+      6953
+    ],
+    [
+      124,
+      86,
+      86,
+      0,
+      85,
+      26362,
+      26400
+    ],
+    [
+      125,
+      86,
+      86,
+      0,
+      85,
+      45374,
+      45412
+    ],
+    [
+      126,
+      86,
+      86,
+      0,
+      85,
+      64249,
+      64287
+    ]
+  ],
+  "persistentActorWeapon": [
+    [
+      105,
+      16
+    ],
+    [
+      107,
+      4
+    ],
+    [
+      108,
+      12
+    ],
+    [
+      108,
+      17
+    ],
+    [
+      111,
+      5
+    ],
+    [
+      112,
+      5
+    ],
+    [
+      113,
+      121
+    ],
+    [
+      113,
+      122
+    ]
+  ],
+  "firstSessionColumns": [
+    "case",
+    "manifestSha256",
+    "eventsSha256",
+    "matchedStarts",
+    "ready",
+    "plays",
+    "muted",
+    "foregroundSamples",
+    "ownForegroundSamples",
+    "externalWrites",
+    "exitCode"
+  ],
+  "beforeInterruption": [
+    [
+      "frida-background-nx1-final-menu-103",
+      "09b284b4d252225cf7843c9a92c2101f2ca24c68b1ff79eaefb277096b291bb3",
+      "d6f8130a1cdece5d1f4a9f76f2150f5809e17a473b36957ef182b16cafd6f83c",
+      22,
+      22,
+      399,
+      399,
+      4187,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-104",
+      "4e7a7443216c5a771f4825a3ce96dc203efbe33385822334c9f7fd50b2d07227",
+      "b358788f072e84d5ff42f1a7f92b2a559aabada05f8aed37779d3c1614d4c1f2",
+      25,
+      25,
+      610,
+      610,
+      4839,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-105",
+      "cb0964344c3c46282e5edd3ead0aaac3824d994e9b84a0e95be192d30dd46cba",
+      "0ed984905cb307d12a824c8b7afee183cb47541a24c4c4261cefd6df5b1cabc8",
+      21,
+      20,
+      435,
+      435,
+      3690,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-106",
+      "c2168595e041aa9faf43e280fb7fbed1ab5c003a1c07c72609cbd60255b8c230",
+      "c082308d1c5e8ca753fe1960952c6efe15b693c96971bdec269723ea368b3005",
+      23,
+      23,
+      399,
+      399,
+      3988,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-107",
+      "645434e1a5037452d7f324cd1444426da69ca548030e51694d163d488a4869b3",
+      "28f56197299a768a8c0b5fc1ec65986c2e722bfe8ced50cdff0ab59977a53e98",
+      24,
+      23,
+      372,
+      372,
+      3457,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-108",
+      "d9fe538288a9db8643caa688a81bfc7251aad0ced720a30c618a4b79ba7cfbaa",
+      "27d1c6f38f5818df55d1e151baa03ea827c31e0222a70f4ff534ce0b01378443",
+      27,
+      25,
+      1437,
+      1437,
+      9659,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-109",
+      "b19399bf9149cb8be3c448f41f7774df4d5a71ded6b58ea491dfccdb218ad36d",
+      "d3f3f540a4f040dd6881535b824550c6988aca670ecca35564bdc792cc5d6355",
+      26,
+      26,
+      709,
+      709,
+      5213,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-110",
+      "e144bc8f31ef93d305d26174aca0b52442231c07a9653c6186cc9277693df863",
+      "b458451b28d198e8d85f75e0dd27ee065e0d6731726419252e2eb3cc1ec3739a",
+      26,
+      26,
+      491,
+      491,
+      5056,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-111",
+      "377d9413bd91116a139add2fcc953dbda3b6c3a4175ec476633ce9aa9e3508cd",
+      "b16cfcd555e591c3974b39a29ef8c111ff61737fa68d1829d117f77a8152089c",
+      23,
+      22,
+      548,
+      548,
+      8545,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-112",
+      "283ac94bc4ca0ee357092adce0376040ac970ced43fc8101acec93eb25041cd5",
+      "8f76375e98302a71376c1d8dea9597adf9889d53b31192627ec43efc1eb36cb7",
+      23,
+      22,
+      630,
+      630,
+      5519,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-113",
+      "ed7ac97e4a5e34d12cbaa5ff771f4fca3e50090b8f91446fcf972ac73f72ea94",
+      "ff6df2e77aec75c4833352b30a1555d16851f4964f7ad69d2e00dfca8f75b36f",
+      153,
+      151,
+      4881,
+      4881,
+      38740,
+      0,
+      0,
+      0
+    ],
+    [
+      "frida-background-nx1-final-menu-114",
+      "778de6a3017b1452105bf9afc33a25d7a30b89f5490321b2d13b153bb319f456",
+      "9a4f38f6de244404fa767aedcf72cc3501c75d7451a23c4db2a85d4eeee0fa3c",
+      86,
+      86,
+      3700,
+      3700,
+      23528,
+      0,
+      0,
+      0
+    ]
+  ],
+  "guardedSeries": [
+    {
+      "case": "frida-background-nx1-budget-first-series",
+      "manifestSha256": "fe8f404a5ac54045b9146ba205878e5907a8ba22e86c97c44d7386c6c7c1820d",
+      "eventsSha256": "c33efab3a83406974515038e2374b8c17d5694bec8ab9bbea022455a20210492",
+      "matchedStarts": 2,
+      "ready": 2,
+      "plays": 67,
+      "muted": 67,
+      "foregroundSamples": 616,
+      "ownForegroundSamples": 0,
+      "externalWrites": 0,
+      "exitCode": 0,
+      "returnedToTraining": [
+        115,
+        116
+      ],
+      "resourceBudget": {
+        "belowNormal": true,
+        "jobVerified": true,
+        "cpuPercentLimit": 4.0,
+        "exitOnJobClose": true,
+        "peakJobCommitMiB": 935.87,
+        "desktopSamples": 71,
+        "desktopAlarm": null,
+        "maxDwmFlushMs": 10.03,
+        "maxDesktopSampleGapMs": 263.22,
+        "peakSystemCpuPercent": 22.7,
+        "minAvailableMiB": 30996,
+        "firstReportSeconds": 2.322,
+        "maxReportGapSeconds": 1.207,
+        "renderedLoopCount": 596
+      },
+      "privateGameRemovedBytes": 6105893634
+    },
+    {
+      "case": "frida-background-nx1-budget-ps2-series",
+      "manifestSha256": "2f375703a062043ffe5001c9d43c33242318f80abfec2f3a40a588527ff84078",
+      "eventsSha256": "2c6711eae7d2b3f8a4c2a0b022c164bf02d79a619a7e57dd6d64b5886eccb5fb",
+      "matchedStarts": 269,
+      "ready": 269,
+      "plays": 9995,
+      "muted": 9995,
+      "foregroundSamples": 64299,
+      "ownForegroundSamples": 0,
+      "externalWrites": 0,
+      "exitCode": 0,
+      "returnedToTraining": [
+        123,
+        124,
+        125,
+        126
+      ],
+      "resourceBudget": {
+        "belowNormal": true,
+        "jobVerified": true,
+        "cpuPercentLimit": 4.0,
+        "exitOnJobClose": true,
+        "peakJobCommitMiB": 1140.27,
+        "desktopSamples": 4248,
+        "desktopAlarm": null,
+        "firstACOnline": true,
+        "lastACOnline": true,
+        "maxDwmFlushMs": 6.57,
+        "maxDesktopSampleGapMs": 260.4,
+        "peakSystemCpuPercent": 34.0,
+        "minAvailableMiB": 30167,
+        "firstReportSeconds": 2.826,
+        "maxReportGapSeconds": 1.109,
+        "renderedLoopCount": 64268
+      },
+      "privateGameRemovedBytes": 6105893634
+    }
+  ],
+  "recovery": {
+    "case": "frida-background-nx1-budget-ps2-series",
+    "actor": 123,
+    "weapon": 75,
+    "startTick": 490,
+    "readyTick": 667,
+    "resumed": "2026-12-27T11:32:42.859879+00:00",
+    "exited": "2026-12-27T11:50:47.305782+00:00",
+    "elapsedSeconds": 1084.446
+  },
+  "controlledStop": {
+    "case": "frida-background-nx1-budget-rest-series",
+    "status": "failed",
+    "manifestSha256": "ee4c45626df783ca3e3224f0f62be9135c22a090f09816e9e62dd3fbb3d5cb1f",
+    "eventsSha256": "a2f947ec2cd44bb6ec2e82bb04a93879ff5b9b4aaf3aca29fe4b63f891b121cc",
+    "exitCode": "0xe0000001",
+    "reason": "TimeoutError('Windows desktop probe stalled')",
+    "counts": "Only the ordered prefix with native READY and a matching post-acknowledgement loadout readback is included. This process did not return from menu 123 or complete the series. No partial START is credited. Audio and foreground counters stop at the last status.",
+    "slotsWithReadyAndReadback": 278,
+    "normalMenuReturns": [
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+    ],
+    "readyByActor": [
+      [
+        115,
+        24
+      ],
+      [
+        116,
+        32
+      ],
+      [
+        117,
+        30
+      ],
+      [
+        118,
+        15
+      ],
+      [
+        119,
+        25
+      ],
+      [
+        120,
+        41
+      ],
+      [
+        121,
+        17
+      ],
+      [
+        122,
+        19
+      ],
+      [
+        123,
+        75
+      ]
+    ],
+    "lastReady": [
+      123,
+      74
+    ],
+    "interrupted": [
+      123,
+      75
+    ],
+    "subsequentPending": 268,
+    "terminatingRequests": 1,
+    "terminationRequested": "2026-12-27T11:21:29.270787+00:00",
+    "detached": "2026-12-27T11:21:29.484141+00:00",
+    "millisecondsToProcessTerminated": 213.354,
+    "power": {
+      "source": "System / Microsoft-Windows-Kernel-Power / 105",
+      "events": [
+        {
+          "at": "2026-12-27T11:21:29.365169Z",
+          "acOnline": false
+        },
+        {
+          "at": "2026-12-27T11:21:33.175216Z",
+          "acOnline": true
+        }
+      ],
+      "msFromAlertToACOffline": 95.428,
+      "msUntilACOnline": 3810.047,
+      "attribution": "Temporal correlation only. Does not establish cause for this pause or the earlier unexpected restart."
+    },
+    "resourceBudget": {
+      "belowNormal": true,
+      "jobVerified": true,
+      "cpuPercentLimit": 4.0,
+      "exitOnJobClose": true,
+      "peakJobCommitMiB": 988.34,
+      "desktopSamples": 3165,
+      "desktopAlarm": "Windows desktop probe stalled",
+      "maxDwmFlushMs": 943.65,
+      "maxDesktopSampleGapMs": 1197.62,
+      "peakSystemCpuPercent": 50.7,
+      "minAvailableMiB": 30579,
+      "firstReportSeconds": 2.53,
+      "maxReportGapSeconds": 1.207,
+      "renderedLoopCount": 47640
+    },
+    "privateGameRemovedBytes": 6105893634,
+    "foregroundSamples": 47642,
+    "ownForegroundSamples": 0,
+    "plays": 7813,
+    "muted": 7813,
+    "externalWrites": 0
+  },
+  "originalGameAndSaveUnchanged": true,
+  "eventPairDigest": "SHA-256 of sorted ASCII actor,weapon,status lines (LF), one per credited request",
+  "eventPairSha256": "9e0d83909d962b2f7c6dd86c03c71ab83c04285cea05b3430ca7711e0030ba6d"
+}

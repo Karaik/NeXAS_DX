@@ -16,6 +16,7 @@
 
 | 范围 | 记录 |
 | --- | --- |
+| 定稿后的 1,028 项武装预览 | [分机体计数、桌面监测与中断记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-previews.json) · [实测解读](#武装预览实测) |
 | 定稿后的 50 关实机回归 | [逐关伤害、起手与退场](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json) · [实测解读](pressure-and-genha.md#最终版的-50-关回归) |
 | 127 ID、94 格、50 关 | [前版实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
@@ -26,9 +27,18 @@
 
 ## 武装预览实测
 
-**本次定稿后的复测中断。** 机体 103～114 的 12 次独立会话正常退出，游戏实际发动 479 项，其中 471 项正常清场，8 项留有持续物件且下一招已成功发动。蒼的 153 项和透的 86 项都在本次范围内。机体 115 对应的下一次启动停在 `boot`，当时还没有任何武装发动。系统随后异常重启，不能把卡死归因于某个技能。剩余 549 项没有完成本轮复测。
+**定稿版 24 台机体的 1,028 个可见武装槽均已实测发动。** 按机体和武装编号组合去重，1,020 项正常清场，8 项已收招并留下已知物件，随后都能发动下一招。23 台有可见初始器的机体均记录到集中线执行及复位，蒼仍隐藏初始器。各批次的完整游戏文件清单、存档种子一致，六个发布文件与定稿版 50 关实测一致。
 
-[本次分机体记录](../../../src/test/resources/bhe-runtime-evidence-nx1/interrupted-previews.json) · [隔离和退出保护](runtime-harness.md#退出与输入副本清理) · [本次 50 关实测](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)
+| 批次 | 计入项数 | 核验范围 |
+| --- | ---: | --- |
+| 103～114 | 479 | 12 次正常退出，含蒼的 153 项和透的 86 项 |
+| 限速试跑 | 2 | 115、116 的首招各一次，均正常返回训练菜单 |
+| 桌面告警前 | 278 | 115～122 剩余 203 项，以及 123 的 0～74。每项均有原生 READY 和游戏控制器的后续确认，保留这次会话的失败状态 |
+| 从 123 的 75 号武装续测 | 269 | 123 的 75～85，124～126 各 86 项。四次正常返回训练菜单，进程正常退出 |
+
+两次中断分开记录。第一次在 115 的启动阶段停滞，尚未发动武装，之后 Windows 异常重启。第二次是桌面响应监测主动停止测试。123 的 75 号武装当时已经发动，尚未收招，只计入后来重新选中且正常收尾的那一次。菜单刚打开时自行播放的动作不另计。装备预览只验证当前菜单中的发动与收尾，实战命中、连段和长局稳定性需要各自的证据。
+
+[本次完整记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-previews.json) · [首次中断现场](../../../src/test/resources/bhe-runtime-evidence-nx1/interrupted-previews.json) · [桌面响应实测](runtime-harness.md#装备预览的桌面响应实测) · [本次 50 关实测](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)
 
 ### 较早版本的全量记录
 
