@@ -32,17 +32,25 @@ final class FormationPlacement {
 
     static String warning(GameLibrary.Terrain t, HellStage stage) {
         var warnings = new ArrayList<String>();
-        check(warnings, t, "Player", stage.centerX(), stage.centerY() + 400);
+        if (stage.centerX() <= 0 || stage.centerY() <= 0) warnings.add("Formation center must be positive");
+        check(warnings, t, "Player", stage.centerX(), (long) stage.centerY() + 400);
         for (int i = 0; i < stage.opening().size(); i++) {
             var unit = stage.opening().get(i);
-            check(warnings, t, "Enemy " + (i + 1), stage.centerX() + unit.x(), stage.centerY() + unit.y());
+            check(warnings, t, "Enemy " + (i + 1), (long) stage.centerX() + unit.x(), (long) stage.centerY() + unit.y());
         }
         return warnings.isEmpty() ? "" : "Check tile flags · " + String.join(", ", warnings);
     }
 
-    private static void check(List<String> warnings, GameLibrary.Terrain t, String label, int x, int y) {
-        int flag = t.flag(x, y);
-        if (!t.contains(x, y) || flag < 0) warnings.add(label + " outside map");
+    // Tile zero exists, but HellStageRules requires strictly positive world
+    // coordinates. Validate before narrowing offsets from arbitrary projects.
+    private static int flagAt(GameLibrary.Terrain t, long x, long y) {
+        if (x <= 0 || y <= 0 || x >= t.width() || y >= t.height()) return -1;
+        return t.contains((int) x, (int) y) ? t.flag((int) x, (int) y) : -1;
+    }
+
+    private static void check(List<String> warnings, GameLibrary.Terrain t, String label, long x, long y) {
+        int flag = flagAt(t, x, y);
+        if (flag < 0) warnings.add(label + " outside map");
         else if (flag != 0) warnings.add(label + " (" + flag + ")");
     }
 
@@ -55,10 +63,13 @@ final class FormationPlacement {
         }
         var hint = Recommended.POINTS.get(map);
         if (hint != null && cost(t, dx, dy, hint.x(), hint.y()) == 0) return hint;
-        int cx = (t.left() + t.right()) / 2, cy = (t.top() + t.bottom()) / 2 - 200;
+        int left = Math.max(0, t.left()), right = Math.min(t.width(), t.right());
+        int top = Math.max(0, t.top()), bottom = Math.min(t.height(), t.bottom());
+        if (left >= right || top >= bottom) throw new IllegalArgumentException("The map has no usable area.");
+        int cx = left + (right - left) / 2, cy = top + (bottom - top) / 2 - 200;
         if (cost(t, dx, dy, cx, cy) == 0) return new Point(cx, cy);
-        int[] xs = candidates(Math.max(0, t.left()), Math.min(t.width(), t.right()), dx, cx);
-        int[] ys = candidates(Math.max(0, t.top()), Math.min(t.height(), t.bottom()), dy, cy);
+        int[] xs = candidates(Math.max(1, left), right, dx, cx);
+        int[] ys = candidates(Math.max(1, top), bottom, dy, cy);
         Point best = null;
         int flags = Integer.MAX_VALUE;
         long distance = Long.MAX_VALUE;
@@ -79,11 +90,11 @@ final class FormationPlacement {
     }
 
     private static int cost(GameLibrary.Terrain t, int[] dx, int[] dy, int x, int y) {
+        if (x <= 0 || y <= 0) return Integer.MAX_VALUE;
         int cost = 0;
         for (int i = 0; i < dx.length; i++) {
-            int u = x + dx[i], v = y + dy[i];
-            int flag = t.flag(u, v);
-            if (!t.contains(u, v) || flag < 0) return Integer.MAX_VALUE;
+            int flag = flagAt(t, (long) x + dx[i], (long) y + dy[i]);
+            if (flag < 0) return Integer.MAX_VALUE;
             // Minimize flagged spawns first, then prefer keeping the player clear.
             if (flag != 0) cost += i == 0 ? 3 : 2;
         }
@@ -93,11 +104,15 @@ final class FormationPlacement {
     // A tile changes only at 16n - offset. Project the requested center into each
     // constant interval so even a narrow opening between offset enemies is found.
     private static int[] candidates(int low, int high, int[] offsets, int target) {
-        int min = low - Arrays.stream(offsets).min().orElseThrow();
-        int max = high - Arrays.stream(offsets).max().orElseThrow();
-        if (min >= max) return new int[0];
+        // Intersect in 64 bits before allocating. A valid offset on the old
+        // map may not fit at any center on a smaller map.
+        long lower = Math.max(1L, (long) low - Arrays.stream(offsets).min().orElseThrow());
+        long upper = (long) high - Arrays.stream(offsets).max().orElseThrow();
+        if (lower >= upper) return new int[0];
+        // The player offset is 0 for X and 400 for Y, so upper never exceeds high.
+        int min = (int) lower, max = (int) upper;
         boolean[] edges = new boolean[16];
-        for (int offset : offsets) edges[-offset & 15] = true;
+        for (int offset : offsets) edges[Math.floorMod(-(long) offset, 16)] = true;
         var positions = new int[max - min];
         int start = min, count = 0;
         for (int i = min + 1; i <= max; i++) {

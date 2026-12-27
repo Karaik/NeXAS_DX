@@ -1,12 +1,19 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.SfwMode;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.StageMaps;
+import javafx.application.Platform;
+import javafx.scene.control.Label;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -30,6 +37,73 @@ class FormationPlacementTest {
         assertEquals(0, terrain.flag(clear.x(), clear.y() + 400));
         assertEquals(0, terrain.flag(clear.x(), clear.y()));
         assertTrue(Math.abs(512 - clear.x()) + Math.abs(312 - clear.y()) < 32);
+    }
+
+    private static GameLibrary.Terrain fromOrigin(int rows) {
+        return new GameLibrary.Terrain(64, rows, 0, 0, 1024, 16 * rows, new byte[64 * rows], "", null, null);
+    }
+
+    @Test void firstTileStillRequiresPositiveEnemyCoordinates() {
+        var terrain = fromOrigin(64);
+        var edit = new StageEdit(StageEdit.empty(1));
+        edit.enemy(0, 0, new HellStage.Enemy(114, -900, -450, 600, 0));
+        var point = FormationPlacement.suggest(4, terrain, edit.opening);
+        assertEquals(new FormationPlacement.Point(901, 451), point);
+        edit.centerX = point.x();
+        edit.centerY = point.y();
+        assertDoesNotThrow(() -> new StageProject("Edge", List.of(edit.freeze())).checked());
+        edit.centerX = 900;
+        assertTrue(FormationPlacement.warning(terrain, edit.freeze()).contains("Enemy 1 outside map"));
+    }
+
+    @Test void exactCenterAndHintCannotPlaceAnEnemyAtZero() throws Exception {
+        var centered = List.of(new HellStage.Enemy(114, -512, -312, 600, 0));
+        assertEquals(new FormationPlacement.Point(513, 313), FormationPlacement.suggest(4, fromOrigin(64), centered));
+        var sample = StageProject.example().stages().get(0);
+        var terrain = new GameLibrary.Terrain(256, 256, 0, 0, 4096, 4096, new byte[256 * 256], "", null, null);
+        var edge = List.of(new HellStage.Enemy(114, -sample.centerX(), 0, 600, 0));
+        var position = FormationPlacement.suggest(sample.mapId(), terrain, edge);
+        assertTrue(position.x() - sample.centerX() > 0);
+    }
+
+    @Test void centerItselfMustBePositiveEvenWhenAllEnemiesAreBelowIt() {
+        var shifted = List.of(new HellStage.Enemy(114, 0, 150, 600, 0));
+        assertEquals(8, FormationPlacement.suggest(4, fromOrigin(26), shifted).y());
+        assertThrows(IllegalArgumentException.class, () -> FormationPlacement.suggest(4, fromOrigin(25), shifted));
+    }
+
+    @Test void extremeOffsetsFailAsAnImpossibleLayoutBeforeCandidateAllocation() {
+        for (int delta : new int[]{Integer.MIN_VALUE, Integer.MIN_VALUE + 2, Integer.MAX_VALUE}) {
+            var enemy = new HellStage.Enemy(114, delta, 0, 600, 0);
+            assertThrows(IllegalArgumentException.class, () -> FormationPlacement.suggest(4, arena(0), List.of(enemy)));
+        }
+    }
+
+    @Test void rejectedMapChangeKeepsTheOriginalAndTheValidationMessage() throws Exception {
+        var test = new FutureTask<Void>(() -> {
+            var original = new StageProject("Edge", List.of(StageEdit.empty(1))).checked();
+            var view = new StudioView(new Stage(), original, new SfwMode(List.of("--sfw")));
+            try {
+                view.applyFormation(4, new FormationPlacement.Point(0, 120));
+                assertSame(original, view.project());
+                assertFalse(view.dirty());
+                var status = (Label) view.lookup(".status");
+                assertTrue(status.getStyleClass().contains("error"));
+                assertFalse(status.getText().contains("Formation moved"));
+                view.applyFormation(4, new FormationPlacement.Point(1, 120));
+                assertEquals(1, view.stage().centerX());
+                assertFalse(status.getStyleClass().contains("error"));
+            } finally {
+                view.close();
+            }
+            return null;
+        });
+        try {
+            Platform.runLater(test);
+        } catch (IllegalStateException notStarted) {
+            Platform.startup(test);
+        }
+        test.get(30, TimeUnit.SECONDS);
     }
 
     @Test void flagsAreWarningsButInvalidBoundsStillFail() {

@@ -560,21 +560,23 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         updateOuter(false);
     }
 
-    void change(Consumer<StageEdit> update) {
-        modify(() -> {
+    boolean change(Consumer<StageEdit> update) {
+        return modify(() -> {
             var edit = new StageEdit(stage());
             update.accept(edit);
             history.replace(rowIndex, edit.freeze());
         }, false);
     }
 
-    private void modify(Runnable apply, boolean refit) {
+    private boolean modify(Runnable apply, boolean refit) {
         try {
             apply.run();
             refresh(refit);
+            return true;
         } catch (IllegalArgumentException ex) {
             message(errorText(ex), true);
             inspector.refresh();
+            return false;
         }
     }
 
@@ -677,15 +679,20 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 message("The stage changed. Choose the map again.", false);
                 return;
             }
-            change(edit -> {
-                edit.mapId = id;
-                edit.centerX = point.x();
-                edit.centerY = point.y();
-            });
-            fitMap();
-            message("Formation moved · " + point.x() + ", " + point.y(), false);
-            checkPlacement();
+            applyFormation(id, point);
         });
+    }
+
+    void applyFormation(int id, FormationPlacement.Point point) {
+        boolean accepted = change(edit -> {
+            edit.mapId = id;
+            edit.centerX = point.x();
+            edit.centerY = point.y();
+        });
+        if (!accepted) return;
+        fitMap();
+        message("Formation moved · " + point.x() + ", " + point.y(), false);
+        checkPlacement();
     }
 
     private void checkPlacement() {

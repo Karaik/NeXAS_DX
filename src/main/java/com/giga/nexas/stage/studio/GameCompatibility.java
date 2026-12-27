@@ -8,6 +8,8 @@ import com.giga.nexas.stage.compiler.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
+import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchBytesVerifier;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -45,10 +47,15 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     }
 
     static GameCompatibility inspect(Path game, PacIndex mod, List<String> units) {
-        return inspect(game, mod, units, List.of(mod));
+        // A loose 05 and EXE pair may be inspected in a rollback directory.
+        return inspect(game, mod, units, List.of(mod), false);
     }
 
     static GameCompatibility inspect(Path game, PacIndex mod, List<String> units, List<PacIndex> layers) {
+        return inspect(game, mod, units, layers, true);
+    }
+
+    private static GameCompatibility inspect(Path game, PacIndex mod, List<String> units, List<PacIndex> layers, boolean installed) {
         var errors = new ArrayList<String>();
         var warnings = new ArrayList<String>();
         var image = executable(game.resolve("BaldrSky.exe"), errors);
@@ -64,6 +71,24 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             if (!name.equalsIgnoreCase(units.get(id) + ".mek") || !mod.contains(name)) {
                 errors.add("Missing or unexpected unit " + id + " · " + name);
             }
+        }
+        if (installed) {
+            for (String file : List.of("Config.pac", "01ModBhe.pac", "02ModBhe.pac", "03ModBfe.pac")) {
+                if (!Files.isRegularFile(game.resolve(file))) errors.add("Missing " + file);
+            }
+            if (Files.exists(game.resolve("04ModBfe.pac"))) warnings.add("Check the obsolete 04ModBfe.pac layer");
+            // Only check required objects. Historical optional SPM page images
+            // are not prerequisites for browsing or exporting a stage.
+            var needed = new ArrayList<>(List.of("Effect.waz", "Bomb.waz", "Laser.waz", "Tama01.waz",
+                    "Tama02.waz", "Tama03.waz", "Tama04.waz", "Tama05.waz", "Tooru.spm", "Tooru_eft.spm"));
+            for (int id : HellPilotAi.allIds()) {
+                if (id >= count) continue;
+                String name = units.get(id);
+                needed.add(name + ".waz");
+                if (id != BfeRoster.TOORU) needed.add((id == 103 ? "Moribito_2" : name) + ".spm");
+            }
+            var missing = needed.stream().filter(file -> layers.stream().noneMatch(p -> p.contains(file))).toList();
+            if (!missing.isEmpty()) errors.add("Required game files missing · " + String.join(", ", missing));
         }
         checkMenu(mod, players, errors);
         var voices = voices(mod, units, layers, warnings);
@@ -178,6 +203,16 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             var exe = little(Files.readAllBytes(file));
             if (exe.getInt(0x108) != 0x4550 || exe.get(0x1e3f3f) != 0x6a) throw new IOException();
             int count = exe.get(0x1e3f40);
+            // An allocator alone does not establish save/load or equipment capacity.
+            if (count == LEGACY || count == MODERN) {
+                var verifier = new PatchBytesVerifier();
+                for (var site : ExePatchProfile.forCapacities(count, count).getSites()) {
+                    if (!verifier.matches(exe.array(), site.getOffset(), site.getTargetBytes())) {
+                        errors.add("Inconsistent " + count + "-unit executable · 0x" + Integer.toHexString(site.getOffset()));
+                        break;
+                    }
+                }
+            }
             int players = 1 + exe.getInt(0x14f21f) / 12;
             int last = (697 + players - 1) * 12;
             if (exe.getInt(0x14f21f) != (players - 1) * 12 || exe.getInt(0x14e35c) != last || exe.getInt(0x14e5ad) != last) {
@@ -187,6 +222,9 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             if (paged && (exe.getLong(SECTION) != 0x00726574736f722eL || exe.getInt(SECTION + 12) != 0x8e1000
                     || exe.getInt(SECTION + 16) != size - GRID || exe.getInt(SECTION + 20) != GRID
                     || exe.getInt(SECTION + 8) > size - GRID || exe.getInt(GRID) != players
+                    || exe.getInt(SECTION + 36) != 0x60000020
+                    || !branch(exe, 0x552dca, 1, false, false) || !branch(exe, 0x54ff16, 2, false, false)
+                    || !branch(exe, 0x7a8d1d, 5, true, false) || !branch(exe, 0x5528da, 7, false, false)
                     || !branch(exe, 0x79add7, 4, true, false) || !branch(exe, 0x798540, 3, false, false)
                     || !branch(exe, 0x6fdd0c, 6, true, false) || !branch(exe, 0x79a515, 9, true, false))) {
                 errors.add("Paged selection code does not match the grid");

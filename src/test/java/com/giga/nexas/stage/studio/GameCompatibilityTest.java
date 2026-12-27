@@ -46,7 +46,9 @@ class GameCompatibilityTest {
         report.requireExport(256);
         assertThrows(IOException.class, () -> report.requireExport(257));
         var exe = Files.readAllBytes(GAME.resolve("BaldrSky.exe"));
-        for (int site : new int[]{0x1e3f40, 0x492600, 0x14e35c, 0x79add7 - 0x400c00, 0x6ff1d1 - 0x400c00,
+        for (int site : new int[]{0x1e3f40, 0x56f45, 0x5498b, 0x276427, 0x2ec, 0x492600, 0x14e35c,
+                0x552dca - 0x400c00, 0x54ff16 - 0x400c00, 0x7a8d1d - 0x400c00, 0x5528da - 0x400c00,
+                0x79add7 - 0x400c00, 0x6ff1d1 - 0x400c00,
                 0x6225d2 - 0x400c00}) {
             var damaged = exe.clone();
             damaged[site] ^= 4;
@@ -54,6 +56,25 @@ class GameCompatibilityTest {
             var rejected = GameCompatibility.inspect(temp, library.mod(), library.units());
             assertFalse(rejected.exportable(), "Accepted " + Integer.toHexString(site));
         }
+    }
+
+    @Test void activeInstallationsRequireCoreLayersButDoNotWalkMissingSpriteImages() throws Exception {
+        assumeTrue(Files.isRegularFile(GAME.resolve("05ModBfe.pac")));
+        var library = GameLibrary.open(GAME);
+        var report = GameCompatibility.inspect(GAME, library.mod(), library.units(), java.util.List.of(library.mod()));
+        assertFalse(report.exportable());
+        assertTrue(report.summary().contains("Tooru.spm"));
+        assertTrue(report.summary().contains("Bomb.waz"));
+        var layers = java.util.List.of(library.mod(), PacIndex.open(GAME.resolve("03ModBfe.pac")),
+                PacIndex.open(GAME.resolve("02ModBhe.pac")), PacIndex.open(GAME.resolve("01ModBhe.pac")));
+        Files.copy(GAME.resolve("BaldrSky.exe"), temp.resolve("BaldrSky.exe"));
+        Files.copy(GAME.resolve("Config.pac"), temp.resolve("Config.pac"));
+        var partial = GameCompatibility.inspect(temp, library.mod(), library.units(), layers);
+        assertFalse(partial.exportable());
+        assertTrue(partial.summary().contains("02ModBhe.pac"));
+        Files.writeString(temp.resolve("04ModBfe.pac"), "obsolete");
+        var extra = GameCompatibility.inspect(temp, library.mod(), library.units(), layers);
+        assertTrue(extra.warnings().stream().anyMatch(t -> t.contains("04ModBfe.pac")));
     }
 
     @Test void replayExtensionAndConfigAreCheckedIndependently() throws Exception {
