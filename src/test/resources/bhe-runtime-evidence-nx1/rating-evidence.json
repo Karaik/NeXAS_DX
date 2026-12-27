@@ -1,0 +1,866 @@
+{
+  "method": "pressure-v1",
+  "player": 0,
+  "initialHp": 2000,
+  "playerInput": "idle",
+  "campaigns": [
+    "calibration-nx1"
+  ],
+  "manifests": [
+    "5d07335270a4503595acdac2c0fa808d88f8b2cd9799571a666c5c2dcac11c46"
+  ],
+  "files": {
+    "AutoUpdate.exe": "c04777a11d8bbfcbe036661e9042f6903652b0912a052fe67bff396fcaad10b2",
+    "BaldrSky.exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+    "Bgm.pac": "24e049be1296cc072c16b51c3e5a23680ecc2ce4d0163f96c3d449e20fb3f20c",
+    "Bmp.pac": "cead2268ad54404a267afdb4f530bd4843555d597881a3b152c7de3755ffea68",
+    "Dat.pac": "ef3e85c5e64523a5e5acfd3988dd604de1a32f15d52f0c086c534702bfbfd254",
+    "Face.pac": "e229ce13c7c75709e889698d50536b2e4e5d6a07869b71e9cb53b8b8d3226c6d",
+    "Filechk.exe": "ee942d350a64dd561081dafeef3f2ea6abb48378b039c4ac803d2c622dee5552",
+    "Launcher.exe": "d617d894cb2b486b3d49ba1a7086f045f17a6ecb9b077814c37ce90831fc212e",
+    "Script.pac": "75f83d902de90f0c3e92974c5c86975be79653a89ca9e38342d7ab9f8f177fe4",
+    "Se.pac": "b5d2349db230bfb92a52f71ebc4cf51d6bc19dc852d4b2ec47266a21f7075156",
+    "Setup.exe": "7dac8a36e9a4742947b66862bb60c84740a33a30004262ec9f01d1d96069eca8",
+    "Stand.pac": "74a98438d30ecbe7158a94326ccc0def984d426165d242e909267bfac0d1d3f1",
+    "StartUpTool.exe": "8be8dd99ea387d6b4be3e466fe0fe75441548c503a581d0eca413bbc2677347b",
+    "System.pac": "967f4d073ddef79f420b5ff551444857db34b81ff2c4118af99a46d31019708b",
+    "Thumbnail.pac": "8435819888ab2a41cdd90560219c2426bfaa1e0b09a1aa680d57d13da6bd6d60",
+    "Uninstall.exe": "ad143028b4835d52cc0237faa2699029e183a600f4dd246f5b408c30579ad994",
+    "Update.exe": "e4e07157ac65f89b56ad44540cca133bb1ab894d86f5b78a2f130f04cb931d8b",
+    "Update.pac": "7de3ac83eff7b6243ae12d96350fd7224d32540e8f37db4407c877e798b8e77f",
+    "Update2.pac": "9ce06842d8bb279b2b2af745c46102bd6649404aed4bc8cb7345cef8b9383c98",
+    "Visual.pac": "6bfb1a9031aba0017184c6c6335a2b31edbadbfa540492db440b1c47ddc89cf6",
+    "Voice.pac": "951f213f6d1014eec6f8d5103489888f8e62d9400c284b9f7674c022b7746b9a",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "9ebe968bfc4f9800ddb45b291b22332c991b8c6df68e527c8d945a15043b7b9f"
+  },
+  "replacement": {
+    "case": "nx1-genha-fix",
+    "manifest": "24baff2d9d3561e27411f5a3f33c7bdbad4cfa506cbf85a59cb54c215c41b2db",
+    "slots": [
+      3,
+      10,
+      13,
+      18,
+      26,
+      30,
+      35,
+      41,
+      45,
+      49
+    ],
+    "changed": [
+      "genha.waz",
+      "laser.waz",
+      "tama04.waz"
+    ],
+    "patch": "4077a773f4381ec9a59c81185e47940ce662768fb81cd166f96e65736b3593df"
+  },
+  "source": "e072becb83717c88356ded817f0abddd889d55bbfe5acfcb9fab9a438b4e607d",
+  "project": "d3fec3ee70d646bd8ff1c329a317e660f1361310ccc9668531443496ed88ab71",
+  "stages": [
+    {
+      "slot": 1,
+      "map": 373,
+      "durability": 2015,
+      "previous": 66,
+      "level": 51,
+      "trials": [
+        {
+          "survival": 3575,
+          "damage600": 204,
+          "damage240": 155,
+          "distinctStarts": 8,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "map": 399,
+      "durability": 1920,
+      "previous": 62,
+      "level": 60,
+      "trials": [
+        {
+          "survival": 3267,
+          "damage600": 574,
+          "damage240": 228,
+          "distinctStarts": 13,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "map": 423,
+      "durability": 2290,
+      "previous": 77,
+      "level": 53,
+      "trials": [
+        {
+          "survival": 3933,
+          "damage600": 214,
+          "damage240": 171,
+          "distinctStarts": 9,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "map": 428,
+      "durability": 2065,
+      "previous": 68,
+      "level": 77,
+      "trials": [
+        {
+          "survival": 1893,
+          "damage600": 990,
+          "damage240": 280,
+          "distinctStarts": 13,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "map": 468,
+      "durability": 2110,
+      "previous": 69,
+      "level": 69,
+      "trials": [
+        {
+          "survival": 2229,
+          "damage600": 554,
+          "damage240": 182,
+          "distinctStarts": 12,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "map": 381,
+      "durability": 2020,
+      "previous": 67,
+      "level": 77,
+      "trials": [
+        {
+          "survival": 1685,
+          "damage600": 815,
+          "damage240": 118,
+          "distinctStarts": 16,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "map": 388,
+      "durability": 2100,
+      "previous": 71,
+      "level": 65,
+      "trials": [
+        {
+          "survival": 2585,
+          "damage600": 482,
+          "damage240": 239,
+          "distinctStarts": 14,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "map": 448,
+      "durability": 2165,
+      "previous": 74,
+      "level": 69,
+      "trials": [
+        {
+          "survival": 1835,
+          "damage600": 546,
+          "damage240": 198,
+          "distinctStarts": 8,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 9,
+      "map": 463,
+      "durability": 2155,
+      "previous": 76,
+      "level": 62,
+      "trials": [
+        {
+          "survival": 2915,
+          "damage600": 423,
+          "damage240": 220,
+          "distinctStarts": 15,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 10,
+      "map": 434,
+      "durability": 2170,
+      "previous": 73,
+      "level": 71,
+      "trials": [
+        {
+          "survival": 2266,
+          "damage600": 719,
+          "damage240": 545,
+          "distinctStarts": 12,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 11,
+      "map": 486,
+      "durability": 2100,
+      "previous": 71,
+      "level": 71,
+      "trials": [
+        {
+          "survival": 2518,
+          "damage600": 544,
+          "damage240": 329,
+          "distinctStarts": 18,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 12,
+      "map": 420,
+      "durability": 2220,
+      "previous": 77,
+      "level": 75,
+      "trials": [
+        {
+          "survival": 1969,
+          "damage600": 804,
+          "damage240": 373,
+          "distinctStarts": 12,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 13,
+      "map": 480,
+      "durability": 2335,
+      "previous": 80,
+      "level": 73,
+      "trials": [
+        {
+          "survival": 2311,
+          "damage600": 1002,
+          "damage240": 372,
+          "distinctStarts": 11,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 14,
+      "map": 464,
+      "durability": 2280,
+      "previous": 81,
+      "level": 68,
+      "trials": [
+        {
+          "survival": 2699,
+          "damage600": 720,
+          "damage240": 169,
+          "distinctStarts": 13,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 15,
+      "map": 457,
+      "durability": 2330,
+      "previous": 83,
+      "level": 66,
+      "trials": [
+        {
+          "survival": 2849,
+          "damage600": 623,
+          "damage240": 370,
+          "distinctStarts": 13,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 16,
+      "map": 473,
+      "durability": 2480,
+      "previous": 86,
+      "level": 77,
+      "trials": [
+        {
+          "survival": 2166,
+          "damage600": 632,
+          "damage240": 372,
+          "distinctStarts": 15,
+          "distantActors": 4
+        }
+      ]
+    },
+    {
+      "slot": 17,
+      "map": 485,
+      "durability": 2630,
+      "previous": 96,
+      "level": 78,
+      "trials": [
+        {
+          "survival": 1908,
+          "damage600": 650,
+          "damage240": 287,
+          "distinctStarts": 13,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 18,
+      "map": 495,
+      "durability": 2615,
+      "previous": 97,
+      "level": 70,
+      "trials": [
+        {
+          "survival": 2710,
+          "damage600": 669,
+          "damage240": 437,
+          "distinctStarts": 14,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 19,
+      "map": 504,
+      "durability": 2465,
+      "previous": 88,
+      "level": 65,
+      "trials": [
+        {
+          "survival": 2704,
+          "damage600": 406,
+          "damage240": 147,
+          "distinctStarts": 15,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 20,
+      "map": 505,
+      "durability": 2915,
+      "previous": 95,
+      "level": 74,
+      "trials": [
+        {
+          "survival": 2501,
+          "damage600": 625,
+          "damage240": 266,
+          "distinctStarts": 15,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 21,
+      "map": 375,
+      "durability": 1010,
+      "previous": 49,
+      "level": 54,
+      "trials": [
+        {
+          "survival": 3326,
+          "damage600": 597,
+          "damage240": 388,
+          "distinctStarts": 15,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 22,
+      "map": 430,
+      "durability": 1090,
+      "previous": 54,
+      "level": 59,
+      "trials": [
+        {
+          "survival": 2855,
+          "damage600": 580,
+          "damage240": 293,
+          "distinctStarts": 15,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 23,
+      "map": 424,
+      "durability": 1154,
+      "previous": 58,
+      "level": 65,
+      "trials": [
+        {
+          "survival": 2025,
+          "damage600": 471,
+          "damage240": 172,
+          "distinctStarts": 17,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 24,
+      "map": 487,
+      "durability": 1350,
+      "previous": 60,
+      "level": 71,
+      "trials": [
+        {
+          "survival": 1984,
+          "damage600": 814,
+          "damage240": 398,
+          "distinctStarts": 25,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 25,
+      "map": 377,
+      "durability": 1730,
+      "previous": 71,
+      "level": 72,
+      "trials": [
+        {
+          "survival": 1513,
+          "damage600": 701,
+          "damage240": 409,
+          "distinctStarts": 13,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 26,
+      "map": 386,
+      "durability": 1450,
+      "previous": 63,
+      "level": 63,
+      "trials": [
+        {
+          "survival": 2333,
+          "damage600": 634,
+          "damage240": 250,
+          "distinctStarts": 14,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 27,
+      "map": 395,
+      "durability": 1590,
+      "previous": 67,
+      "level": 60,
+      "trials": [
+        {
+          "survival": 4017,
+          "damage600": 637,
+          "damage240": 284,
+          "distinctStarts": 15,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 28,
+      "map": 492,
+      "durability": 1530,
+      "previous": 65,
+      "level": 60,
+      "trials": [
+        {
+          "survival": 2427,
+          "damage600": 415,
+          "damage240": 286,
+          "distinctStarts": 13,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 29,
+      "map": 449,
+      "durability": 1770,
+      "previous": 72,
+      "level": 66,
+      "trials": [
+        {
+          "survival": 2338,
+          "damage600": 594,
+          "damage240": 252,
+          "distinctStarts": 11,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 30,
+      "map": 456,
+      "durability": 1830,
+      "previous": 74,
+      "level": 63,
+      "trials": [
+        {
+          "survival": 2722,
+          "damage600": 505,
+          "damage240": 185,
+          "distinctStarts": 14,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 31,
+      "map": 398,
+      "durability": 1630,
+      "previous": 68,
+      "level": 70,
+      "trials": [
+        {
+          "survival": 1946,
+          "damage600": 622,
+          "damage240": 581,
+          "distinctStarts": 12,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 32,
+      "map": 426,
+      "durability": 1810,
+      "previous": 73,
+      "level": 73,
+      "trials": [
+        {
+          "survival": 2008,
+          "damage600": 656,
+          "damage240": 512,
+          "distinctStarts": 16,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 33,
+      "map": 382,
+      "durability": 1730,
+      "previous": 71,
+      "level": 67,
+      "trials": [
+        {
+          "survival": 2604,
+          "damage600": 748,
+          "damage240": 187,
+          "distinctStarts": 16,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 34,
+      "map": 460,
+      "durability": 1930,
+      "previous": 77,
+      "level": 68,
+      "trials": [
+        {
+          "survival": 2197,
+          "damage600": 382,
+          "damage240": 115,
+          "distinctStarts": 17,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 35,
+      "map": 385,
+      "durability": 1870,
+      "previous": 75,
+      "level": 63,
+      "trials": [
+        {
+          "survival": 2466,
+          "damage600": 460,
+          "damage240": 370,
+          "distinctStarts": 14,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 36,
+      "map": 467,
+      "durability": 1830,
+      "previous": 74,
+      "level": 69,
+      "trials": [
+        {
+          "survival": 2239,
+          "damage600": 563,
+          "damage240": 224,
+          "distinctStarts": 13,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 37,
+      "map": 404,
+      "durability": 1910,
+      "previous": 76,
+      "level": 81,
+      "trials": [
+        {
+          "survival": 1727,
+          "damage600": 1176,
+          "damage240": 504,
+          "distinctStarts": 17,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 38,
+      "map": 391,
+      "durability": 2010,
+      "previous": 79,
+      "level": 53,
+      "trials": [
+        {
+          "survival": 3533,
+          "damage600": 167,
+          "damage240": 135,
+          "distinctStarts": 12,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 39,
+      "map": 436,
+      "durability": 2110,
+      "previous": 82,
+      "level": 60,
+      "trials": [
+        {
+          "survival": 4526,
+          "damage600": 561,
+          "damage240": 219,
+          "distinctStarts": 8,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 40,
+      "map": 465,
+      "durability": 2050,
+      "previous": 80,
+      "level": 69,
+      "trials": [
+        {
+          "survival": 2114,
+          "damage600": 459,
+          "damage240": 134,
+          "distinctStarts": 19,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 41,
+      "map": 425,
+      "durability": 2070,
+      "previous": 81,
+      "level": 70,
+      "trials": [
+        {
+          "survival": 2374,
+          "damage600": 687,
+          "damage240": 385,
+          "distinctStarts": 16,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 42,
+      "map": 483,
+      "durability": 2170,
+      "previous": 84,
+      "level": 69,
+      "trials": [
+        {
+          "survival": 2007,
+          "damage600": 515,
+          "damage240": 178,
+          "distinctStarts": 16,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 43,
+      "map": 389,
+      "durability": 2150,
+      "previous": 83,
+      "level": 60,
+      "trials": [
+        {
+          "survival": 3338,
+          "damage600": 529,
+          "damage240": 204,
+          "distinctStarts": 20,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 44,
+      "map": 454,
+      "durability": 2210,
+      "previous": 85,
+      "level": 68,
+      "trials": [
+        {
+          "survival": 2468,
+          "damage600": 484,
+          "damage240": 412,
+          "distinctStarts": 11,
+          "distantActors": 2
+        }
+      ]
+    },
+    {
+      "slot": 45,
+      "map": 445,
+      "durability": 2460,
+      "previous": 88,
+      "level": 68,
+      "trials": [
+        {
+          "survival": 2679,
+          "damage600": 566,
+          "damage240": 208,
+          "distinctStarts": 17,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 46,
+      "map": 494,
+      "durability": 2540,
+      "previous": 90,
+      "level": 79,
+      "trials": [
+        {
+          "survival": 1998,
+          "damage600": 936,
+          "damage240": 422,
+          "distinctStarts": 18,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 47,
+      "map": 493,
+      "durability": 2430,
+      "previous": 91,
+      "level": 80,
+      "trials": [
+        {
+          "survival": 1529,
+          "damage600": 838,
+          "damage240": 385,
+          "distinctStarts": 15,
+          "distantActors": 1
+        }
+      ]
+    },
+    {
+      "slot": 48,
+      "map": 496,
+      "durability": 2640,
+      "previous": 93,
+      "level": 72,
+      "trials": [
+        {
+          "survival": 2422,
+          "damage600": 456,
+          "damage240": 253,
+          "distinctStarts": 13,
+          "distantActors": 3
+        }
+      ]
+    },
+    {
+      "slot": 49,
+      "map": 466,
+      "durability": 2740,
+      "previous": 96,
+      "level": 71,
+      "trials": [
+        {
+          "survival": 2302,
+          "damage600": 659,
+          "damage240": 336,
+          "distinctStarts": 12,
+          "distantActors": 0
+        }
+      ]
+    },
+    {
+      "slot": 50,
+      "map": 422,
+      "durability": 2870,
+      "previous": 100,
+      "level": 85,
+      "trials": [
+        {
+          "survival": 1660,
+          "damage600": 782,
+          "damage240": 294,
+          "distinctStarts": 21,
+          "distantActors": 3
+        }
+      ]
+    }
+  ]
+}

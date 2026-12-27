@@ -1,0 +1,112 @@
+{
+  "scope": "Player 0 idle. Positive HP subtraction at 0x623308 with native owner and team; stages 101-150 were not all repeated.",
+  "before": {
+    "case": "nx1-origin110",
+    "manifest": "958c6b79682cf963fb6e853fde486afa4e9c51ac9f5189b0253764c9c4c401ad",
+    "exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+    "patch": "9ebe968bfc4f9800ddb45b291b22332c991b8c6df68e527c8d945a15043b7b9f",
+    "gaps": 0,
+    "stages": [
+      {
+        "menu": 110,
+        "cpuStarts": 52,
+        "heroDamageEvents": 64,
+        "enemiesDamaged": 32,
+        "totalEnemyLoss": 3956,
+        "neutralAttacks": {
+          "7:195": 31,
+          "7:172": 1
+        }
+      }
+    ]
+  },
+  "after": {
+    "case": "nx1-genha-fix",
+    "manifest": "24baff2d9d3561e27411f5a3f33c7bdbad4cfa506cbf85a59cb54c215c41b2db",
+    "exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+    "patch": "4077a773f4381ec9a59c81185e47940ce662768fb81cd166f96e65736b3593df",
+    "gaps": 0,
+    "stages": [
+      {
+        "menu": 103,
+        "cpuStarts": 99,
+        "heroDamageEvents": 282,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 110,
+        "cpuStarts": 67,
+        "heroDamageEvents": 86,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 113,
+        "cpuStarts": 71,
+        "heroDamageEvents": 302,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 118,
+        "cpuStarts": 81,
+        "heroDamageEvents": 296,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 126,
+        "cpuStarts": 80,
+        "heroDamageEvents": 120,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 130,
+        "cpuStarts": 96,
+        "heroDamageEvents": 339,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 135,
+        "cpuStarts": 79,
+        "heroDamageEvents": 153,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 141,
+        "cpuStarts": 84,
+        "heroDamageEvents": 230,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 145,
+        "cpuStarts": 97,
+        "heroDamageEvents": 145,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      },
+      {
+        "menu": 149,
+        "cpuStarts": 64,
+        "heroDamageEvents": 270,
+        "enemiesDamaged": 0,
+        "totalEnemyLoss": 0,
+        "neutralAttacks": {}
+      }
+    ]
+  }
+}

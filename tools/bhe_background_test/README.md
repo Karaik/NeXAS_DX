@@ -69,11 +69,13 @@ python -B tools/bhe_background_test/specialties.py --label "roles-$tag" --seed $
 ```powershell
 python -B tools/bhe_background_test/stage.py --label "replay-$tag" --row-offset 100 --slots 25 --players 0 --quick-exit on --exit-replay 4 --seed $seed
 $pilots = @(1..50 | ForEach-Object { 0 })
-python -B tools/bhe_background_test/stage.py --label "pressure-$tag" --row-offset 100 --players $pilots --quick-exit on --repeat 3 --seed $seed
-python -B tools/bhe_background_test/difficulty.py --campaign "pressure-$tag-1" --campaign "pressure-$tag-2" --campaign "pressure-$tag-3" --output "target/rating-$tag"
+python -B tools/bhe_background_test/stage.py --label "pressure-$tag" --row-offset 100 --players $pilots --quick-exit on --seed $seed
+python -B tools/bhe_background_test/difficulty.py --campaign "pressure-$tag" --output "target/rating-$tag"
 ```
 
-评级工具只向新目录写入建议工程与测量明细。三个完整批次使用同一份机体、关卡和存档，固定甲的初始 HP 为 2,000。前 600 个操作帧内记录实际出招次数、至少在 250 距离起手过的敌机数、首次失血和第 600 帧 HP，另计待机到零血的时长及四名敌人的耐久总和。采用各指标的中位数。远处起手不等于命中，待机记录不能推算玩家通关率。
+开发中优先用 `--slots` 定向跑修改涉及的关卡，完整 50 关放到最终验收。评级工具可以使用已有的完整记录，只向新目录写入建议工程与测量明细。每关一次即可。可用多个 `--campaign` 读取已有的同机体、同存档、同包记录，按指标取中位数。仅针对ゲンハ原编号修复，可加 `--genha-fix`，只替换有该机体的全部关卡的观测。此时工具会核实两次 05 只有 Genha、Tama04、Laser 三个 WAZ 不同。
+
+固定甲的初始 HP 为 2,000。取开放操作后第 240、600 帧的掉血量，按敌机及武装槽统计前 600 帧的不同起手，每 120 帧抽查距离至少 250 且正在使用武装的敌机数，按机体去重。另计待机到零血的时长及四台敌机的耐久总和。远处使用武装不等于命中，待机记录不能推算玩家通关率。
 
 ## 通用入口
 

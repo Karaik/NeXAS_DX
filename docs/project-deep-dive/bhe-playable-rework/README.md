@@ -10,6 +10,8 @@
 - 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[组合构建](../../../tools/bfe_delivery/README.md)。按赤緒、十台 BHE、透、其余八台 BFE、四台 PS2 特典机的顺序追加 24 台。蒼的初始器仍然隐藏。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
+[ゲンハ的中立爆风与 50 关评分](pressure-and-genha.md) · [原版 ES 和地狱的长局闪退调查](es-memory.md)
+
 ## 交付与证据
 
 | 范围 | 记录 |
