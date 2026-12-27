@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.5.0" src="https://img.shields.io/badge/Windows_x64-v1.5.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
@@ -24,13 +24,13 @@
   <a href="docs/README.md">Documentation</a>
 </p>
 
-## Windows x64 · v1.4.0
+## Windows x64 · v1.5.0
 
-**[Download ZIP · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [Release notes](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [SFW guide](docs/sfw.md)
+**[Download ZIP · 52.7 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.5.0/NeXASConverter-1.5.0-win-x64.zip)** · [Release notes](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.5.0) · [SFW guide](docs/sfw.md)
 
 Extract the entire ZIP and open one of the four launchers. Java is included. Keep `app` and `runtime` beside the executables. Game data and character MODs are separate.
 
-> **Building from source?** The light theme, 127-unit roster and 50-stage OVERDRIVE campaign described below require the current build. The v1.4.0 download uses the earlier roster. [Build the current tools](#build-from-source) · [MOD setup](tools/bfe_delivery/README.md)
+> **v1.5.0** opens in light mode, supports the 127-unit roster and includes the 50-stage OVERDRIVE project. Check your installation under **Project → Game Compatibility**. [Benchmarks and regression results](docs/desktop-performance.md) · [Recommended equipment](docs/stage-studio.md#推荐配装)
 
 | Choose a tool | Visual startup | Text-only startup |
 | --- | --- | --- |
@@ -55,12 +55,12 @@ Stage Studio opens in **light mode**. Click **Dark** or press **F7** to change t
 
 ## Inside the Hell Script editor
 
-Open an extracted **BALDR SKY DiveX** resource folder in NeXAS_DX. Pick a stage on the left to inspect its map, enemy slots and BIN script together. Stage 071 below loads four variants of Kagerou.
+Choose **Hell Script** and open an unpacked BALDR SKY DiveX directory. In row **014**, **Stage** shows the map and title, **Enemies** lists the eight menu slots and the right pane edits `Hell100：ノイ.bin`.
 
 For the original **BIN Pseudo / ASM** editor, open **Hell Script** or right-click a BSDX `.bin` in **Workspace** and choose **Open as pseudo code**. The standalone editor writes to the selected file. Work on a copy.
 
 <p align="center">
-  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script editor showing stage 071, the arena preview, four enemy assignments and the embedded script" width="100%"></a>
+  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script row 014 with map 45, stage fields and the embedded BIN editor" width="100%"></a>
 </p>
 
 **Save Metadata** writes stage settings to `mod/HellConfig.dat`. **Compile Back** writes the selected script to the `mod/` overlay. Package the changes with **Package Update4.pac**. [Open a stage →](docs/workspace.md#hell-script)
@@ -68,14 +68,14 @@ For the original **BIN Pseudo / ASM** editor, open **Hell Script** or right-clic
 <details>
 <summary><strong>Compare ASM and Pseudo for the same script</strong></summary>
 
-In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears as `LoadMek` in Pseudo. Select either image to read it at full resolution.
+The two views below show `Hell100：ノイ.bin`. Pseudo groups the operand instructions into a single `LoadMek` call. Click an image for a closer look.
 
 <p align="center">
-  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="ASM view with the LoadMek call at instruction 0015" width="49%"></a>
-  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo view of the same four LoadMek calls" width="49%"></a>
+  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="ASM instructions from Hell100" width="49%"></a>
+  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo view of Hell100 with LoadMek selected" width="49%"></a>
 </p>
 
-**v1.4.0** · Use **Compile Back** before switching from **Pseudo** to **ASM** or reloading a BIN. Either action can discard uncompiled text. [BIN editor reference](docs/bin-pseudo-editor.md)
+Switching **Pseudo / ASM**, reloading or closing asks how to handle your edits. A failed compile keeps the draft open. [BIN editor controls and shortcuts](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -85,7 +85,7 @@ In `Hell359：カゲロウ.bin`, the call at instruction `0015` in ASM appears a
 
 The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR HEART EXE** and **13 BALDR FORCE EXE** units, including Shindou, Kiyoka, Hiyorin and Fou from the PS2 bonus mode. Each added unit has its own default CPU. Use the matching executable and all five PACs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
 
-**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Weapon preview results](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Current preview coverage and earlier full run](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="The 24 new units in selection order, from Akao through Fou, with their permanent IDs" width="100%"></a>
@@ -96,16 +96,16 @@ The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR H
 ## Your first conversion
 
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace in v1.4.0 with the engine, folders, Kou.waz selection and successful export log marked 01–04" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="Workspace in v1.5.0 with the engine, folders, Kou.waz selection and successful export log marked 01–04" width="100%"></a>
 </p>
 
 **01** · Open **Workspace** in `NeXASConverter.exe` and select **BALDR SKY DIVEX**.
 
 **02** · Set **Input** to the [WAZ sample folder](src/main/resources/game/bsdx/waz). Clear **Lock output path** and choose a separate **Output** folder.
 
-**03** · Select `Kou.waz` in **Binary files** and click **Parse selected**.
+**03** · Select `Kou.waz` in the WAZ card and click **Parse selected**.
 
-**04** · Check the log for one successful export. Open the output folder to find `Kou.waz.json`.
+**04** · Look for **1 converted** in Activity. The output folder now contains `Kou.waz.json`.
 
 To rebuild, set **Input** to the JSON folder and choose a fresh **Output** folder. Keep `Kou.waz.json` and `extensionName` intact, then click **Generate selected**.
 
@@ -114,13 +114,13 @@ To rebuild, set **Input** to the JSON folder and choose a fresh **Output** folde
 
 | Engine | Parse | Generate |
 | --- | --- | --- |
-| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | Same formats |
+| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | Same formats except `__GLOBAL.bin` |
 | **BHE** · BALDR HEART EXE | `.waz` `.mek` `.spm` `.grp` | `.spm` `.grp` |
 | **BFE** · BALDR FORCE EXE | `.waz` `.cpu` `.grp` and named DAT, SPR and MZX files | Same formats |
 | **CLARIAS** | `.dat` `.mek` `.grp` | Same formats |
-| **KINGDOM** | `.tfn` parser with a directory-scanning limitation | Unavailable |
+| **KINGDOM** | `.tfn` | Read only |
 
-BFE matches `Tama.dat`, `EquipmentInfo.dat`, `Tooru.dat`, `Tooru2.dat`, `Tooru.spr` and `Tooru.mzx` by name. Some codecs, including BSDX and BHE maps, are only exposed through the service layer. **BSDX Resources** is a placeholder. [Format notes and character encodings](docs/workspace.md)
+BFE identifies `Tama.dat`, `EquipmentInfo.dat`, `Tooru.dat`, `Tooru2.dat`, `Tooru.spr` and `Tooru.mzx` by name. Use `windows-31j` for Japanese text or `GBK` for the tested Simplified Chinese files. Keep the same encoding when rebuilding. [Folder behavior, supported formats and limitations](docs/workspace.md)
 
 </details>
 
@@ -137,15 +137,15 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 Open the project in your IDE and run `com.giga.nexas.MainApplication` for the desktop tools.
 
 <details>
-<summary><strong>Package the JAR and Windows distribution</strong></summary>
+<summary><strong>Build the four Windows launchers</strong></summary>
 
-Set `JAVA_HOME` to a JDK containing the JavaFX modules required by JavaPackager.
+Point `JAVA_HOME` at a full JDK 17 with JavaFX. In PowerShell 7, use Python 3.11+ to package the committed source into a fresh output directory.
 
 ```powershell
-mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
+python -B tools/desktop_checks/build_image.py --out target/desktop-release
 ```
 
-The shaded JAR is `target/NeXAS_DX-1.4.0-FULL.jar`. The Windows distribution uses the name `NeXASConverter`.
+The image is in `target/desktop-release/NeXASConverter`. Run the [packaging and test checks](tools/desktop_checks/README.md) before distribution.
 
 </details>
 

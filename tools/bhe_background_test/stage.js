@@ -63,7 +63,55 @@ function stageSummary(result) {
     allOpeningCpuActive:result.initial.filter(a=>a.team===2&&a.slot<100).every(a=>
       activity.some(item=>item.actor===a.actor&&item.slot===a.slot&&item.meka===a.meka&&item.cpuTicks>0))};
 }
-if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep};
+// 452F30 serializes the first 0x1080 bytes of each 4336-byte record verbatim.
+// Only read SET20's numeric IDs for the ten supported pilots. Never read names.
+function stagePresetRows(count, read) {
+  if(count!==127) return [];
+  return Array.from({length:10},(_,i)=>{
+    const actor=103+i,offset=actor*4336+0x7C+19*0xD0;
+    return {actor,set20:Array.from({length:14},(_,slot)=>read(offset+4*slot))};
+  });
+}
+function stageOrigin(victim, owner) {
+  if(!owner || ![1,2].includes(owner.team) || owner.slot<0) return 'unattributed';
+  if(owner.team!==victim.team) return 'opponent';
+  return owner.slot===victim.slot?'self':'teammate';
+}
+
+// 622B20 writes actual HP at 623302. Keep the attacking object separate
+// from its owner: traps and reflected rounds need not have the owner's team.
+// Refuse to read the function's stack if the exact post-subtract site differs.
+function bgStageDamageObserver() {
+  const site=bgGlobal(0x623308);
+  const bytes=[0x83,0xBE,0x1C,0x16,0,0,0,0x0F,0x8F,0xC4,1,0,0,0x83,0x7C,0x24];
+  if(!bytes.every((value,i)=>site.add(i).readU8()===value)) return;
+  function actor(address) {
+    if(address.isNull()||!address.readPointer().equals(bgGlobal(0x7F12AC))) return null;
+    const unit=address.add(0x158).readPointer();
+    if(unit.isNull()) return null;
+    return {slot:address.add(0x1590).readS32(),team:address.add(0x1594).readS32(),
+      meka:unit.add(0x2C).readU32(),active:address.add(0x18DC).readS32()};
+  }
+  bgListeners.push(Interceptor.attach(site,function() {
+    if(bgFailed||bgStats.stage!=='stage_battle') return;
+    try {
+      const victim=actor(this.context.esi),hp=this.context.esi.add(0x161C).readS32();
+      if(!victim) return;
+      const stack=this.context.esp;
+      const owner=actor(stack.add(0x14).readPointer());
+      const hit=stack.add(0x18).readPointer();
+      const attacker=stack.add(0x1EC).readPointer().readPointer();
+      const source={type:attacker.add(0x158C).readS32(),team:attacker.add(0x1594).readS32(),
+        group:attacker.add(0x15B8).readS32(),action:attacker.add(0x15BC).readS32(),
+        phase:attacker.add(0x15C0).readS32(),mask:hit.add(8).readU16()};
+      bgEmit('background_stage_damage',{slot:bgStagePlan().slot,counter:bgU32(0x870CA0),
+        victim,owner,source,origin:stageOrigin(victim,owner),damage:this.context.ecx.toInt32(),hp});
+    } catch(error) {
+      bgEmit('background_stage_damage_gap',{slot:bgStagePlan().slot,message:error.message});
+    }
+  }));
+}
+if(typeof module!=='undefined') module.exports={stageCheckScene,stageExpectedActors,stageSummary,stageActivity,stageRosterStep,stagePresetRows,stageOrigin};
 
 let bgStageIndex=0, bgStageResult=null;
 function bgStagePlan() { return backgroundPlan.stages[bgStageIndex]; }
@@ -112,6 +160,10 @@ function bgStageMenu(menu) {
   // the actual menu row. Read their extents before letting the menu scroll.
   const players=bgPointer(0x875F54),endPlayers=bgPointer(0x875F58),player=bgU32(0x86CD54);
   stageAssert(!players.isNull()&&endPlayers.sub(players).toInt32()>=(player+1)*4336,'No selected player history');
+  if(bgStageIndex===0) {
+    const rows=stagePresetRows(endPlayers.sub(players).toInt32()/4336,offset=>players.add(offset).readS32());
+    if(rows.length) bgEmit('background_stage_presets',{rows});
+  }
   const history=[4224,4248].map(offset=>{
     const vector=players.add(player*4336+offset);
     return vector.add(16).readPointer().sub(vector.add(12).readPointer()).toInt32()/2;
@@ -284,6 +336,7 @@ function bgStageChooseActor(sys,now) {
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
+  if(backgroundPlan.replay_slot&&bgCrossUi(sys,now)) return;
   if(stage==='boot'||stage==='hell_start_focus') bgHellUiDecision(sys,now);
   else if(stage==='hell_setup_wait') {
     if(backgroundPlan.quickExit&&bgStageOption(sys,now)) return;
@@ -480,6 +533,15 @@ function bgStageObserve() {
         const weapon=this.context.ebx.toInt32(),counter=bgU32(0x870CA0);
         stageAssert(weapon>=0&&actor.add(0x18DC).readS32()===weapon,'Unexpected enemy START');
         if(++item.starts===1) item.firstStart=counter;
+        // Count actual committed actions, including repeated use of the same
+        // weapon. Distance here is a launch distance, not proof of a hit.
+        const target=bgPointer(0x86CF88);
+        if(counter-bgStageResult.firstCounter<=600&&!target.isNull()) {
+          const dx=actor.add(0xA0).readS32()-target.add(0xA0).readS32();
+          const dy=actor.add(0xA4).readS32()-target.add(0xA4).readS32();
+          item.openingStarts=(item.openingStarts||0)+1;
+          if(dx*dx+dy*dy>=250*250) item.distantStarts=(item.distantStarts||0)+1;
+        }
         if(!item.weapons.includes(weapon)) {
           item.weapons.push(weapon);
           bgEmit('background_stage_start',{slot:item.slot,meka:item.meka,weapon,counter,actor:item.actor});
@@ -498,7 +560,8 @@ function bgStageInput() {
     if(r.initial===null) {
       const actors=bgHellReadActors(),player=bgPointer(0x86CF88).toString();
       Object.assign(r,{row:bgU32(0xCA7538),rank:bgU32(0xCA7540),map:map.add(0x38).readS32(),
-        initial:actors,player,firstCounter:counter});
+        initial:actors,player,firstCounter:counter,
+        replayMode:bgU32(0x86CD24),replayExitTag:bgU32(0x8701D4),liveExitFlags:bgU32(0x8755AC)});
       bgEmit('background_stage_initial',{...r});
       stageCheckScene(p,r,actors,player,r.playerMeka,backgroundPlan.stages[bgStageIndex-1]);
       bgHellStage('stage_battle',Date.now(),540000);
@@ -516,6 +579,9 @@ function bgStageInput() {
     }
     stageAssert(own.toString()===r.player,'Hell player changed');
     r.playerHp=own.add(0x161C).readS32();
+    if(r.firstDamageCounter===undefined&&r.playerHp<r.initial.find(a=>a.actor===r.player).hp)
+      r.firstDamageCounter=counter;
+    if(counter-r.firstCounter===600) r.hpAt600=r.playerHp;
     if(r.playerHp===0&&r.playerDeathCounter===null) r.playerDeathCounter=counter;
     if((counter-r.firstCounter)%15===0) {
       const actors=bgHellReadActors();
@@ -551,6 +617,7 @@ function bgStageFinish(reason) {
 function bgStagePoll(now) {
   if(bgStats.stage==='completed') return;
   stageAssert(now<bgHellState.deadline,'Hell stage timeout at '+bgStats.stage);
+  if(backgroundPlan.replay_slot&&bgCrossPoll(now)) return;
   if(bgStats.stage==='stage_battle') {
     const r=bgStageResult;
     if(backgroundPlan.frames>0&&r.lastCounter-r.firstCounter>=backgroundPlan.frames) {
@@ -568,4 +635,6 @@ function bgStagePoll(now) {
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_stages') {
   bgHellState={deadline:bgStarted+120000,decisionFrame:-1,command:-1,inputCheck:null};
   bgStageObserve();
+  bgStageDamageObserver();
+  if(backgroundPlan.replay_slot) bgCrossObserve();
 }

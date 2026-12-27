@@ -1582,6 +1582,58 @@ console.log('native structures preserved');
         self.assertEqual(child.closed, ["thread_handle", "process_handle"])
         self.assertEqual(result, 1)
 
+    def test_accepted_termination_is_never_reissued_while_exit_is_pending(self):
+        kernel = FakeKernel(True)
+        calls = []
+        kernel.TerminateProcess = FakeNativeFunction(lambda *args: calls.append(args) or True)
+        with patch.object(harness.ctypes, "WinDLL", return_value=kernel), \
+                patch.object(harness.OwnedProcess, "current_identity", return_value={"image": str(self.exe)}):
+            child = harness.OwnedProcess(self.exe, self.base)
+            for _ in range(3):
+                with self.assertRaises(RuntimeError):
+                    child.terminate()
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(kernel.closed, [])
+
+    def test_stalled_exit_waits_without_retrying_or_rewriting_the_same_failure(self):
+        case = self.prepare("exit-draining")
+        child = FakeOwnedProcess()
+        failed_requests, pending_updates, delays = [], [], []
+        real_write = harness.write_json
+
+        def denied():
+            failed_requests.append(True)
+            raise PermissionError("test process is already exiting")
+
+        def store_status(path, data):
+            if data.get("cleanup_pending"):
+                pending_updates.append(dict(data))
+            real_write(path, data)
+
+        def wait(seconds):
+            if failed_requests:
+                delays.append(seconds)
+                if len(delays) == 8:
+                    child.dead.set()
+
+        def no_attach(pid):
+            raise RuntimeError("offline install failure")
+
+        with patch.object(harness, "OwnedProcess", return_value=child), \
+                patch.object(child, "terminate", side_effect=denied), \
+                patch.object(harness, "write_json", side_effect=store_status), \
+                patch.object(harness.time, "sleep", side_effect=wait), \
+                patch.dict(sys.modules, {"frida": types.SimpleNamespace(attach=no_attach)}):
+            result = harness.launch_case(case, runtime_root=self.runtime, ready_timeout=0.1)
+        self.assertEqual(result, 1)
+        self.assertEqual(len(failed_requests), 1)
+        self.assertEqual(len(pending_updates), 1)
+        self.assertGreaterEqual(delays[-1], 10)
+        self.assertEqual(child.closed, ["thread_handle", "process_handle"])
+        events = (case / "events.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(events.count('"event": "terminating_owned_process"'), 1)
+        self.assertNotIn('"status": "exited"', events)
+
     def test_identity_failure_retains_handles_when_termination_fails_or_times_out(self):
         for terminate_result in (False, True):
             with self.subTest(terminate_result=terminate_result):
@@ -1620,6 +1672,195 @@ console.log('native structures preserved');
         return {"launcher_pid": os.getpid(), "owned_process_exit_confirmed": True,
                 "guard_cleanup_complete": True, "cleanup_pending": False,
                 "manifest_sha256": harness.file_record(case / "manifest.json")["sha256"]}
+
+    def park_game(self, case, batch, **overrides):
+        manifest = harness.verify_prepared(case, self.runtime)
+        state = dict(self.cleanup_state(case), status="exited", case=str(case), game_files=manifest["game_files"],
+                     exit_code=0, failure=None, background_complete=True, guard_violations=[], external_write_count=0,
+                     game_files_after=manifest["game_files"], original_save_check={"unchanged": True},
+                     original_base_check={"unchanged": True}, source_files_check={str(self.exe): True},
+                     background={"ownForegroundSamples": 0, "foregroundSamples": 5, "plays": 2, "mutedPlays": 2})
+        state.update(overrides)
+        if batch.pending is not None:
+            batch.begin_launch(case)
+        batch.park(case, manifest, state)
+        harness.write_json(case / "state.json", state)
+
+    def test_batch_moves_only_verified_private_game_not_save_or_driver_state(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("one", game_batch=batch)
+            old_file = first / "game/Update3.pac"
+            identity = old_file.stat().st_ino
+            self.assertNotEqual(identity, self.pac.stat().st_ino)
+            self.park_game(first, batch)
+            (first / "docs" / harness.SAVE_SUFFIX / "Config.dat").write_bytes(b"finished")
+            second = self.prepare("two", game_batch=batch)
+            self.assertFalse((first / "game").exists())
+            self.assertEqual(identity, (second / "game/Update3.pac").stat().st_ino)
+            self.assertEqual((second / "game/Update3.pac").stat().st_nlink, 1)
+            self.assertEqual(b"user configuration", (second / "docs" / harness.SAVE_SUFFIX / "Config.dat").read_bytes())
+            self.assertFalse((first / harness.NVIDIA_DRS_COPY / "nested/db.bin").samefile(
+                second / harness.NVIDIA_DRS_COPY / "nested/db.bin"))
+            self.park_game(second, batch)
+        state1, state2 = (json.loads((c / "state.json").read_bytes()) for c in (first, second))
+        self.assertEqual(state1["input_copy_cleanup"]["transferred_to"], "two")
+        self.assertEqual(state1["input_copy_cleanup"]["removed"], [])
+        self.assertEqual(sorted(state2["input_copy_cleanup"]["removed"]), sorted(state2["game_files"]))
+        self.assertEqual([], list((second / "game").iterdir()))
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+        self.assertEqual(1, batch.transfers)
+        self.assertTrue(harness.game_copies_reclaimed(first, state1, self.runtime))
+        self.assertTrue(harness.game_copies_reclaimed(second, state2, self.runtime))
+        state2["input_copy_cleanup"]["removed"].pop()
+        harness.write_json(second / "state.json", state2)
+        self.assertFalse(harness.game_copies_reclaimed(first, state1, self.runtime))
+        state1["input_copy_cleanup"]["transferred_to"] = first.name
+        self.assertFalse(harness.game_copies_reclaimed(first, state1, self.runtime))
+
+    def test_reuse_rejects_mutated_game_or_new_artifact_and_incomplete_cleanup(self):
+        case = self.prepare("one")
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            for states in ({"owned_process_exit_confirmed": False}, {"guard_cleanup_complete": False},
+                           {"failure": "failed"}, {"status": "stopped"}, {"background_complete": False},
+                           {"original_save_check": {"unchanged": False}}, {"guard_violations": ["outside"]}):
+                with self.assertRaises(ValueError):
+                    self.park_game(case, batch, **states)
+            self.park_game(case, batch)
+            (case / "game/Update3.pac").write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                self.prepare("two", game_batch=batch)
+            self.assertEqual(0, batch.transfers)
+        self.assertEqual(b"changed", (case / "game/Update3.pac").read_bytes())
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+
+    def test_reuse_rejects_different_source_bytes_and_private_hardlinks(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("one")
+            self.park_game(first, batch)
+            replacement = self.root / "other" / self.pac.name
+            replacement.parent.mkdir()
+            replacement.write_bytes(b"replaced")
+            with self.assertRaises(ValueError):
+                self.prepare("two", game_batch=batch, pac_paths=[replacement])
+            saved = first / "game/Update3.pac"
+            saved.unlink()
+            os.link(self.pac, saved)
+            with self.assertRaises(ValueError):
+                self.prepare("three", game_batch=batch)
+            self.assertEqual(0, batch.transfers)
+        self.assertEqual(b"new resources", self.pac.read_bytes())
+
+    def test_batch_unlaunched_copy_is_reclaimed_after_post_prepare_failure(self):
+        for i, where in enumerate(("plan", "preflight", "manifest", "save", "launch-receipt")):
+            with self.subTest(where=where):
+                previous = self.runtime / f"old-{i}"
+                current = self.runtime / f"new-{i}"
+                publish, copytree = harness.write_json, shutil.copytree
+
+                def fail_save(src, dest, *args, **kwargs):
+                    if where == "save" and Path(dest) == current / "docs" / harness.SAVE_SUFFIX:
+                        raise OSError("fault injected at " + where)
+                    return copytree(src, dest, *args, **kwargs)
+
+                def fail_publish(path, value):
+                    if path.parent == current and ((where == "manifest" and path.name == "manifest.json")
+                                                  or (where == "launch-receipt" and value.get("status") == "launching")):
+                        raise OSError("fault injected at " + where)
+                    return publish(path, value)
+
+                with self.assertRaisesRegex(OSError, "fault injected at " + where):
+                    with harness.PrivateGameBatch(self.runtime) as batch:
+                        self.prepare(previous.name, game_batch=batch)
+                        self.park_game(previous, batch)
+                        with patch.object(harness.shutil, "copytree", fail_save), \
+                                patch.object(harness, "write_json", fail_publish):
+                            self.prepare(current.name, game_batch=batch)
+                            if where == "plan":
+                                raise OSError("fault injected at plan")
+                            if where == "preflight":
+                                with patch.object(harness, "verify_prepared", side_effect=OSError("fault injected at preflight")):
+                                    harness.launch_case(current, runtime_root=self.runtime, game_batch=batch)
+                            if where == "launch-receipt":
+                                with patch.dict(sys.modules, {"frida": types.SimpleNamespace()}), \
+                                        patch.object(harness, "OwnedProcess", side_effect=AssertionError("not launched")):
+                                    harness.launch_case(current, runtime_root=self.runtime, game_batch=batch)
+                prior = json.loads((previous / "state.json").read_bytes())
+                self.assertTrue(harness.game_copies_reclaimed(previous, prior, self.runtime))
+                self.assertFalse(any(f.is_file() for p in (current, previous) for f in (p / "game").rglob("*")))
+                self.assertEqual((self.save / "Config.dat").read_bytes(), b"user configuration")
+                self.assertEqual(self.pac.read_bytes(), b"new resources")
+                self.assertNotEqual(json.loads((current / "state.json").read_bytes())["status"], "exited")
+
+    def test_batch_first_unlaunched_case_reclaims_only_unchanged_files(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            case = self.prepare("unlaunched", game_batch=batch)
+            (case / "game/Update3.pac").write_bytes(b"changed")
+            (case / "game/unique.txt").write_bytes(b"evidence")
+        self.assertFalse((case / "game/BaldrSky.exe").exists())
+        self.assertEqual((case / "game/Update3.pac").read_bytes(), b"changed")
+        self.assertEqual((case / "game/unique.txt").read_bytes(), b"evidence")
+        self.assertEqual((case / "docs" / harness.SAVE_SUFFIX / "Config.dat").read_bytes(), b"user configuration")
+        self.assertEqual(self.pac.read_bytes(), b"new resources")
+
+    def test_batch_does_not_discard_prepared_copy_if_other_launcher_claims_it(self):
+        with self.assertRaises((ValueError, FileExistsError)):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("claimed-elsewhere", game_batch=batch)
+                (case / "launch.lock").write_bytes(b"another launcher")
+        self.assertEqual((case / "launch.lock").read_bytes(), b"another launcher")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
+
+    def test_batch_does_not_reclaim_an_unlaunched_copy_after_manifest_drift(self):
+        with self.assertRaises(ValueError):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("drift-prepared", game_batch=batch)
+                (case / "manifest.json").write_bytes(b"changed")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
+
+    def test_batch_failed_abort_receipt_still_reclaims_returned_game(self):
+        old = self.runtime / "return-owner"
+        new = self.runtime / "receipt-failure"
+        publish = harness.write_json
+
+        def fail_abort(path, value):
+            if path.parent == new and value.get("status") == "cancelled_before_launch":
+                raise OSError("receiver status blocked")
+            publish(path, value)
+
+        with patch.object(harness, "write_json", fail_abort):
+            with self.assertRaisesRegex(OSError, "receiver status blocked"):
+                with harness.PrivateGameBatch(self.runtime) as batch:
+                    self.prepare(old.name, game_batch=batch)
+                    self.park_game(old, batch)
+                    self.prepare(new.name, game_batch=batch)
+        self.assertFalse(batch.active)
+        self.assertFalse((new / "game").exists())
+        self.assertTrue(harness.game_copies_reclaimed(old, json.loads((old / "state.json").read_bytes()), self.runtime))
+
+    def test_batch_mocked_process_failure_uses_normal_exit_guard_not_preflight_recovery(self):
+        with harness.PrivateGameBatch(self.runtime) as batch:
+            first = self.prepare("first-launch", game_batch=batch)
+            self.park_game(first, batch)
+            second = self.prepare("second-launch", game_batch=batch)
+            with patch.dict(sys.modules, {"frida": types.SimpleNamespace()}), \
+                    patch.object(harness, "OwnedProcess", side_effect=OSError("test child unavailable")) as child:
+                self.assertEqual(harness.launch_case(second, runtime_root=self.runtime, game_batch=batch), 1)
+            child.assert_called_once()
+        outcome = json.loads((second / "state.json").read_bytes())
+        self.assertEqual(outcome["status"], "failed")
+        self.assertTrue(outcome["owned_process_exit_confirmed"])
+        self.assertTrue(outcome["guard_cleanup_complete"])
+        self.assertTrue(harness.game_copies_reclaimed(first, json.loads((first / "state.json").read_bytes()), self.runtime))
+        self.assertNotIn("game_returned_to", outcome)
+
+    def test_batch_cannot_validate_after_the_game_directory_has_been_replaced(self):
+        with self.assertRaises(ValueError):
+            with harness.PrivateGameBatch(self.runtime) as batch:
+                case = self.prepare("changed-identity", game_batch=batch)
+                old = case / "old-game"
+                (case / "game").rename(old)
+                shutil.copytree(old, case / "game")
+        self.assertEqual(harness.file_record(case / "game/BaldrSky.exe"), harness.file_record(self.exe))
 
     def test_other_runtime_root_is_rejected_before_creating_anything(self):
         outside = self.root / "other-target"

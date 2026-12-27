@@ -1,0 +1,449 @@
+{
+  "version": "1.5.0",
+  "build": {
+    "source": "989c98b961d522f89d000e197fb4c442de8b398b",
+    "version": "1.5.0",
+    "icon": "e1e3c0e248c82352b8d2b317ec90fe534c66ebf9ade21630f633a2889c56eea2",
+    "jars": {
+      "hutool-core-5.8.16.jar": "1cb0fac2e74e4032f6304c28e62f1325a834f475f3488460400159f831ba6c46",
+      "hutool-json-5.8.16.jar": "e8b16ca925d19e2f6e647eeb27dde2c7bc313ba7c6c03d0492efc616d5d59694",
+      "jackson-annotations-2.13.4.jar": "ac5b27a634942391ca113850ee7db01df1499a240174021263501c05fc653b44",
+      "jackson-core-2.13.4.jar": "4c2e043200edd9ee7ba6fc378bd5c17784a5bf2388e152d208068b51fd0839cf",
+      "jackson-databind-2.13.4.jar": "c9faff420d9e2c7e1e4711dbeebec2506a32c9942027211c5c293d8d87807eb6",
+      "logback-classic-1.2.11.jar": "4d8e899621a3006c2f66e19feab002b11e6cfc5cb1854fc41f01532c00deb2aa",
+      "logback-core-1.2.11.jar": "6ce1e9397be8298a2e99029f55f955c6fa3cef255171c554d0b9c201cffd0159",
+      "slf4j-api-1.7.36.jar": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0",
+      "StageStudio.jar": "f48b63d6e0df83b85676ce93de9644073f0c972fb5d4d1e7ee98abf7df858865"
+    }
+  },
+  "zip": {
+    "name": "NeXASConverter-1.5.0-win-x64.zip",
+    "bytes": 55216381,
+    "sha256": "d8424cdce9eb5edbf4de178fb2129ff62af0b845e3a623a18abe89527b7415a1",
+    "files": 220
+  },
+  "tests": {
+    "java": [
+      [
+        "com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancementTest",
+        6
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.AppendedRosterTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bfe.BfeEngineTest",
+        3
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.BheArenaAssetsTest",
+        4
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorBehaviorTest",
+        13
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorControllerCharsetUiTest",
+        1
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorControllerRealHellCompileBackTest",
+        1
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorControllerTest",
+        5
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorLineMappingTest",
+        2
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorSafetyTest",
+        5
+      ],
+      [
+        "com.giga.nexas.controller.BinPseudoEditorStressTest",
+        4
+      ],
+      [
+        "com.giga.nexas.bsdx.BsdxBinLosslessDslRoundTripTest",
+        5
+      ],
+      [
+        "com.giga.nexas.bsdx.BsdxBinRendererTest",
+        2
+      ],
+      [
+        "com.giga.nexas.bsdx.BsdxMapGroupReadTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bsdx.BsdxMekValidationTest",
+        5
+      ],
+      [
+        "com.giga.nexas.bsdx.BsdxOverlayResourceSessionTest",
+        3
+      ],
+      [
+        "com.giga.nexas.io.DatParserSafetyTest",
+        7
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.EightPlayerIntegrationTest",
+        6
+      ],
+      [
+        "com.giga.nexas.stage.compiler.EncounterScriptTest",
+        4
+      ],
+      [
+        "com.giga.nexas.stage.studio.EnglishStudioTest",
+        5
+      ],
+      [
+        "com.giga.nexas.stage.studio.EquipmentPresetsTest",
+        4
+      ],
+      [
+        "com.giga.nexas.stage.studio.FormationPlacementTest",
+        8
+      ],
+      [
+        "com.giga.nexas.bsdx.GLOBALParserTest",
+        1
+      ],
+      [
+        "com.giga.nexas.stage.studio.GameCompatibilityTest",
+        5
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.GenhaV2MediaTest",
+        5
+      ],
+      [
+        "com.giga.nexas.bsdx.HellDraftInteractionTest",
+        14
+      ],
+      [
+        "com.giga.nexas.bsdx.HellEditorReferenceServiceTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bsdx.HellModPackServiceTest",
+        5
+      ],
+      [
+        "com.giga.nexas.stage.ai.HellPilotAiTest",
+        5
+      ],
+      [
+        "com.giga.nexas.bsdx.HellScriptDataLoaderTest",
+        2
+      ],
+      [
+        "com.giga.nexas.bsdx.HellScriptEditorServiceTest",
+        11
+      ],
+      [
+        "com.giga.nexas.stage.compiler.HellStageCompilerTest",
+        9
+      ],
+      [
+        "com.giga.nexas.bsdx.HellStageStatusFormatterTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.HitEffectIntegrityTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.util.InitializerRadialLinesTest",
+        3
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.LeviathanBossTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.LeviathanVoiceTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bsdx.MainViewFxmlSmokeTest",
+        1
+      ],
+      [
+        "com.giga.nexas.bsdx.MainViewHellEditorInteractionTest",
+        9
+      ],
+      [
+        "com.giga.nexas.bsdx.MainViewLifecycleTest",
+        3
+      ],
+      [
+        "com.giga.nexas.stage.studio.MapPickerTest",
+        2
+      ],
+      [
+        "com.giga.nexas.stage.studio.MekCatalogReadTest",
+        3
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.MenuOutlinesTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bhe2bsdx.byJinki.ModPipelinePlanTest",
+        2
+      ],
+      [
+        "com.giga.nexas.transfer.util.NamedModPacksTest",
+        2
+      ],
+      [
+        "com.giga.nexas.stage.compiler.NativeStageScriptTest",
+        5
+      ],
+      [
+        "com.giga.nexas.stage.OverdriveTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacDeliveryVerifierTest",
+        2
+      ],
+      [
+        "com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndexFailureTest",
+        8
+      ],
+      [
+        "com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndexReadTest",
+        1
+      ],
+      [
+        "com.giga.nexas.util.PacUtilExecutionTest",
+        8
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.QuickExitPluginTest",
+        1
+      ],
+      [
+        "com.giga.nexas.stage.studio.ScriptDraftTest",
+        3
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.SecondVoiceTest",
+        2
+      ],
+      [
+        "com.giga.nexas.stage.studio.SfwModeTest",
+        8
+      ],
+      [
+        "com.giga.nexas.stage.studio.StudioInteractionTest",
+        6
+      ],
+      [
+        "com.giga.nexas.stage.studio.StudioTest",
+        7
+      ],
+      [
+        "com.giga.nexas.stage.studio.TerrainLoadingTest",
+        3
+      ],
+      [
+        "com.giga.nexas.stage.studio.TerrainRenderTest",
+        2
+      ],
+      [
+        "com.giga.nexas.bfe2bsdx.menu.TooruMenuTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstallerTest",
+        6
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.TrioBuildTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.TrioMediaTest",
+        3
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.TrioMekTest",
+        1
+      ],
+      [
+        "com.giga.nexas.transfer.bfe2bsdx.trio.WeaponGuideTest",
+        3
+      ],
+      [
+        "com.giga.nexas.bsdx.WorkspaceConversionTest",
+        8
+      ],
+      [
+        "com.giga.nexas.bsdx.WorkspaceFormatsTest",
+        26
+      ],
+      [
+        "com.giga.nexas.bsdx.WorkspaceInteractionTest",
+        15
+      ],
+      [
+        "com.giga.nexas.bsdx.WorkspaceSpmTest",
+        4
+      ]
+    ],
+    "python": [
+      [
+        "python -B -m unittest discover -s tools/bfe_delivery",
+        108
+      ],
+      [
+        "python -B -m unittest discover -s tools/bhe_background_test",
+        138
+      ],
+      [
+        "python -B -m unittest discover -s tools/bfe_source",
+        57
+      ],
+      [
+        "python -B -m unittest discover -s tools -p test_bhe_runtime_session.py",
+        94
+      ]
+    ]
+  },
+  "junit_selection": [
+    "QuickExitPluginTest",
+    "AppendedRosterTest",
+    "HellPilotAiTest",
+    "LeviathanBossTest",
+    "HellStageCompilerTest",
+    "ModPipelinePlanTest",
+    "OverdriveTest",
+    "NativeStageScriptTest",
+    "ScriptDraftTest",
+    "EnglishStudioTest",
+    "MainViewFxmlSmokeTest",
+    "SfwModeTest",
+    "EncounterScriptTest",
+    "TrioBuildTest",
+    "TrioMediaTest",
+    "TrioMekTest",
+    "SecondVoiceTest",
+    "LeviathanVoiceTest",
+    "TooruVoiceInstallerTest",
+    "TooruMenuTest",
+    "BheArenaAssetsTest",
+    "EightPlayerIntegrationTest",
+    "GenhaV2MediaTest",
+    "MenuOutlinesTest",
+    "NamedModPacksTest",
+    "AkaoEnhancementTest",
+    "InitializerRadialLinesTest",
+    "MainViewHellEditorInteractionTest",
+    "StudioTest",
+    "WeaponGuideTest",
+    "EquipmentPresetsTest",
+    "GameCompatibilityTest",
+    "FormationPlacementTest",
+    "HitEffectIntegrityTest",
+    "BinPseudoEditorControllerCharsetUiTest",
+    "BinPseudoEditorControllerRealHellCompileBackTest",
+    "BinPseudoEditorControllerTest",
+    "BinPseudoEditorBehaviorTest",
+    "BinPseudoEditorLineMappingTest",
+    "BinPseudoEditorStressTest",
+    "BsdxOverlayResourceSessionTest",
+    "HellDraftInteractionTest",
+    "HellEditorReferenceServiceTest",
+    "HellModPackServiceTest",
+    "HellScriptDataLoaderTest",
+    "HellScriptEditorServiceTest",
+    "HellStageStatusFormatterTest",
+    "BfeEngineTest",
+    "BsdxBinLosslessDslRoundTripTest",
+    "GLOBALParserTest",
+    "PacUtilExecutionTest",
+    "WorkspaceConversionTest",
+    "WorkspaceInteractionTest",
+    "TerrainLoadingTest",
+    "DatParserSafetyTest",
+    "StudioInteractionTest",
+    "MainViewLifecycleTest",
+    "MapPickerTest",
+    "PacIndexReadTest",
+    "PacIndexFailureTest",
+    "PacDeliveryVerifierTest",
+    "MekCatalogReadTest",
+    "BsdxMekValidationTest",
+    "BsdxMapGroupReadTest",
+    "WorkspaceFormatsTest",
+    "WorkspaceSpmTest",
+    "BinPseudoEditorSafetyTest",
+    "TerrainRenderTest",
+    "BsdxBinRendererTest#hellStageBinsStrictRoundTripToIdenticalBinary",
+    "BsdxBinRendererTest#hellStageBinsPseudoRoundTripToIdenticalBinary"
+  ],
+  "release-studio": [
+    "OK show window",
+    "OK sample and file picker cancellation",
+    "OK new, rename, Save As, Save, Undo and Redo",
+    "OK numbering, draft cancellation and project reload",
+    "OK game connection and busy-close guard",
+    "OK visual stage, palette and EN / JP display",
+    "OK fit, zoom, flags, pan, drag, snap and double click",
+    "OK stage fields, units and wave triggers",
+    "OK script dialog, source save and guarded reset",
+    "OK inline SFW editor, shortcuts and losing-focus guards",
+    "OK choose a BHE map and exercise the real thumbnail worker",
+    "OK reset formation and check the map selection",
+    "OK text-only map search and cancellation",
+    "OK guide stage selection",
+    "OK map, inspector and both script languages on stage 110",
+    "OK recommended equipment and protected preset copy",
+    "OK append export, read-back and success dialog",
+    "OK import the generated PAC",
+    "OK compare all stage fields and record the clean state",
+    "OK close and release window",
+    "WORKFLOW_OK 98 assertions, export=true"
+  ],
+  "release-converter-zip": [
+    "CONVERTER_OK 37 assertions"
+  ],
+  "release-compact": [
+    "LAYOUT_OK"
+  ],
+  "release-launchers": [
+    "NeXASConverter.exe | 10 embedded icons | NeXAS DX Converter | closed normally",
+    "NeXASConverter-SFW.exe | 10 embedded icons | NeXAS DX Converter [SFW] | closed normally",
+    "NeXASStageStudio.exe | 10 embedded icons | OVERDRIVE   —   NeXAS Stage Studio | closed normally",
+    "NeXASStageStudio-SFW.exe | 10 embedded icons | OVERDRIVE   —   NeXAS Stage Studio [SFW] | closed normally"
+  ],
+  "javaSources": {
+    "workingTree": {
+      "started": 318,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Includes pre-existing uncommitted codec changes."
+    },
+    "releaseJar": {
+      "started": 318,
+      "successful": 317,
+      "failed": 1,
+      "skipped": 0,
+      "aborted": 0,
+      "failure": "WorkspaceConversionTest:realSamplesRoundTripForEachWritableWorkspaceType()",
+      "sample": "clarias/grp/mekagroup.grp",
+      "firstMismatch": 23,
+      "unchangedBaselineMismatch": 23
+    }
+  }
+}

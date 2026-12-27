@@ -21,6 +21,7 @@ public class BsdxBinRecognizer {
     private static final int OPCODE_DIRECT_JUMP = 0x3F;
     private static final int OPCODE_DIRECT_JUMP_IF_FALSE = 0x40;
     private static final int OPCODE_DIRECT_JUMP_IF_TRUE = 0x41;
+    private static final String IR_MARKER = "// IRHASH=";
 
     public Bin compile(Bin template, String pseudoSource) {
         CompilerContext context = new CompilerContext(template);
@@ -441,34 +442,56 @@ public class BsdxBinRecognizer {
         return Arrays.asList(pseudoSource.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1));
     }
 
-    private String stripComment(String line) {
-        int idx = line.indexOf("//");
-        return idx >= 0 ? line.substring(0, idx) : line;
+    /** A quote following an even number of backslashes opens or closes the literal. */
+    private static boolean quoteBoundary(String text, int at) {
+        int start = at;
+        while (start > 0 && text.charAt(start - 1) == '\\') start--;
+        return ((at - start) & 1) == 0;
+    }
+
+    private static int commentStart(String line) {
+        int first = line.indexOf("//");
+        if (first < 0) return -1;
+        int quote = line.indexOf('"');
+        if (quote < 0 || quote > first) return first;
+        boolean quoted = false;
+        for (int i = quote; i + 1 < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"' && quoteBoundary(line, i)) quoted = !quoted;
+            if (!quoted && c == '/' && line.charAt(i + 1) == '/') return i;
+        }
+        return -1;
+    }
+
+    /** The editor hides only the renderer's suffix, never a similar string inside the script. */
+    public static int pseudoMetadataStart(String line) {
+        return metadataStart(line, commentStart(line));
+    }
+
+    private static int metadataStart(String line, int comment) {
+        if (comment < 0) return -1;
+        // An edited statement may include an ordinary comment before the restored annotation.
+        int marker = line.lastIndexOf(IR_MARKER);
+        return marker >= comment ? marker : -1;
     }
 
     private PseudoLine parsePseudoLine(String rawLine) {
         String line = rawLine == null ? "" : rawLine;
-        int commentIndex = line.indexOf("//");
-        if (commentIndex < 0) {
-            return new PseudoLine(line, null, List.of());
-        }
+        int comment = commentStart(line);
+        if (comment < 0) return new PseudoLine(line, null, List.of());
+        String content = line.substring(0, comment).trim();
+        int marker = metadataStart(line, comment);
+        if (marker < 0) return new PseudoLine(content, null, List.of());
 
-        String content = line.substring(0, commentIndex).trim();
-        String comment = line.substring(commentIndex + 2).trim();
-        String irHash = null;
-        List<String> irEntries = List.of();
-        int hashIndex = comment.indexOf("IRHASH=");
-        int irIndex = comment.indexOf("IR=");
-        if (hashIndex >= 0 && irIndex > hashIndex) {
-            irHash = comment.substring(hashIndex + "IRHASH=".length(), irIndex).trim();
-            String irBody = comment.substring(irIndex + "IR=".length()).trim();
-            if (!irBody.isEmpty()) {
-                irEntries = Arrays.stream(irBody.split("\\|"))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .toList();
-            }
-        }
+        int hashStart = marker + IR_MARKER.length();
+        int irIndex = line.indexOf(" IR=", hashStart);
+        if (irIndex < 0) return new PseudoLine(content, null, List.of());
+        String irHash = line.substring(hashStart, irIndex).trim();
+        String irBody = line.substring(irIndex + " IR=".length()).trim();
+        List<String> irEntries = Arrays.stream(irBody.split("\\|"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
         return new PseudoLine(content, irHash, irEntries);
     }
 
@@ -496,7 +519,8 @@ public class BsdxBinRecognizer {
 
     private boolean isQuotedLiteral(String line) {
         String trimmed = line.trim();
-        return trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"");
+        return trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")
+                && quoteBoundary(trimmed, trimmed.length() - 1);
     }
 
     private String unquote(String line) {
@@ -519,7 +543,7 @@ public class BsdxBinRecognizer {
         boolean inString = false;
         for (int i = searchFrom; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == '"' && (i == 0 || text.charAt(i - 1) != '\\')) {
+            if (c == '"' && quoteBoundary(text, i)) {
                 inString = !inString;
                 continue;
             }
@@ -544,7 +568,7 @@ public class BsdxBinRecognizer {
         boolean inString = false;
         for (int i = 0; i <= text.length() - operator.length(); i++) {
             char c = text.charAt(i);
-            if (c == '"' && (i == 0 || text.charAt(i - 1) != '\\')) {
+            if (c == '"' && quoteBoundary(text, i)) {
                 inString = !inString;
             }
             if (inString) {
@@ -576,7 +600,7 @@ public class BsdxBinRecognizer {
         boolean inString = false;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == '"' && (i == 0 || text.charAt(i - 1) != '\\')) {
+            if (c == '"' && quoteBoundary(text, i)) {
                 inString = !inString;
             }
             if (inString) {

@@ -45,6 +45,8 @@ public final class StageExporter {
                 && game.units().size() < BfeRoster.CAPACITY) {
             throw new IllegalArgumentException("Stages after 139 require the matching 127-unit mod and game executable.");
         }
+        int lastStage = 100 + (append ? rows.size() : 0);
+        game.requireExport(lastStage);
         validateMapBounds(game, rows);
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
@@ -78,6 +80,7 @@ public final class StageExporter {
             }
             var archive = work.resolve("05ModBfe.pac");
             PacOverlay.write(game.mod(), archive, changes, retired);
+            game.requireExport(lastStage);
             return Files.move(archive, destination);
         } finally {
             release(work);
@@ -98,7 +101,8 @@ public final class StageExporter {
         return base;
     }
 
-    static void validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
+    static List<String> validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
+        var warnings = new java.util.ArrayList<String>();
         for (var stage : rows) {
             var units = java.util.stream.Stream.concat(stage.opening().stream(),
                     stage.waves().stream().flatMap(w -> w.enemies().stream()));
@@ -106,15 +110,19 @@ public final class StageExporter {
                 throw new IllegalArgumentException("Stage " + stage.slot() + " needs a unit missing from this game.");
             }
             var t = game.terrain(game.map(stage.mapId()));
-            if (!t.contains(stage.centerX(), stage.centerY() + 400)) {
+            if (!t.contains(stage.centerX(), stage.centerY() + 400) || t.flag(stage.centerX(), stage.centerY() + 400) < 0) {
                 throw new IllegalArgumentException("Stage " + stage.slot() + " · Player spawn lies outside the map.");
             }
             for (int i = 0; i < stage.opening().size(); i++) {
                 var e = stage.opening().get(i);
-                if (!t.contains(stage.centerX() + e.x(), stage.centerY() + e.y())) {
+                if (!t.contains(stage.centerX() + e.x(), stage.centerY() + e.y())
+                        || t.flag(stage.centerX() + e.x(), stage.centerY() + e.y()) < 0) {
                     throw new IllegalArgumentException("Stage " + stage.slot() + " · Enemy " + (i + 1) + " lies outside the map.");
                 }
             }
+            String warning = FormationPlacement.warning(t, stage);
+            if (!warning.isEmpty()) warnings.add("Slot " + stage.slot() + " · " + warning);
         }
+        return List.copyOf(warnings);
     }
 }

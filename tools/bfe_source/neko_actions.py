@@ -1,6 +1,5 @@
 """Translate the four bonus players with their own PS2 events, effects and projectiles."""
 from copy import deepcopy
-import importlib.util
 import re
 import unicodedata
 
@@ -8,8 +7,9 @@ from neko_sprite import ROSTER
 from prepare import Disc, json_bytes, require
 from trio_actions import (Actions, Projectiles, Sounds, SE_CATEGORY, bfe_waz, glist, kou_skill,
                           set_effect_target, strip_voice)
-from trio_actions_io import Codecs, KIT, disc_sounds, sources
-from trio_actions_tuning import apply_direct, damage_list, hits, timing_limits
+from trio_actions_io import Codecs, KIT, disc_sounds, sources, tooru_templates
+from trio_actions_tuning import apply_direct, damage_list, hits
+from neko_roles import description, tune, direct_power, event_limits
 
 # 63 three-level techniques + the visible marker missile + 21 FC. The two
 # lower marker copies are not equipment. Slot 85 is the independent initializer.
@@ -46,11 +46,7 @@ DESCRIPTIONS = {
 def load_templates():
     # Use the external toolkit's table for corresponding Kou actions only.
     # All actual movements and fire events come from the named PS2 WAZs.
-    config = KIT.parent / "mods/phase3b_tooru/mech_config.py"
-    spec = importlib.util.spec_from_file_location("tooru_templates", config)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.TEMPLATE
+    return tooru_templates(KIT, SKILLS)
 
 
 def title(source):
@@ -130,9 +126,10 @@ class NekoActions(Actions):
             special = header["group"] == 1
             require(special == (base >= 192) and skill["index"] == index, "PS2 bonus weapon table changed")
             label = title(header["name"]) if index != base or special else reference["weaponName"]
-            description = DESCRIPTIONS.get(label, reference["weaponDescription"])
-            heat = 80 if special else max(3, min(22, (reference["heatMaxConsumption"] + 1) // 2))
-            weapons.append(dict(name=label, description=description, source=mech, sourceIndex=index,
+            text = description(label, DESCRIPTIONS.get(label, reference["weaponDescription"]))
+            require(text and "レベル" not in text, "Unexpected level reference in " + label)
+            heat = tune(name, i, 80 if special else max(3, min(22, (reference["heatMaxConsumption"] + 1) // 2)))
+            weapons.append(dict(name=label, description=text, source=mech, sourceIndex=index,
                                 template=self.templates[base], code=prefix + f"{i:03d}", skill=12 + i, fc=special,
                                 kind=header["kind"], heat=heat, heatMin=0 if special else max(1, heat // 3),
                                 reference=row, calls=cue(skill)))
@@ -142,7 +139,8 @@ class NekoActions(Actions):
     def convert(self, mech, item):
         skill = deepcopy(self.skills[mech][item["sourceIndex"]])
         converter = self.converter(mech, mech)
-        converter.limits = timing_limits(skill, item)
+        slot = item["skill"] - 12
+        converter.limits = event_limits(skill, item, mech.title(), slot)
         model = converter.convert(skill, kou_skill(self.dx, item["template"]), item["name"],
                                   item["code"], fc=item["fc"], fallback_proj=self.fallback)
         # Match the already tested DX scale for the corresponding hit sequence.
@@ -152,6 +150,7 @@ class NekoActions(Actions):
         own = [damage_list(h)[0] for h in hits(model)]
         if len(own) != len(values):
             values = [max(1, min(180 if item["fc"] else 100, p * 3)) if p else 0 for p in own]
+        values = [direct_power(mech.title(), slot, p) for p in values]
         apply_direct(model, item, values, item["reference"] <= 10)
         return strip_voice(model)
 

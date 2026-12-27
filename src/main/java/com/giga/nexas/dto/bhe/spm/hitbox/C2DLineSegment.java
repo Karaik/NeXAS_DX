@@ -2,6 +2,7 @@ package com.giga.nexas.dto.bhe.spm.hitbox;
 
 import com.giga.nexas.dto.bhe.spm.Spm;
 import com.giga.nexas.io.BinaryReader;
+import com.giga.nexas.io.BinaryWriter;
 import lombok.Data;
 
 import java.io.IOException;
@@ -26,6 +27,15 @@ public class C2DLineSegment extends Spm.SPMHitArea {
         endX = reader.readInt();
         endY = reader.readInt();
         skippedBytes = reader.readBytes(8);
+    }
+
+    @Override
+    public void writeInfo(BinaryWriter writer) throws IOException {
+        writer.writeInt(startX);
+        writer.writeInt(startY);
+        writer.writeInt(endX);
+        writer.writeInt(endY);
+        writeReserved(writer, skippedBytes, 8);
     }
 
     @Override

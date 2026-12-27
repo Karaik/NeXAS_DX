@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
@@ -14,6 +15,31 @@ DEST = MEDIA / "trio/actions"
 SPRITES = MEDIA / "trio/sprites"
 DX = ROOT / "src/main/resources/game/bsdx"
 KIT = Path(os.environ.get("BSDX_MOD_KIT", ROOT.parent / "BsdxModKit")) / "tools"
+
+
+def tooru_config(kit):
+    """Use one Tooru layout for both conversion and cache validation."""
+    modern = kit.parent / "mods/mechs/tooru/mech_config.py"
+    legacy = kit.parent / "mods/phase3b_tooru/mech_config.py"
+    for path in (modern, legacy):
+        if path.exists() or path.is_symlink():
+            require(path.is_file(), f"Expected a Tooru configuration file at {path}")
+            return path
+    raise ValueError(f"Missing BsdxModKit Tooru configuration. Checked {modern} and {legacy}")
+
+
+def tooru_templates(kit, skills):
+    path = tooru_config(kit)
+    try:
+        table = runpy.run_path(str(path)).get("TEMPLATE")
+    except (SyntaxError, ImportError, OSError) as exc:
+        raise ValueError(f"Cannot load {path}: {exc}") from exc
+    require(isinstance(table, dict), f"Expected a TEMPLATE dictionary in {path}")
+    for skill in skills:
+        slot = table.get(skill)
+        require(type(slot) is int and 0 <= slot < 153,
+                f"Expected a Kou weapon slot 0..152 at TEMPLATE[{skill}] in {path}")
+    return table
 
 
 def read_json(path):
@@ -38,19 +64,24 @@ def baseline():
     raise ValueError("Missing Tooru-only stage under target. Pass --assets pointing to the original build.")
 
 
+def codec_libraries():
+    """The cache and the PortTool JVM must see exactly the same dependency list."""
+    repo = ROOT / ".mvn/repository"
+    return tuple(repo / lib for lib in (
+        "cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
+        "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
+        "org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
+        *(f"com/fasterxml/jackson/core/jackson-{n}/2.13.4/jackson-{n}-2.13.4.jar"
+          for n in ("core", "databind", "annotations"))))
+
+
 class Codecs:
     def __init__(self, work=WORK):
         self.work = work
         self.temp = work / "bridge"
         self.temp.mkdir(parents=True, exist_ok=True)
-        libs = ("cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
-                "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
-                "org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
-                *(f"com/fasterxml/jackson/core/jackson-{n}/2.13.4/jackson-{n}-2.13.4.jar"
-                  for n in ("core", "databind", "annotations")))
-        repo = ROOT / ".mvn/repository"
         classes = ROOT / "target/classes"
-        self.cp = os.pathsep.join(map(str, (self.temp, classes, *(repo / lib for lib in libs))))
+        self.cp = os.pathsep.join(map(str, (self.temp, classes, *codec_libraries())))
         self.tmp_option = "-Djava.io.tmpdir=" + str(self.temp)
         harness = KIT / "harness/PortTool.java"
         require(harness.is_file(), f"Missing BsdxModKit tools at {KIT}")

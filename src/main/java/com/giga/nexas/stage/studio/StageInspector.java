@@ -34,13 +34,18 @@ final class StageInspector extends VBox {
         units = stretch(button("Enemies", "Edit units and wave triggers", () -> choose(false), "tab-choice"));
         level = stretch(button("Stage", "Edit the title, map and difficulty", () -> choose(true), "tab-choice"));
         var tabs = style(row(4, units, level), "tabs");
+        VBox.setMargin(tabs, new Insets(15, 15, 2, 15));
         body.setPadding(new Insets(14, 17, 18, 17));
         getChildren().addAll(tabs, scroll);
     }
 
-    void choose(boolean levelMode) {
+    void selectTab(boolean levelMode) {
         stageTab = levelMode;
         scroll.setVvalue(0);
+    }
+
+    void choose(boolean levelMode) {
+        selectTab(levelMode);
         refresh();
     }
 
@@ -95,7 +100,11 @@ final class StageInspector extends VBox {
                         : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
         var choose = button("Choose Map", "Browse maps", editor::chooseMap);
         choose.setMaxWidth(Double.MAX_VALUE);
-        add(choose);
+        var reset = button("Reset Formation Position", "Keep the offsets and find a clear starting position",
+                () -> editor.placeOnMap(row.mapId()));
+        reset.setMaxWidth(Double.MAX_VALUE);
+        reset.setDisable(editor.library() == null);
+        add(choose, reset);
     }
 
     private void unitFields(HellStage stage) {
@@ -117,7 +126,7 @@ final class StageInspector extends VBox {
             mode.setOnAction(ev -> {
                 int n = mode.getSelectionModel().getSelectedIndex();
                 int remaining = n == 1 ? 99 : Math.max(0, n - 1);
-                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, rule.delay())));
+                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, e.waves.get(wave - 1).delay())));
             });
             add(pair(new VBox(4, label("Trigger", "hint"), mode),
                     number("Delay (frames)", rule.delay(),
@@ -128,7 +137,11 @@ final class StageInspector extends VBox {
         var members = editor.members();
         add(title(wave == 0 ? "Starting enemies" : "Wave " + wave, members.size() + " / 8"));
         var list = new VBox(4);
-        for (int i = 0; i < members.size(); i++) list.getChildren().add(unitRow(i, members.get(i)));
+        var selectedHealth = new Label();
+        for (int i = 0; i < members.size(); i++) {
+            var health = i == editor.unit() ? selectedHealth : new Label();
+            list.getChildren().add(unitRow(i, members.get(i), health));
+        }
         add(list);
         var plus = button("+ Add Enemy", "Add an enemy to this group", editor::addUnit, "outline");
         plus.setMaxWidth(Double.MAX_VALUE);
@@ -174,8 +187,12 @@ final class StageInspector extends VBox {
                 draft.enemy(wave, index, new Enemy(id, old.x(), old.y(), old.health(), old.energy()));
             });
         });
-        add(combo, pair(number("Durability", current.health(), value -> updateUnit(old ->
-                        new Enemy(old.mekaId(), old.x(), old.y(), value, old.energy()))),
+        var durability = number("Durability", current.health(), value -> {
+            updateUnit(old -> new Enemy(old.mekaId(), old.x(), old.y(), value, old.energy()));
+            selectedHealth.setText(Integer.toString(value));
+        });
+        durability.getChildren().get(1).setId("unit-health");
+        add(combo, pair(durability,
                 number("Initial EN", current.energy(), value -> updateUnit(old ->
                         new Enemy(old.mekaId(), old.x(), old.y(), old.health(), value)))));
         if (wave == 0) {
@@ -193,11 +210,12 @@ final class StageInspector extends VBox {
         editor.field(e -> e.enemy(wave, index, op.apply(e.units(wave).get(index))));
     }
 
-    private HBox unitRow(int index, Enemy unit) {
+    private HBox unitRow(int index, Enemy unit, Label health) {
         var key = label("%02d".formatted(index + 1), "mono", "subtle");
         var name = stretch(label(editor.unitName(unit.mekaId()), "unit-name"));
         name.setMinWidth(42);
-        var item = style(row(8, key, name, label("" + unit.health(), "mono", "subtle")), "unit-row");
+        health.setText(Integer.toString(unit.health()));
+        var item = style(row(8, key, name, style(health, "mono", "subtle")), "unit-row");
         if (!editor.sfw()) {
             var icon = new ImageView(editor.portrait(unit.mekaId()));
             icon.setPreserveRatio(true);
@@ -208,7 +226,16 @@ final class StageInspector extends VBox {
             item.getChildren().add(1, thumbnail);
         }
         if (index == editor.unit()) style(item, "selected");
+        item.setFocusTraversable(true);
+        item.setAccessibleText(name.getText());
+        item.setAccessibleRole(javafx.scene.AccessibleRole.BUTTON);
         item.setOnMouseClicked(e -> editor.pickUnit(index));
+        item.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ENTER || e.getCode() == javafx.scene.input.KeyCode.SPACE) {
+                editor.pickUnit(index);
+                e.consume();
+            }
+        });
         return item;
     }
 

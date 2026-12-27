@@ -53,11 +53,15 @@ public final class SfwMode {
         };
     }
 
+    /** Decode one small logo on first visual use. SFW startup never touches the image decoder. */
+    private static final class Logo {
+        static final Image ICON = new Image(SfwMode.class.getResource("/images/head.png").toExternalForm());
+    }
+
+    public Image logo() { return active() ? null : Logo.ICON; }
+
     public void updateIcon(Stage window) {
-        window.getIcons().clear();
-        if (!active()) {
-            var logo = SfwMode.class.getResource("/images/head.png");
-            if (logo != null) window.getIcons().add(new Image(logo.toExternalForm()));
-        }
+        if (active()) window.getIcons().clear();
+        else window.getIcons().setAll(logo());
     }
 }

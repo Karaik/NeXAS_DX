@@ -22,7 +22,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,8 +34,8 @@ import static com.giga.nexas.stage.studio.StudioControls.*;
 final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Stage window;
     private final StudioFiles files;
+    private final StudioPaths paths;
     private final Map<Integer, Image> portraits = new HashMap<>();
-    private final Map<Integer, Image> previews = new HashMap<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "stage-assets");
         t.setDaemon(true);
@@ -54,11 +53,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Button export;
     private final Button undo = button("↶", "Undo  Ctrl+Z", () -> history(false), "arrow");
     private final Button redo = button("↷", "Redo  Ctrl+Y", () -> history(true), "arrow");
-    private final TextField search = new TextField();
-    private final VBox entries = new VBox(4);
-    private final ScrollPane entryScroll = scroll(entries);
-    private final HBox steps = row(10);
-    private final ScrollPane timeline = new ScrollPane(steps);
+    private final StageNavigator navigator = new StageNavigator(this::navigate);
+    private final WaveTimeline timeline = new WaveTimeline(this::pickWave);
     private final Label enemyCount = label("", "subtle");
     private final SfwMode mode;
     private final Runnable uninstall;
@@ -79,12 +75,16 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private int rowIndex, wave, unit;
     private volatile long loadId;
     private int currentMap = -1;
-    private boolean append = true;
     private NameMode names = NameMode.EN;
     private boolean busy;
 
     StudioView(Stage window, StageProject project, SfwMode mode) {
+        this(window, project, mode, new StudioPaths());
+    }
+
+    StudioView(Stage window, StageProject project, SfwMode mode, StudioPaths paths) {
         this.window = window;
+        this.paths = paths;
         this.mode = mode;
         history = new ProjectHistory(project);
         files = new StudioFiles(window, this);
@@ -131,8 +131,11 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
                 item("Edit Stage Script…", this::editScript), item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
+                item("Stage numbering…", files::numbering),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
-                new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
+                new SeparatorMenuItem(), item("Game Compatibility…", files::compatibility),
+                item("Recommended Equipment…", files::equipment),
+                item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
         projectActions.getChildren().addAll(menu, button("Open", "Open project  Ctrl+O", files::open), save, undo, redo);
         var box = style(row(7, branding, projectActions, spacer(), nameSelector(), themeToggle, sfwToggle,
@@ -163,6 +166,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private void names(NameMode value) {
         if (value == names) return;
         names = value;
+        if (canvas != null) canvas.refreshNames();
         refresh(false);
         message(value == NameMode.JP ? "Japanese display names" : "English display names", false);
     }
@@ -177,17 +181,14 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     private VBox sidebar() {
         var head = row(8, stretch(projectName), projectCount);
-        search.setPromptText("Find a stage or map");
-        search.textProperty().addListener((o, a, b) -> list());
         var add = stretch(button("+ New", "Add a stage after the selected stage", () -> insert(false), "outline"));
         var copy = button("Copy", "Duplicate this stage in a free slot", () -> insert(true), "compact");
         var del = button("Delete", "Remove this stage. Undo restores it.", this::delete, "compact", "danger");
         var footer = row(6, add, copy, del);
         footer.setPadding(new Insets(10, 12, 12, 12));
-        var title = new VBox(13, head, search);
-        title.setPadding(new Insets(19, 15, 13, 15));
-        entries.setPadding(new Insets(0, 9, 0, 9));
-        var pane = style(new VBox(title, entryScroll, footer), "sidebar");
+        var title = new VBox(12, head, navigator.search());
+        title.setPadding(new Insets(17, 15, 12, 15));
+        var pane = style(new VBox(title, navigator.list(), footer), "sidebar");
         pane.setMinWidth(204);
         pane.setPrefWidth(246);
         return pane;
@@ -217,13 +218,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         sceneTitle.setMinWidth(70);
         mapButton.setMinWidth(112);
         mapButton.setMaxWidth(201);
-        timeline.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        timeline.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        timeline.setFitToHeight(true);
-        timeline.setPannable(true);
-        timeline.setPrefViewportHeight(80);
-        timeline.setMinHeight(80);
-        timeline.setId("waves");
         var waveHeader = row(10, label("Waves", "section-title"), enemyCount, spacer(),
                 button("+ Wave", "Add a reinforcement wave", this::addWave, "compact", "outline"));
         style(waveBox, "wave-box").getChildren().addAll(waveHeader, timeline);
@@ -233,6 +227,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         return workspace;
     }
 
+    StudioPaths paths() { return paths; }
+
     UiTheme theme() { return mode.theme(); }
 
     boolean sfw() { return mode.active(); }
@@ -241,11 +237,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         mode.updateIcon(window);
         branding.getChildren().clear();
         pointer.setText("");
+        cancelMapLoad();
+        currentMap = -1;
         if (textOnly) {
-            cancelMapLoad();
-            currentMap = -1;
             portraits.clear();
-            previews.clear();
             canvas = null;
             style(this, "sfw");
             table = new DeploymentTable(this);
@@ -262,7 +257,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             canvas = new DeploymentCanvas(this, this::portrait);
             canvas.setDark(theme().dark());
             surface.setCenter(mapView());
-            var logo = new ImageView(new Image(getClass().getResourceAsStream("/images/head.png"), 36, 36, true, true));
+            var logo = new ImageView(mode.logo());
+            logo.setFitWidth(36);
+            logo.setFitHeight(36);
+            logo.setPreserveRatio(true);
             branding.getChildren().add(logo);
             message("Drag units to move them. Press F8 for text and code only.", false);
         }
@@ -319,8 +317,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     StageProject project() { return history.current(); }
     boolean dirty() { return history.dirty(); }
     boolean busy() { return busy; }
-    boolean append() { return append; }
-    void append(boolean value) { append = value; refresh(false); }
+    boolean append() { return project().append(); }
+    void append(boolean value) {
+        if (value != append()) modify(() -> history.change(new StageProject(project().name(), project().stages(), value)), false);
+    }
 
     void markSaved() {
         history.markSaved();
@@ -330,13 +330,13 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     void load(StageProject value) {
         history = new ProjectHistory(value);
         rowIndex = wave = unit = 0;
-        search.clear();
-        inspector.choose(false);
+        navigator.clearSearch();
+        inspector.selectTab(false);
         refresh(true);
     }
 
     void rename(String name) {
-        modify(() -> history.change(new StageProject(name, project().stages())), false);
+        modify(() -> history.change(new StageProject(name, project().stages(), append())), false);
     }
 
     void attach(Path game) {
@@ -344,12 +344,12 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
             library = data;
             currentMap = -1;
             portraits.clear();
-            previews.clear();
             connect.setText("●  Connected");
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
             connect.setTooltip(new Tooltip(game.toString()));
             refresh(true);
-            message("Game connected    ·    " + data.maps().size() + " maps    ·    " + data.units().size() + " units", false);
+            var report = data.compatibility();
+            message(report.summary() + " · " + data.maps().size() + " maps · Project → Game Compatibility", !report.exportable());
         });
     }
 
@@ -380,15 +380,6 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         return right < left ? null : new WritableImage(pixels, left, top, right - left + 1, bottom - top + 1);
     }
 
-    Image preview(int mapId) {
-        if (sfw() || library == null) return null;
-        if (!previews.containsKey(mapId)) {
-            try { previews.put(mapId, image(library.preview(library.map(mapId)))); }
-            catch (IOException ignored) { previews.put(mapId, null); }
-        }
-        return previews.get(mapId);
-    }
-
     private static Image image(byte[] bytes) {
         return bytes == null ? null : new Image(new ByteArrayInputStream(bytes));
     }
@@ -397,60 +388,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         return names.map(id);
     }
 
-    private void list() {
-        double old = entryScroll.getVvalue();
-        entries.getChildren().clear();
-        String key = search.getText().strip().toLowerCase(Locale.ROOT);
-        var levels = project().stages();
-        for (int i = 0; i < levels.size(); i++) {
-            var row = levels.get(i);
-            String location = mapName(row.mapId());
-            String code = "%03d".formatted(row.slot() + (append ? 100 : 0));
-            if (!(StageLabels.title(row) + " " + row.title() + " " + NameMode.JP.map(row.mapId()) + " " + NameMode.EN.map(row.mapId()) + " " + code).toLowerCase(Locale.ROOT).contains(key)) continue;
-            var numeric = label(code, "mono", "entry-id");
-            numeric.setMinWidth(30);
-            var name = label(names.title(row), "entry-name");
-            name.setTooltip(new Tooltip(names.briefing(row).replace("@n", "\n")));
-            var place = label(location, "entry-map");
-            var text = stretch(new VBox(4, name, place));
-            text.setMinWidth(40);
-            var entry = style(row(8, numeric, text), "level-entry");
-            if (i == rowIndex) style(entry, "current");
-            int index = i;
-            entry.setOnMouseClicked(e -> navigate(index));
-            entries.getChildren().add(entry);
-        }
-        if (entries.getChildren().isEmpty()) entries.getChildren().add(note("No matching stages"));
-        entryScroll.setVvalue(old);
-    }
-
     private void timeline() {
-        steps.getChildren().clear();
-        if (wave == 0) timeline.setHvalue(0);
-        var rows = stage().waves();
-        int total = stage().opening().size();
-        for (int i = 0; i <= rows.size(); i++) {
-            int index = i;
-            if (i > 0) steps.getChildren().add(label("›", "divider-arrow"));
-            String title, sub;
-            if (i == 0) {
-                title = "Start    " + StageLabels.count(stage().opening().size(), "unit");
-                sub = "On entry";
-            } else {
-                var group = rows.get(i - 1);
-                int number = group.enemies().size();
-                total += number;
-                title = "Wave " + i + "    " + StageLabels.count(number, "unit");
-                String trigger = group.remaining() == 99 ? "Timer" :
-                        group.remaining() == 0 ? "On clear" : "Left ≤ " + group.remaining();
-                sub = trigger + "    " + group.delay() + " f";
-            }
-            var item = style(new VBox(5, label(title, "wave-title"), label(sub, "wave-rule")), "wave");
-            item.setMaxHeight(Region.USE_PREF_SIZE);
-            if (wave == i) style(item, "selected");
-            item.setOnMouseClicked(e -> pickWave(index));
-            steps.getChildren().add(item);
-        }
+        int total = timeline.update(stage(), wave);
         enemyCount.setText(total == 1 ? "1 enemy" : total + " enemies");
     }
 
@@ -471,7 +410,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     void pickWave(int index) {
         wave = index;
         unit = 0;
-        inspector.choose(false);
+        inspector.selectTab(false);
         refresh(false);
         if (sfw()) message(wave == 0 ? "Opening positions use world coordinates. Edit offsets in Enemies."
                 : "Reinforcement positions are assigned by the game.", false);
@@ -527,9 +466,9 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         int previous = project().stages().size();
         modify(() -> history.add(rowIndex, duplicate), false);
         if (previous < project().stages().size()) {
-            search.clear();
+            navigator.clearSearch();
             navigate(rowIndex + 1);
-            Platform.runLater(() -> entryScroll.setVvalue((double) rowIndex / Math.max(1, project().stages().size() - 1)));
+            navigator.reveal();
         }
     }
 
@@ -555,21 +494,23 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         updateOuter(false);
     }
 
-    void change(Consumer<StageEdit> update) {
-        modify(() -> {
+    boolean change(Consumer<StageEdit> update) {
+        return modify(() -> {
             var edit = new StageEdit(stage());
             update.accept(edit);
             history.replace(rowIndex, edit.freeze());
         }, false);
     }
 
-    private void modify(Runnable apply, boolean refit) {
+    private boolean modify(Runnable apply, boolean refit) {
         try {
             apply.run();
             refresh(refit);
+            return true;
         } catch (IllegalArgumentException ex) {
             message(errorText(ex), true);
             inspector.refresh();
+            return false;
         }
     }
 
@@ -593,19 +534,21 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         undo.setDisable(!history.canUndo());
         redo.setDisable(!history.canRedo());
         sceneTitle.setText(names.title(stage()));
-        sceneTitle.setTooltip(new Tooltip(names.briefing(stage()).replace("@n", "\n")));
-        slotLabel.setText("%03d".formatted(stage().slot() + (append ? 100 : 0)));
+        explain(sceneTitle, names.briefing(stage()).replace("@n", "\n"));
+        slotLabel.setText(StageNavigator.code(stage(), append()));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
-        mapButton.setTooltip(new Tooltip("Choose map · " + mapName(stage().mapId())));
+        explain(mapButton, "Choose map · " + mapName(stage().mapId()));
         rank.setText("Hell  " + stage().level());
-        list();
+        navigator.update(project(), rowIndex, names);
         timeline();
-        if (sfw()) {
+        checkPlacement();
+        boolean textOnly = sfw();
+        if (textOnly) {
             script.sync(stage());
             table.refresh();
-            return;
+        } else {
+            canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
         }
-        canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
         int nextMap = stage().mapId();
         if (library != null && currentMap != nextMap) {
             currentMap = nextMap;
@@ -618,9 +561,13 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                     var arena = data.map(nextMap);
                     var terrain = data.terrain(arena);
                     if (generation != loadId) return;
-                    var image = TerrainImage.render(data, arena, terrain);
+                    // SFW needs tile flags for placement, never a texture or preview.
+                    var image = textOnly ? null : TerrainImage.render(data, arena, terrain);
                     Platform.runLater(() -> {
-                        if (generation == loadId) canvas.artwork(terrain, image);
+                        if (generation == loadId) {
+                            if (!textOnly) canvas.artwork(terrain, image);
+                            checkPlacement();
+                        }
                     });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
@@ -647,9 +594,48 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         requestFocus();
         history.replace(rowIndex, result);
         wave = unit = 0;
-        inspector.choose(false);
+        inspector.selectTab(false);
         refresh(true);
         message("Applied script to the stage. Ctrl+Z undoes this edit.", false);
+        checkPlacement();
+    }
+
+    void placeOnMap(int id) {
+        var data = library;
+        var before = stage();
+        if (data == null) return;
+        submit("Looking for clear starting tiles…", () -> {
+            var terrain = data.terrain(data.map(id));
+            return FormationPlacement.suggest(id, terrain, before.opening());
+        }, point -> {
+            // A background search must never move a different stage or overwrite a newer draft.
+            if (stage() != before || library != data || editing) {
+                message("The stage changed. Choose the map again.", false);
+                return;
+            }
+            applyFormation(id, point);
+        });
+    }
+
+    void applyFormation(int id, FormationPlacement.Point point) {
+        boolean accepted = change(edit -> {
+            edit.mapId = id;
+            edit.centerX = point.x();
+            edit.centerY = point.y();
+        });
+        if (!accepted) return;
+        fitMap();
+        message("Formation moved · " + point.x() + ", " + point.y(), false);
+        checkPlacement();
+    }
+
+    private void checkPlacement() {
+        if (library == null) return;
+        var terrain = library.cachedTerrain(stage().mapId());
+        if (terrain == null) return;
+        String note = FormationPlacement.warning(terrain, stage());
+        if (!note.isEmpty()) message(note, true);
+        else if (status.getText().startsWith("Check tile flags")) message("Starting tiles are clear.", false);
     }
 
     void chooseMap() { files.chooseMap(); }
@@ -688,13 +674,13 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     void message(String text, boolean error) {
         status.setText(text == null ? "Operation failed" : text.replace("\n", "   "));
-        status.setTooltip(new Tooltip(status.getText()));
+        explain(status, status.getText());
         status.getStyleClass().remove("error");
         if (error) style(status, "error");
     }
 
     <T> void submit(String title, java.util.concurrent.Callable<T> action, Consumer<T> done) {
-        if (busy) return;
+        if (busy || worker.isShutdown()) return;
         busy = true;
         if (script != null) script.setDisable(true);
         export.setDisable(true);
@@ -703,9 +689,21 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         worker.submit(() -> {
             try {
                 T value = action.call();
-                Platform.runLater(() -> { idle(); done.accept(value); });
+                Platform.runLater(() -> {
+                    if (worker.isShutdown()) return;
+                    idle();
+                    try {
+                        done.accept(value);
+                    } catch (RuntimeException error) {
+                        message(errorText(error), true);
+                    }
+                });
             } catch (Exception ex) {
-                Platform.runLater(() -> { idle(); message(errorText(ex), true); });
+                Platform.runLater(() -> {
+                    if (worker.isShutdown()) return;
+                    idle();
+                    message(errorText(ex), true);
+                });
             }
         });
     }

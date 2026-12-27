@@ -56,6 +56,10 @@ class MainViewHellEditorInteractionTest {
         } catch (IllegalStateException ignored) {
             // toolkit already started
         }
+        // Closing the native package confirmation must not stop later JavaFX tests in the same JVM.
+        Platform.setImplicitExit(false);
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(GAME_BIN_DIR)
+                && Files.isDirectory(GAME_DAT_DIR) && Files.isDirectory(GAME_GRP_DIR), "Missing BSDX fixtures");
     }
 
     /**
@@ -63,10 +67,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeSupportsSelectionPreviewLookupEmbeddedEditorAndBackNavigation() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-ui");
         try {
             prepareFlatRoot(root);
@@ -177,10 +177,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeSaveFlowShowsModSourceAndPersistsAfterReload() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-save");
         try {
             prepareFlatRoot(root);
@@ -225,10 +221,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeShowsMapPreviewFallbackWhenPreviewPngIsMissing() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-mappreview-fallback");
         try {
             prepareFlatRoot(root);
@@ -256,10 +248,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeKeepsModOverrideAfterGuiReopen() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-reopen");
         try {
             prepareFlatRoot(root);
@@ -300,10 +288,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeSavesJapaneseMetadataUsingWindows31j() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-japanese-save");
         try {
             prepareFlatRoot(root);
@@ -357,10 +341,6 @@ class MainViewHellEditorInteractionTest {
      */
     @Test
     void hellEditorModeAutoLoadsSelectedScriptWithoutEagerModCopy() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-auto-load");
         try {
             prepareFlatRoot(root, "Hell100");
@@ -390,10 +370,6 @@ class MainViewHellEditorInteractionTest {
 
     @Test
     void hellEditorModeRestoresTreeSelectionWhenDirtyScriptSwitchIsCancelled() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-selection-cancel");
         try {
             prepareFlatRoot(root, "Hell100", "Hell101");
@@ -448,10 +424,6 @@ class MainViewHellEditorInteractionTest {
 
     @Test
     void hellEditorModeUsesUnifiedDirtyConfirmationForLeaveActions() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path rootA = Files.createTempDirectory("mainview-hell-editor-leave-a");
         Path rootB = Files.createTempDirectory("mainview-hell-editor-leave-b");
         try {
@@ -478,6 +450,17 @@ class MainViewHellEditorInteractionTest {
             onFxAndWait(() -> controller.getWorkspaceModeButton().fire());
             onFxAndWait(() -> Assertions.assertEquals(MainViewMode.HELL_SCRIPT_EDITOR, controller.getWorkspaceState().getMainViewMode().get()));
 
+            onFxAndWait(() -> {
+                // Programmatic navigation and a native close request must use the same draft guard.
+                controller.getWorkspaceState().getMainViewMode().set(MainViewMode.WORKSPACE);
+                Assertions.assertEquals(MainViewMode.HELL_SCRIPT_EDITOR, controller.getWorkspaceState().getMainViewMode().get());
+                Assertions.assertTrue(controller.getHellEditorModeButton().isSelected());
+                var event = new javafx.stage.WindowEvent(fixture.stage(), javafx.stage.WindowEvent.WINDOW_CLOSE_REQUEST);
+                fixture.stage().fireEvent(event);
+                Assertions.assertTrue(event.isConsumed());
+                Assertions.assertFalse(controller.getWorkspaceState().isClosed());
+            });
+
             onFxAndWait(() -> controller.getWorkspaceState().getInputDirectory().set(rootB));
             onFxAndWait(() -> Assertions.assertEquals(rootA, controller.getWorkspaceState().getInputDirectory().get()));
 
@@ -498,13 +481,10 @@ class MainViewHellEditorInteractionTest {
 
     @Test
     void hellEditorModePackagesModDirectoryAfterDirtyScriptIsHandled() throws Exception {
-        if (!Files.isDirectory(GAME_BIN_DIR) || !Files.isDirectory(GAME_DAT_DIR) || !Files.isDirectory(GAME_GRP_DIR)) {
-            return;
-        }
-
         Path root = Files.createTempDirectory("mainview-hell-editor-pack");
         try {
             prepareFlatRoot(root, "Hell100");
+            copyRequired(Files.createDirectory(root.resolve("mod")), root.resolve("HellConfig.dat"));
             UiFixture fixture = createMainView(root);
             MainViewController controller = fixture.controller();
 
@@ -546,7 +526,10 @@ class MainViewHellEditorInteractionTest {
                 controller.getPackageHellModButton().fire();
             });
 
-            Assertions.assertTrue(Files.exists(root.resolve("mod").resolve("pac").resolve("Update4.pac")));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (hellModeController.isPackaging() && System.nanoTime() < deadline) Thread.sleep(10);
+            Assertions.assertFalse(hellModeController.isPackaging());
+            Assertions.assertTrue(Files.isRegularFile(root.resolve("mod/pac/Update4.pac")));
 
         } finally {
             deleteRecursively(root);
@@ -583,6 +566,7 @@ class MainViewHellEditorInteractionTest {
             MainViewController controller = loader.getController();
             Stage stage = new Stage();
             stage.setScene(new Scene(rootNode, 1600, 980));
+            controller.configureWindow(stage);
             controllerRef.set(controller);
             stageRef.set(stage);
         });
@@ -657,9 +641,11 @@ class MainViewHellEditorInteractionTest {
      * 清理测试目录。
      */
     private void deleteRecursively(Path root) throws Exception {
-        Files.walk(root)
-                .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                .forEach(path -> path.toFile().delete());
+        try (var contents = Files.walk(root)) {
+            for (var item : contents.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(item);
+            }
+        }
     }
 
     /**

@@ -15,16 +15,15 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Locale;
@@ -51,13 +50,6 @@ public class HellMapPreviewChooser {
     private static final double IMAGE_FIT_WIDTH = 200.0;
     private static final double IMAGE_FIT_HEIGHT = 120.0;
     private static final int PREVIEW_LOADER_THREADS = 4;
-    private static final String TILE_BASE_STYLE =
-            "-fx-padding: 8; -fx-background-color: white; -fx-border-color: #d5d9e2; "
-                    + "-fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6;";
-    private static final String TILE_HOVER_STYLE =
-            "-fx-padding: 8; -fx-background-color: #f8fbff; -fx-border-color: #7fa7df; "
-                    + "-fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6;";
-
     private final HellEditorReferenceService referenceService;
 
     public HellMapPreviewChooser(HellEditorReferenceService referenceService) {
@@ -88,10 +80,10 @@ public class HellMapPreviewChooser {
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Choose Map Preview");
-        dialog.setHeaderText("Double-click a preview to use it for the current stage.");
-        resolveOwner(ownerNode).ifPresent(dialog::initOwner);
+        dialog.setHeaderText("Double-click a preview or press Enter to use it for the current stage.");
         dialog.getDialogPane().getButtonTypes().setAll(ButtonType.CANCEL);
         dialog.setResultConverter(buttonType -> null);
+        HellEditorUi.attach(dialog, resolveOwner(ownerNode).orElse(null));
 
         AtomicBoolean closed = new AtomicBoolean(false);
         AtomicReference<MapLookupEntry> chosenEntry = new AtomicReference<>();
@@ -101,50 +93,36 @@ public class HellMapPreviewChooser {
             thread.setDaemon(true);
             return thread;
         });
-        dialog.setOnHidden(event -> {
+        try {
+            TilePane tilePane = new TilePane();
+            tilePane.setPrefColumns(4);
+            tilePane.setHgap(14.0);
+            tilePane.setVgap(14.0);
+            tilePane.getStyleClass().add("hell-map-grid");
+            for (MapLookupEntry mapEntry : referenceData.getMapEntries()) {
+                tilePane.getChildren().add(buildTile(dialog, session, charset, mapEntry,
+                        previewLoader, closed, previewCache, chosenEntry));
+            }
+
+            ScrollPane scrollPane = new ScrollPane(tilePane);
+            scrollPane.setPrefSize(980, 680);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setPannable(true);
+            dialog.getDialogPane().setContent(scrollPane);
+            dialog.showAndWait();
+            return Optional.ofNullable(chosenEntry.get());
+        } finally {
+            // Also stop workers if creating or showing the dialog failed.
             closed.set(true);
             previewLoader.shutdownNow();
-        });
-
-        List<MapLookupEntry> previewEntries = referenceData.getMapEntries();
-        if (previewEntries.isEmpty()) {
-            return Optional.empty();
+            previewCache.clear();
         }
-
-        TilePane tilePane = new TilePane();
-        tilePane.setPrefColumns(4);
-        tilePane.setHgap(14.0);
-        tilePane.setVgap(14.0);
-        tilePane.setStyle("-fx-padding: 14; -fx-background-color: #eef1f6;");
-        for (MapLookupEntry mapEntry : previewEntries) {
-            tilePane.getChildren().add(buildTile(
-                    dialog,
-                    session,
-                    charset,
-                    mapEntry,
-                    previewLoader,
-                    closed,
-                    previewCache,
-                    chosenEntry
-            ));
-        }
-
-        ScrollPane scrollPane = new ScrollPane(tilePane);
-        scrollPane.setPrefWidth(980.0);
-        scrollPane.setPrefHeight(680.0);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPannable(true);
-        scrollPane.setStyle("-fx-background-color: transparent;");
-        dialog.getDialogPane().setContent(scrollPane);
-        dialog.showAndWait();
-        return Optional.ofNullable(chosenEntry.get());
     }
 
     /** Does not create the preview executor or resolve any artwork. */
     public Optional<MapLookupEntry> chooseText(Node owner, List<MapLookupEntry> entries) {
         var dialog = new Dialog<MapLookupEntry>();
         dialog.setTitle("Choose Map");
-        resolveOwner(owner).ifPresent(dialog::initOwner);
         var search = new TextField();
         search.setPromptText("Search by map number, name or resource");
         var list = new ListView<MapLookupEntry>();
@@ -165,9 +143,16 @@ public class HellMapPreviewChooser {
         var pane = dialog.getDialogPane();
         pane.setContent(new VBox(10, search, list));
         pane.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+        HellEditorUi.attach(dialog, resolveOwner(owner).orElse(null));
         var ok = (javafx.scene.control.Button) pane.lookupButton(ButtonType.OK);
         var selected = list.getSelectionModel().selectedItemProperty();
         ok.disableProperty().bind(selected.isNull());
+        list.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ENTER && !ok.isDisabled()) {
+                ok.fire();
+                e.consume();
+            }
+        });
         list.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) ok.fire();
         });
@@ -196,7 +181,7 @@ public class HellMapPreviewChooser {
         previewPane.setMaxHeight(TILE_PREVIEW_HEIGHT);
         previewPane.setMinWidth(TILE_WIDTH - 16.0);
         previewPane.setPrefWidth(TILE_WIDTH);
-        previewPane.setStyle("-fx-background-color: #f5f6f8; -fx-border-color: #b7bcc7; -fx-border-radius: 4; -fx-background-radius: 4;");
+        previewPane.getStyleClass().add("framed-pane");
         previewPane.getChildren().setAll(statusLabel("Loading preview..."));
         loadPreviewAsync(previewPane, session, charset, mapEntry, previewLoader, closed, previewCache);
 
@@ -206,7 +191,7 @@ public class HellMapPreviewChooser {
         title.setMinHeight(22.0);
         title.setPrefHeight(22.0);
         title.setTextOverrun(OverrunStyle.ELLIPSIS);
-        title.setStyle("-fx-font-weight: bold;");
+        title.getStyleClass().add("hell-map-title");
 
         Label resource = new Label(nullToEmpty(mapEntry.getGroupResourceName()));
         resource.setPrefWidth(TILE_WIDTH - 16.0);
@@ -215,7 +200,7 @@ public class HellMapPreviewChooser {
         resource.setPrefHeight(38.0);
         resource.setWrapText(true);
         resource.setTextOverrun(OverrunStyle.ELLIPSIS);
-        resource.setStyle("-fx-text-fill: #555555;");
+        resource.getStyleClass().add("pane-hint");
 
         VBox tile = new VBox(6.0, previewPane, title, resource);
         tile.setMinWidth(TILE_WIDTH);
@@ -224,13 +209,21 @@ public class HellMapPreviewChooser {
         tile.setMinHeight(TILE_HEIGHT);
         tile.setPrefHeight(TILE_HEIGHT);
         tile.setMaxHeight(TILE_HEIGHT);
-        tile.setStyle(TILE_BASE_STYLE);
-        tile.setOnMouseEntered(event -> tile.setStyle(TILE_HOVER_STYLE));
-        tile.setOnMouseExited(event -> tile.setStyle(TILE_BASE_STYLE));
+        tile.getStyleClass().add("hell-map-tile");
+        tile.setFocusTraversable(true);
+        tile.setAccessibleText(caption(mapEntry));
+        tile.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
+                chosenEntry.set(mapEntry);
+                dialog.close();
+                event.consume();
+            }
+        });
         tile.setOnMouseClicked(event -> {
             if (event.getButton() != MouseButton.PRIMARY) {
                 return;
             }
+            tile.requestFocus();
             if (event.getClickCount() >= 2) {
                 chosenEntry.set(mapEntry);
                 dialog.close();
@@ -283,7 +276,7 @@ public class HellMapPreviewChooser {
                     ? null
                     : referenceService.renderMapPreviewImage(session, charset, descriptor);
             if (preview != null) {
-                return new PreviewLoadResult(preview, null);
+                return new PreviewLoadResult(thumbnail(preview), null);
             }
             return new PreviewLoadResult(null, descriptor == null ? "No preview image." : descriptor.getStatusText());
         } catch (Exception ex) {
@@ -293,7 +286,7 @@ public class HellMapPreviewChooser {
 
     private Node buildPreviewNode(PreviewLoadResult result) {
         if (result != null && result.image() != null) {
-            ImageView imageView = new ImageView(toFxImage(result.image()));
+            ImageView imageView = new ImageView(HellEditorUi.preview(result.image()));
             imageView.setPreserveRatio(true);
             imageView.setFitWidth(IMAGE_FIT_WIDTH);
             imageView.setFitHeight(IMAGE_FIT_HEIGHT);
@@ -306,7 +299,7 @@ public class HellMapPreviewChooser {
     private Label statusLabel(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
-        label.setStyle("-fx-text-fill: #555555; -fx-padding: 8;");
+        label.getStyleClass().add("pane-hint");
         return label;
     }
 
@@ -321,15 +314,21 @@ public class HellMapPreviewChooser {
         return Optional.ofNullable(scene.getWindow());
     }
 
-    private Image toFxImage(BufferedImage image) {
-        WritableImage fxImage = new WritableImage(image.getWidth(), image.getHeight());
-        PixelWriter writer = fxImage.getPixelWriter();
-        for (int y = 0; y < image.getHeight(); y++) {
-            for (int x = 0; x < image.getWidth(); x++) {
-                writer.setArgb(x, y, image.getRGB(x, y));
-            }
+    /** Hold only display-size images in the per-dialog cache. Resize on a preview worker. */
+    private BufferedImage thumbnail(BufferedImage source) {
+        double scale = Math.min(IMAGE_FIT_WIDTH / source.getWidth(), IMAGE_FIT_HEIGHT / source.getHeight());
+        if (scale >= 1.0) return source;
+        int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        var result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        var graphics = result.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.drawImage(source, 0, 0, width, height, null);
+        } finally {
+            graphics.dispose();
         }
-        return fxImage;
+        return result;
     }
 
     private String nullToEmpty(String text) {

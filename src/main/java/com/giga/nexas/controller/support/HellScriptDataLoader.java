@@ -3,12 +3,13 @@ package com.giga.nexas.controller.support;
 import com.giga.nexas.controller.model.BsdxOverlayResourceSession;
 import com.giga.nexas.controller.model.HellStageDescriptor;
 import com.giga.nexas.controller.model.ResourceLayer;
-import com.giga.nexas.dto.ResponseDTO;
+import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.dat.Dat;
-import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,8 +26,6 @@ public class HellScriptDataLoader {
     private static final String HELL_BIN_FILE = "Hell.bin";
     private static final int HELL_BIN_STRING_OFFSET = 3;
 
-    private final BsdxBinService bsdxBinService = new BsdxBinService();
-
     /**
      * 基于覆盖会话加载 Hell 关卡列表。
      */
@@ -36,8 +35,9 @@ public class HellScriptDataLoader {
         Path hellBinPath = session.resolveReadPath(HELL_BIN_FILE)
                 .orElseThrow(() -> new IllegalStateException("Missing " + HELL_BIN_FILE));
 
-        Dat hellConfig = (Dat) parse(hellConfigPath, charset).getData();
-        Bin hellBin = (Bin) parse(hellBinPath, charset).getData();
+        Dat hellConfig = HellStageCompiler.parseMenu(hellConfigPath, charset);
+        // Only the dispatcher's string table is needed here. Load symbols when opening an editable script.
+        Bin hellBin = new BinParser().parse(Files.readAllBytes(hellBinPath), "hell", charset);
 
         List<HellStageDescriptor> result = new ArrayList<>();
         List<List<Object>> rows = hellConfig.getData();
@@ -70,16 +70,9 @@ public class HellScriptDataLoader {
     }
 
     /**
-     * 统一解析入口。
-     */
-    private ResponseDTO<?> parse(Path path, String charset) throws Exception {
-        return bsdxBinService.parse(path.toString(), charset);
-    }
-
-    /**
      * 从 `Hell.bin` 字符串表推导实际子脚本文件名。
      */
-    private String resolveStageScriptFileName(List<String> strings, int stageIndex) {
+    static String resolveStageScriptFileName(List<String> strings, int stageIndex) {
         int stringIndex = stageIndex + HELL_BIN_STRING_OFFSET;
         if (stringIndex < 0 || stringIndex >= strings.size()) {
             return null;
@@ -88,7 +81,14 @@ public class HellScriptDataLoader {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        return raw.toLowerCase(Locale.ROOT).endsWith(".bin") ? raw : raw + ".bin";
+        raw = raw.strip();
+        String file = raw.toLowerCase(Locale.ROOT).endsWith(".bin") ? raw : raw + ".bin";
+        // Never expose the symbol table or the dispatcher itself as an editable stage script.
+        if (file.contains("/") || file.contains("\\") || file.contains(":")
+                || "__GLOBAL.bin".equalsIgnoreCase(file) || HELL_BIN_FILE.equalsIgnoreCase(file)) {
+            return null;
+        }
+        return file;
     }
 
     /**

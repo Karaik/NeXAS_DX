@@ -5,68 +5,56 @@ import com.giga.nexas.controller.model.WorkspaceCategory;
 import com.giga.nexas.service.BfeBinService;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeMap;
 
-/**
- * 按引擎扩展名归档文件的扫描工具。
- */
+/** One level only. Reuse the directory walk's attributes and classify each file once. */
 public class DirectoryScanner {
+    private static final class Group {
+        private final List<Path> binary = new ArrayList<>();
+        private final List<Path> json = new ArrayList<>();
+    }
 
-    public List<WorkspaceCategory> scan(Path root, EngineType engineType) throws IOException {
-        Map<String, List<Path>> binaryMap = new ConcurrentHashMap<>();
-        Map<String, List<Path>> jsonMap = new ConcurrentHashMap<>();
-        Set<String> parseExts = engineType.getParseExtensions();
-
-        // 仅扫描根目录下的直接文件（非递归）
-        try (var stream = Files.list(root)) {
-            stream.filter(Files::isRegularFile).forEach(file -> {
+    public List<WorkspaceCategory> scan(Path root, EngineType engine) throws IOException {
+        if (!Files.isDirectory(root)) throw new NotDirectoryException(root.toString());
+        var groups = new TreeMap<String, Group>();
+        Files.walkFileTree(root, Set.of(), 1, new SimpleFileVisitor<>() {
+            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Scan cancelled");
+                if (!attrs.isRegularFile()) return FileVisitResult.CONTINUE;
                 String name = file.getFileName().toString();
-                String lower = name.toLowerCase(Locale.ROOT);
-                if (engineType == EngineType.BFE && !BfeBinService.supportsName(lower)) {
-                    return;
-                }
-
-                Optional<String> matchedBinary = parseExts.stream()
-                        .filter(ext -> lower.endsWith("." + ext))
-                        .findFirst();
-                if (matchedBinary.isPresent()) {
-                    binaryMap.computeIfAbsent(matchedBinary.get(), k -> new ArrayList<>()).add(file);
-                    return;
-                }
-
-                for (String ext : parseExts) {
-                    String suffix = "." + ext + ".json";
-                    if (lower.endsWith(suffix)) {
-                        jsonMap.computeIfAbsent(ext, k -> new ArrayList<>()).add(file);
-                        break;
-                    }
-                }
-            });
-        }
-
-        Set<String> allExts = new HashSet<>();
-        allExts.addAll(binaryMap.keySet());
-        allExts.addAll(jsonMap.keySet());
-
-        return allExts.stream()
-                .sorted()
-                .map(ext -> WorkspaceCategory.builder()
-                        .id(ext)
-                        .title(ext.toUpperCase(Locale.ROOT) + " files")
-                        .extension(ext)
-                        .binaryFiles(List.copyOf(binaryMap.getOrDefault(ext, List.of())))
-                        .jsonFiles(List.copyOf(jsonMap.getOrDefault(ext, List.of())))
-                        .canParse(engineType.getParseExtensions().contains(ext))
-                        .canGenerate(engineType.getGenerateExtensions().contains(ext))
-                        .build())
-                .collect(Collectors.toList());
+                boolean json = name.regionMatches(true, name.length() - 5, ".json", 0, 5);
+                int end = json ? name.length() - 5 : name.length();
+                int dot = name.lastIndexOf('.', end - 1);
+                if (dot <= 0 || dot + 1 == end) return FileVisitResult.CONTINUE;
+                String ext = name.substring(dot + 1, end).toLowerCase(Locale.ROOT);
+                if (!engine.getParseExtensions().contains(ext)) return FileVisitResult.CONTINUE;
+                if (engine == EngineType.BFE && !BfeBinService.supportsName(name)) return FileVisitResult.CONTINUE;
+                var group = groups.computeIfAbsent(ext, ignored -> new Group());
+                (json ? group.json : group.binary).add(file);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        var result = new ArrayList<WorkspaceCategory>(groups.size());
+        groups.forEach((ext, group) -> {
+            group.binary.sort(Comparator.naturalOrder());
+            group.json.sort(Comparator.naturalOrder());
+            result.add(WorkspaceCategory.builder().id(ext).title(ext.toUpperCase(Locale.ROOT) + " files")
+                    .extension(ext).binaryFiles(List.copyOf(group.binary)).jsonFiles(List.copyOf(group.json))
+                    .canParse(engine.getParseExtensions().contains(ext))
+                    .canGenerate(engine.getGenerateExtensions().contains(ext)).build());
+        });
+        return List.copyOf(result);
     }
 }
-

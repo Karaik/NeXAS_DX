@@ -16,7 +16,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 /** 关卡的可读工程文件。游戏脚本、PAC 和图片不进 JSON。 */
-public record StageProject(String name, List<HellStage> stages) {
+public record StageProject(String name, List<HellStage> stages, boolean append) {
+    public StageProject(String name, List<HellStage> stages) {
+        this(name, stages, true);
+    }
+
+    StageProject withStages(List<HellStage> rows) {
+        return new StageProject(name, rows, append);
+    }
+
     private static final int APPENDED_ROSTER = 2;
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
@@ -28,10 +36,16 @@ public record StageProject(String name, List<HellStage> stages) {
         stages = List.copyOf(stages);
     }
 
-    public static StageProject example() throws IOException {
+    private static StageProject sample;
+
+    public static synchronized StageProject example() throws IOException {
+        if (sample != null) return sample;
         try (var in = StageProject.class.getResourceAsStream("/stage/overdrive.json")) {
             if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
-            return decode(JSON.readTree(in));
+            // Jackson hands us mutable nested lists. Freeze them before sharing the bundled example.
+            var project = decode(JSON.readTree(in));
+            sample = project.withStages(project.stages().stream().map(stage -> new StageEdit(stage).freeze()).toList());
+            return sample;
         }
     }
 
@@ -47,6 +61,10 @@ public record StageProject(String name, List<HellStage> stages) {
         if (format != null && (!format.isInt() || format.intValue() != APPENDED_ROSTER)) {
             throw new IOException("Unsupported project roster version.");
         }
+        // Old JSON has no export mode. Opening it must never inherit "replace"
+        // from the previous window. PAC import has an unambiguous dispatch table.
+        if (!root.has("append")) root.put("append", true);
+        else if (!root.get("append").isBoolean()) throw new IOException("Expected a boolean append mode.");
         // Before enemy attack was editable the game used the unmodified base value.
         for (var stage : root.path("stages")) {
             if (format == null) {

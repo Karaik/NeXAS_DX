@@ -11,7 +11,7 @@ function pluginChoice(order,current,enabled,requested) {
 if(typeof module!=='undefined') module.exports={pluginChoice};
 
 let bgOption=null;
-function bgStageOption(sys,now) {
+function bgStageOption(sys,now,requested=backgroundPlan.quickExit==='on') {
   if(bgOption&&bgOption.done) return false;
   const setup=()=>bgHellMenuIs(0x100000000)&&bgU32(0xCA9904)===20;
   const menu=bgPointer(0xBE84A8);
@@ -28,7 +28,7 @@ function bgStageOption(sys,now) {
     stageAssert(bgPointer(0xBE8820).sub(bgPointer(0xBE881C)).toInt32()===307*80&&
        !start.isNull()&&end.sub(start).toInt32()===303*4,'Quick-exit DATs are not mounted');
     const order=Array.from({length:303},(_,i)=>start.add(4*i).readS32());
-    bgOption={order,requested:backgroundPlan.quickExit==='on',before:flag(0x8755AC),
+    bgOption={order,requested,before:flag(0x8755AC),
       overKiller:bgU32(0x875174),changed:false,closing:false,wait:38,deadline:now+30000};
     bgCommand(sys,cmd);
     return true;

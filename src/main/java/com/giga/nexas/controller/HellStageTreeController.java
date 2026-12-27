@@ -1,7 +1,6 @@
 package com.giga.nexas.controller;
 
 import com.giga.nexas.controller.model.HellStageDescriptor;
-import javafx.application.Platform;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 
@@ -62,16 +61,26 @@ public class HellStageTreeController {
             root.getChildren().add(new TreeItem<>(stage));
         }
 
-        stageTree.setShowRoot(false);
-        stageTree.setRoot(root);
-        if (!root.getChildren().isEmpty()) {
-            int selectedChildIndex = preferredIndex == null
-                    ? 0
-                    : Math.max(0, Math.min(preferredIndex, root.getChildren().size() - 1));
-            Platform.runLater(() -> applyConfirmedSelection(root.getChildren().get(selectedChildIndex), true));
-        } else {
-            lastConfirmedStageSelection = null;
-            selectionAppliedCallback.accept(null, false);
+        // 换根会同步清空 JavaFX 的选择。禁止临时空选项触发第二次确认或延迟覆盖新选择。
+        suppressStageSelectionListener = true;
+        try {
+            stageTree.setShowRoot(false);
+            stageTree.setRoot(root);
+        } finally {
+            suppressStageSelectionListener = false;
+        }
+        int index = Math.max(0, Math.min(preferredIndex == null ? 0 : preferredIndex, stages.size() - 1));
+        applyConfirmedSelection(stages.isEmpty() ? null : root.getChildren().get(index), true);
+    }
+
+    /** 保存后仅更新描述，不打断编辑器、滚动位置或正在确认的选择。 */
+    public void refreshDescriptors(List<HellStageDescriptor> stages) {
+        if (stages.size() != getStageCount()) {
+            throw new IllegalStateException("Stage count changed on disk. Reopen this folder to refresh the list.");
+        }
+        var children = stageTree.getRoot().getChildren();
+        for (int i = 0; i < stages.size(); i++) {
+            children.get(i).setValue(stages.get(i));
         }
     }
 
@@ -86,6 +95,7 @@ public class HellStageTreeController {
             suppressStageSelectionListener = false;
         }
         lastConfirmedStageSelection = item;
+        if (forceScriptReload && item != null) stageTree.scrollTo(stageTree.getRow(item));
 
         HellStageDescriptor stage = item == null ? null : item.getValue();
         selectionAppliedCallback.accept(stage, forceScriptReload);
@@ -95,15 +105,15 @@ public class HellStageTreeController {
      * 获取当前选中的关卡描述。
      */
     public HellStageDescriptor getSelectedStage() {
-        TreeItem<HellStageDescriptor> selected = stageTree.getSelectionModel().getSelectedItem();
-        return selected == null ? null : selected.getValue();
+        // selectedItem 在离开确认之前就指向新节点。草稿属于上次确认的节点。
+        return lastConfirmedStageSelection == null ? null : lastConfirmedStageSelection.getValue();
     }
 
     /**
      * 获取当前选中的树节点。
      */
     public TreeItem<HellStageDescriptor> getSelectedItem() {
-        return stageTree.getSelectionModel().getSelectedItem();
+        return lastConfirmedStageSelection;
     }
 
     /**
@@ -119,14 +129,19 @@ public class HellStageTreeController {
      */
     public void clear() {
         lastConfirmedStageSelection = null;
-        stageTree.setRoot(new TreeItem<>());
+        suppressStageSelectionListener = true;
+        try {
+            stageTree.setRoot(new TreeItem<>());
+        } finally {
+            suppressStageSelectionListener = false;
+        }
     }
 
     private void handleStageTreeSelectionChanged(
             TreeItem<HellStageDescriptor> oldItem,
             TreeItem<HellStageDescriptor> newItem
     ) {
-        if (suppressStageSelectionListener) {
+        if (suppressStageSelectionListener || newItem == lastConfirmedStageSelection) {
             return;
         }
         HellStageDescriptor nextStage = newItem == null ? null : newItem.getValue();

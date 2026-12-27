@@ -15,13 +15,14 @@
 | 修改 BHE 角色的定制代码，例如蒼 | `./tools/Invoke-ModPipeline.ps1 -From Sou` |
 | 从上次蒼的成品接入透 | `./tools/Invoke-ModPipeline.ps1 -From Tooru` |
 | 从 BFE 某批继续 | `./tools/Invoke-ModPipeline.ps1 -From Trio`、`-From Second`、`-From Eight` 或 `-From Neko` |
+| 强制重建四名 PS2 特典角色素材 | `./tools/Invoke-ModPipeline.ps1 -From Neko -RebuildAssets`。仍会拒绝覆盖手改的缓存。 |
 | 仅核对已有完整构建 | `python -B tools/bfe_delivery/verify_assembly.py` |
 
 选择起点时，以最早受影响的角色或公共表为准。JINKI V2 后依次为 Tsukuyomi、Yuri、Freja、Nagi、Misaki、Naoto、Katou、Wilhelm、Motoki、Sou，再接 Tooru、Trio、Second、Eight、Neko。每步都记录执行时间。同一次构建的 BHE 角色在新建的资源目录内按顺序叠加，保留两次资源验收。独立移植仍使用独立输出目录。
 
 指定 BHE 角色时仍会运行 JINKI V2。首次指定 Yuri 至 Sou 中的一名角色会在进入该角色前建立一份 `resume.zip`，下次选择同一起点即可复用。续接点保存前序资源、EXE、语音和公共动作索引、菜单与验收范围。它只存在于受管批次内，下一次成功构建会回收上次批次。切换角色、代码或仓库内上游输入不匹配时会重建前缀。更换外部媒体库或公共输入后用默认入口完整构建。指定后段 BFE 批次时复用之前的构建回执，缺少前序批次会自动补齐。已有但损坏的回执会报错。
 
-透、Trio 和 Second 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source/README.md#构建顺序)重新生成涉及的动作表。Eight 从原盘重建两台利维坦，Neko 校验或重建四名 PS2 特典角色的专用缓存。最后一段同时生成 127 ID 的 EXE、角色资源和关卡输入。
+透、Trio 和 Second 的动作源文件有变更时，先按照[动作构建顺序](../bfe_source/README.md#构建顺序)重新生成涉及的动作表。Eight 从原盘重建两台利维坦，Neko 校验或重建四名 PS2 特典角色的专用缓存。缓存键包含实际使用的光盘资源包、模型、转换脚本、Java 编解码器字节码与依赖、媒体工具及音效输入。改动界面不会使这批素材失效。转换时锁定本轮缓存，核对输入没有漂移后才替换。最后一段同时生成 127 ID 的 EXE、角色资源和关卡输入。
 
 `-VerifyInstalled` 按实际加载顺序，对照新构建的全量 03、累计 05 与已安装分层包的全部有效成员，逐个核对名称和解压后的字节。它同时核对 EXE、已安装配置、透的两个独立声组及现有六件 ZIP。需要改变游戏内容时可省去这个开关。封包本身始终要通过逐项解压比对。
 

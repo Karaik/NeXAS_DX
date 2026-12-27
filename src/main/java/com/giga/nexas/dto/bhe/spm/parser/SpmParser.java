@@ -2,11 +2,12 @@ package com.giga.nexas.dto.bhe.spm.parser;
 
 import com.giga.nexas.dto.bhe.spm.Spm;
 import com.giga.nexas.dto.bhe.BheParser;
-import com.giga.nexas.dto.bhe.spm.hitbox.DefaultHitArea;
 import com.giga.nexas.dto.bhe.spm.hitbox.HitBoxFactory;
 import com.giga.nexas.io.BinaryReader;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,27 +16,34 @@ import java.util.List;
  */
 public class SpmParser implements BheParser<Spm> {
 
-//    private static final String SPM_VERSION_202 = "SPM VER-2.02";
-//    private static String currentVersion;
-
     @Override
     public String supportExtension() {
         return "spm";
     }
 
+    /** Preserve opaque records only for native exports. The MOD remaps pages and writes its own tables. */
+    public Spm parseForWorkspace(Path input, String charset) throws IOException {
+        Spm spm = read(Files.readAllBytes(input), charset, true);
+        spm.setExtensionName(supportExtension());
+        return spm;
+    }
+
     @Override
     public Spm parse(byte[] data, String filename, String charset) throws IOException {
+        return read(data, charset, false);
+    }
+
+    private Spm read(byte[] data, String charset, boolean workspace) throws IOException {
         BinaryReader reader = new BinaryReader(data, charset);
         Spm spm = new Spm();
 
         spm.setSpmVersion(reader.readNullTerminatedString());
-//        currentVersion = spm.getSpmVersion();
 
         spm.setNumPageData(reader.readInt());
 
         List<Spm.SPMPageData> pageDataList = new ArrayList<>();
         for (int i = 0; i < spm.getNumPageData(); i++) {
-            pageDataList.add(parsePageData(reader));
+            pageDataList.add(parsePageData(reader, workspace));
         }
         spm.setPageData(pageDataList);
 
@@ -55,11 +63,12 @@ public class SpmParser implements BheParser<Spm> {
             animDataList.add(parseAnimData(reader, spm.getPatPageNum()));
         }
         spm.setAnimData(animDataList);
+        if (workspace && reader.hasRemaining()) spm.setTrailingData(reader.readBytes(reader.remaining()));
 
         return spm;
     }
 
-    private Spm.SPMPageData parsePageData(BinaryReader reader) throws IOException {
+    private Spm.SPMPageData parsePageData(BinaryReader reader, boolean workspace) throws IOException {
         Spm.SPMPageData page = new Spm.SPMPageData();
         page.setNumChipData(reader.readInt());
         page.setPageWidth(reader.readInt());
@@ -70,15 +79,10 @@ public class SpmParser implements BheParser<Spm> {
         page.setRotateCenterY(reader.readInt());
         page.setHitFlag(reader.readInt() & 0xFFFFFFFFL);
 
-        // SPM2.02
-//        if (SPM_VERSION_202.equals(currentVersion)) {
-//            page.setUnk3(reader.readByte());
-//        }
-
         List<Spm.SPMHitArea> hitRects = new ArrayList<>();
         for (int i = 0; i < 32; i++) {
             if (((1L << (i & 31)) & page.getHitFlag()) != 0L) {
-                hitRects.add(parseHitArea(reader));
+                hitRects.add(parseHitArea(reader, workspace));
             }
         }
         page.setHitRects(hitRects);
@@ -101,20 +105,18 @@ public class SpmParser implements BheParser<Spm> {
         return rect;
     }
 
-    private Spm.SPMHitArea parseHitArea(BinaryReader reader) throws IOException {
+    private Spm.SPMHitArea parseHitArea(BinaryReader reader, boolean workspace) throws IOException {
         short id = reader.readShort();
         short typeId = reader.readShort();
 
         Spm.SPMHitArea shapeObj = HitBoxFactory.createShapeObj(typeId);
-        shapeObj.setId(id);
-        shapeObj.setShapeType(typeId);
-
-        if (typeId!=0) {
-            shapeObj.readInfo(reader);
-        } else {
-            shapeObj = new DefaultHitArea();
-            shapeObj.readInfo(reader);
+        // Type zero used to lose both words. Native JSON requires the discriminator
+        // to reconstruct DefaultHitArea. Keep the donor representation unchanged.
+        if (workspace || typeId != 0) {
+            shapeObj.setId(id);
+            shapeObj.setShapeType(typeId);
         }
+        shapeObj.readInfo(reader);
 
         return shapeObj;
     }
@@ -127,11 +129,6 @@ public class SpmParser implements BheParser<Spm> {
         chipData.setChipHeight(reader.readInt());
         chipData.setSrcRect(parseRect(reader));
         chipData.setDrawOption(reader.readInt() & 0xFFFFFFFFL);
-
-        // SPM2.02
-//        if (SPM_VERSION_202.equals(currentVersion)) {
-//            chipData.setUnk5(reader.readByte());
-//        }
 
         chipData.setDrawOptionValue(reader.readInt() & 0xFFFFFFFFL);
         chipData.setOption(reader.readInt());

@@ -1,0 +1,174 @@
+{
+  "scope": "Interrupted equipment check on the same installed EXE and 05 as final-stages.json. This is not a full successful batch. Earlier campaigns are separate.",
+  "exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+  "patch": "f0bec432a432303e21d01fe13c20b9ce96aa6f351711df798f996967c60043d9",
+  "casePrefix": "frida-background-nx1-final-menu-",
+  "plannedSlots": 1028,
+  "matchedStarts": 479,
+  "ready": 471,
+  "persistentWithNextStart": 8,
+  "notVerified": 549,
+  "actorColumns": [
+    "id",
+    "matchedStarts",
+    "ready",
+    "manifestSha256"
+  ],
+  "completedSessions": [
+    [
+      103,
+      22,
+      22,
+      "09b284b4d252225cf7843c9a92c2101f2ca24c68b1ff79eaefb277096b291bb3"
+    ],
+    [
+      104,
+      25,
+      25,
+      "4e7a7443216c5a771f4825a3ce96dc203efbe33385822334c9f7fd50b2d07227"
+    ],
+    [
+      105,
+      21,
+      20,
+      "cb0964344c3c46282e5edd3ead0aaac3824d994e9b84a0e95be192d30dd46cba"
+    ],
+    [
+      106,
+      23,
+      23,
+      "c2168595e041aa9faf43e280fb7fbed1ab5c003a1c07c72609cbd60255b8c230"
+    ],
+    [
+      107,
+      24,
+      23,
+      "645434e1a5037452d7f324cd1444426da69ca548030e51694d163d488a4869b3"
+    ],
+    [
+      108,
+      27,
+      25,
+      "d9fe538288a9db8643caa688a81bfc7251aad0ced720a30c618a4b79ba7cfbaa"
+    ],
+    [
+      109,
+      26,
+      26,
+      "b19399bf9149cb8be3c448f41f7774df4d5a71ded6b58ea491dfccdb218ad36d"
+    ],
+    [
+      110,
+      26,
+      26,
+      "e144bc8f31ef93d305d26174aca0b52442231c07a9653c6186cc9277693df863"
+    ],
+    [
+      111,
+      23,
+      22,
+      "377d9413bd91116a139add2fcc953dbda3b6c3a4175ec476633ce9aa9e3508cd"
+    ],
+    [
+      112,
+      23,
+      22,
+      "283ac94bc4ca0ee357092adce0376040ac970ced43fc8101acec93eb25041cd5"
+    ],
+    [
+      113,
+      153,
+      151,
+      "ed7ac97e4a5e34d12cbaa5ff771f4fca3e50090b8f91446fcf972ac73f72ea94"
+    ],
+    [
+      114,
+      86,
+      86,
+      "778de6a3017b1452105bf9afc33a25d7a30b89f5490321b2d13b153bb319f456"
+    ]
+  ],
+  "persistentColumns": [
+    "id",
+    "weapon",
+    "followingWeapon",
+    "observedActions"
+  ],
+  "persistentObjects": [
+    [
+      105,
+      16,
+      17,
+      {
+        "5:330": 1
+      }
+    ],
+    [
+      107,
+      4,
+      5,
+      {
+        "3:135": 4
+      }
+    ],
+    [
+      108,
+      12,
+      13,
+      {
+        "5:485": 10
+      }
+    ],
+    [
+      108,
+      17,
+      18,
+      {
+        "5:496": 1
+      }
+    ],
+    [
+      111,
+      5,
+      6,
+      {
+        "3:133": 1
+      }
+    ],
+    [
+      112,
+      5,
+      6,
+      {
+        "2:273": 2,
+        "7:372": 8
+      }
+    ],
+    [
+      113,
+      121,
+      122,
+      {
+        "3:107": 6
+      }
+    ],
+    [
+      113,
+      122,
+      123,
+      {
+        "3:143": 1,
+        "4:256": 1
+      }
+    ]
+  ],
+  "interruption": {
+    "actor": 115,
+    "lastReportedStage": "boot",
+    "observedWeaponStarts": 0,
+    "shutdownRequestsLogged": 2707,
+    "batchExitConfirmed": false,
+    "stateFile": "Unreadable after an unexpected Windows restart. No actor from 115 to 126 is counted as a pass.",
+    "attribution": "Not established. No weapon had started in this case."
+  }
+}

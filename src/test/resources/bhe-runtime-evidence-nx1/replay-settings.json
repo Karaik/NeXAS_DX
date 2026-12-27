@@ -1,0 +1,58 @@
+{
+  "scope": "Pre-rating 127-unit build, menu 125. Game-written files in private Save. No trainer inputs or external save changes.",
+  "exe": "886c0eba394bfb6cf7494cb9deb0abcbd9b9fba40df846635a652acb71a3a098",
+  "mod05": "9ebe968bfc4f9800ddb45b291b22332c991b8c6df68e527c8d945a15043b7b9f",
+  "seedBytes": 2732,
+  "equipmentOffset": 1260,
+  "exitTagOffset": 2728,
+  "results": [
+    {
+      "menu": 125,
+      "recorded": true,
+      "playbackSetting": false,
+      "menuPreference": false,
+      "privateSaveOnDisk": false,
+      "tag": "0x4e580104",
+      "zero": 1365,
+      "exitLive": 1395,
+      "exitReplay": 1395,
+      "replaySha256": "3f39da66a2bb5214aeb2d51733ffdd5fabe2ee457f8aa0cef8f50bbb45911d20",
+      "originalSaveUnchanged": true,
+      "privateCopiesRemoved": 31,
+      "sessionManifest": "d331b9bc46fec9000cde1a2a5f676502a09c3209fcdccca04a759fed2a45533f"
+    },
+    {
+      "menu": 125,
+      "recorded": false,
+      "playbackSetting": true,
+      "menuPreference": true,
+      "privateSaveOnDisk": true,
+      "tag": "0x4e580100",
+      "zero": 1754,
+      "exitLive": 1938,
+      "exitReplay": 1938,
+      "replaySha256": "40f3bcf14e969352d3c803d140b2bd13b5d9e1ccc240ffa54390a08056d233ca",
+      "originalSaveUnchanged": true,
+      "privateCopiesRemoved": 31,
+      "sessionManifest": "2c38adcce94d90ad141d4b5befe7545cc4b01cc13279eeab649c4e33d0fe833c"
+    }
+  ],
+  "nativePresetCheck": {
+    "actors": [
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112
+    ],
+    "set": 20,
+    "slotsCompared": 140,
+    "verifiedInEachCase": true,
+    "originalFileModified": false
+  }
+}

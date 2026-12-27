@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<!-- Loaded once on first use, with the same window and session as the workspace. -->
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:id="hellContent">
+    <fx:define>
+        <ScrollPane fx:id="enemyScroll" fitToWidth="true" hbarPolicy="NEVER">
+            <VBox styleClass="hell-form" spacing="10" minWidth="0">
+                <Label text="Enemy slots" styleClass="section-title"/>
+                <GridPane hgap="6" vgap="5" styleClass="slots">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="15"/>
+                        <ColumnConstraints prefWidth="54"/>
+                        <ColumnConstraints minWidth="44" hgrow="ALWAYS"/>
+                        <ColumnConstraints prefWidth="54"/>
+                    </columnConstraints>
+                    <Label text="#" styleClass="hint"/>
+                    <Label text="ID" styleClass="hint" GridPane.columnIndex="1"/>
+                    <Label text="Unit" styleClass="hint" GridPane.columnIndex="2"/>
+                    <Label text="Count" styleClass="hint" GridPane.columnIndex="3"/>
+                    <Label text="0" GridPane.rowIndex="1"/>
+                    <TextField fx:id="hellEnemyType0Field" accessibleText="Enemy ID for slot 0" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <Label fx:id="hellEnemyType0NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                    <TextField fx:id="hellEnemyCount0Field" accessibleText="Enemy count for slot 0" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                    <Label text="1" GridPane.rowIndex="2"/>
+                    <TextField fx:id="hellEnemyType1Field" accessibleText="Enemy ID for slot 1" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label fx:id="hellEnemyType1NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                    <TextField fx:id="hellEnemyCount1Field" accessibleText="Enemy count for slot 1" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+                    <Label text="2" GridPane.rowIndex="3"/>
+                    <TextField fx:id="hellEnemyType2Field" accessibleText="Enemy ID for slot 2" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <Label fx:id="hellEnemyType2NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                    <TextField fx:id="hellEnemyCount2Field" accessibleText="Enemy count for slot 2" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+                    <Label text="3" GridPane.rowIndex="4"/>
+                    <TextField fx:id="hellEnemyType3Field" accessibleText="Enemy ID for slot 3" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                    <Label fx:id="hellEnemyType3NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+                    <TextField fx:id="hellEnemyCount3Field" accessibleText="Enemy count for slot 3" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
+                    <Label text="4" GridPane.rowIndex="5"/>
+                    <TextField fx:id="hellEnemyType4Field" accessibleText="Enemy ID for slot 4" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                    <Label fx:id="hellEnemyType4NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+                    <TextField fx:id="hellEnemyCount4Field" accessibleText="Enemy count for slot 4" GridPane.columnIndex="3" GridPane.rowIndex="5"/>
+                    <Label text="5" GridPane.rowIndex="6"/>
+                    <TextField fx:id="hellEnemyType5Field" accessibleText="Enemy ID for slot 5" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                    <Label fx:id="hellEnemyType5NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="6"/>
+                    <TextField fx:id="hellEnemyCount5Field" accessibleText="Enemy count for slot 5" GridPane.columnIndex="3" GridPane.rowIndex="6"/>
+                    <Label text="6" GridPane.rowIndex="7"/>
+                    <TextField fx:id="hellEnemyType6Field" accessibleText="Enemy ID for slot 6" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+                    <Label fx:id="hellEnemyType6NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="7"/>
+                    <TextField fx:id="hellEnemyCount6Field" accessibleText="Enemy count for slot 6" GridPane.columnIndex="3" GridPane.rowIndex="7"/>
+                    <Label text="7" GridPane.rowIndex="8"/>
+                    <TextField fx:id="hellEnemyType7Field" accessibleText="Enemy ID for slot 7" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+                    <Label fx:id="hellEnemyType7NameLabel" minWidth="0" GridPane.columnIndex="2" GridPane.rowIndex="8"/>
+                    <TextField fx:id="hellEnemyCount7Field" accessibleText="Enemy count for slot 7" GridPane.columnIndex="3" GridPane.rowIndex="8"/>
+                </GridPane>
+                <Separator/>
+                <Label text="Unit lookup" styleClass="section-title"/>
+                <TextField fx:id="hellMekaLookupFilterField" promptText="ID, name, code or file" accessibleText="Filter units"/>
+                <Label fx:id="hellMekaLookupHintLabel" styleClass="hint" wrapText="true"/>
+                <TableView fx:id="hellMekaLookupTable" minWidth="0" prefHeight="288" minHeight="175" accessibleText="Unit lookup"/>
+            </VBox>
+        </ScrollPane>
+    </fx:define>
+    <top>
+        <HBox spacing="16" alignment="CENTER_LEFT" styleClass="hell-session">
+            <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="0">
+                <Label fx:id="hellSessionRootLabel" text="Root" styleClass="path" minWidth="0" textOverrun="CENTER_ELLIPSIS"/>
+                <Label fx:id="hellSessionModLabel" text="Mod" styleClass="path" minWidth="0" textOverrun="CENTER_ELLIPSIS"/>
+                <Label fx:id="hellEditorStatusLabel" text="Choose a BSDX directory in Workspace." minWidth="0"/>
+            </VBox>
+            <Button fx:id="packageHellModButton" text="Package Update4.pac" styleClass="primary" minWidth="-Infinity">
+                <tooltip><Tooltip text="Package the current mod folder as Update4.pac"/></tooltip>
+            </Button>
+        </HBox>
+    </top>
+    <center>
+        <SplitPane dividerPositions="0.213,0.555">
+            <VBox styleClass="navigation" spacing="9" prefWidth="250" minWidth="187">
+                <Label text="Hell stages" styleClass="section-title"/>
+                <TreeView fx:id="hellStageTree" VBox.vgrow="ALWAYS" minHeight="42" minWidth="0" accessibleText="Hell stages"/>
+                <Separator/>
+                <Label text="Append a stage" styleClass="section-title"/>
+                <Label text="Copy from" styleClass="hint"/>
+                <Label fx:id="hellAppendBlueprintLabel" text="Select a stage first." minWidth="0" maxWidth="Infinity"/>
+                <TextField fx:id="hellAppendTitleField" promptText="New stage title" accessibleText="New stage title" minWidth="0"/>
+                <Label fx:id="hellAppendScriptHintLabel" styleClass="hint" minWidth="0" wrapText="true"/>
+                <Button fx:id="appendHellStageButton" text="Append to mod" maxWidth="Infinity"/>
+            </VBox>
+            <BorderPane fx:id="hellDetails" minWidth="284" styleClass="hell-details">
+                <top>
+                    <HBox spacing="5" alignment="CENTER_LEFT" styleClass="pane-toolbar">
+                        <HBox styleClass="mode-tabs" spacing="1">
+                            <ToggleButton fx:id="hellDetailsTab" text="Stage" selected="true"/>
+                            <ToggleButton fx:id="hellEnemiesTab" text="Enemies"/>
+                        </HBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="saveHellMetadataButton" text="Save Metadata">
+                            <tooltip><Tooltip text="Write stage details to mod/HellConfig.dat"/></tooltip>
+                        </Button>
+                    </HBox>
+                </top>
+                <center>
+                    <ScrollPane fx:id="detailsScroll" fitToWidth="true" hbarPolicy="NEVER">
+                        <VBox styleClass="hell-form" spacing="10" minWidth="0">
+                            <VBox spacing="4">
+                                <Label text="In-game title" styleClass="hint"/>
+                                <TextField fx:id="hellStageTitleField" accessibleText="Stage title"/>
+                                <Label fx:id="hellStageScriptLabel" text="-" wrapText="true"/>
+                                <Label fx:id="hellStageLayerLabel" text="-" styleClass="hint" wrapText="true"/>
+                            </VBox>
+                            <GridPane hgap="12" vgap="5">
+                                <columnConstraints>
+                                    <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                                    <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                                </columnConstraints>
+                                <Label text="Hell level" styleClass="hint"/>
+                                <Label text="Shop" styleClass="hint" GridPane.columnIndex="1"/>
+                                <TextField fx:id="hellStageHellLevelField" accessibleText="Hell level" GridPane.rowIndex="1"/>
+                                <TextField fx:id="hellStageShopField" accessibleText="Shop" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                <Label text="Portrait" styleClass="hint" GridPane.rowIndex="2"/>
+                                <Label text="Balloon" styleClass="hint" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                                <TextField fx:id="hellStagePortraitField" accessibleText="Portrait" GridPane.rowIndex="3"/>
+                                <TextField fx:id="hellStageBalloonField" accessibleText="Balloon" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                            </GridPane>
+                            <VBox spacing="4">
+                                <Label text="Description" styleClass="hint"/>
+                                <TextArea fx:id="hellStageDescriptionArea" wrapText="true" prefRowCount="4" minHeight="82" accessibleText="Stage description"/>
+                            </VBox>
+                            <Separator/>
+                            <HBox alignment="CENTER_LEFT" spacing="7">
+                                <Label text="Map" styleClass="section-title"/>
+                                <TextField fx:id="hellStageMapField" prefWidth="70" minWidth="46" accessibleText="Map ID"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="chooseHellMapButton" text="Choose Map…">
+                                    <tooltip><Tooltip text="Browse the map list or double-click the preview"/></tooltip>
+                                </Button>
+                            </HBox>
+                            <VBox spacing="3">
+                                <Label fx:id="hellMapNameLabel" text="-" wrapText="true"/>
+                                <Label fx:id="hellMapResourceLabel" text="-" styleClass="hint" wrapText="true"/>
+                            </VBox>
+                            <StackPane minHeight="320" prefHeight="320" minWidth="0" styleClass="framed-pane">
+                                <ImageView fx:id="hellMapPreviewImageView" preserveRatio="true" managed="false" visible="false"/>
+                                <Label fx:id="hellMapPreviewStatusLabel" wrapText="true" styleClass="pane-hint"/>
+                            </StackPane>
+                        </VBox>
+                    </ScrollPane>
+                </center>
+            </BorderPane>
+            <VBox styleClass="hell-script" spacing="0" minWidth="366">
+                <HBox spacing="6" alignment="CENTER_LEFT" styleClass="pane-toolbar">
+                    <Label text="Stage script" styleClass="section-title"/>
+                    <Pane HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="openSelectedHellScriptButton" text="Reload script">
+                        <tooltip><Tooltip text="Reopen the selected script after handling any edits"/></tooltip>
+                    </Button>
+                </HBox>
+                <StackPane fx:id="hellScriptEditorHost" VBox.vgrow="ALWAYS" minHeight="0" minWidth="0">
+                    <Label fx:id="hellScriptEditorPlaceholderLabel" text="Select a stage to edit its script." wrapText="true" styleClass="pane-hint"/>
+                </StackPane>
+            </VBox>
+        </SplitPane>
+    </center>
+</BorderPane>

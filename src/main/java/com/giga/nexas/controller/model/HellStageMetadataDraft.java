@@ -67,6 +67,6 @@ public class HellStageMetadataDraft {
                 values.set(i, source.get(i));
             }
         }
-        return List.copyOf(values);
+        return Collections.unmodifiableList(values);
     }
 }

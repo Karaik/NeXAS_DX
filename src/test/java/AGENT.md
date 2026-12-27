@@ -17,6 +17,7 @@
 | 交接和回收 | `ModPipelinePlanTest,BheCheckpointTest,InventoryDigestsTest,ManagedPlayableBuildTest` |
 | 原生 PAC 与解压验证 | `PacUtilExecutionTest,PacDeliveryVerifierTest` |
 | 完成五段后 | `EightPlayerIntegrationTest,GenhaV2MediaTest,MenuOutlinesTest,NamedModPacksTest,AkaoEnhancementTest,AppendedRosterTest,LeviathanBossTest,QuickExitPluginTest` |
+| 桌面窗口与打包 | 见[独立桌面流程](../../../tools/desktop_checks/README.md)和[定向回归清单](../resources/desktop-v1.5.0/checks.json)。使用隔离偏好和临时目录，`NEXAS_WORKSPACE_FULL_SPM=1` 启用完整 SPM 样本。 |
 | 追加地狱关卡、AI 与关卡工坊 | `HellStageCompilerTest,OverdriveTest,HellPilotAiTest,StudioTest`，实机范围与原生菜单见[Stage Studio](../../../docs/stage-studio.md) |
 | 游戏内动作验收 | [后台测试说明](../../../tools/bhe_background_test/README.md)，使用隔离存档和受管进程 |
 

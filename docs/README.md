@@ -4,17 +4,18 @@
 
 ## 先选一件要做的事
 
-**按图找控件**　[01–10 主界面](stage-studio.md#主界面) · [11–22 编队与数值](stage-studio.md#编队与数值) · [23–25 选图](stage-studio.md#选择地图) · [26–36 伪代码](stage-studio.md#两种伪代码) · [37–39 导出](stage-studio.md#导出与安装) · [40–49 纯文字模式](sfw.md#工坊操作) · [50 明暗主题](stage-studio.md#主界面)
+**按图找控件**　[01–10 主界面](stage-studio.md#主界面) · [11–22 编队与数值](stage-studio.md#编队与数值) · [23–25 选图](stage-studio.md#选择地图) · [26–36 伪代码](stage-studio.md#两种伪代码) · [37–39 导出](stage-studio.md#导出与安装) · [40–49 纯文字模式](sfw.md#工坊操作) · [50 明暗主题](stage-studio.md#主界面) · [58–60 配装](stage-studio.md#推荐配装) · [61–63 兼容性](stage-studio.md#兼容性检查)
 
 **游戏内操作**　[51–53 自机早期退场](project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) · [54–55 战斗小地图](project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图) · [56–57 选机翻页](project-deep-dive/bhe-playable-rework/玩家指南.md#两页选机) · [游戏内选机位置](project-deep-dive/bhe-playable-rework/玩家指南.md#选机位置图)
 
 | 目标 | 从这里开始 | 接着看 |
 | --- | --- | --- |
-| 导出一个文件，编辑后回写 | [Workspace 操作](workspace.md) | [引擎与 DTO](../src/main/java/com/giga/nexas/dto/AGENT.md) |
+| 比较桌面版改造前后 | [性能数据、截图和回归结果](desktop-performance.md) | [复现步骤](../tools/desktop_checks/README.md) |
+| 导出一个文件，编辑后回写 | [Workspace 操作与图解](workspace.md#第一次导出和回写) | [引擎与 DTO](../src/main/java/com/giga/nexas/dto/AGENT.md) |
 | 仅用文字和代码操作 | [SFW 模式与键盘操作](sfw.md) | [Windows 桌面版](https://github.com/Karaik/NeXAS_DX/releases/latest) |
 | 创建地狱关卡、调整敌方 AI | [Stage Studio 与追加的 50 关](stage-studio.md) | [工程 JSON](../src/main/resources/stage/overdrive.json) |
-| 修改原版脚本 | [打开关卡](workspace.md#hell-script) | [BIN 编辑器](bin-pseudo-editor.md) |
-| 启动试玩版、选机或换语音 | [玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md) | [角色实测与历史记录](project-deep-dive/bhe-playable-rework/README.md) |
+| 修改原版脚本 | [Hell Script 图解 01–11](workspace.md#hell-script) | [BIN 编辑器图解 01–06](bin-pseudo-editor.md#editing-a-script) |
+| 启动试玩版、翻页选机或设置推荐装备 | [玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md) | [角色实测与历史记录](project-deep-dive/bhe-playable-rework/README.md) |
 | 从本机素材构建或局部试改 | [素材准备](../tools/bfe_source/README.md) | [构建与交付](../tools/bfe_delivery/README.md) |
 | 核对构建、检查移植影响 | [性能和成品对照](project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md) | [隔离实机测试](../tools/bhe_background_test/README.md) |
 | 查找索引语义和历史证据 | [协议笔记](protocol-notes/index.md) | [分组与素材](../src/main/java/com/giga/nexas/dto/bsdx/grp/BsdxGrpCatalog.notes.md) |
@@ -28,7 +29,7 @@
 | [PowerShell](../tools/Invoke-ModPipeline.ps1) | 完整组装、选择起点、局部资源导出和候选生成 |
 | [Python 工具](../tools/bfe_delivery) | 已安装版成员提取、声组检查、成品对照与六件版 ZIP |
 
-`Workspace` 转换单个资源，`Hell Script` 操作旧版 `mod/pac/Update4.pac`，`Stage Studio` 读取本地游戏并导出带关卡的组合版 `05ModBfe.pac`。打开桌面程序无需运行角色移植。执行移植需要本地原版与外部素材，详见上表。
+`Workspace` 转换单个资源或批量处理，`Hell Script` 操作原生关卡的 `mod/pac/Update4.pac`，`Stage Studio` 读取本地游戏并导出带关卡的组合版 `05ModBfe.pac`。打开桌面程序无需运行角色移植。执行移植需要本地原版与外部素材，详见上表。
 
 ## 移植开发
 

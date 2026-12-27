@@ -31,6 +31,16 @@ class NekoInputTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from(">II", icon, 16), (64 + state * 8, 96))
         self.assertEqual(161, len(seen))
 
+    def test_specialties_survive_the_real_conversion(self):
+        data = json.loads((CACHE / "neko/actions/actions.json").read_bytes())["characters"]
+        rows = {name: actor["weapons"] for name, actor in data.items()}
+        for name, slot in (("shindou", 18), ("kiyoka", 54), ("hiyori", 60), ("fau", 19)):
+            self.assertLess(rows[name][slot]["heat"], max(w[slot]["heat"] for w in rows.values()))
+        self.assertGreater(rows["shindou"][18]["power"], rows["kiyoka"][18]["power"])
+        self.assertGreater(rows["fau"][20]["power"], rows["hiyori"][20]["power"])
+        self.assertEqual(len(set(tuple(w["heat"] for w in row) for row in rows.values())), 4)
+        self.assertFalse(any("レベル" in w["description"] for row in rows.values() for w in row))
+
     def test_complete_equipment_and_distinct_signature_actions(self):
         data = json.loads((CACHE / "neko/actions/actions.json").read_bytes())
         self.assertTrue(set(map(str, (460, 461, 462, 465, 468, 480, 481, 482, 483, 484, 485, 506, 507)))

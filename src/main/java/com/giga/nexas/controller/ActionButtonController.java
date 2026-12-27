@@ -3,25 +3,22 @@ package com.giga.nexas.controller;
 import com.giga.nexas.controller.model.*;
 import com.giga.nexas.service.engine.BinaryEngineAdapter;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.TreeItem;
 import lombok.RequiredArgsConstructor;
 
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
-/**
- * 负责执行操作按钮相关逻辑的控制器。
- */
+/** All workspace actions, including double clicks, use the same permission check and batch. */
 @RequiredArgsConstructor
 public class ActionButtonController {
 
@@ -30,374 +27,155 @@ public class ActionButtonController {
     private final BranchGridController gridController;
     private final Function<EngineType, BinaryEngineAdapter> adapterFactory;
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "nexas-batch-worker");
-        t.setDaemon(true);
-        return t;
-    });
+    private record Job(WorkspaceCategory category, BranchActionType type, Path file) {}
 
     public void bind() {
-        view.getActionButton().setOnAction(e -> runSelected());
-        view.getProcessAllButton().setOnAction(e -> runAll());
-        gridController.setActionHandler(this::handleCardRequest);
+        var selection = view.getTree().getSelectionModel().selectedItemProperty();
+        var action = view.getActionButton();
+        var all = view.getProcessAllButton();
+        action.disableProperty().bind(state.getUnavailable().or(Bindings.createBooleanBinding(
+                () -> selectedJobs().findAny().isEmpty(), selection, state.getCategories(), state.getEngineType())));
+        all.disableProperty().bind(state.getUnavailable().or(Bindings.createBooleanBinding(
+                () -> allJobs().findAny().isEmpty(), state.getCategories(), state.getEngineType())));
+
+        action.setOnAction(event -> start(selectedJobs().toList()));
+        all.setOnAction(event -> runAll());
+        gridController.setActionHandler((category, type, files) -> start(jobs(category, type, files).toList()));
     }
 
-    private void handleCardRequest(WorkspaceCategory category,
-                                   BranchActionType actionType,
-                                   List<Path> files) {
-        if ((files == null || files.isEmpty()) && category == null) {
-            logLater("Select a category or file to run.");
-            return;
-        }
-        if (files != null && !files.isEmpty()) {
-            runFileBatch(files, actionType);
-            return;
-        }
-        runCategoryBatch(List.of(category),
-                actionType == BranchActionType.PARSE,
-                actionType == BranchActionType.GENERATE);
+    private Stream<Job> selectedJobs() {
+        var item = view.getTree().getSelectionModel().getSelectedItem();
+        if (item == null || item.getValue() == null) return Stream.empty();
+        var node = item.getValue();
+        var group = node.getCategory();
+        if (group == null || !state.getCategories().contains(group)) return Stream.empty();
+        return switch (node.getKind()) {
+            case ROOT -> Stream.empty();
+            case CATEGORY -> categoryJobs(group);
+            case GROUP_BINARY -> jobs(group, BranchActionType.PARSE, null);
+            case GROUP_JSON -> jobs(group, BranchActionType.GENERATE, null);
+            case FILE_BINARY -> jobs(group, BranchActionType.PARSE, List.of(node.getFilePath()));
+            case FILE_JSON -> jobs(group, BranchActionType.GENERATE, List.of(node.getFilePath()));
+        };
     }
 
-    private void runSelected() {
-        TreeItem<WorkspaceTreeNode> selected = view.getTree().getSelectionModel().getSelectedItem();
-        if (selected == null || selected.getValue() == null) {
-            logLater("Select a category or file to run.");
-            return;
-        }
-        WorkspaceTreeNode node = selected.getValue();
-        WorkspaceCategory category = node.getCategory();
-        Path file = node.getFilePath();
-        WorkspaceNodeKind kind = node.getKind();
+    private Stream<Job> allJobs() {
+        return state.getCategories().stream().flatMap(this::categoryJobs);
+    }
 
-        switch (kind) {
-            case FILE_BINARY -> runSingleParse(category, file);
-            case FILE_JSON -> runSingleGenerate(category, file);
-            case GROUP_BINARY -> runCategoryBatch(List.of(category), true, false);
-            case GROUP_JSON -> runCategoryBatch(List.of(category), false, true);
-            case CATEGORY -> runCategoryBatch(List.of(category), true, true);
-            case ROOT -> logLater("Select a category or file to run.");
-        }
+    private Stream<Job> categoryJobs(WorkspaceCategory category) {
+        return Stream.concat(jobs(category, BranchActionType.PARSE, null),
+                jobs(category, BranchActionType.GENERATE, null));
+    }
+
+    private Stream<Job> jobs(WorkspaceCategory category, BranchActionType type, List<Path> selection) {
+        var engine = state.getEngineType().get();
+        boolean parse = type == BranchActionType.PARSE;
+        if (parse ? !category.isCanParse() : !category.isCanGenerate()) return Stream.empty();
+        var files = selection != null ? selection : parse ? category.getBinaryFiles() : category.getJsonFiles();
+        return files.stream().filter(file -> engine.supports(category, type, file))
+                .map(file -> new Job(category, type, file));
     }
 
     private void runAll() {
-        List<WorkspaceCategory> categories = new ArrayList<>(state.getCategories());
-        if (categories.isEmpty()) {
-            logLater("Nothing to process. Load a directory first.");
-            return;
-        }
-        int fileCount = categories.stream()
-                .mapToInt(c -> c.getBinaryFiles().size() + c.getJsonFiles().size())
-                .sum();
-        String confirmMessage = fileCount + " files across " + categories.size() + " categories will be processed.\n"
-                + "This may take some time for large directories.";
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, confirmMessage, ButtonType.OK, ButtonType.CANCEL);
-        confirm.setTitle("Run All");
-        confirm.setHeaderText("Run all files in the current input directory?");
-        if (view.getRoot().getScene() != null) {
-            confirm.initOwner(view.getRoot().getScene().getWindow());
-        }
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-            return;
-        }
-        runCategoryBatch(categories, true, true);
+        if (state.getUnavailable().get()) return;
+        var jobs = allJobs().toList();
+        if (jobs.isEmpty()) return;
+        int groups = (int) jobs.stream().map(Job::category).distinct().count();
+        if (confirmRunAll(jobs.size(), groups)) start(jobs);
     }
 
-    private void runCategoryBatch(List<WorkspaceCategory> categories, boolean runParse, boolean runGenerate) {
-        if (categories.isEmpty() || (!runParse && !runGenerate)) {
-            return;
-        }
-        BinaryEngineAdapter adapter = createAdapter();
-        String charset = resolveCharset();
-        Path inputRoot = state.getInputDirectory().get();
-        Path outputRoot = determineOutputRoot();
-
-        int totalOps = 0;
-        if (runParse) {
-            totalOps += categories.stream().mapToInt(c -> c.getBinaryFiles().size()).sum();
-        }
-        if (runGenerate) {
-            totalOps += categories.stream().mapToInt(c -> c.getJsonFiles().size()).sum();
-        }
-
-        if (totalOps == 0) {
-            initializeProgress(0);
-            logLater("No files matched the selected actions.");
-            return;
-        }
-
-        final int totalTasks = totalOps;
-        initializeProgress(totalTasks);
-        AtomicInteger completed = new AtomicInteger();
-        String label = buildLabel(runParse && runGenerate ? "Data batch" : (runParse ? "Parse" : "Generate"), categories.size());
-        runAsync(label, true, () -> {
-            BatchStats parseStats = new BatchStats();
-            BatchStats generateStats = new BatchStats();
-
-            for (WorkspaceCategory category : categories) {
-                if (runParse && category.isCanParse()) {
-                    parseCategory(adapter, category, inputRoot, outputRoot, charset, parseStats, completed, totalTasks);
-                }
-                if (runGenerate && category.isCanGenerate()) {
-                    generateCategory(adapter, category, inputRoot, outputRoot, charset, generateStats, completed, totalTasks);
-                }
-            }
-
-            if (runParse) {
-                logLater(summaryText("Parse", parseStats));
-                parseStats.failures().forEach(detail -> logLater(" - " + detail));
-            }
-            if (runGenerate) {
-                logLater(summaryText("Generate", generateStats));
-                generateStats.failures().forEach(detail -> logLater(" - " + detail));
-            }
-        });
+    protected boolean confirmRunAll(int operations, int categories) {
+        var confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                operations + " files in " + categories + " groups. Existing pairs in the input folder "
+                + "will be preserved. Results in the output folder may be replaced.", ButtonType.OK, ButtonType.CANCEL);
+        confirm.setTitle("Run all");
+        confirm.setHeaderText("Convert all supported files?");
+        if (view.getRoot().getScene() != null) confirm.initOwner(view.getRoot().getScene().getWindow());
+        view.getSfwMode().theme().follow(confirm.getDialogPane());
+        return confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
     }
 
-    private void runSingleParse(WorkspaceCategory category, Path file) {
-        if (category == null || file == null) {
-            logLater("Select a binary file to parse.");
-            return;
-        }
-        runFileBatch(List.of(file), BranchActionType.PARSE);
-    }
+    private void start(List<Job> jobs) {
+        if (state.getUnavailable().get() || jobs.isEmpty()) return;
+        // An open confirmation dialog runs a nested event loop. Never run a stale selection.
+        if (!state.getCategories().contains(jobs.get(0).category())) return;
+        var engine = state.getEngineType().get();
+        String selected = state.getCharset().get();
+        String charset = selected == null || selected.isBlank() ? engine.getDefaultCharset() : selected;
+        var input = state.getInputDirectory().get().toAbsolutePath().normalize();
+        var output = state.getOutputDirectory().get().toAbsolutePath().normalize();
 
-    private void runSingleGenerate(WorkspaceCategory category, Path file) {
-        if (category == null || file == null) {
-            logLater("Select a JSON file to generate.");
-            return;
-        }
-        runFileBatch(List.of(file), BranchActionType.GENERATE);
-    }
-
-    private void runFileBatch(List<Path> files, BranchActionType type) {
-        if (files == null || files.isEmpty()) {
-            logLater("No files selected for " + (type == BranchActionType.PARSE ? "parse" : "generate") + ".");
-            return;
-        }
-        BinaryEngineAdapter adapter = createAdapter();
-        String charset = resolveCharset();
-        Path inputRoot = state.getInputDirectory().get();
-        Path outputRoot = determineOutputRoot();
-
-        initializeProgress(files.size());
-        AtomicInteger completed = new AtomicInteger();
-        String label = type == BranchActionType.PARSE ? "Parse selected" : "Generate selected";
-        runAsync(label, true, () -> {
-            BatchStats stats = new BatchStats();
-            for (Path file : files) {
-                String name = file.getFileName().toString();
-                try {
-                    Path targetDir = resolveOutputDir(outputRoot, inputRoot, file);
-                    if (type == BranchActionType.PARSE) {
-                        adapter.parse(file, targetDir, charset);
-                        logLater("Parsed " + name);
-                    } else {
-                        adapter.generate(file, targetDir, charset);
-                        logLater("Generated binary from " + name);
+        var task = new Task<Integer>() {
+            @Override protected Integer call() throws IOException {
+                if (!Files.isDirectory(output)) throw new IOException("Output directory unavailable · " + output);
+                var adapter = adapterFactory.apply(engine);
+                var parseTypes = adapter.supportedParseExtensions();
+                var generateTypes = adapter.supportedGenerateExtensions();
+                int failed = 0;
+                int done = 0;
+                var log = new StringBuilder();
+                for (var job : jobs) {
+                    if (isCancelled()) break;
+                    String name = job.file().getFileName().toString();
+                    try {
+                        var types = job.type() == BranchActionType.PARSE ? parseTypes : generateTypes;
+                        Path result = convert(adapter, job, input, output, charset, types);
+                        log.append(name).append(" → ").append(result);
+                    } catch (Exception failure) {
+                        failed++;
+                        log.append("Failed · ").append(name).append(" · ").append(failure.getMessage());
                     }
-                    stats.success();
-                } catch (Exception ex) {
-                    String message = (type == BranchActionType.PARSE ? "Parse failed for " : "Generation failed for ")
-                            + name + ": " + ex.getMessage();
-                    stats.failure(message);
-                    logLater(message);
-                } finally {
-                    int done = completed.incrementAndGet();
-                    updateProgress(done, files.size(), name);
+                    log.append(System.lineSeparator());
+                    if (isCancelled()) break;
+                    done++;
+                    updateProgress(done, jobs.size());
+                    updateMessage(done + " / " + jobs.size() + " · " + name);
+                    // Avoid a JavaFX event and text-area layout pass for every small file.
+                    if (done % 32 == 0 || done == jobs.size()) {
+                        String chunk = log.toString();
+                        log.setLength(0);
+                        Platform.runLater(() -> {
+                            if (!state.isClosed()) LogContextMenuController.append(view.getLogArea(), chunk);
+                        });
+                    }
                 }
-            }
-            logLater(summaryText(type == BranchActionType.PARSE ? "Parse" : "Generate", stats));
-            stats.failures().forEach(detail -> logLater(" - " + detail));
-        });
-    }
-
-    private BinaryEngineAdapter createAdapter() {
-        return adapterFactory.apply(state.getEngineType().get());
-    }
-
-    private String resolveCharset() {
-        String charset = state.getCharset().get();
-        return charset != null ? charset : state.getEngineType().get().getDefaultCharset();
-    }
-
-    private void parseCategory(BinaryEngineAdapter adapter,
-                               WorkspaceCategory category,
-                               Path inputRoot,
-                               Path outputRoot,
-                               String charset,
-                               BatchStats stats,
-                               AtomicInteger completed,
-                               int totalTasks) {
-        for (Path file : category.getBinaryFiles()) {
-            String name = file.getFileName().toString();
-            try {
-                Path targetDir = resolveOutputDir(outputRoot, inputRoot, file);
-                adapter.parse(file, targetDir, charset);
-                stats.success();
-                logLater("Parsed " + name);
-            } catch (Exception ex) {
-                stats.failure("Parse failed for " + name + ": " + ex.getMessage());
-                logLater("Parse failed for " + name + ": " + ex.getMessage());
-            } finally {
-                int done = completed.incrementAndGet();
-                updateProgress(done, totalTasks, name);
-            }
-        }
-    }
-
-    private void generateCategory(BinaryEngineAdapter adapter,
-                                  WorkspaceCategory category,
-                                  Path inputRoot,
-                                  Path outputRoot,
-                                  String charset,
-                                  BatchStats stats,
-                                  AtomicInteger completed,
-                                  int totalTasks) {
-        for (Path file : category.getJsonFiles()) {
-            String name = file.getFileName().toString();
-            try {
-                Path targetDir = resolveOutputDir(outputRoot, inputRoot, file);
-                adapter.generate(file, targetDir, charset);
-                stats.success();
-                logLater("Generated binary from " + name);
-            } catch (Exception ex) {
-                stats.failure("Generation failed for " + name + ": " + ex.getMessage());
-                logLater("Generation failed for " + name + ": " + ex.getMessage());
-            } finally {
-                int done = completed.incrementAndGet();
-                updateProgress(done, totalTasks, name);
-            }
-        }
-    }
-
-    private Path resolveOutputDir(Path outputRoot, Path inputRoot, Path sourceFile) throws Exception {
-        if (outputRoot == null) {
-            throw new IllegalStateException("Output directory is not configured.");
-        }
-        if (inputRoot != null) {
-            try {
-                Path relative = inputRoot.relativize(sourceFile).getParent();
-                if (relative != null) {
-                    Path target = outputRoot.resolve(relative);
-                    Files.createDirectories(target);
-                    return target;
-                }
-            } catch (IllegalArgumentException ignored) {
-                // If the relative path cannot be determined, fall back to the output root directory
-            }
-        }
-        Files.createDirectories(outputRoot);
-        return outputRoot;
-    }
-
-    private Path determineOutputRoot() {
-        Path output = state.getOutputDirectory().get();
-        if (output != null) {
-            return output;
-        }
-        Path input = state.getInputDirectory().get();
-        if (input != null) {
-            return input;
-        }
-        return Paths.get(".");
-    }
-
-    private void runAsync(String label, boolean hadWork, Runnable work) {
-        setButtonsDisabled(true);
-        updateStatus(label + " in progress...");
-        Task<Void> task = new Task<>() {
-            @Override
-            protected Void call() {
-                work.run();
-                return null;
+                return failed;
             }
         };
-        task.setOnSucceeded(e -> {
-            setButtonsDisabled(false);
-            updateStatus(label + " completed.");
-            completeProgress(label + " completed.", hadWork);
+        view.getProgressBar().setProgress(0);
+        view.getProgressLabel().setText("0 / " + jobs.size());
+        view.getStatusLabel().setText("Converting files");
+        task.progressProperty().addListener((obs, previous, progress) -> {
+            if (!task.isDone()) view.getProgressBar().setProgress(progress.doubleValue());
         });
-        task.setOnFailed(e -> {
-            setButtonsDisabled(false);
-            Throwable ex = task.getException();
-            updateStatus(label + " failed: " + (ex != null ? ex.getMessage() : "unknown error"));
-            if (ex != null) {
-                logLater("Operation failed: " + ex.getMessage());
-            }
-            completeProgress(label + " failed.", hadWork);
+        task.messageProperty().addListener((obs, previous, text) -> {
+            if (!task.isDone()) view.getProgressLabel().setText(text);
         });
-        executor.submit(task);
+        state.convert(task, failed -> {
+            view.getProgressBar().setProgress(1);
+            finish((jobs.size() - failed) + " converted" + (failed == 0 ? "" : " · " + failed + " failed"));
+        }, failure -> finish("Conversion failed · " + failure.getMessage()));
     }
 
-    private void updateStatus(String message) {
-        Platform.runLater(() -> view.getStatusLabel().setText(message));
-    }
-
-    private void setButtonsDisabled(boolean disabled) {
-        Platform.runLater(() -> {
-            view.getActionButton().setDisable(disabled);
-            view.getProcessAllButton().setDisable(disabled);
-        });
-    }
-
-    private void logLater(String text) {
-        Platform.runLater(() -> view.getLogArea().appendText(text + System.lineSeparator()));
-    }
-
-    private void initializeProgress(int total) {
-        Platform.runLater(() -> {
-            view.getProgressBar().setProgress(0);
-            view.getProgressLabel().setText(total <= 0 ? "ERROR" : String.format("0 / %d", total));
-        });
-    }
-
-    private void updateProgress(int completed, int total, String currentName) {
-        Platform.runLater(() -> {
-            if (total <= 0) {
-                view.getProgressBar().setProgress(0);
-            } else {
-                double progress = Math.min(1.0, Math.max(0.0, completed / (double) total));
-                view.getProgressBar().setProgress(progress);
-                view.getProgressLabel().setText(String.format("%d / %d - %s", completed, total, currentName));
-            }
-        });
-    }
-
-    private void completeProgress(String message, boolean hadWork) {
-        Platform.runLater(() -> {
-            view.getProgressBar().setProgress(hadWork ? 1.0 : 0.0);
-            view.getProgressLabel().setText(message);
-        });
-    }
-
-    private String summaryText(String title, BatchStats stats) {
-        return title + " summary: success " + stats.success + ", failed " + stats.failed;
-    }
-
-    private String buildLabel(String action, int categoryCount) {
-        return action + " (" + categoryCount + " categories)";
-    }
-
-    private RuntimeException rethrow(Exception ex) {
-        return ex instanceof RuntimeException ? (RuntimeException) ex : new RuntimeException(ex);
-    }
-
-    private static class BatchStats {
-        private int success = 0;
-        private int failed = 0;
-        private final List<String> failureDetails = new ArrayList<>();
-
-        void success() {
-            success++;
+    private static Path convert(BinaryEngineAdapter adapter, Job job, Path input, Path output, String charset,
+                                Set<String> supported) throws IOException {
+        var file = job.file();
+        // DirectoryScanner only lists regular files immediately under the workspace.
+        if (!input.equals(file.toAbsolutePath().normalize().getParent())
+                || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Input changed since the scan · " + file);
         }
-
-        void failure(String detail) {
-            failed++;
-            failureDetails.add(detail);
+        boolean parse = job.type() == BranchActionType.PARSE;
+        if (!supported.contains(job.category().getExtension())) {
+            throw new IOException("Unsupported conversion for " + file);
         }
+        return parse ? adapter.parse(file, output, charset) : adapter.generate(file, output, charset);
+    }
 
-        List<String> failures() {
-            return failureDetails;
-        }
+    private void finish(String message) {
+        view.getProgressLabel().setText(message);
+        view.getStatusLabel().setText(message);
+        LogContextMenuController.append(view.getLogArea(), message + System.lineSeparator());
     }
 }

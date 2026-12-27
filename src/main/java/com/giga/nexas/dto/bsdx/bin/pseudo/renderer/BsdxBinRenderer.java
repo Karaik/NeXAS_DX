@@ -55,14 +55,20 @@ public class BsdxBinRenderer {
             return "";
         }
 
-        StringBuilder out = new StringBuilder();
         List<Bin.Instruction> instructions = bin.getInstructions();
+        StringBuilder out = new StringBuilder(instructions.size() * 32);
         for (int i = 0; i < instructions.size(); i++) {
             Bin.Instruction inst = instructions.get(i);
             int opcodeNum = inst.getOpcodeNum();
             int operandNum = inst.getOperandNum();
             String opcode = inst.getOpcode() != null ? inst.getOpcode() : String.format(Locale.ROOT, "0x%04X", opcodeNum);
-            out.append(String.format(Locale.ROOT, "%04d: %-16s %d", i, opcode, operandNum));
+            // Preserve the original minimum widths without constructing a Formatter for every instruction.
+            if (i < 1000) out.append('0');
+            if (i < 100) out.append('0');
+            if (i < 10) out.append('0');
+            out.append(i).append(": ").append(opcode);
+            if (opcode.length() < 16) out.append("                ", opcode.length(), 16);
+            out.append(' ').append(operandNum);
             if (opcodeNum == Opcode.CALL.code) {
                 out.append(" ; ");
                 out.append(formatCallTarget(inst));

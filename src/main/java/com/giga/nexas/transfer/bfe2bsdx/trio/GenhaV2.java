@@ -190,6 +190,13 @@ final class GenhaV2 {
             throw new IOException("Unexpected Genha action reference " + group + "/" + source);
         } else if (event instanceof CEventEffect effect) {
             for (var part : effect.getCeventEffectUnitList()) bindEvent(part.getData());
+        } else if (event instanceof CEventHit hit) {
+            // Hit[16] is a nested action, even for an ordinary punch. Leaving
+            // donor Tama02:115 here would launch a DX rocket on contact.
+            for (var part : hit.getCeventHitUnitList()) bindEvent(part.getData());
+        } else if (event instanceof CEventStatus status) {
+            // Hit can also contain a status effect with its own WazaSelect.
+            for (var part : status.getCeventStatusUnitList()) bindEvent(part.getData());
         } else if (event instanceof CEventSprite sprite) {
             sprite.setSpmFileSequence(media.sprite(sprite.getSpmFileSequence()));
         } else if (event instanceof CEventSe se) {

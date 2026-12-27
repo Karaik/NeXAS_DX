@@ -17,7 +17,6 @@ import java.io.OutputStream;
  */
 public class SpmGenerator implements BsdxGenerator<Spm> {
     private static final String SPM_VERSION_202 = "SPM VER-2.02";
-    private static String currentVersion;
 
     @Override
     public String supportExtension() {
@@ -33,12 +32,12 @@ public class SpmGenerator implements BsdxGenerator<Spm> {
 
             // 写入版本
             writer.writeNullTerminatedString(spm.getSpmVersion());
-            currentVersion = spm.getSpmVersion();
+            boolean version202 = SPM_VERSION_202.equals(spm.getSpmVersion());
 
             // 写入页面数据
             writer.writeInt(spm.getNumPageData());
             for (Spm.SPMPageData page : spm.getPageData()) {
-                writePageData(writer, page);
+                writePageData(writer, page, version202);
             }
 
             writer.writeInt(spm.getNumImageData());
@@ -51,10 +50,11 @@ public class SpmGenerator implements BsdxGenerator<Spm> {
             for (Spm.SPMAnimData anim : spm.getAnimData()) {
                 writeAnimData(writer, anim, spm.getPatPageNum());
             }
+            if (spm.getTrailingData() != null) writer.writeBytes(spm.getTrailingData());
         }
     }
 
-    private void writePageData(BinaryWriter writer, Spm.SPMPageData page) throws IOException {
+    private void writePageData(BinaryWriter writer, Spm.SPMPageData page, boolean version202) throws IOException {
         writer.writeInt(page.getNumChipData());
         writer.writeInt(page.getPageWidth());
         writer.writeInt(page.getPageHeight());
@@ -64,17 +64,14 @@ public class SpmGenerator implements BsdxGenerator<Spm> {
         writer.writeInt(page.getRotateCenterY());
         writer.writeInt(page.getHitFlag().intValue());
 
-        // SPM2.02
-        if (SPM_VERSION_202.equals(currentVersion)) {
-            writer.writeByte(page.getUnk3());
-        }
+        if (version202) writer.writeByte(page.getUnk3());
 
         for (Spm.SPMHitArea hitArea : page.getHitRects()) {
             writeHitArea(writer, hitArea);
         }
 
         for (Spm.SPMChipData chip : page.getChipData()) {
-            writeChipData(writer, chip);
+            writeChipData(writer, chip, version202);
         }
     }
 
@@ -92,7 +89,7 @@ public class SpmGenerator implements BsdxGenerator<Spm> {
         writer.writeInt(hitArea.getUnk2());
     }
 
-    private void writeChipData(BinaryWriter writer, Spm.SPMChipData chip) throws IOException {
+    private void writeChipData(BinaryWriter writer, Spm.SPMChipData chip, boolean version202) throws IOException {
         writer.writeInt(chip.getImageNo());
         writeRect(writer, chip.getDstRect());
         writer.writeInt(chip.getChipWidth());
@@ -100,10 +97,7 @@ public class SpmGenerator implements BsdxGenerator<Spm> {
         writeRect(writer, chip.getSrcRect());
         writer.writeInt(chip.getDrawOption().intValue());
 
-        // SPM2.02
-        if (SPM_VERSION_202.equals(currentVersion)) {
-            writer.writeByte(chip.getUnk5());
-        }
+        if (version202) writer.writeByte(chip.getUnk5());
 
         writer.writeInt(chip.getDrawOptionValue().intValue());
         writer.writeInt(chip.getOption());

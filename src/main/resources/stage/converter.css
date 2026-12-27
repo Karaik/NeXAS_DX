@@ -1,31 +1,168 @@
-.converter {
-    -fx-base: #f3f6f9;
-    -fx-background: #ffffff;
-    -fx-control-inner-background: #ffffff;
-    -fx-accent: #087c72;
-    -fx-focus-color: #087c72;
-    -fx-faint-focus-color: transparent;
-    -fx-background-color: -fx-background;
-    -nx-frame: #f5f7fb;
-    -nx-border: #b7c4cf;
-    -nx-muted: #405466;
-}
-.converter:dark {
-    -fx-base: #243243;
-    -fx-background: #121b26;
-    -fx-control-inner-background: #101924;
-    -fx-accent: #237b74;
-    -fx-focus-color: #50cbb9;
-    -nx-frame: #16212e;
-    -nx-border: #385066;
-    -nx-muted: #c3d1df;
-}
-.converter .framed-pane {
-    -fx-background-color: -nx-frame;
+@import "base.css";
+
+.converter .top-bar {
+    -fx-background-color: -nx-surface;
+    -fx-padding: 12 18;
     -fx-border-color: -nx-border;
-    -fx-border-radius: 4;
-    -fx-background-radius: 4;
+    -fx-border-width: 0 0 1 0;
 }
-.converter .pane-hint { -fx-text-fill: -nx-muted; }
-.converter .toggle-button:selected { -fx-base: -fx-accent; -fx-text-fill: white; }
-.converter .text-area .content { -fx-background-color: -fx-control-inner-background; }
+.converter .brand { -fx-font-size: 19px; -fx-font-weight: bold; }
+.converter .brand-small { -fx-font-family: "Consolas"; -fx-font-size: 11px; -fx-text-fill: -nx-accent; }
+.mode-tabs {
+    -fx-background-color: -nx-bg;
+    -fx-background-radius: 9;
+    -fx-padding: 3;
+}
+.mode-tabs .toggle-button { -fx-background-color: transparent; -fx-text-fill: -nx-muted; -fx-padding: 6 13; }
+.mode-tabs .toggle-button:hover { -fx-text-fill: -nx-ink; }
+.mode-tabs .toggle-button:selected {
+    -fx-background-color: -nx-surface;
+    -fx-text-fill: -nx-accent;
+    -fx-border-color: -nx-border;
+}
+.mode-tabs .toggle-button:selected:focused { -fx-border-color: -nx-accent; }
+.converter .studio-link {
+    -fx-background-color: -nx-selected;
+    -fx-text-fill: -nx-accent;
+}
+.converter .studio-link:hover { -fx-background-color: -nx-highlight-edge; }
+.converter .split-pane { -fx-background-color: -nx-bg; -fx-padding: 0; -fx-background-insets: 0; }
+.converter .split-pane-divider {
+    -fx-background-color: -nx-border;
+    -fx-padding: 0 1;
+    -fx-border-width: 0;
+}
+.converter .split-pane-divider:hover { -fx-background-color: -nx-accent; }
+.navigation, .file-picker, .hell-session, .pane-toolbar, .activity {
+    -fx-background-color: -nx-surface;
+}
+.navigation { -fx-padding: 16 12; }
+.navigation > .label { -fx-padding: 0 4; }
+.converter .section-title { -fx-font-size: 15px; -fx-font-weight: bold; }
+.file-picker, .hell-session {
+    -fx-padding: 15 18;
+    -fx-border-color: -nx-border;
+    -fx-border-width: 0 0 1 0;
+}
+.file-picker .check-box, .top-bar .check-box { -fx-text-fill: -nx-secondary; }
+.file-picker .text-field, .hell-session .path { -fx-font-family: "Consolas"; }
+.card-area { -fx-padding: 14 12 14 16; }
+.empty-title { -fx-font-size: 20px; -fx-font-weight: bold; }
+.formats { -fx-font-size: 12px; -fx-font-family: "Consolas"; -fx-text-fill: -nx-accent; }
+.activity { -fx-padding: 7 18 12 18; }
+.activity .quiet { -fx-padding: 3 8; -fx-text-fill: -nx-muted; }
+.console { -fx-font-family: "Consolas"; -fx-font-size: 12px; }
+.console .content { -fx-background-color: -nx-subtle; }
+.converter .status-bar, .activity {
+    -fx-border-color: -nx-border;
+    -fx-border-width: 1 0 0 0;
+}
+.converter .status-bar { -fx-background-color: -nx-surface; -fx-padding: 7 16; }
+.converter .status-bar .label { -fx-font-size: 12px; -fx-text-fill: -nx-muted; }
+.converter .progress-bar { -fx-pref-height: 7; -fx-max-height: 7; }
+.converter .progress-bar .bar { -fx-background-color: -nx-accent; -fx-background-insets: 0; -fx-padding: 3; }
+.converter .progress-bar .track { -fx-background-color: -nx-border; -fx-background-insets: 0; }
+.converter .tree-view, .converter .list-view, .converter .table-view {
+    -fx-background-color: -nx-surface;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+    -fx-table-cell-border-color: transparent;
+}
+.converter .tree-cell, .branch-files .list-cell, .converter .table-row-cell {
+    -fx-text-fill: -nx-secondary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-background-color: transparent;
+    -fx-cell-size: 30;
+    -fx-padding: 3 5;
+}
+.converter .tree-cell > .tree-disclosure-node > .arrow { -fx-background-color: -nx-muted; }
+.converter .tree-cell > .tree-disclosure-node { -fx-padding: 7 6 0 2; }
+.converter .table-row-cell { -fx-padding: 0; }
+.converter .table-cell { -fx-text-fill: -nx-secondary; -fx-padding: 6 7; }
+.converter .column-header, .converter .column-header-background, .converter .filler {
+    -fx-background-color: -nx-soft;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+}
+.converter .column-header .label { -fx-padding: 5; -fx-text-fill: -nx-secondary; -fx-alignment: center-left; }
+.converter .tree-cell:filled:hover, .branch-files .list-cell:filled:hover, .converter .table-row-cell:filled:hover {
+    -fx-background-color: -nx-soft;
+}
+.converter .tree-cell:filled:selected, .branch-files .list-cell:filled:selected,
+.converter .table-row-cell:filled:selected {
+    -fx-background-color: -nx-selected;
+    -fx-text-fill: -nx-accent;
+}
+.converter .table-row-cell:selected .table-cell { -fx-text-fill: -nx-accent; }
+.branch-card {
+    -fx-padding: 13 14;
+    -fx-background-color: -nx-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 12;
+}
+.branch-card:active { -fx-border-color: -nx-accent; }
+.branch-card-title { -fx-font-weight: bold; -fx-font-size: 16px; }
+.branch-card-header { -fx-padding: 0 0 1 0; }
+.branch-count {
+    -fx-background-radius: 5;
+    -fx-padding: 3 8;
+    -fx-font-weight: bold;
+    -fx-font-family: "Consolas";
+    -fx-background-color: -nx-soft;
+    -fx-text-fill: -nx-secondary;
+}
+.branch-card:active .branch-count { -fx-background-color: -nx-selected; -fx-text-fill: -nx-accent; }
+.branch-section-label { -fx-font-weight: bold; -fx-text-fill: -nx-muted; -fx-font-size: 12px; }
+.converter .branch-files { -fx-background-color: -nx-subtle; -fx-background-radius: 7; -fx-padding: 3; }
+.branch-files .list-cell {
+    -fx-padding: 3 7;
+    -fx-font-size: 12px;
+    -fx-cell-size: 25;
+}
+.pane-hint { -fx-font-size: 12px; -fx-text-fill: -nx-muted; }
+.branch-actions .button { -fx-padding: 4 9; -fx-font-size: 12px; }
+.branch-actions .branch-selected { -fx-text-fill: -nx-accent; -fx-background-color: -nx-selected; }
+.branch-actions .branch-selected:disabled { -fx-text-fill: -nx-muted; -fx-background-color: -nx-soft; }
+.hell-session { -fx-padding: 10 18; }
+.hell-session .path { -fx-text-fill: -nx-muted; -fx-font-size: 12px; }
+.hell-ready { -fx-text-fill: -nx-positive; }
+.hell-warning { -fx-text-fill: -nx-accent; }
+.hell-error { -fx-text-fill: -nx-danger; }
+.hell-details, .hell-script { -fx-background-color: -nx-surface; }
+.pane-toolbar {
+    -fx-padding: 11 15;
+    -fx-border-color: -nx-border;
+    -fx-border-width: 0 0 1 0;
+}
+.pane-toolbar .button { -fx-padding: 4 9; -fx-font-size: 12px; }
+.hell-details .pane-toolbar { -fx-padding: 9 10; }
+.hell-details .mode-tabs .toggle-button { -fx-padding: 4 7; -fx-font-size: 12px; }
+.hell-form { -fx-padding: 12 16 20 16; }
+.hell-form .text-field { -fx-padding: 5 8; }
+.slots .text-field { -fx-font-family: "Consolas"; }
+.hell-form .hell-active-slot {
+    -fx-background-color: -nx-highlight;
+    -fx-border-color: -nx-highlight-edge;
+    -fx-text-fill: -nx-accent;
+}
+.framed-pane {
+    -fx-background-color: -nx-subtle;
+    -fx-background-radius: 9;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 9;
+    -fx-padding: 9;
+}
+.hell-map-grid { -fx-background-color: -nx-bg; -fx-padding: 12; }
+.hell-map-tile {
+    -fx-background-color: -nx-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -nx-border;
+    -fx-border-radius: 10;
+    -fx-cursor: hand;
+    -fx-padding: 10;
+}
+.hell-map-tile:hover, .hell-map-tile:focused { -fx-border-color: -nx-accent; -fx-background-color: -nx-selected; }
+.hell-map-title { -fx-font-weight: bold; }

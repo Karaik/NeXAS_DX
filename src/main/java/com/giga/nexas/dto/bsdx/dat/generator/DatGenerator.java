@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.giga.nexas.dto.bsdx.BsdxGenerator;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.io.BinaryWriter;
+import com.giga.nexas.io.DatTableReader;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedOutputStream;
@@ -29,8 +30,6 @@ import static com.giga.nexas.util.ParserUtil.TYPE_STRING;
 @Slf4j
 public class DatGenerator implements BsdxGenerator<Dat> {
 
-    private static final String DEFAULT_CHARSET = "windows-31j";
-
     @Override
     public String supportExtension() {
         return "dat";
@@ -49,7 +48,7 @@ public class DatGenerator implements BsdxGenerator<Dat> {
 
         FileUtil.mkdir(FileUtil.getParent(path, 1));
 
-        String effectiveCharset = StrUtil.isBlank(charsetName) ? DEFAULT_CHARSET : charsetName;
+        String effectiveCharset = DatTableReader.effectiveCharset(charsetName);
         try (OutputStream os = new BufferedOutputStream(new FileOutputStream(path));
              BinaryWriter writer = new BinaryWriter(os, effectiveCharset)) {
 
@@ -78,6 +77,7 @@ public class DatGenerator implements BsdxGenerator<Dat> {
             for (int i = 0; i < columnTypes.size(); i++) {
                 String columnType = columnTypes.get(i);
                 Object value = i < safeRow.size() ? safeRow.get(i) : null;
+                if (value == null && DatTableReader.isOriginalPlaceholder(row, i, columnType)) continue;
                 writeValue(writer, columnType, value);
             }
         }

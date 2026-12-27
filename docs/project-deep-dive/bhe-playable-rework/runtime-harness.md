@@ -53,6 +53,10 @@ NVIDIA Drs默认复制并alias到case/driver-cache/Drs，复制前后核原树�
 
 case只能启动一次，launch.lock不删。Ctrl+C、timeout或本轮STOP只终止自有进程。guard保留至进程确认退出、installer结束及Frida释放。原Save审计与基底、源输入、驱动审计分别执行并保留错误，不能因一项失败跳过其它审计。
 
+装备预览进入首项之前，若 15 秒没有收到进度增加的启动状态，宿主会中止整批。进入武装后仍使用各项原有的观察时限，防止把持续技能误判为启动卡死。
+
+清理时只向持有的进程句柄发一次终止请求。Windows 受理请求与句柄确认退出之间可能存在间隔。此时保留隔离和句柄，写出一次待清理状态，按 1、2、4、8、16、30 秒的间隔复查，最长间隔为 30 秒。未确认退出时不切换下一台机体、不转移或删除该份游戏副本。没有用重开游戏来验证这些保护，测试使用离线模拟。
+
 只有当前launcher确认owned_process_exit_confirmed、guard_cleanup_complete均true且cleanup_pending为false后，才处理game输入副本。原始相对名称先拒绝空组件、dot/dotdot、冒号/ADS、drive-relative及绝对路径；再拒重解析并检查case/game边界。当前副本和仍存在的原输入都必须匹配manifest长度及SHA，删除前再次核验。
 
 只移除这些仍可重建的副本。改变/新增文件、原件缺失的唯一副本、私有Save及文本证据保留；清理错误明确写state并失败。结束目录可能不再含完整可运行game，不能删锁复用。不递归清原输入、未知case，也不清理C盘旧目录。

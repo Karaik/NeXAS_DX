@@ -10,11 +10,14 @@
 - 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[组合构建](../../../tools/bfe_delivery/README.md)。按赤緒、十台 BHE、透、其余八台 BFE、四台 PS2 特典机的顺序追加 24 台。蒼的初始器仍然隐藏。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
+[ゲンハ的中立爆风与 50 关评分](pressure-and-genha.md) · [原版 ES 和地狱的长局闪退调查](es-memory.md)
+
 ## 交付与证据
 
 | 范围 | 记录 |
 | --- | --- |
-| 127 ID、94 格、50 关 | [实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
+| 定稿后的 50 关实机回归 | [逐关伤害、起手与退场](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json) · [实测解读](pressure-and-genha.md#最终版的-50-关回归) |
+| 127 ID、94 格、50 关 | [前版实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
 | 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [12 月 14 日旧版安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
@@ -23,7 +26,13 @@
 
 ## 武装预览实测
 
-127 ID 版的 **24 台新增机体**共检查了 **1,028 项**可见武装。每台机体单独启动一次，按菜单编号依次选中并等待实际发动。全部 24 次都正常退出，未观察到闪退。蒼检查到编号 152，即第 153 项。四名 PS2 特典角色的 344 项全部自动收尾。
+**本次定稿后的复测中断。** 机体 103～114 的 12 次独立会话正常退出，游戏实际发动 479 项，其中 471 项正常清场，8 项留有持续物件且下一招已成功发动。蒼的 153 项和透的 86 项都在本次范围内。机体 115 对应的下一次启动停在 `boot`，当时还没有任何武装发动。系统随后异常重启，不能把卡死归因于某个技能。剩余 549 项没有完成本轮复测。
+
+[本次分机体记录](../../../src/test/resources/bhe-runtime-evidence-nx1/interrupted-previews.json) · [隔离和退出保护](runtime-harness.md#退出与输入副本清理) · [本次 50 关实测](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)
+
+### 较早版本的全量记录
+
+此前 127 ID 版的 **24 台新增机体**共检查了 **1,028 项**可见武装。每台机体单独启动一次，按菜单编号依次选中并等待实际发动。全部 24 次都正常退出，未观察到闪退。蒼检查到编号 152，即第 153 项。四名 PS2 特典角色的 344 项全部自动收尾。
 
 | 检查项 | 结果 |
 | --- | ---: |
@@ -47,7 +56,7 @@
 
 单独复查「アサシンダガー・速刺」时，`Tama05.waz` 中编号 330 的「アサシンダガー」仍在目标处运行。切换武装后可以继续预览。装备菜单的结果只反映当前预览条件下的发动与收尾，不能据此推断实战命中、连段或不同存档的表现。
 
-[逐人计数与超时记录](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [50 关的 CPU、雷达和退场记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json)
+[逐人计数与超时记录](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [定稿后 50 关的 CPU、雷达和退场记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)
 
 ## 按角色查历史回归
 

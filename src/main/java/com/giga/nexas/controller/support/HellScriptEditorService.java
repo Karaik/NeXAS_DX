@@ -16,7 +16,6 @@ import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.Expression;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.GotoStmt;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.IfGotoStmt;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.LabelStmt;
-import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.MarkerStmt;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.RegisterExpr;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.RegisterId;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.Statement;
@@ -25,8 +24,12 @@ import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram.StringRefKind
 import com.giga.nexas.dto.bsdx.bin.strictir.BsdxBinStrictIrDataSection;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -75,10 +78,10 @@ public class HellScriptEditorService {
      *
      * <p>写回目标是 `mod/HellConfig.dat`。
      * 根目录原件保持不变。
-     * `mod` 中缺少目标文件时，这里会复制当前命中的源文件。
+     * 从当前命中的文件加载，暂存、验证全部通过后才发布。
      * `HellConfig.dat` 的未编辑列保持原值。
      */
-    public BsdxOverlayResourceSession saveMetadata(
+    public synchronized BsdxOverlayResourceSession saveMetadata(
             BsdxOverlayResourceSession session,
             String charset,
             HellStageMetadataDraft draft
@@ -90,13 +93,24 @@ public class HellScriptEditorService {
             throw new IllegalArgumentException("Hell stage metadata draft is required.");
         }
 
+        session = session.refresh();
         Dat dat = loadDat(session, charset);
         List<List<Object>> rows = dat.getData();
         if (draft.getIndex() < 0 || draft.getIndex() >= rows.size()) {
             throw new IllegalArgumentException("Stage index is outside HellConfig.dat range: " + draft.getIndex());
         }
 
-        List<Object> updatedRow = ensureRowWidth(dat, rows.get(draft.getIndex()));
+        List<Object> updatedRow = new ArrayList<>(rows.get(draft.getIndex()));
+        applyMetadata(updatedRow, draft);
+        rows.set(draft.getIndex(), updatedRow);
+        try (var write = new HellOverlayWrite(session.getModDirectory())) {
+            stageConfig(write, charset, dat);
+            write.publish(HELL_CONFIG_FILE);
+        }
+        return session.refresh();
+    }
+
+    private void applyMetadata(List<Object> updatedRow, HellStageMetadataDraft draft) {
         writeString(updatedRow, HellConfigLayout.TITLE, draft.getTitle());
         writeInteger(updatedRow, HellConfigLayout.HELL_LEVEL, draft.getHellLevel());
         writeInteger(updatedRow, HellConfigLayout.MAP_ID, draft.getMapId());
@@ -106,12 +120,6 @@ public class HellScriptEditorService {
         writeInteger(updatedRow, HellConfigLayout.PORTRAIT_ID, draft.getPortraitId());
         writeInteger(updatedRow, HellConfigLayout.BALLOON_STYLE_ID, draft.getBalloonStyleId());
         writeString(updatedRow, HellConfigLayout.DESCRIPTION, draft.getDescription());
-        rows.set(draft.getIndex(), updatedRow);
-
-        Path writablePath = session.prepareWritablePath(HELL_CONFIG_FILE);
-        dat.setExtensionName("dat");
-        bsdxBinService.generate(writablePath.toString(), dat, charset);
-        return session.refresh();
     }
 
     /**
@@ -143,6 +151,17 @@ public class HellScriptEditorService {
             HellStageDescriptor blueprint,
             String targetTitle
     ) throws Exception {
+        return duplicateStage(session, charset, blueprint, targetTitle, null);
+    }
+
+    /** 将尚未保存的表单用作副本的初始数据，原关卡保持不变。 */
+    public synchronized DuplicateStageResult duplicateStage(
+            BsdxOverlayResourceSession session,
+            String charset,
+            HellStageDescriptor blueprint,
+            String targetTitle,
+            HellStageMetadataDraft draft
+    ) throws Exception {
         if (session == null) {
             throw new IllegalArgumentException("BSDX overlay session is required.");
         }
@@ -153,7 +172,11 @@ public class HellScriptEditorService {
             throw new IllegalArgumentException("Blueprint stage has no script file mapping.");
         }
 
+        session = session.refresh();
         Dat hellConfig = loadDat(session, charset);
+        if (hellConfig.getData().size() >= HellConfigLayout.MAX_STAGES) {
+            throw new IllegalArgumentException("The Hell stage limit is " + HellConfigLayout.MAX_STAGES + ".");
+        }
         if (blueprint.getIndex() >= hellConfig.getData().size()) {
             throw new IllegalArgumentException("Blueprint stage index is outside HellConfig.dat range: " + blueprint.getIndex());
         }
@@ -161,16 +184,38 @@ public class HellScriptEditorService {
         String newScriptFileName = allocateDuplicateScriptFileName(session);
         int newStageIndex = hellConfig.getData().size();
 
-        List<Object> copiedRow = new ArrayList<>(ensureRowWidth(hellConfig, hellConfig.getData().get(blueprint.getIndex())));
+        List<Object> copiedRow = new ArrayList<>(hellConfig.getData().get(blueprint.getIndex()));
+        if (draft != null) {
+            if (draft.getIndex() != blueprint.getIndex()) {
+                throw new IllegalArgumentException("The draft belongs to another stage.");
+            }
+            applyMetadata(copiedRow, draft);
+        }
         writeString(copiedRow, HellConfigLayout.TITLE, buildDuplicatedTitle(copiedRow.get(HellConfigLayout.TITLE), targetTitle));
         hellConfig.getData().add(copiedRow);
 
         Bin duplicatedHellBin = buildDuplicatedHellBin(session, charset, newStageIndex, newScriptFileName);
 
-        session.copyIntoMod(blueprint.getScriptFileName(), newScriptFileName);
-        writeDat(session, charset, hellConfig);
-        writeBin(session, charset, HELL_BIN_FILE, duplicatedHellBin);
-
+        String mapped = HellScriptDataLoader.resolveStageScriptFileName(
+                duplicatedHellBin.getStringTable(), blueprint.getIndex());
+        if (!blueprint.getScriptFileName().equalsIgnoreCase(mapped)) {
+            throw new IllegalArgumentException("The blueprint script mapping changed. Reload the stage before copying it.");
+        }
+        Path source = session.resolveReadPath(blueprint.getScriptFileName())
+                .orElseThrow(() -> new IllegalArgumentException("Missing blueprint script: " + blueprint.getScriptFileName()));
+        try (var write = new HellOverlayWrite(session.getModDirectory())) {
+            HellOverlayWrite.copyContents(source, write.stageNew(newScriptFileName));
+            stageConfig(write, charset, hellConfig);
+            Path dispatcher = write.stage(HELL_BIN_FILE);
+            bsdxBinService.generate(dispatcher.toString(), duplicatedHellBin, charset);
+            Bin reloaded = (Bin) bsdxBinService.parse(dispatcher.toString(), charset).getData();
+            HellStageCompiler.verifyDispatch(reloaded, newStageIndex + 1);
+            if (!duplicatedHellBin.getStringTable().equals(reloaded.getStringTable())) {
+                throw new IOException("The saved Hell.bin script mappings changed during export.");
+            }
+            // 最后发布目录表。遇到被占用的目标时，恢复已改写的脚本和分发表。
+            write.publish(newScriptFileName, HELL_BIN_FILE, HELL_CONFIG_FILE);
+        }
         return new DuplicateStageResult(session.refresh(), newStageIndex, newScriptFileName);
     }
 
@@ -179,11 +224,10 @@ public class HellScriptEditorService {
      *
      * <p>读取顺序是 `mod` 后 `root`。
      */
-    private Dat loadDat(BsdxOverlayResourceSession session, String charset) throws Exception {
+    private Dat loadDat(BsdxOverlayResourceSession session, String charset) throws IOException {
         Path path = session.resolveReadPath(HELL_CONFIG_FILE)
                 .orElseThrow(() -> new IllegalStateException("Missing " + HELL_CONFIG_FILE));
-        ResponseDTO<?> response = bsdxBinService.parse(path.toString(), charset);
-        Dat dat = (Dat) response.getData();
+        Dat dat = HellStageCompiler.parseMenu(path, charset);
         dat.setExtensionName("dat");
         return dat;
     }
@@ -201,23 +245,23 @@ public class HellScriptEditorService {
         return bin;
     }
 
-    /**
-     * 把已修改的 `Dat` 写回 `mod`。
-     */
-    private void writeDat(BsdxOverlayResourceSession session, String charset, Dat dat) throws Exception {
-        Path writablePath = session.prepareWritablePath(HELL_CONFIG_FILE);
-        dat.setExtensionName("dat");
-        bsdxBinService.generate(writablePath.toString(), dat, charset);
-    }
-
-    /**
-     * 把已修改的 `Bin` 写回 `mod`。
-     */
-    private void writeBin(BsdxOverlayResourceSession session, String charset, String fileName, Bin bin) throws Exception {
-        Path writablePath = session.prepareWritablePath(fileName);
-        bin.setExtensionName("bin");
-        bin.setCharset(charset);
-        bsdxBinService.generate(writablePath.toString(), bin, charset);
+    private void stageConfig(HellOverlayWrite write, String charset, Dat dat) throws IOException {
+        Charset encoding = Charset.forName(com.giga.nexas.io.DatTableReader.effectiveCharset(charset));
+        // DAT 的字符串以 NUL 分隔。编码替换或额外的 NUL 会让界面值与磁盘内容不一致。
+        for (List<Object> row : dat.getData()) {
+            for (Object value : row) {
+                if (value instanceof String text && (text.indexOf('\0') >= 0
+                        || !text.equals(new String(text.getBytes(encoding), encoding)))) {
+                    throw new IllegalArgumentException("Stage text cannot be saved losslessly as " + encoding.name() + ".");
+                }
+            }
+        }
+        Path path = write.stage(HELL_CONFIG_FILE);
+        bsdxBinService.generate(path.toString(), dat, charset);
+        Dat reloaded = HellStageCompiler.parseMenu(path, charset);
+        if (!dat.getData().equals(reloaded.getData()) || !dat.getColumnTypes().equals(reloaded.getColumnTypes())) {
+            throw new IOException("The saved HellConfig.dat did not round-trip.");
+        }
     }
 
     /**
@@ -226,7 +270,9 @@ public class HellScriptEditorService {
     private String allocateDuplicateScriptFileName(BsdxOverlayResourceSession session) {
         for (int i = 1; i < 10_000; i++) {
             String candidate = String.format(Locale.ROOT, "%s%03d.bin", DUPLICATE_SCRIPT_PREFIX, i);
-            if (!session.exists(candidate)) {
+            if (!session.exists(candidate)
+                    && !Files.exists(session.getModDirectory().resolve(candidate), LinkOption.NOFOLLOW_LINKS)
+                    && !Files.exists(session.getRootDirectory().resolve(candidate), LinkOption.NOFOLLOW_LINKS)) {
                 return candidate;
             }
         }
@@ -246,6 +292,8 @@ public class HellScriptEditorService {
             String newScriptFileName
     ) throws Exception {
         Bin hellBin = loadBin(session, charset, HELL_BIN_FILE);
+        // 验证实际的比较、跳转及调用链。仅检查字符串总数无法发现错位的分支。
+        HellStageCompiler.verifyDispatch(hellBin, newStageIndex);
         BsdxBinLosslessProgram program = losslessPipeline.lift(losslessPipeline.toStrictIr(hellBin));
 
         BsdxBinStrictIrDataSection dataSection = program.dataSection();
@@ -488,36 +536,6 @@ public class HellScriptEditorService {
         }
         String source = originalTitle == null ? "" : originalTitle.toString();
         return source.isBlank() ? "Duplicated Hell Stage" : source + " Copy";
-    }
-
-    /**
-     * 把目标行补齐到固定列数。
-     *
-     * <p>`HellConfig.dat` 是固定 23 列结构。
-     * 如果上游某行长度不足，这里按列类型补默认值，避免写回时列位移。
-     */
-    private List<Object> ensureRowWidth(Dat dat, List<Object> row) {
-        List<Object> values = row == null ? new ArrayList<>() : new ArrayList<>(row);
-        while (values.size() < HellConfigLayout.COLUMN_COUNT) {
-            values.add(defaultValueForColumn(dat, values.size()));
-        }
-        return values;
-    }
-
-    /**
-     * 根据列类型生成补位默认值。
-     *
-     * <p>字符串列补空串，整数列补 0。
-     * 这里只用于修复异常短行，不会影响正常样本的原始值。
-     */
-    private Object defaultValueForColumn(Dat dat, int columnIndex) {
-        if (dat.getColumnTypes() != null
-                && columnIndex >= 0
-                && columnIndex < dat.getColumnTypes().size()
-                && "string".equalsIgnoreCase(dat.getColumnTypes().get(columnIndex))) {
-            return "";
-        }
-        return 0;
     }
 
     /**

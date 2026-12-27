@@ -1,5 +1,7 @@
 package com.giga.nexas.controller.support;
 
+import com.giga.nexas.stage.compiler.HellStageCompiler;
+
 /**
  * BSDX `HellConfig.dat` 的统一列布局定义。
  *
@@ -16,6 +18,11 @@ public final class HellConfigLayout {
      * `HellConfig.dat` 当前确认的固定列数。
      */
     public static final int COLUMN_COUNT = 23;
+
+    /** 与特典版的单机体成绩向量长度一致，包括原版 100 关。 */
+    private static final int ORIGINAL_STAGES = 100;
+    public static final int MAX_STAGES = ORIGINAL_STAGES + HellStageCompiler.MAX_APPENDED_STAGES;
+    public static final int LEGACY_STAGES = ORIGINAL_STAGES + HellStageCompiler.LEGACY_APPENDED_STAGES;
 
     /**
      * 选关标题文本。

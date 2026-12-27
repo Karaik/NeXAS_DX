@@ -20,6 +20,34 @@ def scene(slot):
 
 
 class StageTest(unittest.TestCase):
+    def test_damage_origin_keeps_team_self_and_unattributed_sources_distinct(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stageOrigin:kind}=require(process.argv[1]);
+const victim={slot:3,team:2};
+assert.equal(kind(victim,null),'unattributed');
+assert.equal(kind(victim,{slot:3,team:2}),'self');
+assert.equal(kind(victim,{slot:1,team:2}),'teammate');
+assert.equal(kind(victim,{slot:0,team:1}),'opponent');
+assert.equal(kind(victim,{slot:0,team:0}),'unattributed');
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
+    def test_native_set_twenty_addresses_skip_working_equipment_and_other_actors(self):
+        script = r"""
+const assert=require('node:assert/strict');
+const {stagePresetRows:read}=require(process.argv[1]);
+const rows=read(127,x=>x);
+assert.equal(rows.length,10);
+assert.equal(rows[0].actor,103);
+assert.equal(rows[9].actor,112);
+assert.equal(rows[0].set20.length,14);
+assert.equal(rows[0].set20[0],103*4336+0x7C+19*208);
+assert.equal(rows[9].set20[13],112*4336+0x7C+19*208+13*4);
+assert.deepEqual(read(123,x=>x),[]);
+"""
+        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
     def test_direction_route_reaches_every_button_on_a_partial_page(self):
         script = r"""
 const assert=require('node:assert/strict');
@@ -42,6 +70,22 @@ for(let i=0;i<94;i++) for(let to=0;to<94;to++) {
 assert.throws(()=>step(94,0,94));
 """
         subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+
+    def test_cross_option_replay_requires_a_single_complete_stage_and_an_empty_private_slot(self):
+        for option in ("on", "off"):
+            plan = stage.make_plan([scene(3)], quick_exit=option, exit_replay=4)
+            self.assertEqual(4, plan["replay_slot"])
+            self.assertEqual(plan, stage.checked_plan(plan))
+        for bad in (dict(exit_replay=1), dict(quick_exit="on", exit_replay=101),
+                    dict(quick_exit="off", exit_replay=1, frames=60), dict(quick_exit="on", exit_replay=True)):
+            with self.assertRaises(ValueError):
+                stage.make_plan([scene(3)], **bad)
+        with self.assertRaises(ValueError):
+            stage.make_plan([scene(3), scene(4)], quick_exit="on", exit_replay=1)
+        from bhe_replay_input_fixture import replay_exit_setting
+        for marker, expected in ((0x4e580100, False), (0x4e580104, True), (0, None), (0x4e580204, None)):
+            raw = bytes(2728) + marker.to_bytes(4, "little")
+            self.assertIs(expected, replay_exit_setting(raw))
 
     def test_quick_exit_is_opt_in_and_uses_physical_list_order(self):
         plan = stage.make_plan([scene(3)])

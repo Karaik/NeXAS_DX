@@ -14,6 +14,12 @@ public class ToggleModeController {
     private final WorkspaceState state;
 
     public void bind() {
+        // A PC translation and the Japanese PS2 game can use the same file names.
+        // Leave the choice explicit and local to this window.
+        var charset = view.getCharsetSelector();
+        charset.getItems().setAll("windows-31j", "GBK", "UTF-8");
+        charset.valueProperty().bindBidirectional(state.getCharset());
+        charset.disableProperty().bind(state.getLocked());
         view.getEngineSelector().getItems().setAll(EngineType.values());
         view.getEngineSelector().getSelectionModel().select(state.getEngineType().get());
         view.getEngineSelector().valueProperty().addListener((obs, oldEngine, newEngine) -> {

@@ -5,7 +5,7 @@ import lombok.Getter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.LinkOption;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -56,14 +56,19 @@ public class BsdxOverlayResourceSession {
      */
     public static BsdxOverlayResourceSession open(Path rootDirectory) throws IOException {
         Path normalizedRoot = rootDirectory.toAbsolutePath().normalize();
+        if (!Files.isDirectory(normalizedRoot)) throw new IOException("Missing workspace folder: " + normalizedRoot);
         Path modDirectory = normalizedRoot.resolve("mod");
-        Files.createDirectories(modDirectory);
+        if (!Files.exists(modDirectory, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(modDirectory);
+        if (!Files.isDirectory(modDirectory, LinkOption.NOFOLLOW_LINKS)
+                || !modDirectory.toRealPath().getParent().equals(normalizedRoot.toRealPath())) {
+            throw new IOException("The mod directory must be inside the workspace.");
+        }
 
         return new BsdxOverlayResourceSession(
                 normalizedRoot,
                 modDirectory,
-                indexFlatFiles(normalizedRoot, false),
-                indexFlatFiles(modDirectory, true)
+                indexFlatFiles(normalizedRoot),
+                indexFlatFiles(modDirectory)
         );
     }
 
@@ -122,13 +127,7 @@ public class BsdxOverlayResourceSession {
         Path source = resolveReadPath(fileName)
                 .orElseThrow(() -> new IllegalArgumentException("Resource file not found: " + fileName));
 
-        Path target = modDirectory.resolve(source.getFileName().toString());
-        Files.createDirectories(target.getParent());
-        if (!Files.exists(target)) {
-            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-        modFiles.put(normalized, target);
-        return target;
+        return copyIntoMod(fileName, source.getFileName().toString());
     }
 
     /**
@@ -141,9 +140,20 @@ public class BsdxOverlayResourceSession {
         Path source = resolveReadPath(sourceFileName)
                 .orElseThrow(() -> new IllegalArgumentException("Resource file not found: " + sourceFileName));
 
-        Path target = modDirectory.resolve(targetFileName).toAbsolutePath().normalize();
-        Files.createDirectories(target.getParent());
-        Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+        if (targetFileName == null || targetFileName.isBlank() || targetFileName.contains("/")
+                || targetFileName.contains("\\") || targetFileName.contains(":") || targetFileName.endsWith(".")
+                || !targetFileName.equals(targetFileName.strip())) {
+            throw new IllegalArgumentException("Expected a single file name in the mod folder.");
+        }
+        Path target = modDirectory.resolve(targetFileName);
+        if (!Files.isDirectory(modDirectory, LinkOption.NOFOLLOW_LINKS)
+                || !modDirectory.toRealPath().getParent().equals(rootDirectory.toRealPath())) {
+            throw new IOException("The mod folder changed. Reload the workspace.");
+        }
+        // Never replace another editor's output that arrived between the scan and the copy.
+        try (var input = Files.newInputStream(source)) {
+            Files.copy(input, target);
+        }
         modFiles.put(normalizeFileName(targetFileName), target);
         return target;
     }
@@ -158,25 +168,13 @@ public class BsdxOverlayResourceSession {
     /**
      * 对单层目录建立文件名索引。
      */
-    private static Map<String, Path> indexFlatFiles(Path directory, boolean skipNestedDirectories) throws IOException {
+    private static Map<String, Path> indexFlatFiles(Path directory) throws IOException {
         Map<String, Path> result = new HashMap<>();
-        if (!Files.isDirectory(directory)) {
-            return result;
-        }
-
-        try (var stream = Files.list(directory)) {
-            stream.forEach(path -> {
-                if (Files.isDirectory(path)) {
-                    if (skipNestedDirectories) {
-                        return;
-                    }
-                    if ("mod".equalsIgnoreCase(path.getFileName().toString())) {
-                        return;
-                    }
-                    return;
-                }
-                result.put(normalizeFileName(path.getFileName().toString()), path.toAbsolutePath().normalize());
-            });
+        // Use the entry attributes already returned by directory enumeration, including for large drops.
+        try (var files = Files.find(directory, 1, (path, attrs) -> attrs.isRegularFile())) {
+            files.forEach(path -> result.put(normalizeFileName(path.getFileName().toString()), path));
+        } catch (java.io.UncheckedIOException error) {
+            throw error.getCause();
         }
         return result;
     }

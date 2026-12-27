@@ -1,30 +1,35 @@
 package com.giga.nexas.controller;
 
+import com.giga.nexas.controller.HellEmbeddedScriptController.LeaveScriptDecision;
 import com.giga.nexas.controller.model.BsdxOverlayResourceSession;
+import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.model.HellEditorReferenceData;
 import com.giga.nexas.controller.model.HellStageDescriptor;
 import com.giga.nexas.controller.model.HellStageMetadataDraft;
 import com.giga.nexas.controller.model.MainViewMode;
 import com.giga.nexas.controller.model.WorkspaceState;
 import com.giga.nexas.controller.support.HellEditorReferenceService;
+import com.giga.nexas.controller.support.HellEditorUi;
 import com.giga.nexas.controller.support.HellMapPreviewChooser;
 import com.giga.nexas.controller.support.HellModPackService;
 import com.giga.nexas.controller.support.HellScriptDataLoader;
 import com.giga.nexas.controller.support.HellScriptEditorService;
 import com.giga.nexas.controller.support.HellStageStatusFormatter;
-import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.beans.property.ObjectProperty;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TreeItem;
+import javafx.scene.control.ButtonBar;
+import javafx.stage.Window;
 import javafx.scene.Node;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * MainView 内嵌 Hell Script Editor 的模式控制器。
@@ -46,7 +51,6 @@ public class HellScriptEditorModeController implements ModeController {
     private final MainViewController view;
     private final WorkspaceState state;
     private final HellScriptDataLoader loader = new HellScriptDataLoader();
-    private final HellScriptEditorService editorService = new HellScriptEditorService();
     private final HellEditorReferenceService referenceService = new HellEditorReferenceService();
     private final HellMapPreviewChooser mapPreviewChooser = new HellMapPreviewChooser(referenceService);
     private HellModPackService modPackService = new HellModPackService();
@@ -96,6 +100,10 @@ public class HellScriptEditorModeController implements ModeController {
      */
     private HellEditorReferenceData referenceData;
     private boolean restoringInput;
+    private String sessionCharset;
+    private boolean sfw;
+    private volatile boolean packaging;
+    private Function<String, MetadataDecision> metadataConfirmation = this::askAboutMetadata;
 
     /**
      * 初始化 Hell 编辑模式的所有交互。
@@ -153,9 +161,10 @@ public class HellScriptEditorModeController implements ModeController {
                 mapPreviewChooser,
                 () -> referenceData,
                 () -> state.getBsdxOverlaySession().get(),
-                () -> state.getCharset().get()
+                () -> sessionCharset
         );
         mapPreviewController.setup();
+        mapPreviewController.setSfw(sfw);
         stageDetailController = new HellStageDetailController(
                 view.getHellStageTitleField(),
                 view.getHellStageScriptLabel(),
@@ -189,12 +198,12 @@ public class HellScriptEditorModeController implements ModeController {
                 view.getHellScriptEditorHost(),
                 view.getHellScriptEditorPlaceholderLabel(),
                 view.getHellEditorStatusLabel(),
-                text -> view.getLogArea().appendText(text + System.lineSeparator()),
+                text -> LogContextMenuController.append(view.getLogArea(), text + System.lineSeparator()),
                 () -> state.getBsdxOverlaySession().get(),
                 session -> state.getBsdxOverlaySession().set(session),
-                () -> state.getCharset().get(),
+                () -> sessionCharset,
                 this::refreshAfterEmbeddedCompile,
-                () -> view.getRoot().getScene() == null ? null : view.getRoot().getScene().getWindow(),
+                this::owner,
                 this::showInfo
         );
         embeddedScriptController.clear("Select a stage to edit pseudo code here.");
@@ -208,6 +217,7 @@ public class HellScriptEditorModeController implements ModeController {
         view.getHellMekaLookupFilterField().textProperty().addListener((obs, oldValue, newValue) -> mekaLookupController.refreshMekaLookupFilter());
         guardSourceChange(state.getInputDirectory(), "switch resource folders");
         guardSourceChange(state.getEngineType(), "switch engines");
+        guardSourceChange(state.getCharset(), "change the character encoding");
     }
 
     /** Drag-and-drop and engine selection can change the input without going through MainModeManager. */
@@ -244,12 +254,63 @@ public class HellScriptEditorModeController implements ModeController {
 
     @Override
     public void deactivate() {
-        // MainModeManager restores workspace status through ModeTreeController.
+        // MainModeManager confirmed all pending edits. Release previews and the BIN model while hidden.
+        if (stageDetailController != null) clearEditorState("No BSDX resource directory selected.");
     }
 
     @Override
     public boolean canLeave(String reason) {
-        return embeddedScriptController.canLeaveCurrentScript(reason);
+        if (embeddedScriptController == null) return true;
+        if (packaging) {
+            setEditorStatus("Wait for the current package to finish.", HellEditorUi.WARNING);
+            return false;
+        }
+        String action = "mode-switch".equals(reason) ? "switch modes" : reason;
+        return confirmDrafts(action, embeddedScriptController.askBeforeLeaving(action));
+    }
+
+    private boolean confirmDrafts(String action, LeaveScriptDecision script) {
+        if (script == LeaveScriptDecision.CANCEL) return false;
+        MetadataDecision fields = stageDetailController.hasMetadataDraft() || stageDetailController.hasAppendTitleDraft()
+                ? metadataConfirmation.apply(action) : MetadataDecision.DISCARD;
+        if (fields == MetadataDecision.CANCEL || fields == null) return false;
+        if (!embeddedScriptController.applyDecision(script)) return false;
+        return fields != MetadataDecision.SAVE || saveSelectedStageMetadata();
+    }
+
+    public enum MetadataDecision { SAVE, DISCARD, CANCEL }
+
+    public void setMetadataConfirmationForTest(Function<String, MetadataDecision> confirmation) {
+        metadataConfirmation = confirmation == null ? this::askAboutMetadata : confirmation;
+    }
+
+    private MetadataDecision askAboutMetadata(String action) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Unsaved stage changes");
+        boolean title = stageDetailController.hasAppendTitleDraft();
+        boolean fields = stageDetailController.hasMetadataDraft();
+        boolean packing = action.startsWith("package");
+        boolean appending = action.startsWith("append");
+        String message = "You are about to " + action + ".";
+        if (appending) {
+            message += " The copy will use the new stage title. Save the edited title to the original stage first?";
+        } else if (packing) {
+            message += " Only saved files are included. Your drafts will stay open.";
+        } else if (title) {
+            message += " The pending copy title will be discarded, even if you save the current stage.";
+        }
+        alert.setHeaderText(fields ? "Save changes to the current stage?" : "Discard the pending copy title?");
+        alert.setContentText(message);
+        var save = new ButtonType("Save metadata");
+        var discard = new ButtonType(packing ? "Use saved files" : appending ? "Copy only" : "Discard");
+        var cancel = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().clear();
+        if (fields) alert.getButtonTypes().add(save);
+        alert.getButtonTypes().addAll(discard, cancel);
+        HellEditorUi.attach(alert, owner());
+        var result = alert.showAndWait().orElse(cancel);
+        return result == save ? MetadataDecision.SAVE
+                : result == discard ? MetadataDecision.DISCARD : MetadataDecision.CANCEL;
     }
 
     /**
@@ -264,13 +325,10 @@ public class HellScriptEditorModeController implements ModeController {
      * 刷新 Hell 编辑模式数据，并默认回到第一条关卡。
      */
     private void reloadEditorData() {
-        reloadEditorData(null);
-    }
-
-    /**
-     * 刷新 Hell 编辑模式数据，并尽量保留指定索引的选中态。
-     */
-    private void reloadEditorData(Integer preferredIndex) {
+        if (state.getEngineType().get() != EngineType.BSDX) {
+            clearEditorState("Select BALDR SKY DIVEX to edit Hell stages.");
+            return;
+        }
         Path inputDirectory = state.getInputDirectory().get();
         if (inputDirectory == null || !Files.isDirectory(inputDirectory)) {
             clearEditorState("No BSDX resource directory selected.");
@@ -278,17 +336,20 @@ public class HellScriptEditorModeController implements ModeController {
         }
 
         try {
+            sessionCharset = state.getCharset().get();
             BsdxOverlayResourceSession session = BsdxOverlayResourceSession.open(inputDirectory);
             state.getBsdxOverlaySession().set(session);
             referenceData = loadReferenceDataSafely(session);
             mekaLookupController.setMekaEntries(referenceData.getMekaEntries());
 
-            List<HellStageDescriptor> stages = loader.loadStages(session, state.getCharset().get());
-            stageTreeController.populateStageTree(stages, preferredIndex);
+            List<HellStageDescriptor> stages = loader.loadStages(session, sessionCharset);
+            view.getPackageHellModButton().setDisable(false);
+            view.getChooseHellMapButton().setDisable(stages.isEmpty() || referenceData.getMapEntries().isEmpty());
+            stageTreeController.populateStageTree(stages, null);
             view.getHellSessionRootLabel().setText("Root: " + session.getRootDirectory());
             view.getHellSessionModLabel().setText("Mod: " + session.getModDirectory());
-            setEditorStatus("Loaded " + stages.size() + " Hell stage entries.", STATUS_STYLE_READY);
-            updateEditorStatusBar(stages.size(), null);
+            setEditorStatus("Loaded " + stages.size() + " Hell stage entries.", HellEditorUi.READY);
+            updateEditorStatusBar(stages.size(), stageTreeController.getSelectedStage());
         } catch (Exception ex) {
             clearEditorState("Failed to load Hell resources: " + ex.getMessage());
         }
@@ -301,7 +362,7 @@ public class HellScriptEditorModeController implements ModeController {
      */
     private HellEditorReferenceData loadReferenceDataSafely(BsdxOverlayResourceSession session) {
         try {
-            return referenceService.loadReferenceData(session, state.getCharset().get());
+            return referenceService.loadReferenceData(session, sessionCharset);
         } catch (Exception ex) {
             view.getHellMekaLookupHintLabel().setText("Reference data unavailable: " + ex.getMessage());
             return HellEditorReferenceData.builder()
@@ -317,92 +378,81 @@ public class HellScriptEditorModeController implements ModeController {
      * 把当前主界面的脚本编辑区切换为选中关卡的脚本。
      */
     private void reloadCurrentSelectedStageScript() {
-        TreeItem<HellStageDescriptor> selected = stageTreeController.getSelectedItem();
-        if (!embeddedScriptController.canLeaveCurrentScript("reload the current script from disk")) {
-            return;
-        }
-        stageTreeController.applyConfirmedSelection(selected, true);
-    }
-
-    /**
-     * 把当前右侧元数据草稿写回 `mod/HellConfig.dat`。
-     */
-    private void saveSelectedStageMetadata() {
-        HellStageDescriptor stage = stageTreeController.getSelectedStage();
-        if (stage == null || stage.getIndex() < 0) {
-            return;
-        }
-
-        BsdxOverlayResourceSession session = state.getBsdxOverlaySession().get();
-        if (session == null) {
-            showInfo("Hell Script Editor", "No active BSDX resource session.");
-            return;
-        }
-
+        if (packaging || !embeddedScriptController.canLeaveCurrentScript("reload the current script from disk")) return;
         try {
-            HellStageMetadataDraft draft = stageDetailController.buildMetadataDraft(stage);
-            BsdxOverlayResourceSession refreshed = editorService.saveMetadata(session, state.getCharset().get(), draft);
-            state.getBsdxOverlaySession().set(refreshed);
-            reloadEditorData(stage.getIndex());
-            setEditorStatus("Saved metadata to mod/HellConfig.dat for stage " + stage.getIndex() + ".", STATUS_STYLE_READY);
+            var session = state.getBsdxOverlaySession().get();
+            if (session == null) return;
+            refreshDescriptors(session.refresh(), false);
+            embeddedScriptController.syncToStage(stageTreeController.getSelectedStage(), true);
         } catch (Exception ex) {
-            showInfo("Hell Script Editor", "Failed to save stage metadata: " + ex.getMessage());
+            reportError("Could not reload the script", ex);
         }
     }
 
-    /**
-     * 以当前选中的关卡作为蓝本，执行“追加关卡”主流程。
-     */
+    /** Do not reconstruct the embedded BIN editor or overwrite a pending copy title. */
+    private boolean saveSelectedStageMetadata() {
+        var stage = stageTreeController.getSelectedStage();
+        var session = state.getBsdxOverlaySession().get();
+        if (stage == null || session == null || packaging) return false;
+        try {
+            var draft = stageDetailController.buildMetadataDraft(stage);
+            var refreshed = new HellScriptEditorService().saveMetadata(session, sessionCharset, draft);
+            refreshDescriptors(refreshed, true);
+            setEditorStatus("Saved metadata to mod/HellConfig.dat for stage " + stage.getIndex() + ".", HellEditorUi.READY);
+            return true;
+        } catch (Exception ex) {
+            reportError("Could not save stage metadata", ex);
+            return false;
+        }
+    }
+
     private void appendSelectedStage() {
-        HellStageDescriptor stage = stageTreeController.getSelectedStage();
-        if (stage == null || stage.getIndex() < 0) {
-            return;
-        }
-
-        BsdxOverlayResourceSession session = state.getBsdxOverlaySession().get();
-        if (session == null) {
-            showInfo("Hell Script Editor", "No active BSDX resource session.");
-            return;
-        }
-
+        var stage = stageTreeController.getSelectedStage();
+        if (stage == null || packaging) return;
         try {
-            String targetTitle = stageDetailController.getAppendTitleText();
-            HellScriptEditorService.DuplicateStageResult result = editorService.duplicateStage(
-                    session,
-                    state.getCharset().get(),
-                    stage,
-                    targetTitle
-            );
+            // Validate the form first. A failed append leaves both drafts and the current selection intact.
+            HellStageMetadataDraft draft = stageDetailController.buildMetadataDraft(stage);
+            String action = "append a stage";
+            var script = embeddedScriptController.askBeforeLeaving(action);
+            boolean copyTitle = stageDetailController.hasAppendTitleDraft();
+            if (copyTitle && stageDetailController.hasEditedTitle()) {
+                if (!confirmDrafts(action, script)) return;
+            } else if (!embeddedScriptController.applyDecision(script)) {
+                return;
+            }
+            String targetTitle = copyTitle ? stageDetailController.getAppendTitleText() : null;
+            var result = new HellScriptEditorService().duplicateStage(state.getBsdxOverlaySession().get(), sessionCharset,
+                    stage, targetTitle, draft);
+            var stages = loader.loadStages(result.session(), sessionCharset);
             state.getBsdxOverlaySession().set(result.session());
-            reloadEditorData(result.stageIndex());
-            setEditorStatus(
-                    "Appended a new stage from blueprint " + stage.getIndex() + " into " + result.scriptFileName() + ".",
-                    STATUS_STYLE_READY
-            );
+            stageTreeController.populateStageTree(stages, result.stageIndex());
+            setEditorStatus("Appended a new stage in " + result.scriptFileName() + ".", HellEditorUi.READY);
         } catch (Exception ex) {
-            showInfo("Hell Script Editor", "Failed to append stage: " + ex.getMessage());
+            reportError("Could not append stage", ex);
         }
     }
 
-    /**
-     * 内嵌脚本编辑器完成回编后的刷新入口。
-     *
-     * <p>这里刷新覆盖会话与关卡来源层显示，
-     * 但不会重新创建相同脚本的编辑器实例。
-     */
+    /** A successful compile changes the source layer only, even during a pending tree selection. */
     private void refreshAfterEmbeddedCompile() {
-        Platform.runLater(() -> {
-            HellStageDescriptor selected = stageTreeController.getSelectedStage();
-            Integer preferredIndex = selected == null ? null : selected.getIndex();
-            reloadEditorData(preferredIndex);
-        });
+        try {
+            refreshDescriptors(state.getBsdxOverlaySession().get(), false);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Refresh failed: " + ex.getMessage(), ex);
+        }
     }
 
-    /**
-     * 判断切换到指定关卡前是否允许离开当前脚本。
-     */
+    private void refreshDescriptors(BsdxOverlayResourceSession session, boolean savedMetadata) throws Exception {
+        var stages = loader.loadStages(session, sessionCharset);
+        stageTreeController.refreshDescriptors(stages);
+        state.getBsdxOverlaySession().set(session);
+        var stage = stageTreeController.getSelectedStage();
+        if (stage == null) return;
+        if (savedMetadata) stageDetailController.metadataSaved(stage);
+        else stageDetailController.updateSource(stage);
+    }
+
     private boolean confirmCanSwitchToStage(HellStageDescriptor nextStage) {
-        return embeddedScriptController.canSwitchToStage(nextStage);
+        return !packaging && confirmDrafts("switch stages", embeddedScriptController.askBeforeSwitch(nextStage));
     }
 
     /**
@@ -417,9 +467,13 @@ public class HellScriptEditorModeController implements ModeController {
             showInfo("Hell Script Editor", "No active BSDX resource session.");
             return;
         }
-        if (!embeddedScriptController.canLeaveCurrentScript("package the current mod directory")) {
-            return;
-        }
+        if (packaging) return;
+        String action = "package the current mod directory";
+        var script = embeddedScriptController.askBeforeLeaving(action);
+        if (script == LeaveScriptDecision.CANCEL) return;
+        MetadataDecision fields = stageDetailController.hasMetadataDraft()
+                ? metadataConfirmation.apply(action) : MetadataDecision.DISCARD;
+        if (fields == MetadataDecision.CANCEL || fields == null) return;
 
         Path modDir = session.getModDirectory();
         Path outputPac = modDir.resolve("pac").resolve(UPDATE4_PAC_FILE_NAME);
@@ -429,22 +483,45 @@ public class HellScriptEditorModeController implements ModeController {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, confirmMessage, ButtonType.OK, ButtonType.CANCEL);
         confirm.setTitle("Package Update4.pac");
         confirm.setHeaderText("Pack current mod directory into Update4.pac?");
-        if (view.getRoot().getScene() != null) {
-            confirm.initOwner(view.getRoot().getScene().getWindow());
-        }
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
-            return;
-        }
+        HellEditorUi.attach(confirm, owner());
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        if (!embeddedScriptController.applyDecision(script)) return;
+        if (fields == MetadataDecision.SAVE && !saveSelectedStageMetadata()) return;
 
+        // Only the worker touches the packer. All controls and draft state stay on the JavaFX thread.
+        var packer = modPackService;
+        var job = new Task<Path>() {
+            @Override
+            protected Path call() {
+                return packer.packModDirectory(modDir, UPDATE4_PAC_FILE_NAME, DEFAULT_PAC_COMPRESS_MODE);
+            }
+        };
+        job.setOnSucceeded(event -> finishPackaging(job.getValue(), null));
+        job.setOnFailed(event -> finishPackaging(null, job.getException()));
+        job.setOnCancelled(event -> finishPackaging(null, new IllegalStateException("Packaging cancelled.")));
+        var worker = new Thread(job, "hell-mod-pack");
+        worker.setDaemon(true);
+        packaging = true;
+        view.getHellScriptEditorPane().setDisable(true);
+        setEditorStatus("Packing " + UPDATE4_PAC_FILE_NAME + "…", HellEditorUi.WARNING);
         try {
-            Path result = modPackService.packModDirectory(
-                    modDir,
-                    UPDATE4_PAC_FILE_NAME,
-                    DEFAULT_PAC_COMPRESS_MODE
-            );
-            setEditorStatus("Packed mod directory into " + result + ".", STATUS_STYLE_READY);
-        } catch (Exception ex) {
-            showInfo("Hell Script Editor", "Failed to pack mod directory: " + ex.getMessage());
+            worker.start();
+        } catch (RuntimeException ex) {
+            finishPackaging(null, ex);
+        }
+    }
+
+    public boolean isPackaging() {
+        return packaging;
+    }
+
+    private void finishPackaging(Path output, Throwable problem) {
+        try {
+            view.getHellScriptEditorPane().setDisable(false);
+            if (problem == null) setEditorStatus("Packed " + output + ".", HellEditorUi.READY);
+            else reportError("Could not pack the mod directory", problem);
+        } finally {
+            packaging = false;
         }
     }
 
@@ -452,11 +529,15 @@ public class HellScriptEditorModeController implements ModeController {
      * 清空编辑模式状态。
      */
     private void clearEditorState(String status) {
+        state.getBsdxOverlaySession().set(null);
+        sessionCharset = null;
         referenceData = null;
+        view.getPackageHellModButton().setDisable(true);
+        view.getChooseHellMapButton().setDisable(true);
         mekaLookupController.clearMekaEntries();
         view.getHellSessionRootLabel().setText("Root: -");
         view.getHellSessionModLabel().setText("Mod: -");
-        setEditorStatus(status, STATUS_STYLE_ERROR);
+        setEditorStatus(status, HellEditorUi.ERROR);
         stageTreeController.clear();
         embeddedScriptController.clear("Select a stage to edit pseudo code here.");
         stageDetailController.showStageDetails(null);
@@ -472,28 +553,23 @@ public class HellScriptEditorModeController implements ModeController {
         view.getStatusLabel().setText(summary);
     }
 
-    private static final String STATUS_STYLE_READY = "-fx-text-fill: #2e7d32;";
-    private static final String STATUS_STYLE_WORKING = "-fx-text-fill: #e65100;";
-    private static final String STATUS_STYLE_ERROR = "-fx-text-fill: #c62828;";
-    private static final String STATUS_STYLE_DEFAULT = "";
-
     private void setEditorStatus(String text, String style) {
-        Label label = view.getHellEditorStatusLabel();
-        label.setText(text);
-        label.setStyle(style);
+        HellEditorUi.status(view.getHellEditorStatusLabel(), text, style);
     }
 
-    /**
-     * 统一的信息提示框。
-     */
+    private void reportError(String description, Throwable problem) {
+        String text = description + ": " + problem.getMessage();
+        setEditorStatus(text, HellEditorUi.ERROR);
+        LogContextMenuController.append(view.getLogArea(), text + System.lineSeparator());
+    }
+
+    private Window owner() {
+        return view.getRoot().getScene() == null ? null : view.getRoot().getScene().getWindow();
+    }
+
     private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        if (view.getRoot().getScene() != null) {
-            alert.initOwner(view.getRoot().getScene().getWindow());
-        }
-        alert.setTitle(title);
-        alert.setHeaderText(title);
-        alert.showAndWait();
+        setEditorStatus(message, HellEditorUi.ERROR);
+        view.getLogArea().appendText(title + ": " + message + System.lineSeparator());
     }
 
     /**
@@ -511,6 +587,7 @@ public class HellScriptEditorModeController implements ModeController {
     }
 
     public void setSfw(boolean enabled) {
-        mapPreviewController.setSfw(enabled);
+        sfw = enabled;
+        if (mapPreviewController != null) mapPreviewController.setSfw(enabled);
     }
 }

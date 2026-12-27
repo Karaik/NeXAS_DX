@@ -47,6 +47,11 @@ final class StudioControls {
         return text;
     }
 
+    static void explain(javafx.scene.control.Control target, String text) {
+        if (target.getTooltip() == null) target.setTooltip(new Tooltip(text));
+        else target.getTooltip().setText(text);
+    }
+
     static Label note(String text) {
         var info = label(text, "muted", "note");
         info.setWrapText(true);

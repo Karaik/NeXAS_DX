@@ -5,14 +5,18 @@ import com.giga.nexas.controller.model.HellEditorReferenceData;
 import com.giga.nexas.controller.model.MapLookupEntry;
 import com.giga.nexas.controller.model.MapPreviewDescriptor;
 import com.giga.nexas.controller.model.MekaLookupEntry;
-import com.giga.nexas.dto.ResponseDTO;
 import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.grp.groupmap.MekaGroupGrp;
+import com.giga.nexas.dto.bsdx.grp.parser.impl.MapGroupGrpParser;
+import com.giga.nexas.dto.bsdx.grp.parser.impl.MekaGroupGrpParser;
 import com.giga.nexas.dto.bsdx.mek.Mek;
-import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.io.BinaryReader;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,13 +44,6 @@ public class HellEditorReferenceService {
     private static final String MAP_PREVIEW_EXTENSION = ".bmp";
 
     /**
-     * 二进制解析服务。
-     *
-     * <p>这一层继续复用仓库现有解析器，不额外引入新的资源读取路径。
-     */
-    private final BsdxBinService bsdxBinService = new BsdxBinService();
-
-    /**
      * 加载当前会话的机体与地图引用快照。
      *
      * <p>这个方法把 `MekaGroup.grp` 与 `MapGroup.grp` 整理成
@@ -58,13 +55,16 @@ public class HellEditorReferenceService {
             throw new IllegalArgumentException("BSDX overlay session is required.");
         }
 
-        List<MekaLookupEntry> mekaEntries = loadMekaEntries(session, charset);
+        // A flat editing folder can include just one catalog. Missing map art must not hide unit names.
+        List<MekaLookupEntry> mekaEntries = session.exists(MEKA_GROUP_FILE)
+                ? loadMekaEntries(session, charset) : List.of();
         Map<Integer, MekaLookupEntry> mekaByIndex = new LinkedHashMap<>();
         for (MekaLookupEntry entry : mekaEntries) {
             mekaByIndex.put(entry.getMekaIndex(), entry);
         }
 
-        List<MapLookupEntry> mapEntries = loadMapEntries(session, charset);
+        List<MapLookupEntry> mapEntries = session.exists(MAP_GROUP_FILE)
+                ? loadMapEntries(session, charset) : List.of();
         Map<Integer, MapLookupEntry> mapById = new LinkedHashMap<>();
         for (MapLookupEntry entry : mapEntries) {
             mapById.put(entry.getMapId(), entry);
@@ -171,7 +171,8 @@ public class HellEditorReferenceService {
      * `.mek` 只用于补充显示名，不参与编号定义。
      */
     private List<MekaLookupEntry> loadMekaEntries(BsdxOverlayResourceSession session, String charset) throws Exception {
-        MekaGroupGrp mekaGroupGrp = loadGrp(session, charset, MEKA_GROUP_FILE, MekaGroupGrp.class);
+        var mekaGroupGrp = (MekaGroupGrp) new MekaGroupGrpParser().parse(
+                openGroup(session, charset, MEKA_GROUP_FILE));
         List<MekaLookupEntry> result = new ArrayList<>();
         List<MekaGroupGrp.MekaGroup> mekaList = mekaGroupGrp.getMekaList() == null ? List.of() : mekaGroupGrp.getMekaList();
 
@@ -182,15 +183,15 @@ public class HellEditorReferenceService {
             }
 
             String mekFileName = group.getMekaName() == null ? null : group.getMekaName() + ".mek";
-            Mek mek = tryLoadMek(session, charset, mekFileName);
+            var info = tryLoadMek(session, charset, mekFileName);
 
             result.add(MekaLookupEntry.builder()
                     .mekaIndex(mekaIndex)
                     .mekaName(group.getMekaName())
                     .mekaCodeName(group.getMekaCodeName())
                     .mekFileName(mekFileName)
-                    .displayName(mek == null || mek.getMekBasicInfo() == null ? group.getMekaName() : mek.getMekBasicInfo().getMekName())
-                    .displayNameEnglish(mek == null || mek.getMekBasicInfo() == null ? null : mek.getMekBasicInfo().getMekNameEnglish())
+                    .displayName(info == null ? group.getMekaName() : info.getMekName())
+                    .displayNameEnglish(info == null ? null : info.getMekNameEnglish())
                     .build());
         }
         return result;
@@ -203,7 +204,8 @@ public class HellEditorReferenceService {
      * `groupResourceName` 就是后续拼 `T_map*.bmp` 的基础资源名。
      */
     private List<MapLookupEntry> loadMapEntries(BsdxOverlayResourceSession session, String charset) throws Exception {
-        MapGroupGrp mapGroupGrp = loadGrp(session, charset, MAP_GROUP_FILE, MapGroupGrp.class);
+        var mapGroupGrp = (MapGroupGrp) new MapGroupGrpParser().parse(
+                openGroup(session, charset, MAP_GROUP_FILE));
         List<MapLookupEntry> result = new ArrayList<>();
         List<MapGroupGrp.MapGroup> groups = mapGroupGrp.getGroupList() == null ? List.of() : mapGroupGrp.getGroupList();
 
@@ -239,36 +241,20 @@ public class HellEditorReferenceService {
         return resourceName.trim();
     }
 
-    /**
-     * 读取一份指定类型的 GRP。
-     *
-     * <p>这一段直接复用仓库已有解析路径。
-     */
-    private <T> T loadGrp(BsdxOverlayResourceSession session, String charset, String fileName, Class<T> type) throws Exception {
+    /** Instantiate only the requested catalog parser. Opening reference data does not require the converter registry. */
+    private BinaryReader openGroup(BsdxOverlayResourceSession session, String charset, String fileName) throws IOException {
         Path path = session.resolveReadPath(fileName)
-                .orElseThrow(() -> new IllegalStateException("Missing " + fileName));
-        ResponseDTO<?> response = bsdxBinService.parse(path.toString(), charset);
-        return type.cast(response.getData());
+                .orElseThrow(() -> new IOException("Missing " + fileName));
+        return new BinaryReader(Files.readAllBytes(path), charset);
     }
 
-    /**
-     * 尝试读取 `.mek`。
-     *
-     * <p>这一步只服务于机体显示名增强。
-     * 解析失败时直接回退到 `MekaGroup.grp` 原始名称，不中断整个引用表加载。
-     */
-    private Mek tryLoadMek(BsdxOverlayResourceSession session, String charset, String fileName) {
+    /** The optional MEK only supplies display names. Missing or damaged files keep the group name usable. */
+    private Mek.MekBasicInfo tryLoadMek(BsdxOverlayResourceSession session, String charset, String fileName) {
+        Path path = session.resolveReadPath(fileName).orElse(null);
+        if (path == null) return null;
         try {
-            if (fileName == null || !session.exists(fileName)) {
-                return null;
-            }
-            Path path = session.resolveReadPath(fileName).orElse(null);
-            if (path == null) {
-                return null;
-            }
-            ResponseDTO<?> response = bsdxBinService.parse(path.toString(), charset);
-            return (Mek) response.getData();
-        } catch (Exception ex) {
+            return new MekParser().readBasicInfo(path, charset);
+        } catch (IOException | RuntimeException ignored) {
             return null;
         }
     }

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.4.0" src="https://img.shields.io/badge/Windows_x64-v1.4.0-e86422?style=flat-square"></a>
+  <a href="https://github.com/Karaik/NeXAS_DX/releases/latest"><img alt="Windows x64 v1.5.0" src="https://img.shields.io/badge/Windows_x64-v1.5.0-e86422?style=flat-square"></a>
   <a href="pom.xml"><img alt="JDK 17" src="https://img.shields.io/badge/JDK-17-294461?style=flat-square"></a>
   <a href="pom.xml"><img alt="JavaFX 21" src="https://img.shields.io/badge/JavaFX-21-187ea7?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-33435b?style=flat-square"></a>
@@ -24,13 +24,13 @@
   <a href="docs/README.md">資料一覧</a>
 </p>
 
-## Windows x64 · v1.4.0
+## Windows x64 · v1.5.0
 
-**[ZIP をダウンロード · 72.3 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.4.0/NeXASConverter-1.4.0-win-x64.zip)** · [リリースノート](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.4.0) · [SFW ガイド](docs/sfw.md)
+**[ZIP をダウンロード · 52.7 MiB](https://github.com/Karaik/NeXAS_DX/releases/download/v1.5.0/NeXASConverter-1.5.0-win-x64.zip)** · [リリースノート](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.5.0) · [SFW ガイド](docs/sfw.md)
 
 ZIP をすべて展開し、用途に合う起動ファイルを選んでください。Java は同梱されています。`app` と `runtime` は実行ファイルと同じ場所に置いてください。ゲームデータと機体 MOD は別途必要です。
 
-> **対応バージョン**　以下のライトテーマ、127 機のデータと OVERDRIVE 全 50 ステージには、現在のソースからビルドした版が必要です。配布版 v1.4.0 は旧機体番号を使用します。[ビルドと導入方法（中国語）](tools/bfe_delivery/README.md)
+> **v1.5.0** はライトテーマで起動します。127 機の構成に対応し、全 50 ステージの OVERDRIVE プロジェクトを収録しています。**Project → Game Compatibility** でゲームの構成を確認できます。[性能比較とテスト結果](docs/desktop-performance.md) · [推奨装備の設定方法](docs/stage-studio.md#推荐配装)
 
 | 用途 | 通常起動 | テキスト表示で起動 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ ZIP をすべて展開し、用途に合う起動ファイルを選んでくだ�
 Stage Studio はライトテーマで開きます。**Dark** または **F7** で配色を、**F8** でマップとコードの表示を切り替えられます。下図はどちらも **110 · Knuckle Carnival** です。敵機の配置や編集履歴はそのまま引き継がれます。
 
 <p align="center">
-  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="開発版のステージ 110。左はライトテーマのマップ、右はダークテーマの SFW と座標表" width="100%"></a>
+  <a href="docimages/readme/stage-views.webp"><img src="docimages/readme/stage-views.webp" alt="v1.5.0 のステージ 110。左はライトテーマのマップ、右はダークテーマの SFW と座標表" width="100%"></a>
 </p>
 
 **マップ表示** · 機体をドラッグして配置し、陣形や増援を設定します。Ctrl+E で **Script** を開き、**High-level** で陣形を、**Low-level** でゲームの命令を編集できます。
@@ -55,12 +55,12 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 ## バルド地獄のステージを編集する
 
-展開済みの『BALDR SKY DiveX』のリソースフォルダーを NeXAS_DX で開き、**Hell Script** に切り替えます。左側でステージを選ぶと、マップと敵の配置、BIN スクリプトを同じ画面で確認できます。ステージ 071 では 4 種類のカゲロウが登場します。
+**Hell Script** を開き、展開済みの『BALDR SKY DiveX』のリソースを選びます。画面の選択行は **014** です。**Stage** でマップとステージ情報を、**Enemies** で選択画面の敵機欄を確認できます。右側で `Hell100：ノイ.bin` を編集します。
 
 既存の **BIN の疑似コードや ASM** を編集するには、コンバーターの **Hell Script** を開くか、**Workspace** で BSDX の `.bin` を右クリックして **Open as pseudo code** を選びます。単独の編集ウィンドウでは選択したファイルに直接書き戻すため、コピーを使ってください。
 
 <p align="center">
-  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="ステージ 071 のマップ、敵機の設定、スクリプトを表示した Hell Script 画面" width="100%"></a>
+  <a href="docimages/readme/hell-script.png"><img src="docimages/readme/hell-script.png" alt="Hell Script の 014 行、マップ 45、ステージ情報とスクリプト" width="100%"></a>
 </p>
 
 **Save Metadata** でステージ設定を `mod/HellConfig.dat` に保存します。**Compile Back** で選択中のスクリプトを `mod/` に書き戻し、**Package Update4.pac** で変更分をパックできます。[編集手順（中国語）→](docs/workspace.md#hell-script)
@@ -68,14 +68,14 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 <details>
 <summary><strong>同じスクリプトを ASM と Pseudo で見比べる</strong></summary>
 
-`Hell359：カゲロウ.bin` を開いた例です。左の ASM 表示の `0015` 番の命令が、右の Pseudo 表示で最初の `LoadMek` 呼び出しに相当します。画像をクリックすると拡大できます。
+どちらも `Hell100：ノイ.bin` を開いた画面です。左の ASM で複数の命令に分かれた引数が、右の Pseudo では 1 回の `LoadMek` 呼び出しにまとまります。画像をクリックすると拡大できます。
 
 <p align="center">
-  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="ASM 表示での LoadMek 命令と引数" width="49%"></a>
-  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Pseudo 表示での 4 回の LoadMek 呼び出し" width="49%"></a>
+  <a href="docimages/readme/script-asm.png"><img src="docimages/readme/script-asm.png" alt="Hell100 の ASM 命令とオペランド" width="49%"></a>
+  <a href="docimages/readme/script-pseudo.png"><img src="docimages/readme/script-pseudo.png" alt="Hell100 で LoadMek を選択した Pseudo 表示" width="49%"></a>
 </p>
 
-**v1.4.0 の注意点** · **Pseudo** から **ASM** に切り替える前や BIN を再読み込みする前に、**Compile Back** で書き戻してください。未反映の編集内容が失われます。[BIN エディターの仕様（英語）](docs/bin-pseudo-editor.md)
+**Pseudo / ASM** の切り替え、再読み込み、ウィンドウを閉じる操作の前に、未保存の編集内容をどう扱うか確認できます。コンパイルに失敗しても編集中のテキストは残ります。[BIN エディターの使い方とショートカット](docs/bin-pseudo-editor.md)
 
 </details>
 
@@ -85,7 +85,7 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 原作の 103 機に、**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 13 機**を追加しました。PS2 版の隠しキャラクター、やかま進藤・清香・まじかるひよりん・ファウは 2 ページ目の 3 行目です。追加機体にはすべて標準の CPU 設定があります。EXE と PAC 5 個は同じビルドをお使いください。[旧設定の移行（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
 
-**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。 [武装プレビュー 1,028 件の検証結果（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。 [今回の武装プレビューの検証範囲と過去の全件記録（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒からファウまで、追加機体 24 機の選択順と機体 ID" width="100%"></a>
@@ -96,16 +96,16 @@ MOD の機体選択用画像をメニューの順に並べています。[機体
 ## WAZ ファイルを変換する
 
 <p align="center">
-  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.4.0 の Workspace。01～04 はエンジン、フォルダー、Kou.waz の選択、書き出し結果" width="100%"></a>
+  <a href="docimages/readme/workspace.png"><img src="docimages/readme/workspace.png" alt="v1.5.0 の Workspace。01～04 はエンジン、フォルダー、Kou.waz の選択、書き出し結果" width="100%"></a>
 </p>
 
 **01** · `NeXASConverter.exe` の **Workspace** で **BALDR SKY DIVEX** を選択します。
 
 **02** · **Input** に [WAZ サンプルのフォルダー](src/main/resources/game/bsdx/waz)を指定します。**Lock output path** を解除し、**Output** に別のフォルダーを指定します。
 
-**03** · **Binary files** で `Kou.waz` を選び、**Parse selected** を押します。
+**03** · WAZ カードで `Kou.waz` を選び、**Parse selected** を押します。
 
-**04** · ログで成功 1 件、失敗 0 件を確認し、出力先の `Kou.waz.json` を開きます。
+**04** · **Activity** に **1 converted** と表示されたら、出力先で `Kou.waz.json` を確認します。
 
 書き戻すときは、**Input** に JSON のフォルダーを、**Output** に新しいフォルダーを指定します。ファイル名 `Kou.waz.json` と `extensionName` を維持し、**Generate selected** を押します。
 
@@ -114,13 +114,13 @@ MOD の機体選択用画像をメニューの順に並べています。[機体
 
 | エンジン | 読み込み | 書き出し |
 | --- | --- | --- |
-| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | 左記と同じ |
+| **BSDX** · BALDR SKY DiveX | `.waz` `.mek` `.spm` `.grp` `.bin` `.dat` | 左記と同じ。ただし `__GLOBAL.bin` は読み取り専用 |
 | **BHE** · BALDR HEART EXE | `.waz` `.mek` `.spm` `.grp` | `.spm` `.grp` |
 | **BFE** · BALDR FORCE EXE | `.waz` `.cpu` `.grp` および指定の DAT、SPR、MZX | 左記と同じ |
 | **CLARIAS** | `.dat` `.mek` `.grp` | 左記と同じ |
-| **KINGDOM** | `.tfn` のパーサーあり。フォルダーの検索に制限あり | 未対応 |
+| **KINGDOM** | `.tfn` | 読み取り専用 |
 
-BFE の `Tama.dat`、`EquipmentInfo.dat`、`Tooru.dat`、`Tooru2.dat`、`Tooru.spr`、`Tooru.mzx` はファイル名で判別します。BSDX と BHE のマップにはサービス層の処理を利用できます。**BSDX Resources** タブは現在未実装です。[形式と文字コードの詳細（中国語）](docs/workspace.md)
+BFE では `Tama.dat`、`EquipmentInfo.dat`、`Tooru.dat`、`Tooru2.dat`、`Tooru.spr`、`Tooru.mzx` をファイル名で判別します。日本語版は `windows-31j`、検証した簡体字中国語版のファイルは `GBK` を使用します。書き戻すときも同じ文字コードを選んでください。[フォルダー、対応形式、制約](docs/workspace.md)
 
 </details>
 
@@ -137,15 +137,15 @@ mvn "-Dmaven.repo.local=$PWD\.mvn\repository" compile
 IDE でプロジェクトを開き、`com.giga.nexas.MainApplication` を実行するとデスクトップ版が起動します。
 
 <details>
-<summary><strong>JAR と Windows 配布用パッケージの作成</strong></summary>
+<summary><strong>Windows 用ランチャー 4 本を作成する</strong></summary>
 
-JavaPackager が必要とする JavaFX モジュールを含む JDK を `JAVA_HOME` に指定します。
+`JAVA_HOME` には JavaFX を含む JDK 17 を指定してください。PowerShell 7 と Python 3.11 以降を使用し、コミット済みのソースから新しい出力先にビルドします。
 
 ```powershell
-mvn "-Dmaven.repo.local=$PWD\.mvn\repository" "-Dmaven.test.skip=true" "-Dpackager.jdk=$env:JAVA_HOME" package
+python -B tools/desktop_checks/build_image.py --out target/desktop-release
 ```
 
-依存ライブラリを含む JAR は `target/NeXAS_DX-1.4.0-FULL.jar`、Windows 向けのアプリ名は `NeXASConverter` です。
+出力先は `target/desktop-release/NeXASConverter` です。配布前の確認には[パッケージと動作の検証手順](tools/desktop_checks/README.md)を使用できます。
 
 </details>
 

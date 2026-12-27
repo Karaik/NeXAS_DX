@@ -1,5 +1,7 @@
 # BSDX后台静音测试
 
+后台与静音只限制前台占用和播放音量，不限制 CPU、GPU 或磁盘开销。装备预览启动时连续 15 秒没有新的进度，整批会停止。退出请求只发送一次，未确认退出时不会切换下一台。发生系统卡顿或异常重启时保留原现场，勿重用用例目录。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+
 ## OVERDRIVE
 
 127 ID 版分批轮换 24 台新增机体，检查第 101～150 关的部署、开场保护和退场。[50 关记录](../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选机与武装](../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [旧 123 ID 版 20 关记录](../../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。
@@ -38,6 +40,44 @@ python -B tools/bhe_background_test/stage.py --label "on-$tag" --row-offset 100 
 ```
 
 两次都通过原生菜单操作，不直接写标志。第二次的 `background.quickExit.before` 应为 `false`，启用后的 `active`、`saved` 应为 `true`。不要把测试用的配置复制到真实目录。
+
+## 同一批复用一份私有游戏
+
+在仓库根目录准备独立的 127 机体测试存档。下面沿用命名包和当前 EXE，也可给每条命令指定同一批次的 `--exe` 与 `--pac`。没有这两个参数时读取 `target/bhe-user-playable/game`。每次测试都使用新的标签。
+
+```powershell
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+$seed = 'target/NeXAS-Recommended-SET20'
+python -B tools/bhe_background_test/preview_batch.py --label "menu-$tag" --seed $seed
+python -B tools/bhe_background_test/preview_batch.py --label "objects-$tag" --seed $seed --persistent-only
+```
+
+第一条批次命令覆盖 24 台机体的 1,028 个可见武装槽。第二条只复查八个有留场物件的槽及其后续动作。单项 `run.py` 仍按原始 READY 条件验收。批量入口也要求请求、机体、动作和菜单焦点一一对应。已知留场类还须收招后双方空闲、脚本结束、指定弹体组和动作号连续存在至少 15 帧，再等下一项原生启动或菜单正常退出。报告将其列为 `lingering`，不会计入 `ready`。出现未知超时、异常或未复核的交接会中止。
+
+每例重新建立 Documents、存档、驱动缓存和日志。只在上一进程确实结束、原输入未改动、保护脚本退出、私有文件清单与哈希完全一致时，在同一启动器内移动私有 game 目录。拒绝软链接、目录联接、额外文件和多链接文件。移交记录与删除记录分别保留，最后一例负责核对原件并回收可重建的副本。进程异常中断后不会自动接管遗留目录。
+
+## 特典四人定点试招
+
+```powershell
+python -B tools/bhe_background_test/specialties.py --label "roles-$tag" --seed $seed
+```
+
+这项检查要求存档中的训练对手处于停止状态，录像槽 1～4 空闲。程序通过普通装备菜单给每人设置三个普通冲刺槽，由游戏保存四份模板。保留游戏写出的前两个压缩块，只重编普通按键输入。12 轮每轮只测试一招，同一名对手和初始位置，分别记录实机发动、命中、收招与自然结束。可以用同一标签加 `--report` 再次核对证据。零伤害表示该轮没有命中，不会被替换成技能表数值。
+
+## 退场录像与压力评级
+
+使用游戏设置开启地狱录像。仅在独立存档的空槽操作。先记录一场，在游戏内切换到相反的早期退场选项，再从原生菜单载入。校验槽号、机体、装备、关卡、退场计数和录像散列。旧录像和未知版本使用原版退场时序。切换录像不会改变菜单偏好。
+
+```powershell
+python -B tools/bhe_background_test/stage.py --label "replay-$tag" --row-offset 100 --slots 25 --players 0 --quick-exit on --exit-replay 4 --seed $seed
+$pilots = @(1..50 | ForEach-Object { 0 })
+python -B tools/bhe_background_test/stage.py --label "pressure-$tag" --row-offset 100 --players $pilots --quick-exit on --seed $seed
+python -B tools/bhe_background_test/difficulty.py --campaign "pressure-$tag" --output "target/rating-$tag"
+```
+
+开发中优先用 `--slots` 定向跑修改涉及的关卡，完整 50 关放到最终验收。评级工具可以使用已有的完整记录，只向新目录写入建议工程与测量明细。每关一次即可。可用多个 `--campaign` 读取已有的同机体、同存档、同包记录，按指标取中位数。仅针对ゲンハ原编号修复，可加 `--genha-fix`，只替换有该机体的全部关卡的观测。此时工具会核实两次 05 只有 Genha、Tama04、Laser 三个 WAZ 不同。
+
+固定甲的初始 HP 为 2,000。取开放操作后第 240、600 帧的掉血量，按敌机及武装槽统计前 600 帧的不同起手，每 120 帧抽查距离至少 250 且正在使用武装的敌机数，按机体去重。另计待机到零血的时长及四台敌机的耐久总和。远处使用武装不等于命中，待机记录不能推算玩家通关率。
 
 ## 通用入口
 

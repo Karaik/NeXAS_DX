@@ -2,13 +2,20 @@ package com.giga.nexas.controller;
 
 import com.giga.nexas.controller.model.BsdxOverlayResourceSession;
 import com.giga.nexas.controller.model.HellStageDescriptor;
+import com.giga.nexas.controller.support.HellEditorUi;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -32,6 +39,9 @@ public class HellEmbeddedScriptController {
     private final BiConsumer<String, String> infoShower;
 
     private BinPseudoEditorController.EmbeddedEditorHandle embeddedEditorHandle;
+    private Path documentRoot;
+    private String documentCharset;
+    private long revision;
     private LeaveScriptConfirmationHandler leaveScriptConfirmationHandler = this::showLeaveScriptConfirmation;
 
     public HellEmbeddedScriptController(
@@ -62,41 +72,71 @@ public class HellEmbeddedScriptController {
      * 把内嵌脚本编辑器同步到指定关卡。
      */
     public void syncToStage(HellStageDescriptor stage, boolean forceReload) {
-        if (stage == null || stage.getScriptFileName() == null || stage.getScriptFileName().isBlank()) {
+        String file = stage == null ? null : stage.getScriptFileName();
+        var session = sessionSupplier.get();
+        if (session == null || file == null || file.isBlank()) {
             clear("Selected stage has no script file.");
             return;
         }
-
-        if (embeddedEditorHandle != null
-                && stage.getScriptFileName().equalsIgnoreCase(embeddedEditorHandle.controller().getDocumentLogicalName())) {
+        if ("__GLOBAL.bin".equalsIgnoreCase(file) || "Hell.bin".equalsIgnoreCase(file)) {
+            clear("The selected entry is not a stage script.");
+            return;
+        }
+        if (sameDocument(file)) {
             if (forceReload) {
-                embeddedEditorHandle.controller().discardUnsavedChangesByReload();
-                editorStatusLabel.setText("Reloaded " + stage.getScriptFileName() + " from the current overlay layer.");
+                if (embeddedEditorHandle.controller().reloadAfterConfirmation()) {
+                    HellEditorUi.status(editorStatusLabel, "Reloaded " + file + ".", HellEditorUi.READY);
+                } else {
+                    HellEditorUi.status(editorStatusLabel, "Could not reload " + file + ".", HellEditorUi.ERROR);
+                }
             }
+            return;
+        }
+        // Partial flat folders are supported. Selecting a missing script must not open a modal error.
+        if (session.resolveReadPath(file).isEmpty()) {
+            clear("Script not found: " + file);
             return;
         }
 
         try {
+            long token = ++revision;
+            documentRoot = session.getRootDirectory();
+            documentCharset = charsetSupplier.get();
             embeddedEditorHandle = BinPseudoEditorController.createEmbeddedEditor(
-                    stage.getScriptFileName(),
-                    () -> resolveScriptReadPath(stage.getScriptFileName()),
-                    () -> resolveScriptCompileOutputPath(stage.getScriptFileName()),
-                    charsetSupplier.get(),
+                    file,
+                    () -> resolveScriptReadPath(token, file),
+                    () -> resolveScriptCompileOutputPath(token, file),
+                    documentCharset,
                     logAppender,
-                    afterCompileCallback
+                    () -> refreshOverlay(token)
             );
+            if (embeddedEditorHandle.controller().getLoadedPath() == null) {
+                clear("Could not read " + file + ".");
+                return;
+            }
             editorHost.getChildren().setAll(embeddedEditorHandle.root());
-            editorStatusLabel.setText("Loaded " + stage.getScriptFileName() + " into the embedded script editor.");
+            HellEditorUi.status(editorStatusLabel, "Loaded " + file + ".", HellEditorUi.READY);
         } catch (Exception ex) {
             clear("Failed to load current stage script.");
             infoShower.accept("Hell Script Editor", "Failed to load stage script: " + ex.getMessage());
         }
     }
 
+    private boolean sameDocument(String name) {
+        var session = sessionSupplier.get();
+        return embeddedEditorHandle != null && session != null && name != null
+                && session.getRootDirectory().equals(documentRoot)
+                && Objects.equals(charsetSupplier.get(), documentCharset)
+                && name.equalsIgnoreCase(embeddedEditorHandle.controller().getDocumentLogicalName());
+    }
+
     /**
      * 把脚本编辑区恢复成占位状态。
      */
     public void clear(String message) {
+        revision++;
+        documentRoot = null;
+        documentCharset = null;
         embeddedEditorHandle = null;
         placeholderLabel.setText(message);
         editorHost.getChildren().setAll(placeholderLabel);
@@ -106,38 +146,31 @@ public class HellEmbeddedScriptController {
      * 判断切换到指定关卡前是否允许离开当前脚本。
      */
     public boolean canSwitchToStage(HellStageDescriptor nextStage) {
-        if (nextStage == null || nextStage.getScriptFileName() == null || nextStage.getScriptFileName().isBlank()) {
-            return canLeaveCurrentScript("switch to a stage without script content");
-        }
-        if (embeddedEditorHandle == null) {
-            return true;
-        }
-        String currentScriptFileName = embeddedEditorHandle.controller().getDocumentLogicalName();
-        if (currentScriptFileName != null && currentScriptFileName.equalsIgnoreCase(nextStage.getScriptFileName())) {
-            return true;
-        }
-        return canLeaveCurrentScript("switch to " + nextStage.getScriptFileName());
+        return applyDecision(askBeforeSwitch(nextStage));
     }
 
-    /**
-     * 在离开当前脚本前统一处理脏状态确认。
-     */
-    public boolean canLeaveCurrentScript(String actionDescription) {
-        if (embeddedEditorHandle == null || !embeddedEditorHandle.controller().hasUnsavedChanges()) {
-            return true;
-        }
+    LeaveScriptDecision askBeforeSwitch(HellStageDescriptor nextStage) {
+        String file = nextStage == null ? null : nextStage.getScriptFileName();
+        if (sameDocument(file)) return LeaveScriptDecision.DISCARD;
+        return askBeforeLeaving(file == null ? "switch stages" : "switch to " + file);
+    }
 
-        LeaveScriptDecision decision = leaveScriptConfirmationHandler.confirm(
-                embeddedEditorHandle.controller().getDocumentLogicalName(),
-                actionDescription
-        );
-        if (decision == LeaveScriptDecision.COMPILE) {
-            return embeddedEditorHandle.controller().compileCurrentDocument();
+    public boolean canLeaveCurrentScript(String actionDescription) {
+        return applyDecision(askBeforeLeaving(actionDescription));
+    }
+
+    /** Collect both form and script decisions before saving either draft. */
+    LeaveScriptDecision askBeforeLeaving(String action) {
+        if (embeddedEditorHandle == null || !embeddedEditorHandle.controller().hasUnsavedChanges()) {
+            return LeaveScriptDecision.DISCARD;
         }
-        if (decision == LeaveScriptDecision.DISCARD) {
-            return true;
-        }
-        return false;
+        return leaveScriptConfirmationHandler.confirm(embeddedEditorHandle.controller().getDocumentLogicalName(), action);
+    }
+
+    boolean applyDecision(LeaveScriptDecision decision) {
+        // DISCARD only gives permission. The old editor survives until the requested action succeeds.
+        return decision == LeaveScriptDecision.DISCARD
+                || (decision == LeaveScriptDecision.COMPILE && embeddedEditorHandle.controller().compileCurrentDocument());
     }
 
     /**
@@ -154,44 +187,64 @@ public class HellEmbeddedScriptController {
         this.leaveScriptConfirmationHandler = handler == null ? this::showLeaveScriptConfirmation : handler;
     }
 
-    private Path resolveScriptReadPath(String scriptFileName) {
-        BsdxOverlayResourceSession session = sessionSupplier.get();
-        if (session == null) {
-            throw new IllegalStateException("No active BSDX overlay session.");
+    private BsdxOverlayResourceSession currentSession(long token) {
+        var current = sessionSupplier.get();
+        if (token != revision || current == null || !current.getRootDirectory().equals(documentRoot)) {
+            throw new IllegalStateException("The selected script belongs to a different resource folder.");
         }
-        return session.resolveReadPath(scriptFileName)
-                .orElseThrow(() -> new IllegalStateException("Missing script file: " + scriptFileName));
+        return current;
     }
 
-    private Path resolveScriptCompileOutputPath(String scriptFileName) {
-        BsdxOverlayResourceSession session = sessionSupplier.get();
-        if (session == null) {
-            throw new IllegalStateException("No active BSDX overlay session.");
+    private Path resolveScriptReadPath(long token, String name) {
+        var session = currentSession(token);
+        var indexed = session.resolveReadPath(name);
+        // The BIN toolbar also has its own Reload button. An external overlay may have arrived
+        // or disappeared since this folder was indexed. Only rescan when the active layer changes.
+        Path mod = session.getModDirectory().resolve(indexed.map(Path::getFileName).orElse(Path.of(name)));
+        if (session.isOverridden(name) != Files.isRegularFile(mod, LinkOption.NOFOLLOW_LINKS)) {
+            refreshOverlay(token);
+            indexed = currentSession(token).resolveReadPath(name);
         }
+        return indexed.orElseThrow(() -> new IllegalStateException("Missing script file: " + name));
+    }
+
+    private Path resolveScriptCompileOutputPath(long token, String name) {
+        var session = currentSession(token);
+        Path output = session.getModDirectory();
+        if (!Files.isDirectory(output, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalStateException("Missing mod folder: " + output);
+        }
+        // Returning the target must not copy an uncompiled script into the overlay.
+        Path source = resolveScriptReadPath(token, name);
+        if (!source.equals(embeddedEditorHandle.controller().getLoadedPath())) {
+            throw new IllegalStateException("The active script layer changed. Reload the script before compiling.");
+        }
+        Path path = output.resolve(source.getFileName());
+        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalStateException("Expected a regular script file: " + path);
+        }
+        return path;
+    }
+
+    private void refreshOverlay(long token) {
         try {
-            Path writablePath = session.prepareWritablePath(scriptFileName);
-            BsdxOverlayResourceSession refreshed = session.refresh();
-            sessionUpdater.accept(refreshed);
-            return writablePath;
-        } catch (Exception ex) {
-            throw new IllegalStateException("Failed to prepare writable script path for " + scriptFileName, ex);
+            sessionUpdater.accept(currentSession(token).refresh());
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
         }
+        afterCompileCallback.run();
     }
 
     private LeaveScriptDecision showLeaveScriptConfirmation(String scriptFileName, String actionDescription) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        Window owner = ownerWindowSupplier.get();
-        if (owner != null) {
-            alert.initOwner(owner);
-        }
-
         ButtonType compileButton = new ButtonType("Compile Back");
-        ButtonType discardButton = new ButtonType("Discard");
-        ButtonType cancelButton = ButtonType.CANCEL;
+        ButtonType discardButton = new ButtonType(actionDescription.startsWith("package") ? "Use saved script" : "Discard");
+        ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
 
         alert.getButtonTypes().setAll(compileButton, discardButton, cancelButton);
+        HellEditorUi.attach(alert, ownerWindowSupplier.get());
         alert.setTitle("Unsaved script changes");
-        alert.setHeaderText("Current script has unsaved pseudo changes.");
+        alert.setHeaderText("The current script has unsaved changes.");
         alert.setContentText("Script: " + scriptFileName + "\nNext action: " + actionDescription);
 
         ButtonType chosen = alert.showAndWait().orElse(cancelButton);

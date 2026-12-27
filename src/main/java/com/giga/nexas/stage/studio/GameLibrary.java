@@ -6,9 +6,7 @@ import com.giga.nexas.dto.bsdx.grp.parser.impl.MapGroupGrpParser;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.MekaGroupGrpParser;
 import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.io.BinaryReader;
-import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.StageMaps;
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import java.util.LinkedHashMap;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -47,8 +45,13 @@ public final class GameLibrary {
     private final List<PacIndex> visuals;
     private final Map<Integer, Arena> maps = new LinkedHashMap<>();
     private final Map<Integer, String> jpUnits = new ConcurrentHashMap<>();
-    private final Map<Integer, Terrain> terrain = new ConcurrentHashMap<>();
+    // Bound the preview cache by actual tile storage and by map count. Do not
+    // hold its monitor across disk I/O or block the FX thread on a worker.
+    private final LinkedHashMap<Integer, Terrain> terrain = new LinkedHashMap<>(8, .75f, true);
+    private static final int CACHED_TILES = 800_000;
+    private int cachedTiles;
     private final List<String> units;
+    private final GameCompatibility compatibility;
 
     public static GameLibrary open(Path directory) throws IOException {
         var root = Files.isRegularFile(directory.resolve("05ModBfe.pac")) ? directory : directory.resolve("game");
@@ -70,14 +73,8 @@ public final class GameLibrary {
         var mapGroups = (MapGroupGrp) new MapGroupGrpParser().parse(new BinaryReader(mod.read("MapGroup.grp"), ENCODING));
         var meka = (MekaGroupGrp) new MekaGroupGrpParser().parse(new BinaryReader(mod.read("MekaGroup.grp"), ENCODING));
         units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
-        // Older 123-ID installations can still open their original projects.
-        var supported = units.size() == BfeRoster.SHINDOU
-                ? HellPilotAi.mekaIds() : HellPilotAi.allIds();
-        for (int id : supported) {
-            if (units.size() <= id || !HellPilotAi.fileName(id).equalsIgnoreCase(units.get(id) + ".mek")) {
-                throw new IOException("The character mod does not match the roster at unit ID " + id);
-            }
-        }
+        // A mixed installation can be browsed. Publication always repeats these checks.
+        compatibility = GameCompatibility.inspect(game, mod, units, visuals);
         // MapGroup is sparse. Old character packs can advertise BHE maps while still
         // missing their resources or the SE lanes used by the native loader.
         int seCount = java.nio.ByteBuffer.wrap(mod.read("SeGroup.grp"))
@@ -104,12 +101,22 @@ public final class GameLibrary {
             String filename = name + ".mek";
             if (!mod.contains(filename)) return name;
             try {
-                String original = new MekParser().parse(mod.read(filename), filename, ENCODING).getMekBasicInfo().getMekName();
+                String original = new MekParser().readBasicInfo(mod.read(filename), ENCODING).getMekName();
                 return original == null || original.isBlank() ? name : original;
             } catch (IOException | RuntimeException ignored) {
                 return name;
             }
         });
+    }
+
+    public GameCompatibility compatibility() { return compatibility; }
+
+    void requireExport(int lastStage) throws IOException {
+        for (var layer : visuals) layer.verifySource();
+        system.verifySource();
+        bmp.verifySource();
+        update.verifySource();
+        GameCompatibility.inspect(game, mod, units, visuals).requireExport(lastStage);
     }
 
     public Path game() { return game; }
@@ -141,32 +148,37 @@ public final class GameLibrary {
         return null;
     }
 
+    synchronized Terrain cachedTerrain(int map) { return terrain.get(map); }
+
+    private synchronized Terrain cache(int map, Terrain value) {
+        var existing = terrain.get(map);
+        if (existing != null) return existing;
+        terrain.put(map, value);
+        cachedTiles += value.tiles().length;
+        while (terrain.size() > 1 && (terrain.size() > 8 || cachedTiles > CACHED_TILES)) {
+            var oldest = terrain.keySet().iterator().next();
+            cachedTiles -= terrain.remove(oldest).tiles().length;
+        }
+        return value;
+    }
+
     public Terrain terrain(Arena arena) throws IOException {
-        var cached = terrain.get(arena.id());
+        var cached = cachedTerrain(arena.id());
         if (cached != null) return cached;
         String filename = arena.key() + ".map";
         var archive = source(filename, bmp);
         if (archive == null) throw new IOException("Missing map file · " + filename);
-        var data = new MapDataParser().parse(archive.read(filename), filename, ENCODING);
+        var surface = new MapDataParser().readSurface(archive.read(filename), filename, ENCODING);
+        var data = surface.metadata();
         // BHE BioFactory06 has no camera rectangle. A missing viewport
         // does not imply a missing tile map. Use the actual tile bounds.
         var cameras = data.getCameraRectBlock().getEntries();
         var rect = cameras.isEmpty() ? null : cameras.get(0);
-        var tiles = new byte[data.getTileRecords().size()];
-        var textureX = new int[tiles.length];
-        var textureY = new int[tiles.length];
-        for (int i = 0; i < tiles.length; i++) {
-            var t = data.getTileRecords().get(i);
-            textureX[i] = t.getPackedValue0();
-            textureY[i] = t.getPackedValue1();
-            tiles[i] = (byte) (t.getByte0() | t.getByte1() << 4);
-        }
         var result = new Terrain(data.getWidth(), data.getHeight(),
                 rect == null ? 0 : rect.getLeft(), rect == null ? 0 : rect.getTop(),
                 rect == null ? data.getWidth() * 16 : rect.getRight(),
-                rect == null ? data.getHeight() * 16 : rect.getBottom(), tiles, data.getForegroundImage(),
-                textureX, textureY);
-        terrain.put(arena.id(), result);
-        return result;
+                rect == null ? data.getHeight() * 16 : rect.getBottom(), surface.flags(), data.getForegroundImage(),
+                surface.x(), surface.y());
+        return cache(arena.id(), result);
     }
 }

@@ -5,7 +5,15 @@ from bhe_background_test import EQUIPMENT_SLOTS
 from bhe_runtime_observer import require_menu_actor
 
 
-def make_preview_plan(actor, weapons, item_timeout_seconds=240):
+# Stable WazaGroup IDs and action indices, independently observed in the 127-unit pack.
+# Never infer a successful release from an arbitrary projectile count.
+LINGERING = {
+    (105, 16): (5, 330), (107, 4): (3, 135), (108, 12): (5, 485), (108, 17): (5, 496),
+    (111, 5): (3, 133), (112, 5): (2, 273), (113, 121): (3, 107), (113, 122): (3, 143),
+}
+
+
+def make_preview_plan(actor, weapons, item_timeout_seconds=240, *, track_lingering=False):
     require_menu_actor(actor)
     if (not isinstance(weapons, (list, tuple)) or not 1 <= len(weapons) <= 153
             or any(type(weapon) is not int or not 0 <= weapon <= 152 for weapon in weapons)
@@ -21,9 +29,14 @@ def make_preview_plan(actor, weapons, item_timeout_seconds=240):
     total = 120000 + len(weapons) * (duration + 5000)
     if total > 2**53 - 1:
         raise ValueError('Menu preview duration exceeds the controller clock range')
-    return {'schema': 'nexas.bhe-background-preview/v1', 'mode': 'menu_preview', 'player_meka': actor,
+    plan = {'schema': 'nexas.bhe-background-preview/v1', 'mode': 'menu_preview', 'player_meka': actor,
             'weapon_ids': list(weapons), 'variant': 0, 'item_timeout_ms': duration,
             'timeout_ms': total, 'mute': True, 'no_activate': True}
+    if track_lingering:
+        checks = {str(w): list(LINGERING[actor, w]) for w in weapons if (actor, w) in LINGERING}
+        if checks:
+            plan['object_checks'] = checks
+    return plan
 
 
 def _pointer(value):
@@ -33,11 +46,17 @@ def _pointer(value):
 class PreviewEvidence:
     """The host alone acknowledges a target. The menu waits with its focus held."""
 
+    # The controller normally emits status once a second during startup.
+    STARTUP_SILENCE = 15
+
     def __init__(self, plan):
         self.actor = plan['player_meka']
         self.menu_prefix = 'sou_' if self.actor == 113 else 'actor_'
+        self.objects = plan.get('object_checks', {})
         self.item_seconds = plan['item_timeout_ms'] / 1000
         self.deadline = None
+        self.startup_deadline = None
+        self.startup_samples = -1
         self.menu_exited = False
         self.results = [{'index': i, 'weapon': weapon, 'meka': self.actor, 'variant': 0,
                          'status': 'pending', 'chain': {}} for i, weapon in enumerate(plan['weapon_ids'])]
@@ -66,6 +85,13 @@ class PreviewEvidence:
     def check_deadline(self, now):
         if self.menu_exited:
             return
+        # A stall before the first menu request must end this batch promptly. Never
+        # apply this shorter limit to an action that can legitimately stay on screen.
+        if self.index < 0:
+            if self.startup_deadline is None:
+                self.startup_deadline = now + self.STARTUP_SILENCE
+            if now >= self.startup_deadline:
+                raise TimeoutError("Preview startup stopped reporting progress")
         if self.deadline is None:
             self.deadline = now + 120
         if now >= self.deadline:
@@ -75,6 +101,12 @@ class PreviewEvidence:
 
     def consume(self, event):
         kind = event.get('type')
+        if self.index < 0 and kind == 'background_status':
+            samples = event.get('foregroundSamples')
+            if type(samples) is int and samples > self.startup_samples:
+                self.startup_deadline = monotonic() + self.STARTUP_SILENCE
+                self.startup_samples = samples
+            return None
         if isinstance(kind, str) and kind.startswith(('sou_', 'actor_')):
             # Historical Sou request/match/candidate records carried actor 113
             # in the observer gate. All other characters require explicit IDs.
@@ -109,6 +141,8 @@ class PreviewEvidence:
             if kind == 'background_complete' and self.index + 1 != len(self.results):
                 raise ValueError('Menu preview ended before all planned items')
             if kind == 'background_complete':
+                if self.results[-1]['status'] == 'released':
+                    self.results[-1].update(status='lingering', confirmedBy='menu_exit')
                 self.menu_exited = True
             return None
         if kind == 'background_complete':
@@ -148,9 +182,30 @@ class PreviewEvidence:
                 return self._finish('failed', kind)
             if type(event.get('tick')) is int and event['tick'] >= request['tick']:
                 self._observe(chain, kind, event, weapon)
+        if row['selected'] and 'match' in chain and self.index > 0:
+            previous = self.results[self.index - 1]
+            if (previous['status'] == 'released' and request['tick'] >= previous['chain']['objects']['tick']
+                    and request['requestSeq'] > previous['chain']['request']['requestSeq']):
+                previous.update(status='lingering', confirmedBy='next_start')
         if row['selected'] and 'ready' in chain:
             return self._finish('passed')
+        if (row['selected'] and kind == 'background_preview_objects'
+                and self._persistent_observation(chain, weapon, event)):
+            chain['objects'] = event
+            return self._finish('released', 'Known object persisted after release')
         return None
+
+    def _persistent_observation(self, chain, weapon, event):
+        pair = LINGERING.get((self.actor, weapon))
+        if pair is None or self.objects.get(str(weapon)) != list(pair) or 'release' not in chain:
+            return False
+        objects = event.get('objects')
+        return (event.get('actor') == chain['match']['actor'] and _pointer(event.get('enemy'))
+                and event.get('playerActive') == event.get('enemyActive') == -1 and event.get('script') == 0
+                and type(event.get('tick')) is int and type(event.get('since')) is int
+                and chain['release']['tick'] <= event['since'] <= event['tick'] - 15
+                and isinstance(objects, list) and 0 < len(objects) == event.get('tama') <= 64
+                and list(pair) in objects)
 
     def _observe(self, chain, kind, event, weapon):
         if kind == 'gameplay_start' and (event.get('meka'), event.get('weapon'), event.get('previewMode')) == (
@@ -162,6 +217,12 @@ class PreviewEvidence:
                     event['tick']) == (weapon, 0, start['actor'], start['startSeq'], start['tick']):
                 chain.update(start=start, match=event)
                 chain.pop('candidate', None)
+                chain.pop('release', None)
+        elif (kind == 'gameplay_release_or_cancel' and 'match' in chain and str(weapon) in self.objects
+              and event.get('previewMode') == 1 and event.get('meka') == self.actor
+              and event.get('actor') == chain['match']['actor'] and event.get('active') == weapon
+              and event['tick'] >= chain['match']['tick']):
+            chain['release'] = event
         elif kind == self.menu_prefix + 'ready_candidate' and 'match' in chain:
             if (event.get('requestedWeapon'), event.get('actualWeapon'), event.get('actor'),
                     event.get('playerActive'), event.get('enemyActive'), event.get('tama'), event.get('script')) == (

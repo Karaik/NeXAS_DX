@@ -24,6 +24,11 @@ public class Spm extends Bsdx {
     private Integer numAnimData;
     private List<SPMAnimData> animData;
 
+    // Original-file exports can contain additional records after the animation table.
+    // Composed sprites have new page indices and must not inherit donor records.
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private byte[] trailingData;
+
     @Data
     public static class SPMRect {
         private Integer left;

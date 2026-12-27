@@ -115,6 +115,7 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(data[0x559d1], 0xe8)   # normal-session plug-in transfer
         self.assertEqual(data[0x11eac0], 0xe8)  # write back just the new standard flag
         self.assertEqual(data[0x2219d2], 0xe8)  # standard player removal check
+        self.assertEqual(data[0x44622d - 0x400c00], 0xe8)  # fixed-length replay marker
 
     def test_exact_trio_executable_keeps_the_same_passive_observation_sites(self):
         baseline = self.managed_image('bfe-playable-builds', 'tooru')

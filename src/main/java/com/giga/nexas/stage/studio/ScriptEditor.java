@@ -1,9 +1,6 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.stage.compiler.EncounterScript;
 import com.giga.nexas.stage.compiler.HellStage;
-import com.giga.nexas.stage.compiler.StageMaps;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -37,7 +34,7 @@ final class ScriptEditor extends BorderPane {
             () -> switchTo(Language.HIGH), "tab-choice");
     private final Button low = button("Low-level", "Native calls with absolute coordinates",
             () -> switchTo(Language.LOW), "tab-choice");
-    private final VBox reference = new VBox(10);
+    private ScriptReference reference;
 
     ScriptEditor(StudioView editor) {
         this(editor, false);
@@ -56,7 +53,7 @@ final class ScriptEditor extends BorderPane {
         }
         source.setId("script-source");
         source.setWrapText(false);
-        source.setStyle("-fx-font-family: Consolas; -fx-font-size: 15px;");
+        style(source, "source-code");
         source.caretPositionProperty().addListener((o, a, b) -> cursor());
         source.textProperty().addListener((o, a, b) -> {
             if (inline) editor.editing(draft.hasEdits(b));
@@ -90,11 +87,8 @@ final class ScriptEditor extends BorderPane {
                 high, low, button("Load…", "Open a source file in the current language", this::openSource),
                 button("Save Source…", "Keep comments and formatting in a text file", this::saveSource));
         setTop(style(header, "top-bar"));
-        reference.setPadding(new Insets(17));
-        var referenceView = scroll(reference);
-        referenceView.setPrefWidth(290);
-        referenceView.setMinWidth(255);
-        setRight(style(referenceView, "inspector"));
+        reference = new ScriptReference(editor, this::insertToken);
+        setRight(style(reference, "inspector"));
         var actions = row(10, button("Reset", "Reload this stage from the project", this::reset, "quiet"),
                 button("Check", "Check the draft without changing the stage · F5", this::check), spacer(),
                 button("Cancel", "Return without applying the draft", () -> {
@@ -129,13 +123,15 @@ final class ScriptEditor extends BorderPane {
         pane.getStyleClass().add("studio-dialog");
         editor.theme().follow(pane);
         pane.getButtonTypes().add(ButtonType.CLOSE);
-        renderReference();
-        var body = scroll(reference);
-        body.setPrefViewportHeight(510);
-        body.setPrefViewportWidth(390);
-        pane.setContent(body);
+        var referenceWindow = new ScriptReference(editor, token -> {
+            help.close();
+            insertToken(token);
+        });
+        referenceWindow.language(draft.language());
+        referenceWindow.setPrefSize(380, 520);
+        pane.setContent(referenceWindow);
+        help.setResizable(true);
         help.showAndWait();
-        body.setContent(null);
     }
 
     void focusSource() { source.requestFocus(); }
@@ -178,70 +174,19 @@ final class ScriptEditor extends BorderPane {
             editor.editing(draft.hasEdits(source.getText()));
             status("F5 checks the script. Ctrl+Enter applies it.", false);
         } else {
-            renderReference();
-            ((ScrollPane) getRight()).setVvalue(0);
+            reference.language(draft.language());
             status("Check with F5. Apply with Ctrl+Enter. Save Source keeps comments and constants.", false);
         }
     }
 
-    private void renderReference() {
-        boolean structured = draft.language() == Language.HIGH;
-        reference.getChildren().clear();
-        if (structured) highHelp();
-        else lowHelp();
-        reference.getChildren().addAll(new Separator(), label("Pilot reference", "section-title"),
-                note("Use an ID in either view. Aliases work in High-level."));
-        for (int id : HellPilotAi.allIds()) {
-            var idLabel = label("%03d".formatted(id), "mono", "subtle");
-            var alias = label(EncounterScript.alias(id), "mono", "alias");
-            var name = label(editor.unitName(id), "hint");
-            var line = row(7, idLabel, alias, spacer(), name);
-            Tooltip.install(line, new Tooltip("Click to insert " + (structured ? alias.getText() : id)));
-            line.setOnMouseClicked(e -> {
-                source.replaceSelection(structured ? alias.getText() : Integer.toString(id));
-                source.requestFocus();
-            });
-            style(line, "script-reference");
-            reference.getChildren().add(line);
-        }
-        reference.getChildren().addAll(new Separator(), label("Map reference", "section-title"));
-        for (var map : StageMaps.all()) {
-            String id = Integer.toString(map.id());
-            var line = style(row(8, label(id, "mono", "alias"), label(editor.names().map(map.id()), "hint")), "script-reference");
-            line.setOnMouseClicked(e -> { source.replaceSelection(id); source.requestFocus(); });
-            reference.getChildren().add(line);
-        }
-    }
-
-    private void highHelp() {
-        reference.getChildren().addAll(label("Formations", "section-title"),
-                note("Map coordinates are absolute. Opening offsets are relative to the center. The player starts 400 units below it."),
-                syntax("let bulk = 640\nline tooru, genha\n  from (-60, 32) step (120, 0)\n  hp bulk energy 180"),
-                note("Use line inside opening to place a row. A unit can also be specified by its number."),
-                new Separator(), label("Wave triggers", "section-title"),
-                syntax("when enemies <= 1 wait 90 {\n  unit 104 hp 400 energy 140\n}"),
-                note("Delay is in frames. Use when clear after all enemies fall, or when timer to start a timed wave. A wave needs no coordinates."),
-                note("Player choice, AI selection and victory checks are generated automatically."));
-    }
-
-    private void lowHelp() {
-        reference.getChildren().addAll(label("Native calls", "section-title"),
-                note("Entry 1002 uses the game's argument order and absolute coordinates. Unit 0 is the selected player. Opening slots start at 1."),
-                syntax("InitDeployMek(\n  slot, team, unit, control,\n  x, y, height, angle\n)"),
-                note("One call per line. Use 100 and above for reserves. Each reserve must have a matching deployment call."),
-                new Separator(), label("Queue rules", "section-title"),
-                syntax("MidDeployPreparedMek(\n  remaining, frames, slot,\n  spawn, height, delayFlag\n)"),
-                note("0 means clear. 99 means timer. Use 99 and zero frames to join the preceding wave."),
-                note("Camera, AI bindings, resources and victory rules are generated. Unsupported calls are flagged before you apply."));
-    }
-
-    private Label syntax(String text) {
-        return style(label(text, "mono"), "script-example");
+    private void insertToken(String token) {
+        source.replaceSelection(token);
+        source.requestFocus();
     }
 
     private void status(String text, boolean error) {
         result.setText(text.replace('\n', ' '));
-        result.setTooltip(new Tooltip(text));
+        explain(result, text);
         result.getStyleClass().remove("error");
         if (error) style(result, "error");
     }
@@ -277,7 +222,13 @@ final class ScriptEditor extends BorderPane {
     private HellStage check() {
         try {
             var stage = draft.check(source.getText());
-            if (editor.library() != null) StageExporter.validateMapBounds(editor.library(), List.of(stage));
+            if (editor.library() != null) {
+                var warnings = StageExporter.validateMapBounds(editor.library(), List.of(stage));
+                if (!warnings.isEmpty()) {
+                    status(warnings.get(0) + " · Apply to keep the specified coordinates.", false);
+                    return stage;
+                }
+            }
             int total = stage.waves().stream().mapToInt(w -> w.enemies().size()).sum();
             status("Valid    ·    " + editor.names().map(stage.mapId()) + "    ·    " + stage.opening().size()
                     + " starting    ·    " + total + " reinforcements    ·    " + stage.waves().size() + " waves", false);
@@ -329,7 +280,7 @@ final class ScriptEditor extends BorderPane {
     }
 
     private void openSource() {
-        var file = chooser().showOpenDialog(getScene().getWindow());
+        var file = editor.paths().open(chooser(), getScene().getWindow());
         if (file == null || !allowDiscard()) return;
         try {
             if (file.length() > 1024 * 1024) throw new IOException("Source exceeds 1 MB.");
@@ -344,7 +295,7 @@ final class ScriptEditor extends BorderPane {
     private void saveSource() {
         var chooser = chooser();
         chooser.setInitialFileName("Stage-%03d-%s.txt".formatted(original.slot(), draft.language().label));
-        var file = chooser.showSaveDialog(getScene().getWindow());
+        var file = editor.paths().save(chooser, getScene().getWindow());
         if (file == null) return;
         try {
             Files.writeString(file.toPath(), source.getText().replace("\r\n", "\n").replace("\n", "\r\n"));

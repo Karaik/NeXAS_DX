@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.giga.nexas.dto.bhe.Bhe;
 import com.giga.nexas.dto.bhe.spm.hitbox.*;
 import com.giga.nexas.io.BinaryReader;
+import com.giga.nexas.io.BinaryWriter;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,6 +25,11 @@ public class Spm extends Bhe {
     private Integer patPageNum;
     private Integer numAnimData;
     private List<SPMAnimData> animData;
+
+    // Original-file exports can contain additional records after the animation table.
+    // Composed sprites have new page indices and must not inherit donor records.
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private byte[] trailingData;
 
     @Data
     @NoArgsConstructor
@@ -90,6 +96,25 @@ public class Spm extends Bhe {
 
         public void readInfo(BinaryReader reader) throws IOException {
             // 空实现用于继承
+        }
+
+        /** Never silently drop a collision record the next page depends on. */
+        public void writeInfo(BinaryWriter writer) throws IOException {
+            throw new IOException("Unknown BHE collision shape " + shapeType);
+        }
+
+        protected static void writeReserved(BinaryWriter writer, byte[] bytes, int expected) throws IOException {
+            if (bytes == null || bytes.length != expected) {
+                throw new IOException("Expected " + expected + " reserved bytes in a BHE collision shape.");
+            }
+            writer.writeBytes(bytes);
+        }
+
+        protected static int packFlags(int low, Integer high) throws IOException {
+            if ((low & ~0xffff) != 0 || (high != null && (high & ~0xffff) != 0)) {
+                throw new IOException("Collision flag words must fit in 16 bits.");
+            }
+            return low | (high == null ? 0 : high << 16);
         }
 
         public com.giga.nexas.dto.bsdx.spm.Spm.SPMHitArea transHitbox() {

@@ -9,13 +9,18 @@ import com.giga.nexas.controller.support.HellScriptDataLoader;
 import com.giga.nexas.controller.support.HellScriptEditorService;
 import com.giga.nexas.dto.ResponseDTO;
 import com.giga.nexas.dto.bsdx.bin.Bin;
+import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessPipeline;
 import com.giga.nexas.dto.bsdx.bin.lossless.BsdxBinLosslessProgram;
 import com.giga.nexas.dto.bsdx.bin.strictir.BsdxBinStrictIr;
+import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -251,12 +256,187 @@ class HellScriptEditorServiceTest {
         }
     }
 
-    /**
-     * 创建符合当前编辑器假设的 BSDX 平铺资源目录。
-     *
-     * <p>这里只复制本轮测试需要的最小资源集合：
-     * `Hell.bin`、`__GLOBAL.bin`、`HellConfig.dat` 和指定蓝本脚本。
-     */
+    @Test
+    void refusesStage257BeforeWritingAnyOverlayFile() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var blueprint = loader.loadStages(session, CHARSET).get(14);
+            Path config = root.resolve("HellConfig.dat");
+            Dat table = (Dat) bsdxBinService.parse(config.toString(), CHARSET).getData();
+            while (table.getData().size() < 256) table.addRow(new java.util.ArrayList<>(table.getData().get(14)));
+            table.setExtensionName("dat");
+            bsdxBinService.generate(config.toString(), table, CHARSET);
+            var original = Files.readAllBytes(config);
+            var error = Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> service.duplicateStage(session, CHARSET, blueprint));
+            Assertions.assertTrue(error.getMessage().contains("256"));
+            Assertions.assertArrayEquals(original, Files.readAllBytes(config));
+            try (var files = Files.list(session.getModDirectory())) {
+                Assertions.assertEquals(0, files.count());
+            }
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    void blockedDispatcherLeavesNoOrphanScriptOrHalfUpdatedTable() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var blueprint = loader.loadStages(session, CHARSET).get(14);
+            var mod = session.getModDirectory();
+            var config = Files.copy(root.resolve("HellConfig.dat"), mod.resolve("HellConfig.dat"));
+            byte[] previous = Files.readAllBytes(config);
+            Files.createDirectory(mod.resolve("Hell.bin"));
+            var refreshed = session.refresh();
+            Assertions.assertThrows(Exception.class, () -> service.duplicateStage(refreshed, CHARSET, blueprint));
+            Assertions.assertArrayEquals(previous, Files.readAllBytes(config));
+            Assertions.assertFalse(Files.exists(mod.resolve("HellMOD001.bin")));
+            Assertions.assertTrue(Files.isDirectory(mod.resolve("Hell.bin")));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void readOnlyFinalTargetRestoresTheReplacedDispatcherAndRemovesTheNewScript() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var blueprint = loader.loadStages(session, CHARSET).get(14);
+            Path mod = session.getModDirectory();
+            Path dispatcher = Files.copy(root.resolve("Hell.bin"), mod.resolve("Hell.bin"));
+            Path config = Files.copy(root.resolve("HellConfig.dat"), mod.resolve("HellConfig.dat"));
+            Files.setAttribute(config, "dos:readonly", true);
+            try {
+                Assertions.assertThrows(java.io.IOException.class,
+                        () -> service.duplicateStage(session, CHARSET, blueprint));
+                Assertions.assertEquals(-1, Files.mismatch(root.resolve("Hell.bin"), dispatcher));
+                Assertions.assertEquals(-1, Files.mismatch(root.resolve("HellConfig.dat"), config));
+                try (var files = Files.list(mod)) {
+                    Assertions.assertEquals(2, files.count());
+                }
+            } finally {
+                Files.setAttribute(config, "dos:readonly", false);
+            }
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    void rejectsLossyTitlesBeforePublishingAnOverlay() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var blueprint = loader.loadStages(session, CHARSET).get(14);
+            for (String title : List.of("embedded\0zero", "unencodable \uD83C\uDF13")) {
+                Assertions.assertThrows(IllegalArgumentException.class,
+                        () -> service.duplicateStage(session, CHARSET, blueprint, title));
+            }
+            try (var files = Files.list(session.getModDirectory())) {
+                Assertions.assertEquals(0, files.count());
+            }
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    void allocationRechecksTheOverlayAndAvoidsDirectoriesCreatedAfterOpen() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var blueprint = loader.loadStages(session, CHARSET).get(14);
+            Path mod = session.getModDirectory();
+            Path first = Files.writeString(mod.resolve("HellMOD001.bin"), "external edit");
+            Files.createDirectory(mod.resolve("HellMOD002.bin"));
+            var result = service.duplicateStage(session, CHARSET, blueprint, "New title");
+            Assertions.assertEquals("HellMOD003.bin", result.scriptFileName());
+            Assertions.assertEquals("external edit", Files.readString(first));
+            Assertions.assertTrue(Files.isDirectory(mod.resolve("HellMOD002.bin")));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    void symbolTablesAndStaleMappingsCannotBeEditedOrCopiedAsStageScripts() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var prior = loader.loadStages(session, CHARSET).get(14);
+            Path dispatcher = root.resolve("Hell.bin");
+            var bin = parseBin(dispatcher);
+            bin.getStringTable().set(3 + 14, "__GLOBAL.bin");
+            bsdxBinService.generate(dispatcher.toString(), bin, CHARSET);
+            var current = loader.loadStages(session, CHARSET).get(14);
+            Assertions.assertNull(current.getScriptFileName());
+            Assertions.assertNull(current.getActiveScriptPath());
+            Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> service.duplicateStage(session, CHARSET, prior, "Stale blueprint"));
+            try (var files = Files.list(session.getModDirectory())) {
+                Assertions.assertEquals(0, files.count());
+            }
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    @Test
+    void checksTheActualDispatchTargetsOnTheOverlayBeforeAppendingAgain() throws Exception {
+        Path root = createFlatRoot("Hell100");
+        try {
+            var session = BsdxOverlayResourceSession.open(root);
+            var original = loader.loadStages(session, CHARSET).get(14);
+            var first = service.duplicateStage(session, CHARSET, original, "First copy");
+            Path mod = session.getModDirectory();
+            Path dispatcher = mod.resolve("Hell.bin");
+            HellStageCompiler.verifyDispatch(parseBin(dispatcher), 101);
+            var copy = loader.loadStages(first.session(), CHARSET).get(first.stageIndex());
+            var second = service.duplicateStage(first.session(), CHARSET, copy, "Second copy");
+            var bin = parseBin(dispatcher);
+            HellStageCompiler.verifyDispatch(bin, 102);
+
+            // The string count and metadata still agree. Only the first branch now calls script 2.
+            var code = bin.getInstructions();
+            boolean inDispatch = false;
+            boolean modified = false;
+            for (int i = 0; i + 2 < code.size(); i++) {
+                var instruction = code.get(i);
+                if (instruction.getOpcodeNum() == Opcode.START.code) inDispatch = instruction.getOperandNum() == 9;
+                if (!inDispatch || instruction.getOpcodeNum() != Opcode.VAL.code || instruction.getOperandNum() != 1
+                        || code.get(i + 1).getOpcodeNum() != Opcode.CMP_EQ.code
+                        || code.get(i + 2).getOpcodeNum() != Opcode.JMP_IF_TRUE.code) continue;
+                int pc = code.get(i + 2).getOperandNum() + 1;
+                while (code.get(pc).getOpcodeNum() == Opcode.MARKER.code) pc++;
+                Assertions.assertEquals(3, code.get(pc).getOperandNum());
+                code.get(pc).setOperandNum(4);
+                code.get(pc).setNativeFunction("4"); // The BIN writer prefers the editable operand text.
+                modified = true;
+                break;
+            }
+            Assertions.assertTrue(modified);
+            bsdxBinService.generate(dispatcher.toString(), bin, CHARSET);
+            Assertions.assertThrows(java.io.IOException.class,
+                    () -> HellStageCompiler.verifyDispatch(parseBin(dispatcher), 102));
+            var previous = Files.readAllBytes(dispatcher);
+            var menu = Files.readAllBytes(mod.resolve("HellConfig.dat"));
+            var error = Assertions.assertThrows(java.io.IOException.class,
+                    () -> service.duplicateStage(second.session(), CHARSET, original));
+            Assertions.assertTrue(error.getMessage().contains("wrong script index"));
+            Assertions.assertArrayEquals(previous, Files.readAllBytes(dispatcher));
+            Assertions.assertArrayEquals(menu, Files.readAllBytes(mod.resolve("HellConfig.dat")));
+            Assertions.assertFalse(Files.exists(mod.resolve("HellMOD003.bin")));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /** 只复制测试用到的资源到临时平铺目录。 */
     private Path createFlatRoot(String... requiredScriptPrefixes) throws Exception {
         Path flattenedRoot = Files.createTempDirectory("bsdx-hell-editor-root");
         copyRequired(flattenedRoot, GAME_BIN_DIR.resolve("Hell.bin"));
@@ -296,9 +476,9 @@ class HellScriptEditorServiceTest {
      * 清理测试生成的平铺资源目录。
      */
     private void deleteRecursively(Path root) throws Exception {
-        Files.walk(root)
-                .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                .forEach(path -> path.toFile().delete());
+        try (var paths = Files.walk(root)) {
+            for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+        }
     }
 
     /**

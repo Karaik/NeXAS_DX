@@ -3,6 +3,7 @@ package com.giga.nexas.dto.bsdx.grp.parser.impl;
 import com.giga.nexas.dto.bsdx.grp.Grp;
 import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.GrpFileParser;
+import com.giga.nexas.exception.OperationException;
 import com.giga.nexas.io.BinaryReader;
 
 import java.util.ArrayList;
@@ -22,9 +23,21 @@ public class MapGroupGrpParser implements GrpFileParser<Grp> {
 
     @Override
     public Grp parse(BinaryReader reader) {
-        MapGroupGrp result = new MapGroupGrp();
+        try {
+            var result = readGroups(reader);
+            if (reader.hasRemaining()) throw new OperationException(500, "Unexpected bytes after the MapGroup catalog.");
+            return result;
+        } catch (IndexOutOfBoundsException error) {
+            var failure = new OperationException(500, "Truncated MapGroup data at byte " + reader.getPosition() + ".");
+            failure.initCause(error);
+            throw failure;
+        }
+    }
 
-        int groupCount = reader.readInt();
+    private MapGroupGrp readGroups(BinaryReader reader) {
+        MapGroupGrp result = new MapGroupGrp();
+        // Sparse entries have only an existence flag. Do not assume an original or expanded catalog size.
+        int groupCount = readCount(reader, Integer.BYTES, "group");
         for (int gi = 0; gi < groupCount; gi++) {
             MapGroupGrp.MapGroup group = new MapGroupGrp.MapGroup();
 
@@ -42,8 +55,8 @@ public class MapGroupGrpParser implements GrpFileParser<Grp> {
                 // 未知整型1
                 group.setInt1(reader.readInt());
 
-                int itemCount = reader.readInt();
-                List<MapGroupGrp.Item> items = new ArrayList<>(Math.max(itemCount, 0));
+                int itemCount = readCount(reader, 4 * Integer.BYTES, "item");
+                List<MapGroupGrp.Item> items = new ArrayList<>(itemCount);
                 for (int ii = 0; ii < itemCount; ii++) {
                     MapGroupGrp.Item item = new MapGroupGrp.Item();
                     item.setInt1(reader.readInt());
@@ -68,10 +81,10 @@ public class MapGroupGrpParser implements GrpFileParser<Grp> {
     }
 
     private List<MapGroupGrp.IntArray> readIntArraySegment(BinaryReader reader) {
-        int segCount = reader.readInt();
-        List<MapGroupGrp.IntArray> list = new ArrayList<>(Math.max(segCount, 0));
+        int segCount = readCount(reader, Integer.BYTES, "segment");
+        List<MapGroupGrp.IntArray> list = new ArrayList<>(segCount);
         for (int i = 0; i < segCount; i++) {
-            int len = reader.readInt();
+            int len = readCount(reader, Integer.BYTES, "segment value");
             MapGroupGrp.IntArray arr = new MapGroupGrp.IntArray();
             List<Integer> values = arr.getValues();
             for (int k = 0; k < len; k++) {
@@ -82,4 +95,12 @@ public class MapGroupGrpParser implements GrpFileParser<Grp> {
         return list;
     }
 
+    /** Check the serialized lower bound before reserving list capacity. Division avoids int overflow. */
+    private static int readCount(BinaryReader reader, int minimumBytes, String field) {
+        int count = reader.readInt();
+        if (count < 0 || count > reader.remaining() / minimumBytes) {
+            throw new OperationException(500, "Invalid MapGroup " + field + " count · " + count);
+        }
+        return count;
+    }
 }

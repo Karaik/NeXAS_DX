@@ -1,5 +1,9 @@
 package com.giga.nexas.controller.model;
 
+import com.giga.nexas.service.BfeBinService;
+
+import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Set;
 
 import static com.giga.nexas.controller.consts.MainConst.*;
@@ -30,9 +34,9 @@ public enum EngineType {
             Set.of("dat", "mek", "grp")),
 
     KINGDOM("KINGDOM",
-                    "windows-31j",
+            "windows-31j",
             Set.of("tfn"),
-            null);
+            Set.of());
 
     private final String displayName;
     private final String defaultCharset;
@@ -63,6 +67,19 @@ public enum EngineType {
 
     public Set<String> getGenerateExtensions() {
         return generateExtensions;
+    }
+
+    /** A BIN symbol table has its own parser and no matching generator. */
+    public boolean supports(WorkspaceCategory category, BranchActionType action, Path file) {
+        if (category == null || action == null || file == null) return false;
+        String ext = category.getExtension();
+        String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (this == BFE && !BfeBinService.supportsName(name)) return false;
+        if (action == BranchActionType.PARSE) {
+            return category.isCanParse() && parseExtensions.contains(ext) && name.endsWith("." + ext);
+        }
+        return category.isCanGenerate() && generateExtensions.contains(ext) && name.endsWith("." + ext + ".json")
+                && !(this == BSDX && name.equals("__global.bin.json"));
     }
 
     @Override

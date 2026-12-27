@@ -6,6 +6,8 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -17,9 +19,9 @@ import java.util.zip.InflaterInputStream;
 
 /** 与 tools/bfe_delivery/pac.py 相同的 NeXAS 模式 4 目录和载荷格式。逐成员解压和比较，不另存整份游戏。 */
 final class Mode4Archive {
-    private static final Charset NAMES = Charset.forName("windows-31j");
+    static final Charset NAMES = Charset.forName("windows-31j");
     private static final int NAME_BYTES = 64;
-    private static final int ENTRY_BYTES = NAME_BYTES + 3 * Integer.BYTES;
+    static final int ENTRY_BYTES = NAME_BYTES + 3 * Integer.BYTES;
 
     private Mode4Archive() {}
 
@@ -49,12 +51,9 @@ final class Mode4Archive {
             file.readFully(encoded);
             ByteBuffer entries = new Directory(encoded).decode(count * ENTRY_BYTES);
             byte[] expected = new byte[64 * 1024], actual = new byte[expected.length];
+            var decoder = NAMES.newDecoder();
             for (int i = 0; i < count; i++) {
-                byte[] raw = new byte[NAME_BYTES];
-                entries.get(raw);
-                int length = 0;
-                while (length < raw.length && raw[length] != 0) length++;
-                String name = NAMES.newDecoder().decode(ByteBuffer.wrap(raw, 0, length)).toString();
+                String name = readName(entries, decoder);
                 // 只允许源目录中实际存在的文件名，并且每个名称只能消费一次。
                 Path input = remaining.remove(name);
                 long offset = Integer.toUnsignedLong(entries.getInt());
@@ -104,14 +103,46 @@ final class Mode4Archive {
         }
     }
 
+    /** Names occupy 64 bytes even when NUL-terminated. Non-ASCII names must pass strict CP932 decoding. */
+    static String readName(ByteBuffer row, CharsetDecoder decoder) throws IOException {
+        byte[] data = row.array();
+        int start = row.arrayOffset() + row.position();
+        int length = 0;
+        boolean ascii = true;
+        while (length < NAME_BYTES && data[start + length] != 0) {
+            if (data[start + length] < 0) ascii = false;
+            length++;
+        }
+        row.position(row.position() + NAME_BYTES);
+        if (ascii) return new String(data, start, length, StandardCharsets.US_ASCII);
+        return decoder.decode(ByteBuffer.wrap(data, start, length)).toString();
+    }
+
     /** 先序存储的 Huffman 树。比特取反后从最高位读取，1 为分支，0 后接一个字节。 */
     static final class Directory {
         private record Node(Node zero, Node one, byte value) {}
         private final byte[] bytes;
+        private final Node root;
+        private final Node[] prefixes = new Node[256];
+        private final byte[] widths = new byte[256];
         private int cursor;
         private int branches;
 
-        Directory(byte[] bytes) { this.bytes = bytes; }
+        Directory(byte[] bytes) throws IOException {
+            this.bytes = bytes;
+            root = tree();
+            // 对每个八位前缀预走到叶子或第 8 层。长码和末尾不足八位的码仍按位读取。
+            for (int prefix = 0; prefix < prefixes.length; prefix++) {
+                Node node = root;
+                int width = 0;
+                while (width < 8 && node.zero() != null) {
+                    node = (prefix & (0x80 >>> width)) == 0 ? node.zero() : node.one();
+                    width++;
+                }
+                prefixes[prefix] = node;
+                widths[prefix] = (byte) width;
+            }
+        }
 
         private int bit() throws IOException {
             if (cursor >= bytes.length * 8) throw new TruncatedDirectory();
@@ -129,14 +160,33 @@ final class Mode4Archive {
             return new Node(null, null, (byte) value);
         }
 
-        ByteBuffer decode(int length) throws IOException {
-            Node root = tree();
-            byte[] result = new byte[length];
-            for (int i = 0; i < length; i++) {
+        /** The read-only index reuses a single row. The delivery verifier still checks the entire directory first. */
+        void readFully(byte[] result) throws IOException {
+            for (int i = 0; i < result.length; i++) {
                 Node node = root;
+                int offset = cursor >>> 3;
+                if (offset + 1 < bytes.length) {
+                    int pair = (bytes[offset] << 8) | Byte.toUnsignedInt(bytes[offset + 1]);
+                    int prefix = (~pair >>> (8 - (cursor & 7))) & 0xff;
+                    node = prefixes[prefix];
+                    // Native archives typically encode the 64-byte name field's NUL padding with one bit.
+                    // Eight identical bits then spell eight identical symbols. Never span a row boundary.
+                    if ((prefix == 0 || prefix == 0xff) && widths[prefix] == 1 && result.length - i >= 8) {
+                        Arrays.fill(result, i, i + 8, node.value());
+                        cursor += 8;
+                        i += 7;
+                        continue;
+                    }
+                    cursor += widths[prefix];
+                }
                 while (node.zero() != null) node = bit() == 0 ? node.zero() : node.one();
                 result[i] = node.value();
             }
+        }
+
+        ByteBuffer decode(int length) throws IOException {
+            byte[] result = new byte[length];
+            readFully(result);
             return ByteBuffer.wrap(result).order(ByteOrder.LITTLE_ENDIAN);
         }
     }

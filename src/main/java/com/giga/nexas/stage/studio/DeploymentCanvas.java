@@ -112,7 +112,11 @@ final class DeploymentCanvas extends Region {
     }
 
     void show(HellStage row, GameLibrary game, int focus, boolean refit) {
-        if (stage == null || row.mapId() != stage.mapId() || library != game) {
+        boolean reset = stage == null || row.mapId() != stage.mapId() || library != game;
+        // Level, music, wave timing and script text have no effect on a formation's pixels.
+        boolean changed = reset || selected != focus || row.centerX() != stage.centerX()
+                || row.centerY() != stage.centerY() || !row.opening().equals(stage.opening());
+        if (reset) {
             floor = null;
             terrain = null;
         }
@@ -120,8 +124,10 @@ final class DeploymentCanvas extends Region {
         stage = row;
         selected = focus;
         if (refit) fit(false);
-        else paint();
+        else if (changed) paint();
     }
+
+    void refreshNames() { paint(); }
 
     void artwork(GameLibrary.Terrain map, Image image) {
         terrain = map;
@@ -156,6 +162,7 @@ final class DeploymentCanvas extends Region {
     }
 
     @Override protected void layoutChildren() {
+        if (!needsFit && view.width == getWidth() && view.height == getHeight()) return;
         view.width = getWidth();
         view.height = getHeight();
         surface.setWidth(getWidth());
@@ -216,8 +223,12 @@ final class DeploymentCanvas extends Region {
         if (flags) {
             double cell = 16 * view.scale;
             g.setFill(Color.web("#f59b53", .34));
-            for (int y = 0; y < terrain.rows(); y++) {
-                for (int x = 0; x < terrain.cols(); x++) {
+            int left = Math.max(0, (int) Math.floor(view.wx(0) / 16));
+            int top = Math.max(0, (int) Math.floor(view.wy(0) / 16));
+            int right = Math.min(terrain.cols(), (int) Math.ceil(view.wx(view.width) / 16));
+            int bottom = Math.min(terrain.rows(), (int) Math.ceil(view.wy(view.height) / 16));
+            for (int y = top; y < bottom; y++) {
+                for (int x = left; x < right; x++) {
                     if (terrain.tiles()[y * terrain.cols() + x] != 0) {
                         g.fillRect(view.px(16 * x), view.py(16 * y), cell, cell);
                     }
@@ -235,11 +246,11 @@ final class DeploymentCanvas extends Region {
         g.setStroke(dark || floor != null ? Color.web("#b6dafe", .16) : Color.web("#4c718d", .18));
         g.setLineWidth(1);
         for (int x = (int) Math.floor(view.wx(0) / step); x * (double) step < view.wx(view.width); x++) {
-            double a = Math.rint(view.px(x * step)) + .5;
+            double a = Math.rint(view.px((double) x * step)) + .5;
             g.strokeLine(a, 0, a, view.height);
         }
         for (int y = (int) Math.floor(view.wy(0) / step); y * (double) step < view.wy(view.height); y++) {
-            double a = Math.rint(view.py(y * step)) + .5;
+            double a = Math.rint(view.py((double) y * step)) + .5;
             g.strokeLine(0, a, view.width, a);
         }
     }

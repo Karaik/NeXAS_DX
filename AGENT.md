@@ -8,7 +8,7 @@
 
 ## 入口与职责
 
-- 桌面端从 [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) 启动，提供 Workspace 和 Hell Script。BSDX Resources 是占位页。各引擎分支、GUI 可见格式和服务层差异见[桌面说明](docs/workspace.md)。
+- 桌面端从 [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) 启动，提供 Workspace 和按需载入的 Hell Script。各引擎分支、GUI 可见格式和服务层差异见[桌面说明](docs/workspace.md)。
 - 关卡工坊从 [StageStudioApplication](src/main/java/com/giga/nexas/stage/studio/StageStudioApplication.java) 独立启动。工程、原生关卡和专用 AI 分别在 `stage/studio`、`stage/compiler`、`stage/ai`。用法见[Stage Studio](docs/stage-studio.md)。
 - 组合移植用 [Invoke-ModPipeline.ps1](tools/Invoke-ModPipeline.ps1)。主代码提供转换和封包，测试源码中的 [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 负责组装。阶段状态、验收和交付见[构建说明](tools/bfe_delivery/README.md)。
 - 直接在 `develop` 提交。仅在用户明确要求 push 时推送。不要把本机游戏、临时构建、截图副本或未授权的已有修改带入提交。
@@ -19,7 +19,8 @@
 ## 关键目录对照
 | 路径 | 用途 |
 | --- | --- |
-| `MainApplication` / `resources/fxml/MainView.fxml` | JavaFX 入口与主界面 |
+| `MainApplication` / `resources/fxml/MainView.fxml` | JavaFX 入口与主界面，原生关卡面板在 `HellView.fxml` |
+| [桌面验收与发布](tools/desktop_checks/README.md) | 已提交源码镜像、独立桌面功能检查、截图、实测数据和 ZIP 校验 |
 | `controller/*` | 各种 GUI 控制器（文件选择、树/卡片、按钮、拖拽、设置等） |
 | `controller/model/*` | `WorkspaceState`、树节点描述、类别/动作枚举 |
 | `controller/support/DirectoryScanner` | 基于 `EngineType` 扩展集合扫描目录，输出 `WorkspaceCategory` |
@@ -42,7 +43,7 @@
 2. **树 + 卡片联动**：`ModeTreeController` 与 `BranchGridController` 共享 `WorkspaceState`，双击文件等同于点击 “Run selected”。
 3. **批处理调度**：`ActionButtonController` 根据 `state.engineType` 调用 `BinaryEngineFactory#create(engine)`，既支持单文件也支持 Category / Run All 批量执行，进度条与状态栏同步更新。
 4. **格式分派**在适配器中进行。保留 JSON 的 `extensionName`，BFE 同后缀文件还需保留原名。
-5. **输出目录**可能沿用输入。锁定后输出框不可编辑，试写前核对实际路径。Hell Script 编辑时使用工作根目录的 `mod/` 覆盖层。
+5. **输出目录**可能沿用输入。同目录已有同名目标时，转换结果进入 `parsed/` 或 `generated/`。锁定后输出框不可编辑。原生关卡使用 `mod/` 覆盖层，独立 BIN 窗口直接写入选中的脚本。
 
 ### 扩增格式/引擎的必走步骤
 1. 在目标引擎的 `dto/<engine>/<format>` 下定义 DTO。
