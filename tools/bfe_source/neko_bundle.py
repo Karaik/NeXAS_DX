@@ -14,7 +14,7 @@ from pathlib import Path
 import tempfile
 
 from prepare import DISC, ROOT, Disc, digest, json_bytes, require
-from trio_actions_io import KIT, codec_libraries, sources
+from trio_actions_io import KIT, codec_libraries, sources, tooru_config
 from neko_sprite import ROSTER
 
 CACHE = ROOT / "target/bfe-neko-input"
@@ -66,6 +66,20 @@ def bank_digest(path, members):
     return stamp.hexdigest()
 
 
+def source_digest(files):
+    config = tooru_config(KIT)
+    stamp = sha256()
+    stamp.update(config.relative_to(KIT.parent).as_posix().encode("utf-8") + b"\0")
+    for path in (config, *files):
+        require(path.is_file(), f"Missing PS2 conversion input {path}")
+        stamp.update(path.name.encode("utf-8") + b"\0")
+        data = path.read_bytes()
+        if path.suffix in (".py", ".java"):
+            data = data.replace(b"\r\n", b"\n")
+        stamp.update(sha256(data).digest())
+    return stamp.hexdigest()
+
+
 def inputs(iso, tooru, eight, weights):
     with Disc(iso) as image:
         disc = image.path.resolve()
@@ -79,7 +93,7 @@ def inputs(iso, tooru, eight, weights):
                  "Tama02.waz", "Tama04.waz", "Laser.waz"):
         paths[name] = eight / name
     files = list(paths.values()) + [weights, ROOT / "src/main/resources/game/bsdx/spm/kou.spm",
-                                   KIT.parent / "mods/phase3b_tooru/mech_config.py", KIT / "harness/PortTool.java"]
+                                   KIT / "harness/PortTool.java"]
     for folder, patterns in [(Path(__file__).parent, ("neko_*.py", "trio_*.py", "prepare*.py", "upscale_meka.py")),
                              (KIT, ("bfe*.py", "bfe_waz_fields.json"))]:
         for pattern in patterns:
@@ -87,21 +101,14 @@ def inputs(iso, tooru, eight, weights):
     for folder in (tooru, eight):
         files.extend(sorted(p for p in folder.glob("*.ogg") if p.name.upper().startswith(
             ("BFE_", "BFE3_", "BFE4_", "BFE5_"))))
-    stamp = sha256()
-    for path in files:
-        require(path.is_file(), f"Missing PS2 conversion input {path}")
-        stamp.update(path.name.encode("utf-8") + b"\0")
-        data = path.read_bytes()
-        if path.suffix in (".py", ".java"):
-            data = data.replace(b"\r\n", b"\n")
-        stamp.update(sha256(data).digest())
+    fingerprint = source_digest(files)
     ffmpeg = shutil.which("ffmpeg")
     require(ffmpeg, "ffmpeg is required for PS2 media")
     with Path(ffmpeg).open("rb") as stream:
         tools = dict(ffmpeg=file_digest(stream, "sha256").hexdigest(),
                      **{name: version(name) for name in ("numpy", "pillow", "torch")})
     return dict(schema=FORMAT, disc=disc.name, size=disc.stat().st_size, banks=banks, tools=tools,
-                codecs=codec_digest(ROOT / "target/classes", codec_libraries()), inputs=stamp.hexdigest())
+                codecs=codec_digest(ROOT / "target/classes", codec_libraries()), inputs=fingerprint)
 
 
 def inventory(root):

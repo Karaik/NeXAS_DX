@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import struct
 import subprocess
 from tempfile import TemporaryDirectory
@@ -14,6 +15,31 @@ DEST = MEDIA / "trio/actions"
 SPRITES = MEDIA / "trio/sprites"
 DX = ROOT / "src/main/resources/game/bsdx"
 KIT = Path(os.environ.get("BSDX_MOD_KIT", ROOT.parent / "BsdxModKit")) / "tools"
+
+
+def tooru_config(kit):
+    """Use one Tooru layout for both conversion and cache validation."""
+    modern = kit.parent / "mods/mechs/tooru/mech_config.py"
+    legacy = kit.parent / "mods/phase3b_tooru/mech_config.py"
+    for path in (modern, legacy):
+        if path.exists() or path.is_symlink():
+            require(path.is_file(), f"Expected a Tooru configuration file at {path}")
+            return path
+    raise ValueError(f"Missing BsdxModKit Tooru configuration. Checked {modern} and {legacy}")
+
+
+def tooru_templates(kit, skills):
+    path = tooru_config(kit)
+    try:
+        table = runpy.run_path(str(path)).get("TEMPLATE")
+    except (SyntaxError, ImportError, OSError) as exc:
+        raise ValueError(f"Cannot load {path}: {exc}") from exc
+    require(isinstance(table, dict), f"Expected a TEMPLATE dictionary in {path}")
+    for skill in skills:
+        slot = table.get(skill)
+        require(type(slot) is int and 0 <= slot < 153,
+                f"Expected a Kou weapon slot 0..152 at TEMPLATE[{skill}] in {path}")
+    return table
 
 
 def read_json(path):

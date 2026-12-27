@@ -1,6 +1,5 @@
 """Translate the four bonus players with their own PS2 events, effects and projectiles."""
 from copy import deepcopy
-import importlib.util
 import re
 import unicodedata
 
@@ -8,7 +7,7 @@ from neko_sprite import ROSTER
 from prepare import Disc, json_bytes, require
 from trio_actions import (Actions, Projectiles, Sounds, SE_CATEGORY, bfe_waz, glist, kou_skill,
                           set_effect_target, strip_voice)
-from trio_actions_io import Codecs, KIT, disc_sounds, sources
+from trio_actions_io import Codecs, KIT, disc_sounds, sources, tooru_templates
 from trio_actions_tuning import apply_direct, damage_list, hits
 from neko_roles import description, tune, direct_power, event_limits
 
@@ -47,11 +46,7 @@ DESCRIPTIONS = {
 def load_templates():
     # Use the external toolkit's table for corresponding Kou actions only.
     # All actual movements and fire events come from the named PS2 WAZs.
-    config = KIT.parent / "mods/phase3b_tooru/mech_config.py"
-    spec = importlib.util.spec_from_file_location("tooru_templates", config)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.TEMPLATE
+    return tooru_templates(KIT, SKILLS)
 
 
 def title(source):
