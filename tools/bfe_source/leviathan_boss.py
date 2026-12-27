@@ -11,9 +11,11 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from leviathan_actions import LeviathanActions, overlay, stages
+from leviathan_actions_fc import center_finish, pull_field, pull_pages, tenfold_projectiles
 from leviathan_sprite import MAIN, full_resolution, player_sprite
 from prepare import DISC, MEDIA, ROOT, json_bytes, require
 from second_sprite import check_events, verify_visible
+from trio_actions import references
 from trio_actions_io import Codecs, KIT, read_json
 from trio_actions_tuning import damage_list, hits
 from trio_sprite import SKILL, convert_mech, read_form, save_spm, staged_sprites
@@ -65,6 +67,8 @@ def sprites(iso, work, dest):
             stock = spm["pageData"][0]
             require((stock["pageWidth"], stock["pageHeight"]) == (216, 222), "Wrong shell size")
             require(tuple(stock["hitRects"][0]["hitRect"].values()) == (-72, -72, 72, 72), "Wrong shell body")
+            if unit == "LEVIATHAN2":
+                pull_pages(spm)
             verify_visible(spm, output)
             detail = dict(source=records, report=dict(report), scale=[3, 4], recoveredAttacks=recovered,
                           attackEvents=check_events(unit, events, spm, SKILL, 8))
@@ -100,7 +104,15 @@ class BossActions(LeviathanActions):
         item["boss"] = True
         action = super().convert(mech, item)
         strengthen(action, 1.50 if item["fc"] else 1.65)
+        if item["name"] == "永遠の世界":
+            require(mech == "LEVIATHAN2" and item["fc"], "Unexpected user of Ren's FC")
+            pull_field(action)
         return action
+
+    def build(self):
+        manifest, files = super().build()
+        center_finish(manifest, files)
+        return manifest, files
 
     def tune_projectiles(self, manifest, files):
         super().tune_projectiles(manifest, files)
@@ -109,6 +121,7 @@ class BossActions(LeviathanActions):
         for group, skills in self.fx.appended.items():
             for skill in skills:
                 strengthen(skill, 1.65 if group == self.fx.LF else 1.8)
+        tenfold_projectiles(self.fx, manifest, files, references)
 
 
 def prepare(destination, media, iso):
