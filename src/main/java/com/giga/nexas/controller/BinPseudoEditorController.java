@@ -84,7 +84,12 @@ public class BinPseudoEditorController {
         var editor = loadView();
         Stage stage = new Stage();
         if (owner != null) stage.initOwner(owner);
-        if (owner instanceof Stage parent) stage.getIcons().setAll(parent.getIcons());
+        if (owner instanceof Stage parent) {
+            // The converter may switch to SFW while a detached BIN editor is already visible.
+            javafx.beans.binding.Bindings.bindContent(stage.getIcons(), parent.getIcons());
+            stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event ->
+                    javafx.beans.binding.Bindings.unbindContent(stage.getIcons(), parent.getIcons()));
+        }
         editor.bindStage(stage, normalized);
         stage.setScene(new Scene(editor.root, 1080, 780));
         editor.initializeDocument(normalized.getFileName().toString(), () -> normalized, () -> normalized,
