@@ -16,7 +16,8 @@
 
 | 范围 | 记录 |
 | --- | --- |
-| 127 ID、94 格、50 关 | [实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
+| 定稿后的 50 关实机回归 | [逐关伤害、起手与退场](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json) · [实测解读](pressure-and-genha.md#最终版的-50-关回归) |
+| 127 ID、94 格、50 关 | [前版实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
 | 初始器 | [逐人动作和语音](../../../src/test/resources/bhe-runtime-evidence-20261214/initializers.json) · [12 月 14 日旧版安装与 ZIP](../../../src/test/resources/bhe-runtime-evidence-20261214/installed.json) |
@@ -49,7 +50,7 @@
 
 单独复查「アサシンダガー・速刺」时，`Tama05.waz` 中编号 330 的「アサシンダガー」仍在目标处运行。切换武装后可以继续预览。装备菜单的结果只反映当前预览条件下的发动与收尾，不能据此推断实战命中、连段或不同存档的表现。
 
-[逐人计数与超时记录](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [50 关的 CPU、雷达和退场记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json)
+[逐人计数与超时记录](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [定稿后 50 关的 CPU、雷达和退场记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)
 
 ## 按角色查历史回归
 

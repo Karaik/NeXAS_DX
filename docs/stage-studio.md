@@ -270,4 +270,4 @@ when enemies <= 3 wait 90 {
 
 127 ID 版工坊将 BFE 机体登记为 114～126，原版 ID 0～102 保留。新工程写入 `rosterVersion: 2`，读取旧版无版本工程时会迁移开场和增援里的九个旧 BFE 编号，重新保存不会二次迁移。独立脚本文本中的数字仍按当前 ID 解释。建议在高级脚本中使用机体代号。
 
-[本轮关卡验收记录](../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json)与[选择、武装、CPU 和上限测试](../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json)采用独立存档。关卡测试观察实际部署、敌方行动和退场，未将玩家待机时的败北视为通关。可另查[旧版 20 关记录](../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。
+[定稿后的 50 关实机记录](../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json)、[早期整套关卡记录](../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json)和[选择、武装、CPU 和上限测试](../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json)采用独立存档。关卡测试观察实际部署、敌方行动和退场，未将玩家待机时的败北视为通关。可另查[旧版 20 关记录](../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。
