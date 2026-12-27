@@ -27,7 +27,11 @@
 | **46** | Deployment | 这里显示已应用的世界坐标、耐久和能量。点敌机行编辑该机，点 **P** 调整阵形中心。玩家出生位置在中心下方 400。 |
 | **47** | Enemies · Stage | **Enemies** 可改机体、耐久、初始能量及相对偏移。**Stage** 可改中心坐标、难度、BGM 和攻击倍率。 |
 | **48** | Waves | **Start** 对应开场。点 **+ Wave** 设置增援条件和延迟帧数。援军的坐标显示 `auto`，落点由游戏决定。 |
-| **49** | Export Pack | 先用 **Connect Game** 连接带角色 MOD 的游戏目录，再导出到新目录。默认追加到原版 100 关之后，也可选择替换指定关卡。 |
+| **49** | Export Pack | 连接带角色 MOD 的游戏目录，先用 **Project → Game Compatibility** 核对版本，再导出到新目录。追加与覆盖模式随工程保存。 |
+
+**只用文字调整位置**　换图时保留敌方阵形。用 **Stage → Reset Formation Position** 重新选点，或直接输入坐标。非零地形标志会在状态栏、脚本检查和导出前提示，不会加载地图贴图。保留手动位置可在导出时点 **Keep Positions**。
+
+**只用文字管理套装**　打开 **Project → Recommended Equipment**，选择自己的 127 机体配置，选好角色与空闲的 SET 后另存副本。操作见[推荐配装](project-deep-dive/bhe-playable-rework/玩家指南.md#把推荐配装放进空闲的-set)。
 
 ## 试改一个数值
 
