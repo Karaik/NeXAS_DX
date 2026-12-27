@@ -85,7 +85,7 @@ Switching **Pseudo / ASM**, reloading or closing asks how to handle your edits. 
 
 The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR HEART EXE** and **13 BALDR FORCE EXE** units, including Shindou, Kiyoka, Hiyorin and Fou from the PS2 bonus mode. Each added unit has its own default CPU. Use the matching executable and all five PACs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
 
-**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Weapon preview results](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Current preview coverage and earlier full run](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="The 24 new units in selection order, from Akao through Fou, with their permanent IDs" width="100%"></a>

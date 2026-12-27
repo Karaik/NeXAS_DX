@@ -85,7 +85,7 @@
 
 组合包注册 127 个 ID，保留原版 103 台，追加 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 13 台**。PS2 特典的进藤、清香、ひよりん和ファウ位于第二页第三行。每台新增机体都有独立的默认 CPU。请成套使用同一批 EXE 和五个 PAC。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
 
-**自机早期退场**默认开启。进入「機能拡張 → 戦闘関連」，在「オーバーキラー」下方切换「自機の早期退場」。开启后自机零血即可退场，不用等敌方连段打完。敌机的退场设置独立保留。[开关位置和实测](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) 112 张可选 BHE 地图均已补齐[战斗小地图](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。 [1,028 项武装预览与留场记录](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**自机早期退场**默认开启。进入「機能拡張 → 戦闘関連」，在「オーバーキラー」下方切换「自機の早期退場」。开启后自机零血即可退场，不用等敌方连段打完。敌机的退场设置独立保留。[开关位置和实测](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) 112 张可选 BHE 地图均已补齐[战斗小地图](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。 [本轮武装复测范围与历史全量记录](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到ファウ，按菜单顺序排列的 24 台机体及其独立 ID" width="100%"></a>

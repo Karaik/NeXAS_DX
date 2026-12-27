@@ -85,7 +85,7 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 原作の 103 機に、**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 13 機**を追加しました。PS2 版の隠しキャラクター、やかま進藤・清香・まじかるひよりん・ファウは 2 ページ目の 3 行目です。追加機体にはすべて標準の CPU 設定があります。EXE と PAC 5 個は同じビルドをお使いください。[旧設定の移行（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
 
-**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。 [武装プレビュー 1,028 件の検証結果（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。 [今回の武装プレビューの検証範囲と過去の全件記録（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒からファウまで、追加機体 24 機の選択順と機体 ID" width="100%"></a>
