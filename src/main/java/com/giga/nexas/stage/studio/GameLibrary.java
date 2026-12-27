@@ -45,7 +45,11 @@ public final class GameLibrary {
     private final List<PacIndex> visuals;
     private final Map<Integer, Arena> maps = new LinkedHashMap<>();
     private final Map<Integer, String> jpUnits = new ConcurrentHashMap<>();
-    private final Map<Integer, Terrain> terrain = new ConcurrentHashMap<>();
+    // Bound the preview cache by actual tile storage and by map count. Do not
+    // hold its monitor across disk I/O or block the FX thread on a worker.
+    private final LinkedHashMap<Integer, Terrain> terrain = new LinkedHashMap<>(8, .75f, true);
+    private static final int CACHED_TILES = 800_000;
+    private int cachedTiles;
     private final List<String> units;
     private final GameCompatibility compatibility;
 
@@ -144,34 +148,37 @@ public final class GameLibrary {
         return null;
     }
 
-    Terrain cachedTerrain(int map) { return terrain.get(map); }
+    synchronized Terrain cachedTerrain(int map) { return terrain.get(map); }
+
+    private synchronized Terrain cache(int map, Terrain value) {
+        var existing = terrain.get(map);
+        if (existing != null) return existing;
+        terrain.put(map, value);
+        cachedTiles += value.tiles().length;
+        while (terrain.size() > 1 && (terrain.size() > 8 || cachedTiles > CACHED_TILES)) {
+            var oldest = terrain.keySet().iterator().next();
+            cachedTiles -= terrain.remove(oldest).tiles().length;
+        }
+        return value;
+    }
 
     public Terrain terrain(Arena arena) throws IOException {
-        var cached = terrain.get(arena.id());
+        var cached = cachedTerrain(arena.id());
         if (cached != null) return cached;
         String filename = arena.key() + ".map";
         var archive = source(filename, bmp);
         if (archive == null) throw new IOException("Missing map file · " + filename);
-        var data = new MapDataParser().parse(archive.read(filename), filename, ENCODING);
+        var surface = new MapDataParser().readSurface(archive.read(filename), filename, ENCODING);
+        var data = surface.metadata();
         // BHE BioFactory06 has no camera rectangle. A missing viewport
         // does not imply a missing tile map. Use the actual tile bounds.
         var cameras = data.getCameraRectBlock().getEntries();
         var rect = cameras.isEmpty() ? null : cameras.get(0);
-        var tiles = new byte[data.getTileRecords().size()];
-        var textureX = new int[tiles.length];
-        var textureY = new int[tiles.length];
-        for (int i = 0; i < tiles.length; i++) {
-            var t = data.getTileRecords().get(i);
-            textureX[i] = t.getPackedValue0();
-            textureY[i] = t.getPackedValue1();
-            tiles[i] = (byte) (t.getByte0() | t.getByte1() << 4);
-        }
         var result = new Terrain(data.getWidth(), data.getHeight(),
                 rect == null ? 0 : rect.getLeft(), rect == null ? 0 : rect.getTop(),
                 rect == null ? data.getWidth() * 16 : rect.getRight(),
-                rect == null ? data.getHeight() * 16 : rect.getBottom(), tiles, data.getForegroundImage(),
-                textureX, textureY);
-        terrain.put(arena.id(), result);
-        return result;
+                rect == null ? data.getHeight() * 16 : rect.getBottom(), surface.flags(), data.getForegroundImage(),
+                surface.x(), surface.y());
+        return cache(arena.id(), result);
     }
 }

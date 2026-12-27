@@ -23,7 +23,35 @@ public class MapDataParser implements BsdxParser<MapData> {
 
     @Override
     public MapData parse(byte[] data, String filename, String charset) {
-        BinaryReader reader = new BinaryReader(data, charset);
+        var reader = new BinaryReader(data, charset);
+        var mapData = header(reader, filename);
+        int count = mapData.getWidth() * mapData.getHeight();
+        var tileRecords = new ArrayList<MapData.TileRecord>(count);
+        for (int i = 0; i < count; i++) tileRecords.add(readTileRecord(reader));
+        mapData.setTileRecords(tileRecords);
+        readMetadata(reader, mapData);
+        return mapData;
+    }
+
+    /** Preview-only projection. Metadata is parsed and validated through the same codec as JSON export. */
+    public record Surface(MapData metadata, byte[] flags, int[] x, int[] y) {}
+
+    public Surface readSurface(byte[] data, String filename, String charset) {
+        var reader = new BinaryReader(data, charset);
+        var map = header(reader, filename);
+        int count = map.getWidth() * map.getHeight();
+        byte[] flags = new byte[count];
+        int[] x = new int[count], y = new int[count];
+        for (int i = 0; i < count; i++) {
+            x[i] = reader.readInt();
+            y[i] = reader.readInt();
+            flags[i] = (byte) (reader.readByte() | reader.readByte() << 4);
+        }
+        readMetadata(reader, map);
+        return new Surface(map, flags, x, y);
+    }
+
+    private MapData header(BinaryReader reader, String filename) {
         MapData mapData = new MapData(filename);
 
         // 1. header
@@ -35,15 +63,14 @@ public class MapDataParser implements BsdxParser<MapData> {
         mapData.setWidth(reader.readInt());
         mapData.setHeight(reader.readInt());
 
-        // 2. tile block
-        List<MapData.TileRecord> tileRecords = new ArrayList<>();
-        for (int y = 0; y < mapData.getHeight(); y++) {
-            for (int x = 0; x < mapData.getWidth(); x++) {
-                tileRecords.add(readTileRecord(reader));
-            }
+        long count = (long) mapData.getWidth() * mapData.getHeight();
+        if (mapData.getWidth() <= 0 || mapData.getHeight() <= 0 || count > reader.remaining() / 10) {
+            throw new IllegalArgumentException("Invalid MAP tile dimensions in " + filename);
         }
-        mapData.setTileRecords(tileRecords);
+        return mapData;
+    }
 
+    private void readMetadata(BinaryReader reader, MapData mapData) {
         // 3. first 16-byte block
         mapData.setCameraRectBlock(readCameraRectBlock(reader));
 
@@ -78,7 +105,6 @@ public class MapDataParser implements BsdxParser<MapData> {
             throw new IllegalArgumentException("unexpected trailing bytes after spriteMap: " + reader.remaining());
         }
 
-        return mapData;
     }
 
     private MapData.TileRecord readTileRecord(BinaryReader reader) {
