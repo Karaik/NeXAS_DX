@@ -236,6 +236,50 @@ final class StudioFiles {
         });
     }
 
+    void equipment() {
+        var game = editor.library();
+        if (game == null) {
+            editor.message("Connect the game before choosing equipment.", true);
+            return;
+        }
+        var picker = new FileChooser();
+        picker.setTitle("Open a 127-unit Config.dat · Close the game first");
+        picker.getExtensionFilters().add(new FileChooser.ExtensionFilter("DX settings", "*.dat"));
+        var source = picker.showOpenDialog(window);
+        if (source == null) return;
+        record Input(EquipmentPresets config, java.util.Map<Integer, List<Integer>> rows) {}
+        editor.submit("Checking presets and weapon slots…", () -> new Input(
+                EquipmentPresets.read(source.toPath()), EquipmentPresets.recommendations(game)), input -> {
+            var dialog = this.<ButtonType>dialog("Recommended Equipment", 530);
+            var view = new PresetPicker(editor::unitName, input.config()::available);
+            var create = new ButtonType("Save a Copy…", ButtonBar.ButtonData.OK_DONE);
+            var pane = dialog.getDialogPane();
+            pane.setContent(view);
+            pane.getButtonTypes().addAll(create, CANCEL);
+            pane.lookupButton(create).disableProperty().bind(view.emptyProperty());
+            if (dialog.showAndWait().orElse(CANCEL) != create) return;
+            var chooser = new DirectoryChooser();
+            chooser.setTitle("Choose a parent folder for a new settings copy");
+            var parent = chooser.showDialog(window);
+            if (parent == null) return;
+            int set = view.set();
+            var folder = parent.toPath().resolve("NeXAS-SET%02d-".formatted(set)
+                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
+            input.rows().keySet().retainAll(view.selected());
+            editor.submit("Verifying equipment copy…", () -> input.config().writeCopy(folder, set, input.rows()), file -> {
+                editor.message("Saved a separate settings copy · " + file, false);
+                var done = this.<ButtonType>dialog("Equipment Copy Verified", 485);
+                var path = new TextField(file.toString());
+                path.setEditable(false);
+                done.getDialogPane().setContent(new VBox(12, path,
+                        note("Close the game. Back up your current Config.dat before installing this copy. "
+                                + "Load SET %02d in Equipment for each selected unit.".formatted(set))));
+                done.getDialogPane().getButtonTypes().add(OK);
+                done.showAndWait();
+            });
+        });
+    }
+
     void chooseMap() {
         GameLibrary library = editor.library();
         if (library == null) {

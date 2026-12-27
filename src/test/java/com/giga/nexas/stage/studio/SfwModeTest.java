@@ -36,6 +36,26 @@ class SfwModeTest {
     }
 
     @Test
+    void recommendedSetsDefaultToTwentyAndSkipNamedOrCustomSets() throws Exception {
+        onFx(() -> {
+            var picker = new PresetPicker(id -> "Unit " + id, (id, slot) -> !(id == 108 && slot == 20));
+            assertEquals(20, picker.set());
+            assertEquals(8, picker.selected().size());
+            assertFalse(picker.selected().contains(103));
+            assertFalse(picker.selected().contains(108));
+            assertFalse(picker.selected().contains(113));
+            ((javafx.scene.control.CheckBox) picker.lookup("#preset-103")).fire();
+            assertTrue(picker.selected().contains(103));
+            ((javafx.scene.control.ComboBox<?>) picker.lookup("#set-number")).getSelectionModel().select(0);
+            assertEquals(1, picker.set());
+            assertTrue(picker.selected().contains(108));
+            assertTrue(picker.selected().contains(103));
+            assertTextOnly(picker);
+            return null;
+        });
+    }
+
+    @Test
     void startupAndSwitchesKeepOneProjectAndNoArtwork() throws Exception {
         onFx(() -> {
             var mode = new SfwMode(List.of("--game=game", "--sfw"));

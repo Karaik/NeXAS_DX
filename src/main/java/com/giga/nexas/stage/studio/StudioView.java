@@ -132,7 +132,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
                 item("Stage numbering…", files::numbering),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
-                new SeparatorMenuItem(), item("How to use Stage Studio", files::help));
+                new SeparatorMenuItem(), item("Recommended Equipment…", files::equipment),
+                item("How to use Stage Studio", files::help));
         var save = button("Save", "Save project as JSON  Ctrl+S", () -> files.save(false));
         projectActions.getChildren().addAll(menu, button("Open", "Open project  Ctrl+O", files::open), save, undo, redo);
         var box = style(row(7, branding, projectActions, spacer(), nameSelector(), themeToggle, sfwToggle,
