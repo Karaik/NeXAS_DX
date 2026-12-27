@@ -161,6 +161,69 @@ class StudioInteractionTest {
         });
     }
 
+    @Test
+    void keyboardRowsAndRepeatedEditsKeepFocusAndDeploymentSynchronized() throws Exception {
+        inStudio(view -> {
+            ((ToggleButton) view.lookup("#sfw-toggle")).fire();
+            view.applyCss();
+            view.layout();
+            var deployment = view.lookup(".deployment-row.selected");
+            assertNotNull(deployment);
+            view.field(edit -> edit.level = 86);
+            assertSame(deployment, view.lookup(".deployment-row.selected"));
+            assertTrue(deployment.isFocusTraversable());
+            view.pickUnit(1);
+            deployment.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false));
+            assertEquals(0, view.unit());
+            assertSame(deployment, view.lookup(".deployment-row.selected"));
+            view.field(edit -> edit.centerX = 2110);
+            assertTrue(deployment.lookupAll(".label").stream()
+                    .anyMatch(node -> node instanceof Label l && "2035".equals(l.getText())));
+            button(view, "+ Wave").fire();
+            view.addUnit();
+            assertEquals(2, view.members().size());
+            button(view, "+ Wave").fire();
+            assertEquals(2, view.wave());
+            view.moveWave(-1);
+            assertEquals(1, view.wave());
+            assertEquals(1, view.members().size());
+            view.removeWave();
+            assertEquals(2, view.members().size());
+            view.removeWave();
+            assertEquals(0, view.wave());
+            assertEquals(4, view.members().size());
+        });
+    }
+
+    @Test
+    void fieldAndBatchValidationAgreeAndHistoryRemainsBounded() throws Exception {
+        var sample = StageProject.example();
+        var history = new ProjectHistory(sample);
+        for (int i = 0; i < 500; i++) {
+            var edit = new StageEdit(history.current().stages().get(0));
+            edit.level = i % 102;
+            history.replace(0, edit.freeze());
+        }
+        for (int i = 0; i < 120; i++) {
+            assertTrue(history.canUndo());
+            history.undo();
+        }
+        assertFalse(history.canUndo());
+        var unchanged = history.current();
+        for (int invalid : List.of(-1, 102, Integer.MAX_VALUE)) {
+            var edit = new StageEdit(unchanged.stages().get(0));
+            edit.level = invalid;
+            assertThrows(IllegalArgumentException.class, () -> history.replace(0, edit.freeze()));
+            assertSame(unchanged, history.current());
+        }
+        var copy = new StageEdit(unchanged.stages().get(0));
+        copy.slot = 50;
+        assertThrows(IllegalArgumentException.class, () -> history.replace(0, copy.freeze()));
+        assertTrue(history.canRedo());
+        assertSame(unchanged, history.current());
+    }
+
     private static Button button(Parent view, String name) {
         return view.lookupAll(".button").stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> name.equals(b.getText())).findFirst().orElseThrow(() -> new AssertionError(name));

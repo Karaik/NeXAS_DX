@@ -175,5 +175,6 @@
 .deployment-row { -fx-padding: 3 10; -fx-cursor: hand; -fx-pref-height: 26; }
 .deployment-row .label { -fx-font-size: 13px; }
 .deployment-row:hover { -fx-background-color: -nx-hover; }
+.deployment-row:focused { -fx-border-color: -nx-accent; -fx-border-width: 0 0 0 2; }
 .deployment-row.table-heading { -fx-background-color: -nx-surface; -fx-cursor: default; }
 .deployment-row.table-heading .label { -fx-text-fill: -nx-secondary; -fx-font-weight: bold; }

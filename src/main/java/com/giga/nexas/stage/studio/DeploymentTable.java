@@ -2,6 +2,8 @@ package com.giga.nexas.stage.studio;
 
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
+import javafx.scene.input.KeyCode;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
@@ -28,23 +30,51 @@ final class DeploymentTable extends VBox {
         var stage = editor.stage();
         var units = editor.members();
         boolean opening = editor.wave() == 0;
-        rows.getChildren().clear();
-        if (opening) {
-            var player = line("P", "Player", stage.centerX(), stage.centerY() + 400, "—", stage.playerEnergy());
-            player.setOnMouseClicked(e -> editor.select(-1));
-            if (editor.unit() == -1) style(player, "selected");
-            rows.getChildren().add(player);
+        int first = opening ? -1 : 0;
+        int count = units.size() - first;
+        if (rows.getChildren().size() > count) rows.getChildren().remove(count, rows.getChildren().size());
+        for (int i = first; i < units.size(); i++) {
+            int row = i - first;
+            if (row == rows.getChildren().size()) rows.getChildren().add(newLine());
+            var entry = (HBox) rows.getChildren().get(row);
+            entry.setUserData(i);
+            if (i == -1) fill(entry, "P", "Player", stage.centerX(), stage.centerY() + 400, "—", stage.playerEnergy());
+            else {
+                var unit = units.get(i);
+                fill(entry, "%03d".formatted(unit.mekaId()), editor.unitName(unit.mekaId()),
+                        opening ? stage.centerX() + unit.x() : "auto", opening ? stage.centerY() + unit.y() : "auto",
+                        unit.health(), unit.energy());
+            }
+            if (i == editor.unit()) {
+                if (!entry.getStyleClass().contains("selected")) style(entry, "selected");
+            } else entry.getStyleClass().remove("selected");
         }
-        for (int i = 0; i < units.size(); i++) {
-            var unit = units.get(i);
-            var entry = line("%03d".formatted(unit.mekaId()), editor.unitName(unit.mekaId()),
-                    opening ? stage.centerX() + unit.x() : "auto", opening ? stage.centerY() + unit.y() : "auto",
-                    unit.health(), unit.energy());
-            if (i == editor.unit()) style(entry, "selected");
-            int index = i;
-            entry.setOnMouseClicked(e -> editor.pickUnit(index));
-            rows.getChildren().add(entry);
+    }
+
+    private HBox newLine() {
+        var entry = line("", "", "", "", "", "");
+        entry.setFocusTraversable(true);
+        entry.setAccessibleRole(AccessibleRole.BUTTON);
+        Runnable select = () -> {
+            int index = (int) entry.getUserData();
+            if (index < 0) editor.select(index);
+            else editor.pickUnit(index);
+        };
+        entry.setOnMouseClicked(e -> select.run());
+        entry.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
+                select.run();
+                e.consume();
+            }
+        });
+        return entry;
+    }
+
+    private static void fill(HBox entry, Object... fields) {
+        for (int column = 0; column < fields.length; column++) {
+            ((Label) entry.getChildren().get(column)).setText(fields[column].toString());
         }
+        entry.setAccessibleText(fields[0] + " " + fields[1]);
     }
 
     private HBox line(String id, String name, Object x, Object y, Object hp, Object energy) {
