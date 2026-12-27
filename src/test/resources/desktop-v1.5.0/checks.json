@@ -426,5 +426,24 @@
     "NeXASConverter-SFW.exe | 10 embedded icons | NeXAS DX Converter [SFW] | closed normally",
     "NeXASStageStudio.exe | 10 embedded icons | OVERDRIVE   —   NeXAS Stage Studio | closed normally",
     "NeXASStageStudio-SFW.exe | 10 embedded icons | OVERDRIVE   —   NeXAS Stage Studio [SFW] | closed normally"
-  ]
+  ],
+  "javaSources": {
+    "workingTree": {
+      "started": 318,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Includes pre-existing uncommitted codec changes."
+    },
+    "releaseJar": {
+      "started": 318,
+      "successful": 317,
+      "failed": 1,
+      "skipped": 0,
+      "aborted": 0,
+      "failure": "WorkspaceConversionTest:realSamplesRoundTripForEachWritableWorkspaceType()",
+      "sample": "clarias/grp/mekagroup.grp",
+      "firstMismatch": 23,
+      "unchangedBaselineMismatch": 23
+    }
+  }
 }
