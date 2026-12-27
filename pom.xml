@@ -5,7 +5,7 @@
 
     <groupId>com.nexas.dx</groupId>
     <artifactId>NeXAS_DX</artifactId>
-    <version>1.4.0</version>
+    <version>1.5.0</version>
     <name>NeXASConverter</name>
 
     <!-- ========= common properties ========= -->
@@ -59,6 +59,7 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-poi</artifactId>
             <version>${hutool.version}</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- Logging -->
@@ -132,11 +133,12 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Apache POI -->
+        <!-- Only the two legacy spreadsheet tools in src/test use Excel. -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>
@@ -187,6 +189,9 @@
                 <version>${surefire.plugin.version}</version>
                 <configuration>
                     <skipTests>false</skipTests>
+                    <systemPropertyVariables>
+                        <java.util.prefs.PreferencesFactory>com.giga.nexas.IsolatedPreferences</java.util.prefs.PreferencesFactory>
+                    </systemPropertyVariables>
                     <includes>
                         <include>**/bsdx/TestBin.java</include>
                         <include>**/bsdx/TestBsdxGrpCatalog.java</include>

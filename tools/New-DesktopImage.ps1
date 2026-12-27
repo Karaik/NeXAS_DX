@@ -24,14 +24,9 @@ foreach ($item in Get-ChildItem -LiteralPath $inputPath -Force) {
     }
 }
 
-# The three extra launchers share app/ and runtime/. Use a neutral Windows icon for SFW.
+# All four launchers share the project icon. SFW strips artwork inside the application.
 $settings = Join-Path $destinationPath 'launcher-settings'
 [IO.Directory]::CreateDirectory($settings) | Out-Null
-Add-Type -AssemblyName System.Drawing
-$plainIcon = Join-Path $settings 'plain.ico'
-$stream = [IO.File]::Create($plainIcon)
-try { [Drawing.SystemIcons]::Application.Save($stream) }
-finally { $stream.Dispose() }
 
 $options = @(
     '--type', 'app-image', '--name', 'NeXASConverter', '--vendor', 'Karaik',
@@ -49,10 +44,10 @@ $launchers = [ordered]@{
 foreach ($name in $launchers.Keys) {
     $file = Join-Path $settings "$name.properties"
     $properties = @("main-jar=$MainJar", "main-class=$($launchers[$name])")
+    $properties += 'icon=' + $icon.Replace('\', '/')
     if ($name.EndsWith('-SFW')) {
         # Unlike default arguments, a VM option stays active when the user supplies --game.
         $properties += 'java-options=-XX:-UsePerfData -Dnexas.sfw=true'
-        $properties += 'icon=' + $plainIcon.Replace('\', '/')
     }
     [IO.File]::WriteAllLines($file, $properties, [Text.UTF8Encoding]::new($false))
     $options += @('--add-launcher', "$name=$file")

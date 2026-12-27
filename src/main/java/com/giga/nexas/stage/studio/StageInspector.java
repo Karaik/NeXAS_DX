@@ -34,6 +34,7 @@ final class StageInspector extends VBox {
         units = stretch(button("Enemies", "Edit units and wave triggers", () -> choose(false), "tab-choice"));
         level = stretch(button("Stage", "Edit the title, map and difficulty", () -> choose(true), "tab-choice"));
         var tabs = style(row(4, units, level), "tabs");
+        VBox.setMargin(tabs, new Insets(15, 15, 2, 15));
         body.setPadding(new Insets(14, 17, 18, 17));
         getChildren().addAll(tabs, scroll);
     }
