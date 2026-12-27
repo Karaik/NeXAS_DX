@@ -15,6 +15,7 @@ import com.giga.nexas.service.BsdxBinService;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouWeaponRoster;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
 import com.giga.nexas.transfer.util.NamedModPacks;
@@ -317,6 +318,8 @@ public final class TrioBuild {
                 String name = file.getFileName().toString();
                 Mek mek = read(source, name, Mek.class);
                 pad.padMaterialBlock(mek, groups);
+                // 从旧 Eight 续建时补齐蒼的全国榜菜单。完整构建已经重排，重复调用不改变结果。
+                if (batch == Batch.NEKO && name.equalsIgnoreCase("Sou.mek")) SouWeaponRoster.install(mek);
                 write(name, mek);
             }
         }

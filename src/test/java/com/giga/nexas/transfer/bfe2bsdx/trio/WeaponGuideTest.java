@@ -1,7 +1,9 @@
 package com.giga.nexas.transfer.bfe2bsdx.trio;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.dto.bsdx.mek.generator.MekGenerator;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouWeaponRoster;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import org.junit.jupiter.api.Test;
 
@@ -22,12 +24,21 @@ class WeaponGuideTest {
         return Path.of(new ObjectMapper().readTree(receipt.toFile()).get("assetRoot").asText());
     }
 
-    @Test void visibleRowsAreCompleteAndScriptIdsAndOtherBlocksStayExact() throws Exception {
+    @Test void visibleRowsAreCompleteAndScriptIdsAndOtherBlocksStayExact(
+            @org.junit.jupiter.api.io.TempDir Path output) throws Exception {
         Path dir = base();
         int filled = 0, scripts = 0, fixed = 0;
         for (int id = 104; id <= 114; id++) {
             var name = HellPilotAi.fileName(id);
             byte[] original = Files.readAllBytes(dir.resolve(name));
+            if (id == 113) {
+                // Neko 可从旧 Eight 缓存接入，先模拟该阶段真正交给 WeaponGuide 的武装和素材顺序。
+                var sou = new MekParser().parse(original, name, "windows-31j");
+                SouWeaponRoster.install(sou);
+                Path file = output.resolve(name);
+                new MekGenerator().generate(file.toString(), sou, "windows-31j");
+                original = Files.readAllBytes(file);
+            }
             byte[] result = WeaponGuide.apply(id, original);
             assertArrayEquals(result, WeaponGuide.apply(id, result));
             var before = new MekParser().parse(original, name, "windows-31j");

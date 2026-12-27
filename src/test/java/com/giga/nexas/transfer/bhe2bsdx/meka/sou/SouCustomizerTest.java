@@ -52,9 +52,10 @@ public class SouCustomizerTest {
         var mek = new com.giga.nexas.transfer.bhe2bsdx.meka.followup.convert.mek.BheToBsdxMekConverter().convert(source);
         SouCustomizer.INSTANCE.customizeBeforeWrite(contextFor(mek));
 
-        assertEquals(211, mek.getMekWeaponInfoMap().size(), "隐藏菜单条目不能删除武装或改变其编号");
+        assertEquals(211, mek.getMekWeaponInfoMap().size(), "隐藏菜单条目不能删除武装");
         assertEquals(211, mek.getMekMaterialBlock().getTrailingEntries().size());
-        assertEquals("EX_HAMMER", mek.getMekWeaponInfoMap().get(153).getWeaponSequence());
+        assertEquals("EX_HAMMER", mek.getMekWeaponInfoMap().get(138).getWeaponSequence());
+        assertEquals("EX_KNUCKLE", mek.getMekWeaponInfoMap().get(153).getWeaponSequence());
         assertEquals("INITIALIZER", mek.getMekWeaponInfoMap().get(174).getWeaponSequence());
         assertEquals(java.util.stream.IntStream.range(0, 153).boxed().toList(),
                 mek.getMekWeaponInfoMap().entrySet().stream()

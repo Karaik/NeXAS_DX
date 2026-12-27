@@ -24,7 +24,7 @@ public final class SouCustomizer implements FollowupMekaCustomizer {
                 && (context.getRequest() == null || !context.getRequest().isPlanExeCapacityPatch())) {
             throw new IllegalStateException("Sou Cool Gain victim heat requires EXE patching before resource delivery");
         }
-        // 委派至专门的技能重映射器处理 140 组常规武器升级至 Lv3 完全体及热量消耗规整
+        // 委派至专门的技能重映射器处理 138 件非占位普通武装升级至 Lv3 完全体及热量消耗规整
         SouSkillGlitchFixer.INSTANCE.fix(context);
         SouHumanCannonCounterFixer.fix(context);
         SouCursedBladeSingleTargetFixer.fix(context);

@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Sou (sou / Schwertiger) 技能重映射与数值修复器
  *
- * <p>1. 将 sou.mek 中 140 组常规武器从 Lv1 初始索引批量重映射为 Lv3 (完全体) 索引 (wazSeq = baseLv1 + 2)；</p>
+ * <p>1. 将 sou.mek 中 138 件非占位普通武装从 Lv1 初始索引批量重映射为 Lv3 (完全体) 索引 (wazSeq = baseLv1 + 2)；</p>
  * <p>2. 同步将满级武器的热量最大消耗 (heatMaxConsumption) 规整为最小消耗 (heatMinConsumption)；</p>
  * <p>3. 若存在 FC 槽位 (weaponCategory == 1)，配置为 sou.waz 内部专属的 EX 技能 (606~641 区间)。</p>
  */
@@ -52,14 +52,15 @@ public final class SouSkillGlitchFixer {
             entries.addAll(materials);
             block.setEntries(entries);
         }
+        SouWeaponRoster.install(mek);
     }
 
     private void hideWeaponsOutsidePlayerBank(Mek mek) {
         if (mek.getMekWeaponInfoMap() == null) return;
         for (var entry : mek.getMekWeaponInfoMap().entrySet()) {
-            if (entry.getKey() < 153 || entry.getValue() == null) continue;
+            if (entry.getKey() < SouWeaponRoster.BANK_SIZE || entry.getValue() == null) continue;
             // 4BEFF0先检查identifier bit2，再以原武装号索引153格玩家统计表。
-            // 保留高编号的MEK/Material/WAZ/AI引用，只禁止菜单展示不可装备的编号。
+            // 先建立旧版菜单边界，随后 SouWeaponRoster 只互换需要进出菜单的武装。
             Mek.MekWeaponInfo weapon = entry.getValue();
             int identifier = weapon.getWeaponIdentifier() == null ? 0 : weapon.getWeaponIdentifier();
             weapon.setWeaponIdentifier(identifier | 2);
@@ -93,24 +94,8 @@ public final class SouSkillGlitchFixer {
             filteredMap.put(targetIndex++, weapon);
         }
 
-        validateAiWeaponIndices(mek, oldToNewIndexMap);
+        SouWeaponRoster.remapAi(mek, oldToNewIndexMap);
         mek.setMekWeaponInfoMap(filteredMap);
-        remapAiWeaponIndices(mek, oldToNewIndexMap);
-    }
-
-    private void validateAiWeaponIndices(Mek mek, Map<Integer, Integer> oldToNewIndexMap) {
-        if (mek.getMekAiInfoList() == null) return;
-        for (Mek.MekAiInfo ai : mek.getMekAiInfoList()) {
-            if (ai == null || ai.getCpuEventList() == null) continue;
-            for (var event : ai.getCpuEventList()) {
-                if (event instanceof com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack attack) {
-                    Integer index = attack.getMekWeaponInfoMapNo();
-                    if (index != null && index >= 0 && !oldToNewIndexMap.containsKey(index)) {
-                        throw new IllegalStateException("Sou AI 引用了缺失或已删除的武装: " + index);
-                    }
-                }
-            }
-        }
     }
 
     public static boolean isDummyOrScriptWeapon(String weaponName, String weaponSequence) {
@@ -135,28 +120,6 @@ public final class SouSkillGlitchFixer {
         return false;
     }
 
-    private void remapAiWeaponIndices(Mek mek, Map<Integer, Integer> oldToNewIndexMap) {
-        if (mek.getMekAiInfoList() == null) {
-            return;
-        }
-        for (Mek.MekAiInfo aiInfo : mek.getMekAiInfoList()) {
-            if (aiInfo == null || aiInfo.getCpuEventList() == null) {
-                continue;
-            }
-            for (com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent event : aiInfo.getCpuEventList()) {
-                if (event instanceof com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack attack) {
-                    Integer oldNo = attack.getMekWeaponInfoMapNo();
-                    if (oldNo != null) {
-                        Integer newNo = oldToNewIndexMap.get(oldNo);
-                        if (newNo != null) {
-                            attack.setMekWeaponInfoMapNo(newNo);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private void upgradeMekToMaxLevel(Mek mek) {
         Map<Integer, Mek.MekWeaponInfo> weaponMap = mek.getMekWeaponInfoMap();
         if (weaponMap == null || weaponMap.isEmpty()) {
@@ -171,7 +134,7 @@ public final class SouSkillGlitchFixer {
 
             int wazSeq = weapon.getWazSequence();
 
-            // 规则 A：常规武器 140 组（4 个 35 门武器的大组，每门武器连续 3 个等级）
+            // 规则 A：原 4 组各 35 槽，其中 2 个占位已过滤。每件普通武装连续 3 个等级。
             // Group 1 (0~34): 39..143 (39 -> 41, 42 -> 44, ..., 141 -> 143)
             // Group 2 (35~69): 145..249 (145 -> 147, 148 -> 150, ..., 247 -> 249)
             // Group 3 (70~104): 251..355 (251 -> 253, 254 -> 256, ..., 353 -> 355)
