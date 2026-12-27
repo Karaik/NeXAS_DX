@@ -38,19 +38,24 @@ def baseline():
     raise ValueError("Missing Tooru-only stage under target. Pass --assets pointing to the original build.")
 
 
+def codec_libraries():
+    """The cache and the PortTool JVM must see exactly the same dependency list."""
+    repo = ROOT / ".mvn/repository"
+    return tuple(repo / lib for lib in (
+        "cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
+        "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
+        "org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
+        *(f"com/fasterxml/jackson/core/jackson-{n}/2.13.4/jackson-{n}-2.13.4.jar"
+          for n in ("core", "databind", "annotations"))))
+
+
 class Codecs:
     def __init__(self, work=WORK):
         self.work = work
         self.temp = work / "bridge"
         self.temp.mkdir(parents=True, exist_ok=True)
-        libs = ("cn/hutool/hutool-core/5.8.16/hutool-core-5.8.16.jar",
-                "cn/hutool/hutool-json/5.8.16/hutool-json-5.8.16.jar",
-                "org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
-                *(f"com/fasterxml/jackson/core/jackson-{n}/2.13.4/jackson-{n}-2.13.4.jar"
-                  for n in ("core", "databind", "annotations")))
-        repo = ROOT / ".mvn/repository"
         classes = ROOT / "target/classes"
-        self.cp = os.pathsep.join(map(str, (self.temp, classes, *(repo / lib for lib in libs))))
+        self.cp = os.pathsep.join(map(str, (self.temp, classes, *codec_libraries())))
         self.tmp_option = "-Djava.io.tmpdir=" + str(self.temp)
         harness = KIT / "harness/PortTool.java"
         require(harness.is_file(), f"Missing BsdxModKit tools at {KIT}")

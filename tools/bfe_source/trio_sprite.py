@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -26,7 +27,7 @@ from prepare import DISC, MEDIA, ROOT, SECTOR, Disc, decode_mzx, digest, json_by
 
 TEMP = ROOT / "target/bfe-trio-tmp/sprite"
 OUT = MEDIA / "trio/sprites"
-KIT = ROOT.parent / "BsdxModKit/tools"
+KIT = Path(os.environ.get("BSDX_MOD_KIT", ROOT.parent / "BsdxModKit")) / "tools"
 KOU = ROOT / "src/main/resources/game/bsdx/spm/kou.spm"
 MAIN = {"GENHA": "Genha", "YAGISAWA": "Yagisawa", "BACHELOR": "Bachelor", "EFFECT": "TrioEft"}
 VARIANT = {"YAGISAWA": "YAGISAWA_MOGI", "BACHELOR": "BACHELOR_BOSS"}

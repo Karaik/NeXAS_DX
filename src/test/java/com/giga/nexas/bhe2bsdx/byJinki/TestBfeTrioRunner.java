@@ -43,6 +43,7 @@ public class TestBfeTrioRunner {
         assertTrue(assets.startsWith(root.resolve("target/bfe-playable-builds")));
         var command = new ProcessBuilder("python", "-B", "tools/bfe_source/neko_bundle.py",
                 "--tooru", assets.toString(), "--eight", baseline.toString());
+        if (Boolean.getBoolean("mod.rebuildAssets")) command.command().add("--rebuild-assets");
         prepare(root, command);
         return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(), output, assets);
     }

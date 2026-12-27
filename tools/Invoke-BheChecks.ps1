@@ -7,7 +7,8 @@ param(
     [string]$Heap = '6g',
     [string]$BuildRoot = '',
     [ValidatePattern('^[A-Za-z]+$')]
-    [string]$ModFrom
+    [string]$ModFrom,
+    [switch]$RebuildAssets
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,6 +68,7 @@ try {
         "-DargLine=-Xmx$Heap $tmpOption $encodingOptions", 'test')
     if ($resolvedBuildRoot) { $mavenArguments += "-Dbhe.playableBuildRoot=$resolvedBuildRoot" }
     if ($ModFrom) { $mavenArguments += "-Dmod.from=$ModFrom" }
+    if ($RebuildAssets) { $mavenArguments += '-Dmod.rebuildAssets=true' }
     & $maven.Source @mavenArguments
     if ($LASTEXITCODE -ne 0) { throw "Maven exited with code $LASTEXITCODE" }
 }
