@@ -109,6 +109,12 @@ python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receip
 
 [运行逻辑](hell_runtime.asm)只在玩家零耐久且满足原有退场前提时请求正常的复活和战败判断。关闭后恢复原有追击规则。原版机体编号、练习、装备预览、敌方 Over Killer 和 BQ 独立列表保持原样。[开启和关闭的游戏画面](../../docimages/readme/guide/early-exit.webp)
 
+### 程序图标和扩张逻辑
+
+最终 Neko 步骤只对新生成的 MOD 程序调用 [ModGameIcon](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/ModGameIcon.java)。读取现有 [项目图标](../../src/main/resources/icon.ico) 的 32×32 帧，用原来的 DIB 和透明掩码布局写入 `RT_ICON` 1。原程序的 `LoadIconA` 和窗口类仍使用 `RT_GROUP_ICON` 150。无需另发 ICO，不会改动源 EXE。资源目录、版本、代码和预留数据区域均不因图标改动而改变。
+
+选机分页、成绩尾部、退场与付费状态处理使用 [RosterGrid](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/RosterGrid.java) 和 [HellRuntime](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/HellRuntime.java) 共同写入的 `.roster` 节。其文件偏移为 `0x492600`，紧接在 `0x472600` 起的 128 KiB 预留数据区域后面。耐久和推进器的购买及生效条件见 [hell_runtime.asm](hell_runtime.asm)。
+
 ### 旧配装迁移
 
 适用于 114 ID 旧 BFE 替换版或 123 ID 追加版的 `Config.dat`。退出游戏，另存完整 Save 目录。运行以下命令使用已安装的 127 ID 版 05 生成迁移副本。测试安装前的候选时，追加 `--pac` 并传入同一批 `05ModBfe.pac`。原件保持不变。

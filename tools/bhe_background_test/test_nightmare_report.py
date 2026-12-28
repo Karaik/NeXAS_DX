@@ -35,6 +35,23 @@ class NightmareReportTest(unittest.TestCase):
             nightmareWaves=dict(violations=[], peakActive=4, peakCounted=4, frames=434, queueTicks=300, refills=[]),
             music=dict(cue=115, playerCue=115, length=125, file='NXBFHELL', stream=True, loop=123))
 
+    def test_icon_coverage_rejects_any_non_icon_byte_or_unexpected_preimage(self):
+        path = report.ROOT / 'target/bfe-neko-builds/latest.json'
+        if not path.is_file():
+            self.skipTest("Requires a paired local NIGHTMARE release")
+        game = Path(report.read(path)['exe']).read_bytes()
+        original = (report.ROOT / "src/main/resources/bsdx_game/BaldrSky.exe").read_bytes()
+        pair = report.icon_builds(game, original)
+        self.assertEqual(len(pair), 2)
+        for offset in (0x220, 0x56ffc, 0x471480, 0x4714b0, 0x472600, 0x492660):
+            with self.subTest(offset=offset):
+                bad = bytearray(game)
+                bad[offset] ^= 0x10
+                with self.assertRaises(ValueError):
+                    report.icon_builds(bytes(bad), original)
+        with self.assertRaises(ValueError):
+            report.icon_builds(game, game)
+
     def test_saved_history_keeps_loadouts_and_counts_the_very_last_battle(self):
         c = report.config
         head = c.STATS + 5 * 127 * 168

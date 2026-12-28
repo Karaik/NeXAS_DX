@@ -1,0 +1,24 @@
+{
+  "executable": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+  "beforeIcon": "512662956a194f9746ede962b5457d2f02e1adf75f56541de34ac01a9e0181fa",
+  "iconResource": 150,
+  "bytesChanged": 3025,
+  "firstPermittedByte": "0x4714a8",
+  "endExclusive": "0x472528",
+  "matchedRGBA": 1024,
+  "matchedTransparencyBits": 1024,
+  "windowsLoadImageSizes": [
+    16,
+    32,
+    48
+  ],
+  "iconPayload": "8b61e2d09ef2daf7b0ad0c69b65a73c4aa58805bf3e3bae3b56e1894c1a796da",
+  "icoSource": "e1e3c0e248c82352b8d2b317ec90fe534c66ebf9ade21630f633a2889c56eea2",
+  "scope": "Windows PE resource check and live read-only window class icon readback. The original source executable was not modified.",
+  "liveCase": "frida-background-stage-nx5-stage-2-1",
+  "manifest": "2ab7ae284ed6fc066654ae16e1552f7fce8c82b825c46ec2a15c1fbce9d7967c",
+  "gameWindowIconPixels": "fe99cf895b45d438e2971a3e1bfbf2158cdf3b1e784c4c0036cdcc90a32b0881",
+  "stockWindowIconPixels": "cec7df87a32f443709cc56f570fb131e8cc4c5e4fd0a8d2b57447bc8f04b85d2",
+  "headerPreserved": true,
+  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df"
+}

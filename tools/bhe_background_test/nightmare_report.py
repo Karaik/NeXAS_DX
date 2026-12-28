@@ -170,12 +170,35 @@ def saved_history(folder, manifest, plan):
                          [s['mapId'] for s in plan['stages']])
 
 
-def collect(labels, *, partial=False):
+def icon_builds(program, original):
+    """Only the final 32x32 icon pixels may differ between measured executables.
+
+    Old sessions keep their own verbatim inventory and hashes. Re-inserting
+    the old icon in memory must reproduce the known pre-icon EXE byte for byte.
+    No archive differences or other resource or instruction edits are accepted.
+    """
+    from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, NIGHTMARE_PRE_ICON_SHA256
+    start, end = 0x471480 + 40, 0x472528
+    require(len(original) >= end and hashlib.sha256(program).hexdigest() == PAGED_NEKO_EXE_SHA256,
+            'Expected the verified final icon build')
+    previous = program[:start] + original[start:end] + program[end:]
+    require(hashlib.sha256(previous).hexdigest() == NIGHTMARE_PRE_ICON_SHA256 and previous != program,
+            'The old executable differs outside the project icon')
+    return {sha: dict(size=len(program), sha256=sha) for sha in (NIGHTMARE_PRE_ICON_SHA256, PAGED_NEKO_EXE_SHA256)}
+
+
+def collect(labels, *, partial=False, icon_exe=None):
     stages = {s['slot']: s for s in read(PROJECT)['stages']}
     results = {}
     files = None
     music = None
     sessions = []
+    variants = None
+    if icon_exe is not None:
+        icon_exe = session.check_no_links(icon_exe)
+        require(icon_exe.name == 'BaldrSky.exe' and icon_exe.is_relative_to(ROOT / 'target'),
+                'Use the actual staged or installed game executable')
+        variants = icon_builds(icon_exe.read_bytes(), (ROOT / 'src/main/resources/bsdx_game/BaldrSky.exe').read_bytes())
     reference = read(OLD)
     baseline = reference['stages']
     require(reference['player'] == 0 and reference['playerInput'] == 'idle' and reference['initialHp'] == 2000
@@ -199,9 +222,15 @@ def collect(labels, *, partial=False):
                 and session.game_copies_reclaimed(folder, state)
                 and session.file_record(folder / 'manifest.json')['sha256'] == state['manifest_sha256'],
                 f'Incomplete session or protection audit: {label}')
-        require(manifest['game_files'] == state['game_files_after'] == state['game_files']
-                and (files is None or files == state['game_files']), f'Game changed during {label}')
-        files = state['game_files']
+        observed = state['game_files']
+        require(manifest['game_files'] == state['game_files_after'] == observed, f'Game changed during {label}')
+        exe = observed['BaldrSky.exe']
+        if variants:
+            require(exe == variants.get(exe['sha256']), f'Unrecognized program in {label}')
+        if files is not None:
+            expected = {**files, 'BaldrSky.exe': exe} if variants else files
+            require(observed == expected, f'Game differs between sessions at {label}')
+        files = observed
         if music is None:
             candidate, = [Path(p) for p in manifest['pac_sources'] if Path(p).name == '05ModBfe.pac']
             if not candidate.is_file():
@@ -213,12 +242,17 @@ def collect(labels, *, partial=False):
             slot = item['slot']
             require(slot not in results and slot == result['slot'], f'Duplicate or missing slot {slot}')
             results[slot] = check_fight(stages[slot], item, result, music, damage)
-        sessions.append(dict(case=folder.name, manifest=state['manifest_sha256'], observed=len(slots),
+        sessions.append(dict(case=folder.name, manifest=state['manifest_sha256'], observed=len(slots), exe=exe['sha256'],
                              history=saved_history(folder, manifest, plan),
                              peakCommitMiB=cap['peakJobCommitMiB'], maxDwmFlushMs=cap['maxDwmFlushMs'],
                              muted=bg['mutedPlays'], foreground=bg['ownForegroundSamples'],
                              externalWrites=state['external_write_count']))
     require(results and (partial or results.keys() == stages.keys()), f'Missing slots: {sorted(stages.keys()-results.keys())}')
+    if variants:
+        final_exe = session.file_record(icon_exe)
+        require(final_exe == variants.get(final_exe['sha256']) and any(s['exe'] == final_exe['sha256'] for s in sessions),
+                'At least one actual session with the final icon is required')
+        files = {**files, 'BaldrSky.exe': final_exe}
     rows = [results[n] for n in sorted(results)]
     metrics = [dict(zip(COLUMNS, line, strict=True)) for line in rows]
     pressure = [dict(survival=trial['survival'], lossAt240=trial['damage240'], lossAt600=trial['damage600'])
@@ -235,6 +269,8 @@ def collect(labels, *, partial=False):
                        ('BaldrSky.exe','Config.pac','01ModBhe.pac','02ModBhe.pac','03ModBfe.pac','05ModBfe.pac')},
                 projectSha256=hashlib.sha256(PROJECT.read_bytes()).hexdigest(),
                 referenceSha256=hashlib.sha256(OLD.read_bytes()).hexdigest(),
+                executableCoverage={sha: sum(s['observed'] for s in sessions if s['exe'] == sha)
+                                    for sha in sorted({s['exe'] for s in sessions})},
                 comparison=groups, coverage=dict(rows=len(rows), uniqueMaps=len({r['map'] for r in metrics}),
                 uniqueOpeningCues=len({r['bgm'] for r in metrics}),
                 bfeTracks=sorted({r['bgm'] for r in metrics if r['bgm'] >= 115}),
@@ -252,8 +288,9 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--labels', nargs='+', required=True)
     args.add_argument('--partial', action='store_true', help='Inspect a subset without producing a full acceptance file')
+    args.add_argument('--icon-exe', type=Path, help='Verify both known icon variants against this final executable')
     options = args.parse_args()
-    report = collect(options.labels, partial=options.partial)
+    report = collect(options.labels, partial=options.partial, icon_exe=options.icon_exe)
     if not options.partial:
         path = session.check_no_links(WORK / 'nightmare-runtime.json')
         session.write_json(path, report)

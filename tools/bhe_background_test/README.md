@@ -20,6 +20,8 @@ python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --p
 
 工程槽号加 100 得到游戏关号。示例先查旧档焦点 150、四场恶梦、PS2 地狱 35 对应的 250 和最后一关。每关由 2,000 耐久的甲待机，使用未开启付费项的独立种子。正式汇总时传入覆盖 1～156 且不重复的全部标签，去掉 `--partial`。程序核对同一批文件、真实战斗脚本、敌方 CPU 起手、失血、退场、音乐流、雷达与补员队列。退出后还会核对第 256 关在内的挑战和通关计数、地图统计以及 127 台机体的 2,667 组配装。最终输出 `target/stage-test/nightmare-runtime.json`。一次待机的结果反映开场压力，不能推算玩家通关率。
 
+同批验收中如仅替换了游戏图标，`nightmare_report.py` 可传 `--icon-exe $receipt.exe`。此选项只识别已核验的两个 EXE 摘要。程序在内存中还原旧图标像素，再验证旧 EXE 的完整摘要，其余游戏文件必须逐一完全一致。报告为每批保留实际执行的 EXE 摘要。安装步骤仍只接受与最终文件完整匹配的用例。
+
 | 目标 | 单独运行的命令 |
 | --- | --- |
 | 选过全部 24 台后用最后一台进入普通生存 | `python -B tools/bhe_background_test/survival.py @game --label "surv-$tag" --all-players --frames 300` |
