@@ -9,6 +9,12 @@ function survivalRow(page,highest) {
     'Stage 6 needs an existing Survival record');
   return page>5?null:623+5-page;
 }
+// Command 0 pages up if the private neutral pointer is above the thumb.
+// This is the game's 7A5320 -> 467340 -> 799920 path. The row arrow only
+// scrolls two floors, causing hundreds of portrait rebuilds on a late save.
+function survivalPageUp(page,scroll,visible,thumb,pointerY) {
+  return page>5&&scroll===page&&visible>=6&&visible<=32&&thumb>=0&&pointerY<0;
+}
 function survivalScene(mode,index,map,wanted,actual,enemies) {
   survivalAssert(mode===1&&index===5&&map===373,'Expected ordinary Survival stage 6 on BHE map 373');
   survivalAssert(wanted===actual,'Selected Survival unit did not reach combat');
@@ -91,7 +97,10 @@ function survivalSelectFloor(sys,now) {
   }
   const command=survivalRow(page,highest);
   if(command===null) {
-    const previous=[1,75].find(bgButtonAvailable);
+    const bar=bgPointer(0xBE9124);
+    const full=!bar.isNull()&&survivalPageUp(page,bar.add(396).readS32(),bar.add(400).readS32(),
+      bar.add(384).readS32(),bgGlobal(0x876F88).readS32());
+    const previous=full?0:[1,75].find(bgButtonAvailable);
     if(previous!==undefined) {
       survivalState.scroll=page;
       bgCommand(sys,previous);

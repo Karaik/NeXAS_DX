@@ -31,6 +31,14 @@ const assert=require('node:assert/strict');
 assert.equal(survivalRow(0,1130),628);
 assert.equal(survivalRow(5,1130),623);
 assert.equal(survivalRow(9,1130),null);
+assert.ok(survivalPageUp(1118,1118,12,370,-1));
+assert.ok(!survivalPageUp(1118,900,12,370,-1));
+assert.ok(!survivalPageUp(1118,1118,12,370,400));
+assert.ok(!survivalPageUp(4,4,12,370,-1));
+for(let page=1118;page>=0;page=Math.max(0,page-12)) {
+  if(survivalPageUp(page,page,12,340,-1)) continue;
+  assert.equal(623+5-page,survivalRow(page,1130));break;
+}
 assert.throws(()=>survivalRow(0,5));
 assert.throws(()=>survivalRow(-1,6));
 const enemies=[{meka:103,team:2}];
