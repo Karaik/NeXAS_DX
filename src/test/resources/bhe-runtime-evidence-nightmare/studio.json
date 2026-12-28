@@ -1,0 +1,84 @@
+{
+  "scope": "Local source image on a private Windows desktop. No game launched. File picker actions used isolated test paths. Game files match the tested Hell release candidate.",
+  "source": "3901648ef7de0c3999cd528cba001a9b8ccb2881",
+  "jar": "fd9936239f5fd2dba05fc91d892a3afee48098180d152049452f361b4314423e",
+  "exe": "512662956a194f9746ede962b5457d2f02e1adf75f56541de34ac01a9e0181fa",
+  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+  "launchers": [
+    {
+      "name": "NeXASConverter.exe",
+      "icons": 10,
+      "title": "NeXAS DX Converter"
+    },
+    {
+      "name": "NeXASConverter-SFW.exe",
+      "icons": 10,
+      "title": "NeXAS DX Converter [SFW]"
+    },
+    {
+      "name": "NeXASStageStudio.exe",
+      "icons": 10,
+      "title": "OVERDRIVE   —   NeXAS Stage Studio"
+    },
+    {
+      "name": "NeXASStageStudio-SFW.exe",
+      "icons": 10,
+      "title": "OVERDRIVE   —   NeXAS Stage Studio [SFW]"
+    }
+  ],
+  "tests": {
+    "StudioWorkflow": {
+      "summary": "WORKFLOW_OK 277 assertions, export=true",
+      "log": "f43229bc543ae2bf7a91167398237e4210ad792639af990fddeb4ac05b92dc87"
+    },
+    "ConverterWorkflow": {
+      "summary": "CONVERTER_OK 37 assertions",
+      "log": "98ec2ebfbd01ceb3c7deb6a46010610d67dc83a220796ead709a3d8edd934e19"
+    },
+    "CompactLayout": {
+      "summary": "LAYOUT_OK",
+      "log": "7136a97edc6683a444765669f9387e193e09c696f3158677f8f786f9f5c117ae"
+    }
+  },
+  "portraits": 127,
+  "opened": [
+    168,
+    180,
+    194,
+    200,
+    210,
+    216,
+    222,
+    243,
+    250,
+    256
+  ],
+  "confirmedFlaggedStartPositions": [
+    126,
+    129,
+    132,
+    136,
+    156,
+    160,
+    168,
+    171,
+    191,
+    196,
+    200,
+    215,
+    221,
+    249
+  ],
+  "roundTrips": [
+    "OVERDRIVE 50",
+    "NIGHTMARE 156"
+  ],
+  "screenshots": {
+    "nightmare-168.png": "50db87167b89ec0ba7c34a3127f5ae22f4815ab42eb69c3db667e4855eb2de92",
+    "nightmare-250.png": "f8010e7326b5d70bab16e94beb9cdb49e0f463e7c9b19b66512862479fe8b055",
+    "nightmare-maps.png": "99d8199310bb1f184337c1f6abc1806a47df22e2e4b58bb4fb2b3c00492ef2b3",
+    "nightmare-sfw.png": "7e07bcca9e14ceca730739d0b192d14e5e105787fae9ed79496ec9a25e6cfc09",
+    "nightmare-terrain.png": "4c6b596606151f1ed2376e695bf5f2b36cb819e1aded3c1b0722fdd513e9bfc6",
+    "nightmare-export.png": "4302d50680d305e21b8d93ff91d693baf061ec80ca5b0cca2973919ffc88a551"
+  }
+}

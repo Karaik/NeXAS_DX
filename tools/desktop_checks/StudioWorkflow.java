@@ -558,14 +558,71 @@ public final class StudioWorkflow {
         }
     }
 
-    private void export() throws Exception {
-        var folder = Files.createDirectory(out.resolve("pack"));
+    private void nightmare() throws Exception {
+        step("open all NIGHTMARE rows and compare with the packaged project", () -> {
+            menu("Load NIGHTMARE · 101–256");
+            verify(!view.dirty() && view.append(), "Expected an unedited appended campaign");
+            for (int id = 0; id < 127; ++id) verify(view.portrait(id) != null, "Missing unit icon " + id);
+            verify(view.project().stages().equals(StageProject.nightmare().stages()), "Wrong NIGHTMARE sample");
+        });
+        for (int number : List.of(168, 180, 194, 200, 210, 216, 222, 243, 250, 256)) {
+            step("select NIGHTMARE " + number, () -> {
+                var list = (ListView<?>) view.lookup("#stage-list");
+                list.getSelectionModel().select(number - 101);
+                list.scrollTo(number - 101);
+                verify(view.stage().slot() == number - 100, "Unexpected NIGHTMARE slot " + number);
+            });
+            waitUntil("map " + number, () -> floorReady(view));
+            step("check map and translated caption " + number, () -> {
+                verify(!StageLabels.title(view.stage()).equals(view.stage().title()), "No EN title at " + number);
+                if (view.stage().level() == 101) verify(view.lookupAll(".label").stream()
+                        .anyMatch(node -> node instanceof Label l && "Hell  ∞".equals(l.getText())),
+                        "Missing highest difficulty label " + number);
+                if (number == 168 || number == 250) shot(view, "nightmare-" + number);
+                if (number != 250) return;
+                verify(view.stage().mapId() == 509 && view.stage().bgm() == 115, "Incorrect PS2 Hell 35");
+                prompts.add(new Prompt("Choose Map", 800, pane -> {
+                    var filter = (ComboBox<?>) pane.lookup("#map-source");
+                    verify("BFE".equals(filter.getValue()), "Missing BFE map filter");
+                    for (int id = 509; id < 514; id++) {
+                        verify(pane.lookup("#map-" + id) != null, "Missing PS2 map " + id);
+                    }
+                    shot(pane, "nightmare-maps");
+                    confirm(pane, "Cancel");
+                }));
+                ((Button) view.lookup(".map-button")).fire();
+                click(view, "JP");
+                click(view, "SFW");
+                shot(view, "nightmare-sfw");
+                click(view, "SFW");
+                click(view, "EN");
+                verify(!view.dirty(), "Switching presentation modes changed the campaign");
+            });
+        }
+    }
+
+    private void export(String directory) throws Exception {
+        var folder = Files.createDirectory(out.resolve(directory));
         var project = call(view::project);
+        var warnings = StageExporter.validateMapBounds(call(view::library), project.stages());
+        if (directory.equals("nightmare-pack")) {
+            // Nonzero is also used on legitimate native terrain, e.g. DX 100.
+            // Only preserve confirmed positions. Out-of-map spawns remain errors.
+            var flagged = warnings.stream().map(line -> Integer.parseInt(line.split(" ")[1]) + 100).toList();
+            verify(flagged.equals(List.of(126, 129, 132, 136, 156, 160, 168, 171, 191, 196, 200, 215, 221, 249)),
+                    "Unexpected NIGHTMARE terrain flags " + warnings);
+        }
         step("append export, read-back and success dialog", () -> {
             paths.expect("folder", folder);
             prompts.add(new Prompt("Export Stage Pack", 100, pane -> {
-                shot(pane, "export");
+                shot(pane, directory.equals("pack") ? "export" : "nightmare-export");
                 confirm(pane, "Choose Folder");
+            }));
+            if (!warnings.isEmpty()) prompts.add(new Prompt("Review Spawn Positions", 100, pane -> {
+                var text = (TextArea) pane.lookup(".text-area");
+                verify(text != null && text.getText().equals(String.join("\n", warnings)), "Spawn warning list changed");
+                shot(pane, "nightmare-terrain");
+                confirm(pane, "Keep Positions");
             }));
             expect("Stage Pack Verified", "OK");
             click(view, "Export Pack");
@@ -639,7 +696,11 @@ public final class StudioWorkflow {
         guide();
         if (full) {
             equipment();
-            export();
+            export("pack");
+            if (call(() -> view.library().compatibility().paidUpgrades())) {
+                nightmare();
+                export("nightmare-pack");
+            }
         }
         step("close and release window", () -> {
             verify(view.requestClose(), "Cannot close");

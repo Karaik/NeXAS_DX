@@ -1,10 +1,12 @@
 # Stage Studio 关卡工坊使用说明
 
-**v1.5.0**　工坊对应 127 个机体 ID 的组合包。游戏中第一页有原版 70 个位置，第二页有 24 台追加机体。旧版 v1.4.0 仍使用替换编号，从旧工程升级时请另存新版 JSON。
+**源码版 · NIGHTMARE**　配套版本有 127 个机体 ID，原版选机页 70 格，追加页 24 格。GitHub 的 v1.5.0 桌面包内置旧版 OVERDRIVE。编辑新战役请使用本仓库的工坊和成套游戏文件。旧版 v1.4.0 仍使用替换编号，从旧工程升级时请另存新版 JSON。
 
 默认使用白色界面。点 **Dark** 或按 **F7** 切换明暗，按 **F8** 切换地图与纯文字界面。也可以直接打开 **NeXASStageStudio-SFW.exe**，参见[纯文字模式图解 40–49](sfw.md)。
 
-打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
+打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。选 **Project → Load NIGHTMARE · 101–256** 打开[新战役](../src/main/resources/stage/nightmare.json)，左侧选关号 **250** 可直接查看 PS2 地狱 35 的场地。两份工程共用 101 起的关号，安装时只使用最后导出的一份。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
+
+[156 关图鉴](project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [PS2 地图和音乐](project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [存档升级](project-deep-dive/bhe-playable-rework/玩家指南.md#启动与旧存档)
 
 [01–10 主界面](#主界面) · [11–22 编队与数值](#编队与数值) · [23–25 选图](#选择地图) · [26–36 两种伪代码](#两种伪代码) · [37–39 导出](#导出与安装) · [40–49 纯文字](sfw.md) · [58–60 推荐配装](#推荐配装) · [61–63 兼容性](#兼容性检查) · [50 关一览](#overdrive-选关表)
 
@@ -12,7 +14,7 @@
 
 **第一次使用**　先用 **01** 另存工程，再选 **04** 中的第 110 关，完成 **12** 的阵形调整，最后点 **10** 导出。想直接玩，见[玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
-[v1.5.0](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.5.0) 提供工坊和转换器的常规、SFW 两种启动方式。本地版位于 `target/NeXASStageStudio/NeXASStageStudio.exe`，也可以从转换器顶部打开 **Stage Studio**。程序会查找同级的 `bhe-user-playable/game`，素材来自你本机的组合版游戏。
+[v1.5.0](https://github.com/Karaik/NeXAS_DX/releases/tag/v1.5.0) 提供工坊和转换器的常规、SFW 两种启动方式。原本的 v1.5.0 本地版位于 `target/NeXASStageStudio/NeXASStageStudio.exe`。本次本地工坊位于 `target/NeXAS-Nightmare/NeXASStageStudio.exe`，也可以从转换器顶部打开 **Stage Studio**。程序会查找同级的 `bhe-user-playable/game`，素材来自你本机的组合版游戏。
 
 ## 主界面
 
@@ -66,7 +68,7 @@
 | 图号 | 位置 | 操作 |
 | --- | --- | --- |
 | **23** | 搜索框 | 输入地图编号、英文名、日文名或资源文件名。输入 373 可找到第 101 关使用的荒野。 |
-| **24** | 来源筛选 | **BHE** 有 112 张可用地图，**DiveX** 有 70 张，**All maps** 合并显示。只加载当前可见的缩略图，缺图仍能按名称选择。旧角色包缺少 BHE 依赖时，列表会更短。 |
+| **24** | 来源筛选 | **DiveX** 70 张、**BHE** 114 张、**BFE** 5 张。**All maps** 显示当前安装版的可选集合。列表只加载可见缩略图，缺图仍能按名称选择。旧安装可能缺少 BFE 分类或两张地狱之门。 |
 | **25** | 地图卡片 | 选择后保留队形，优先使用 OVERDRIVE 已实测的出生点。若不合适，会在地图中部附近寻找合适位置。用 **Fit Map** 看边界，再用 **Fit Units** 看机体间距。 |
 
 **重置位置**　打开 **Stage → Reset Formation Position**。工坊会把四人阵形和玩家一起移动，保留每名敌人的偏移。新位置不合适可用 Ctrl+Z 撤销。没有推荐点时，工坊优先减少踩到非零标志的机体数，再选离中心最近的位置。
@@ -144,7 +146,7 @@ when enemies <= 3 wait 90 {
 
 ## 兼容性检查
 
-打开 **Project → Game Compatibility**，核对 EXE、05、选机格、成绩上限、雷达、退场选项和语音文件。配套的 127 机体版有 94 个选机位置、112 套 BHE 雷达和 55 个语音组。出现 **Browse only** 时可以继续读工程，导出前需要换成匹配的游戏文件并重新连接。检查的是登记与文件存在性，声音效果仍以实机为准。
+打开 **Project → Game Compatibility**，核对 EXE、05、选机格、成绩上限、雷达、退场选项和语音文件。新版还核对 33 首新增曲目、地图记录容量和付费扩张。出现 **Browse only** 时可以继续读工程，导出前请换成匹配的游戏文件并重新连接。检查的是登记与文件存在性，声音效果仍以实机为准。
 
 ![检查面板，61 导出状态，62 机体与关卡容量，63 雷达、录像、退场选项和语音](../docimages/readme/guide/compatibility.webp)
 
@@ -152,7 +154,7 @@ when enemies <= 3 wait 90 {
 | --- | --- | --- |
 | **61** | Stage export available | 先看导出状态和本次实际读取的目录。截图已遮去电脑路径。 |
 | **62** | Executable / PAC · Unit selection · Stage limit | EXE 和 PAC 都按 127 台配置，94 个选机位分两页，地狱关卡上限 256。 |
-| **63** | BHE radar · Early exit · Replay · Battle voice | 112 套雷达、提前退场开关、NX v1 录像、55 个语音组和 1,029 个已登记文件。预留组也计入检查。 |
+| **63** | BHE radar · Early exit · Replay · Battle voice | 图中为旧版 112 套雷达和 NX v1。NIGHTMARE 应显示 114 套 BHE 雷达、NX v1＋v2、55 个语音组和 1,029 个文件。往下看 **Map history** 为 514，**Paid upgrades** 有耐久和推进器各两项。 |
 
 ## 导出与安装
 
@@ -164,9 +166,11 @@ when enemies <= 3 wait 90 {
 
 | 图号 | 位置 | 操作 |
 | --- | --- | --- |
-| **37** | Append after the 100 original stages | OVERDRIVE 使用这一项。保留原版 100 关，工程从 1 连续编号，最多追加 156 关，合计 256 关。编号有空缺时用 **Project → Renumber in List Order**。 |
+| **37** | Append after the 100 original stages | NIGHTMARE 和 OVERDRIVE 都使用这一项。保留原版 100 关，工程从 1 连续编号，最多追加 156 关，合计 256 关。编号有空缺时用 **Project → Renumber in List Order**。 |
 | **38** | Replace the original stages at the selected slots | 覆盖对应原版关卡。工程编号直接对应 1～100，沿用这些位置的既有成绩。 |
 | **39** | Choose Folder | 选游戏目录外的文件夹。程序创建带时间的新目录，里面只有一份 `05ModBfe.pac`。 |
+
+**Review Spawn Positions** 表示某些出生点的地形标志不为零。NIGHTMARE 原工程有 14 关会列出提示，含沿用原版第 100 关阵形的第 200 关。保留现有位置请选 **Keep Positions**。自己调整过的阵形可以点 **Cancel**，打开 **Tile Flags** 逐格查看。超出地图的坐标无法导出。
 
 关闭游戏并备份旧的 `game/05ModBfe.pac`。把 **39** 导出的文件复制到同一版本的组合包 `game` 目录，其他五件文件保持原样。重新进入「バルド地獄」，在第 100 关之后查找新增关卡。安装后若想恢复，关闭游戏再换回备份的 05。
 
@@ -176,9 +180,10 @@ when enemies <= 3 wait 90 {
 | --- | ---: | ---: |
 | 旧 123 ID 版，按原生全局成绩表计 | 39 | 139 |
 | 127 ID 版，使用配套 EXE 和工坊 | 156 | 256 |
-| 本版 OVERDRIVE 已用 | 50 | 150 |
+| OVERDRIVE 示例已用 | 50 | 150 |
+| NIGHTMARE 已用 | 156 | 256 |
 
-工程序号 1～156 对应游戏的第 101～256 关。保留本版 50 关后还可以追加 **106 关**。覆盖模式仍只能选择原版第 1～100 关。
+工程序号 1～156 对应游戏的第 101～256 关。NIGHTMARE 已占满 156 个位置，要新增时可先删去或改写其中一关，再连续编号。OVERDRIVE 示例还可添加 106 关。覆盖模式仍只能选择原版第 1～100 关。
 
 第 1～139 关继续用原版两组全局计数。第 140～256 关从游戏已保存的各机体记录汇总挑战与通关次数。每台机体各有两组 256 项的记录，工坊拒绝第 257 关。机体编号上限和地图数量分别计算。
 
@@ -187,17 +192,24 @@ when enemies <= 3 wait 90 {
 | 参数 | 范围和行为 |
 | --- | --- |
 | 标题、说明 | Windows-31J，分别最多 30 和 210 字节。说明中用 `@n` 换行 |
-| 地狱度与 CPU | 地狱度可填 0～101。示例按阵容、耐久和火力分别定级，CPU 等级为 10。降低地狱度标签不会直接降低攻击力，要调伤害请改 **18**。 |
+| 地狱度与 CPU | 地狱度可填 0～101，最高值在标题旁显示为 **∞**。示例按阵容、耐久和火力分别定级，CPU 等级为 10。降低地狱度标签不会直接降低攻击力，要调伤害请改 **18**。 |
 | 开场阵容 | 1～8 台。敌机位置相对于中心。玩家出生于中心下方 400，沿用选人界面的机体和装备 |
-| 地图 | 原版 70 张和 BHE 112 张。地图按组合包优先级查找，原版回退到 Bmp.pac。每格 16 单位。**Tile Flags** 高亮非零格，具体效果以游戏为准。引擎可能微调出生点 |
+| 地图 | 原版 70 张、BHE 114 张、BFE 5 张。地图按组合包优先级查找，原版回退到 Bmp.pac。每格 16 单位。**Tile Flags** 高亮非零格，具体效果以游戏为准。引擎可能微调出生点 |
+| 音乐 | 0～91 为 DX，92～114 为 BHE，115～124 为 BFE。第 250 关用 115「運命の皮肉」。 |
 | 增援 | 每批 1～8 台，每关最多 11 台后备。全场最多 8 种敌机。按顺序等待触发，计时上限 4,500 帧 |
 | 机体参数 | 耐久参数 1～999，初始能量 0～200。玩家和敌方的能量分别设置 |
 
-24 台追加机体都有能自主移动和攻击的 `DEFAULT`。赤緒、十台 BHE 和透至憐的九台 BFE 还保留关卡专用的 `HELL_EX` 表。四台 PS2 特典机直接使用自己的默认表。地狱开场开放操作后，追加敌机可以移动，首秒不主动攻击或反击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/HellCpuEvents.java)和[逐机出招](../src/main/java/com/giga/nexas/stage/ai/HellPilotTactics.java)。
+24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。194、200 保留 DX 原有行为。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
 
-112 张可选 BHE 地图均包含战斗雷达。右上角小地图的开关和敌我标记见[玩家指南图 54–55](project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。
+选中一台机体，右侧会标出 **Default AI**、**HELL_EX** 或 **LIGHT**。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
+
+第 201～256 关使用四个单机增援波。每一波都设 **Remaining = 3**、**Delay = 0**，场上空出一个位置就补一台。把四台塞进同一波会让四台一起登场。空、ノインツェーン、クリス、ハーミット的剧情变体在游戏预览中沿用本体名称，实战和工程仍保留各自的机体编号。
+
+BHE 场地提供战斗雷达。五张 PS2 场地只提供选关缩略图。右上角小地图的开关和敌我标记见[玩家指南图 54–55](project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。
 
 ## OVERDRIVE 选关表
+
+以下 50 关属于 **Project → Load OVERDRIVE Sample**。NIGHTMARE 的同号关卡见[新战役图鉴](project-deep-dive/bhe-playable-rework/nightmare-stages.md)。
 
 原版第 1～100 关保持原样。第 101～120 关沿用原有阵容，双首领关把大机体分到两翼。第 121～150 关用于试机和混编。每关使用不同的 BHE 地图，四种敌机镜像开场，初始能量为 0，打击与射击基础攻击力为 70%，无增援。DX 栏列出参考阵形的原版关号，75 W 是把队列前两台放到两翼的 75 号阵形。
 

@@ -21,7 +21,7 @@ python -B tools/desktop_checks/check_image.py --app target/desktop-release/NeXAS
 ```
 
 - [launchers.py](launchers.py) 比较 EXE 资源与 ICO 里的每一个尺寸，依次启动四个入口，核对标题和正常退出。
-- [StudioWorkflow.java](StudioWorkflow.java) 使用实际窗口、地图和脚本，验证部署、波次、两种语言、主题、SFW、保存、装备副本、关卡包导出和重新导入。只替换原生文件选择动作，避免修改系统目录历史。
+- [StudioWorkflow.java](StudioWorkflow.java) 使用实际窗口、地图和脚本，验证部署、波次、两种语言、主题、SFW、保存、装备副本、关卡包导出和重新导入。只替换原生文件选择动作，避免修改系统目录历史。连接 NIGHTMARE 时还会从 Project 菜单加载 156 关，检查重点关、BFE 分类及五张 PS2 场地，导出新 05 并对照导入的全部关卡。
 - [ConverterWorkflow.java](ConverterWorkflow.java) 从界面完成 Kou.waz 的 JSON 往返，检查脚本右键入口、查找、切换、关闭保护、Hell 关卡以及联动窗口。[CompactLayout.java](CompactLayout.java) 另检 1,000 × 620 内容区。
 - [private_run.py](private_run.py) 让子进程在独立桌面运行。窗口使用测试偏好设置。测试只操作自己启动的窗口，不使用物理键鼠，不启动游戏。
 - 工作目录包含截图和本地样本，勿提交或发到 Release。新的检查使用新的目录。清理时只处理自己为本轮指定的目录，保留安装目录、项目和存档。
