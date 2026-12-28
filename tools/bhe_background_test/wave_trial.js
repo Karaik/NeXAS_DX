@@ -9,10 +9,34 @@ function waveButtons(elapsed, distanceSquared, fc, hp) {
   if(phase%12>=3) return 0;
   return [0x100,0x200,0x400,0x200,0x100,0x400][Math.floor(phase/12)];
 }
+// With three Misakis, the script requests two synchronized crossfades.
+// Track request and player state independently in case the new stream opens later.
+function bgScoreTrace(result,counter,actors) {
+  const score=result.score??={requests:[],playing:[],populations:[]};
+  const enemies=actors.filter(a=>a.team===2),count=enemies.filter(a=>a.hp>0).length;
+  const pop=score.populations[score.populations.length-1];
+  if(!pop||pop.live!==count||pop.present!==enemies.length)
+    score.populations.push({counter,live:count,present:enemies.length});
+  const cue=bgGlobal(0xCA9764).readS32();
+  if(![105,113,114].includes(cue)) return;
+  const latest=score.requests[score.requests.length-1];
+  if(!latest||latest.cue!==cue) {
+    score.requests.push({counter,cue,live:count});
+    bgEmit('nightmare_score_request',{counter,cue,live:count});
+  }
+  if(score.playing.some(m=>m.cue===cue)) return;
+  const active=bgStageMusic();
+  if(active.playerCue===cue&&active.stream) {
+    score.playing.push({...active,counter,live:count});
+    bgEmit('nightmare_score_active',{...active,counter,live:count});
+  }
+}
 function bgWaveTrial(result, counter) {
-  if(!nightmareMonitor||result.playerMeka!==122||result.equipment[12]!==12)
-    throw new Error('Expected the four-reserve sample and Ren with her first FC');
+  const score=result.slot===67&&backgroundPlan.scoreTrial;
+  if((!nightmareMonitor&&!score)||result.playerMeka!==122||result.equipment[12]!==12)
+    throw new Error('Unexpected combat trial or Ren loadout');
   const actors=bgHellReadActors(),own=actors.find(a=>a.actor===result.player);
+  if(score) bgScoreTrace(result,counter,actors);
   if(!own||own.hp<=0) return;
   // Keep distance comparisons in integer world coordinates, as in stage.js.
   // Avoid the x86 runtime's floating-point infinity and hypot path.
@@ -41,7 +65,7 @@ function bgWaveTrial(result, counter) {
   bgGlobal(0x876F78).writeU32(edge);
   bgGlobal(0x876F74).writeU32(held);
 }
-// A victory can leave the result overlay waiting for confirmation after
+// A kill can leave the result overlay waiting for confirmation after
 // declining the replay. Only advance it while the menu is still disabled.
 // Once the selector is interactive, the existing Back route owns input.
 function bgWaveVictoryInput(v,now) {

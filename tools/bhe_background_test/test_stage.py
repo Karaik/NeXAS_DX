@@ -141,6 +141,36 @@ assert.equal(buttons(24,240*240,0,3000),0x400);
                              text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
+    def test_score_trial_records_engine_requests_separately_from_open_streams(self):
+        spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
+        idle = stage.load_plan(spec, [67], 0, [122], 100)
+        self.assertNotIn("scoreTrial", idle)
+        stage.checked_plan(dict(idle, scoreTrial=True))
+        for bad in (dict(waveTrial=True), dict(quickExit="off"), dict(frames=1),
+                    dict(stages=stage.load_plan(spec, [68], 0, [122], 100)['stages'])):
+            with self.assertRaises(ValueError):
+                stage.checked_plan({**idle, "scoreTrial": True, **bad})
+        probe = """
+const assert = require('node:assert/strict');
+const r={},actors=[1,2,3].map(i=>({hp:9100,team:2}));
+let cue=105,playerCue=105,stream=true;
+function bgGlobal(){return {readS32:()=>cue};}
+function bgStageMusic(){return {cue,playerCue,stream};}
+function bgEmit(){}
+bgScoreTrace(r,181,actors);
+actors[0].hp=0;cue=113;bgScoreTrace(r,200,actors);
+playerCue=113;stream=false;bgScoreTrace(r,201,actors);
+stream=true;bgScoreTrace(r,203,actors);
+actors[1].hp=0;cue=114;playerCue=114;bgScoreTrace(r,205,actors);
+bgScoreTrace(r,206,actors);
+assert.deepEqual(r.score.requests.map(i=>i.counter),[181,200,205]);
+assert.deepEqual(r.score.playing.map(i=>i.counter),[181,203,205]);
+assert.deepEqual(r.score.populations.map(i=>i.live),[3,2,1]);
+"""
+        code = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding="utf-8")
+        run = subprocess.run(["node", "-"], input=code + probe, text=True, capture_output=True, timeout=15)
+        self.assertEqual(0, run.returncode, run.stderr)
+
     def test_wave_trial_controller_produces_normal_edges_for_live_combat(self):
         controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
         probe = """

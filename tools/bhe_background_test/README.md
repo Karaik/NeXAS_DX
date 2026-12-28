@@ -50,6 +50,8 @@ python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100
 python -B tools/bhe_background_test/audit_nightmare_sprites.py --pac $patch
 ```
 
+第 167 关的减员换曲可以另用 `--slots 67 --players 122 --score-trial` 测试。只在该关、该玩家和三台みさき的组合下接受这组参数。程序分别记录曲号请求、实际音频流和敌机数量。普通战斗结束并不保证触发了两次换曲，请另外核对输出的 `observedCues` 和 `allPhaseStreams`。改过耐久的诊断副本不得用于交付或难度统计。
+
 [贴图诊断](audit_nightmare_sprites.py)沿强化 AI 的正概率攻击、WAZ 子动作与具体姿势追踪 SPM 中实际引用的图片。仅报告静态可解析的路径。原版有大量指向旧资源的占位项，检查结果不会阻断构建。[黒空修复前后对照](../../src/test/resources/bhe-runtime-evidence-nightmare/sprite-audit.json)
 
 ## OVERDRIVE

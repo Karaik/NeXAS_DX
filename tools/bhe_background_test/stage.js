@@ -576,7 +576,7 @@ function bgStageMusic() {
 }
 function bgStageInput() {
   if(bgFailed) return;
-  if(backgroundPlan.waveTrial&&bgHellState.victory&&['stage_back','hell_stage_wait'].includes(bgStats.stage)) {
+  if((backgroundPlan.waveTrial||backgroundPlan.scoreTrial)&&bgHellState.victory&&['stage_back','hell_stage_wait'].includes(bgStats.stage)) {
     bgWaveVictoryInput(bgHellState.victory,Date.now());
     return;
   }
@@ -600,7 +600,7 @@ function bgStageInput() {
     stageAssert(counter>r.lastCounter||r.lastCounter===null,'Recording counter moved backwards');
     r.lastCounter=counter;
     if(typeof bgNightmareFrame==='function') bgNightmareFrame(p,r,counter);
-    if(backgroundPlan.waveTrial) bgWaveTrial(r,counter);
+    if(backgroundPlan.waveTrial||backgroundPlan.scoreTrial) bgWaveTrial(r,counter);
     if(!r.radar&&counter-r.firstCounter>=60) {
       if(p.bgm!==undefined) {
         r.music=bgStageMusic();
@@ -642,9 +642,12 @@ function bgStageFinish(reason) {
   if(typeof bgNightmareFinish==='function') bgNightmareFinish(bgStageResult);
   const result=stageSummary({...bgStageResult,reason});
   bgEmit('background_stage_result',{result});
-  if(backgroundPlan.waveTrial) {
+  if(backgroundPlan.waveTrial||backgroundPlan.scoreTrial) {
     const w=result.nightmareWaves;
-    bgHellState.victory=result.playerHp>0&&w&&w.refills.length===4&&w.remaining===0
+    const scored=backgroundPlan.scoreTrial&&result.score?.populations.some(p=>p.present<3);
+    // The disabled result overlay also appears after partial kills on a loss.
+    const cleared=result.playerHp>0&&w&&w.refills.length===4&&w.remaining===0;
+    bgHellState.victory=scored||cleared
       ? {slot:result.slot,after:Date.now()+2500,pulses:0} : null;
   }
   bgStageResult=null;

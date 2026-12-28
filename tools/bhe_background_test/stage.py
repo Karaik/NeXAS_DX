@@ -67,7 +67,7 @@ def stage_spec(source):
     return result
 
 
-def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial=False):
+def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial=False, score_trial=False):
     items = [stage_spec(item) for item in stages]
     require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
     require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
@@ -87,12 +87,18 @@ def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial
                         and all(w['remaining'] == 3 and not w['delay'] and len(w['enemies']) == 1 for w in i['waves'])
                         for i in items), 'A wave trial requires Ren and the four-reserve NIGHTMARE pattern')
         plan['waveTrial'] = True
+    if score_trial:
+        require(score_trial is True and not wave_trial and not frames and quick_exit is None and exit_replay is None
+                and len(items) == 1 and items[0]['slot'] == 67 and items[0]['row'] == 166 and items[0]['player'] == 122
+                and items[0]['mapId'] == 495 and items[0].get('bgm') == 105 and not items[0]['waves']
+                and [e['mekaId'] for e in items[0]['opening']] == [108, 108, 108], 'Expected the three Misakis')
+        plan['scoreTrial'] = True
     return plan
 
 
 def checked_plan(plan):
     expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'), plan.get('replay_slot'),
-                         wave_trial=plan.get('waveTrial', False))
+                         wave_trial=plan.get('waveTrial', False), score_trial=plan.get('scoreTrial', False))
     require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
     return expected
 
@@ -149,6 +155,13 @@ def report(case):
             (r.get('waveTrial') or {}).get('attempts', 0) > 0 and r['waveTrial']['activations']
             and r['nightmareWaves']['peakActive'] == 4 and not r['nightmareWaves']['violations']
             for r in results)
+    if plan.get('scoreTrial'):
+        complete = complete and len(results) == 1 and results[0]['waveTrial']['attempts'] > 0 and bool(
+            results[0]['waveTrial']['activations'])
+        music = (results[0].get('score') or {}).get('playing', []) if results else []
+        print(json.dumps(dict(observedCues=[item['cue'] for item in music],
+                              allPhaseStreams=[(item['live'], item['cue']) for item in music]
+                              == [(3, 105), (2, 113), (1, 114)])))
     if 'quickExit' in plan:
         check = status.get('quickExit', {})
         wanted = plan['quickExit'] == 'on'
@@ -198,6 +211,7 @@ def main():
     parser.add_argument('--quick-exit', choices=('on', 'off'),
                         help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
     parser.add_argument('--exit-replay', type=int, help='Save this one battle to an empty private slot and replay with the opposite preference')
+    parser.add_argument('--score-trial', action='store_true', help='Test stage 167 music changes with ordinary Ren inputs')
     parser.add_argument('--wave-trial', action='store_true', help='Opt in to ordinary Ren inputs to test reinforcements')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
@@ -212,6 +226,8 @@ def main():
     plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit, args.exit_replay)
     if args.wave_trial:
         plan = checked_plan(dict(plan, waveTrial=True))
+    if args.score_trial:
+        plan = checked_plan(dict(plan, scoreTrial=True))
     exe = session.check_no_links(args.exe or GAME / 'BaldrSky.exe')
     require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target'),
             'Expected the installed or staged BaldrSky.exe under target')

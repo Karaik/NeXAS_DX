@@ -1,0 +1,264 @@
+{
+  "scope": "Battle music activation on stage 167. The production version is observed at full HP. Only the diagnostic copy has reduced enemy HP for the 3, 2, 1 transition. Neither active-input sample contributes to idle pressure. Audio stayed muted.",
+  "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
+  "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+  "normal": {
+    "case": "frida-background-stage-nx6-score-01",
+    "manifest": "367daa3b5cc3725104a948d5a9ef975c9a5f08dfaf3d4047dfd222f302618db8",
+    "status": "exited",
+    "exitCode": 0,
+    "completed": true,
+    "controllerMessage": null,
+    "initialEnemyHp": [
+      9100,
+      9100,
+      9100
+    ],
+    "muted": 5368,
+    "foreground": 0,
+    "requests": [
+      {
+        "counter": 181,
+        "cue": 105,
+        "live": 3
+      }
+    ],
+    "playing": [
+      {
+        "cue": 105,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE22",
+        "loop": 222720,
+        "playerCue": 105,
+        "counter": 181,
+        "live": 3
+      }
+    ],
+    "populations": [
+      {
+        "counter": 181,
+        "live": 3,
+        "present": 3
+      }
+    ]
+  },
+  "fixture": {
+    "testOnly": true,
+    "scope": "Only stage 167: three enemy health operands are 1/4/2. All other bytes of the script, all other archived members and game code are intact. Excluded from pressure and distribution.",
+    "changes": [
+      [
+        1,
+        910,
+        1,
+        1172
+      ],
+      [
+        2,
+        910,
+        4,
+        1340
+      ],
+      [
+        3,
+        910,
+        2,
+        1508
+      ]
+    ],
+    "sha256": "4e9b186510299f42c21be07210dac056903f17a2e4b9553c1ce6f62d7966ddaf",
+    "sourceSha256": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e"
+  },
+  "previousFixtureAttempt": {
+    "case": "frida-background-stage-nx6-score-fixture-01",
+    "manifest": "3e1d2eda52beb92fc2871c3c3f7bc12895a83095fcc32addd63d188c6afbfbad",
+    "status": "failed",
+    "exitCode": 0,
+    "completed": false,
+    "controllerMessage": "Hell stage timeout at stage_back",
+    "initialEnemyHp": [
+      10,
+      40,
+      20
+    ],
+    "muted": 5253,
+    "foreground": 0,
+    "requests": [
+      {
+        "counter": 181,
+        "cue": 105,
+        "live": 3
+      },
+      {
+        "counter": 1516,
+        "cue": 113,
+        "live": 2
+      },
+      {
+        "counter": 2561,
+        "cue": 114,
+        "live": 1
+      }
+    ],
+    "playing": [
+      {
+        "cue": 105,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE22",
+        "loop": 222720,
+        "playerCue": 105,
+        "counter": 181,
+        "live": 3
+      },
+      {
+        "cue": 113,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE20",
+        "loop": 222720,
+        "playerCue": 113,
+        "counter": 1516,
+        "live": 2
+      },
+      {
+        "cue": 114,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE18",
+        "loop": 222720,
+        "playerCue": 114,
+        "counter": 2561,
+        "live": 1
+      }
+    ],
+    "populations": [
+      {
+        "counter": 181,
+        "live": 3,
+        "present": 3
+      },
+      {
+        "counter": 1490,
+        "live": 2,
+        "present": 3
+      },
+      {
+        "counter": 1516,
+        "live": 2,
+        "present": 2
+      },
+      {
+        "counter": 2535,
+        "live": 1,
+        "present": 2
+      },
+      {
+        "counter": 2561,
+        "live": 1,
+        "present": 1
+      }
+    ]
+  },
+  "completedFixture": {
+    "case": "frida-background-stage-nx6-score-fixture-02",
+    "manifest": "87a20ea41b357edfcaed4da4407968a208cadbb08fcd3de37ca8431789e163c1",
+    "status": "exited",
+    "exitCode": 0,
+    "completed": true,
+    "controllerMessage": null,
+    "initialEnemyHp": [
+      10,
+      40,
+      20
+    ],
+    "muted": 2933,
+    "foreground": 0,
+    "requests": [
+      {
+        "counter": 181,
+        "cue": 105,
+        "live": 3
+      },
+      {
+        "counter": 511,
+        "cue": 113,
+        "live": 2
+      },
+      {
+        "counter": 1263,
+        "cue": 114,
+        "live": 1
+      }
+    ],
+    "playing": [
+      {
+        "cue": 105,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE22",
+        "loop": 222720,
+        "playerCue": 105,
+        "counter": 181,
+        "live": 3
+      },
+      {
+        "cue": 113,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE20",
+        "loop": 222720,
+        "playerCue": 113,
+        "counter": 511,
+        "live": 2
+      },
+      {
+        "cue": 114,
+        "length": 125,
+        "stream": true,
+        "file": "NXBHE18",
+        "loop": 222720,
+        "playerCue": 114,
+        "counter": 1263,
+        "live": 1
+      }
+    ],
+    "populations": [
+      {
+        "counter": 181,
+        "live": 3,
+        "present": 3
+      },
+      {
+        "counter": 482,
+        "live": 2,
+        "present": 3
+      },
+      {
+        "counter": 511,
+        "live": 2,
+        "present": 2
+      },
+      {
+        "counter": 1227,
+        "live": 1,
+        "present": 2
+      },
+      {
+        "counter": 1263,
+        "live": 1,
+        "present": 1
+      },
+      {
+        "counter": 1730,
+        "live": 0,
+        "present": 1
+      },
+      {
+        "counter": 1766,
+        "live": 0,
+        "present": 0
+      }
+    ]
+  }
+}
