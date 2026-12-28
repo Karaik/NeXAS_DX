@@ -4,20 +4,22 @@
 
 ## 现在用哪一版
 
-[工坊图文使用说明](../../stage-studio.md#主界面) · [新增机体编号位置图](玩家指南.md#选机位置图) · [四机镜像关卡表](../../stage-studio.md#overdrive-选关表)
+[NIGHTMARE 实机验收](nightmare-runtime.md) · [工坊图文使用说明](../../stage-studio.md#主界面) · [新增机体编号位置图](玩家指南.md#选机位置图) · [101～256 关图鉴](nightmare-stages.md) · [BFE 地狱地图与音乐](nightmare-bfe-media.md)
 
 - 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包只含六件文件。透的选人和战斗均使用第 41 组。[独立预留声组](相馬透移植.md#语音)只供后续开发使用。
 - 想构建，先看[BFE 本地素材准备](../../../tools/bfe_source/README.md)和[组合构建](../../../tools/bfe_delivery/README.md)。按赤緒、十台 BHE、透、其余八台 BFE、四台 PS2 特典机的顺序追加 24 台。蒼的初始器仍然隐藏。
 - 想复核，先区分[后台测试](../../../tools/bhe_background_test/README.md)、[隔离会话](runtime-harness.md)和[成品比较](pipeline-performance-20261215.md)。静态验证、原生事件执行和主观观感各有独立的证据范围。
 
-[ゲンハ的中立爆风与 50 关评分](pressure-and-genha.md) · [原版 ES 和地狱的长局闪退调查](es-memory.md)
+[蒼的全国武装使用次数](../../../src/main/resources/stage/sou-weapon-usage.tsv) · [旧版 50 关评分](pressure-and-genha.md) · [原版 ES 和地狱的长局闪退调查](es-memory.md)
 
 ## 交付与证据
 
 | 范围 | 记录 |
 | --- | --- |
-| 定稿后的 1,028 项武装预览 | [分机体计数、桌面监测与中断记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-previews.json) · [实测解读](#武装预览实测) |
-| 定稿后的 50 关实机回归 | [逐关伤害、起手与退场](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json) · [实测解读](pressure-and-genha.md#最终版的-50-关回归) |
+| 黒空预览和实战闪退 | [菜单与第 163 关现场](../../../src/test/resources/bhe-runtime-evidence-nightmare/sora-shadow.json) · [52 台机体的 693 招贴图引用](../../../src/test/resources/bhe-runtime-evidence-nightmare/sprite-audit.json) |
+| 蒼的全国武装使用率 | [候选包回读及十项变化](../../../src/test/resources/bhe-runtime-evidence-nightmare/sou-selection.json) |
+| OVERDRIVE 版 1,028 项武装预览 | [分机体计数、桌面监测与中断记录](../../../src/test/resources/bhe-runtime-evidence-nx1/final-previews.json) · [实测解读](#武装预览实测) |
+| OVERDRIVE 版 50 关实机回归 | [逐关伤害、起手与退场](../../../src/test/resources/bhe-runtime-evidence-nx1/final-stages.json) · [实测解读](pressure-and-genha.md#最终版的-50-关回归) |
 | 127 ID、94 格、50 关 | [前版实机关卡记录](../../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选人、CPU 与武装](../../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) |
 | 九名 BHE 角色的 54 件追加武装 | [逐件热量、按键与命中](../../../src/test/resources/bhe-runtime-evidence-20261212/active-weapons.json) |
 | 相馬透与其余八人 | [透](../../../src/test/resources/bfe-runtime-evidence-20261212/tooru.json) · [八机](../../../src/test/resources/bfe-runtime-evidence-20261213/eight.json) |
@@ -26,6 +28,8 @@
 | 旧版 | [九角色使用说明](使用说明.md) · [实施账本](progress.md) · [10 月实机文本归档](../../../src/test/resources/bhe-runtime-evidence-20261030/README.md) |
 
 ## 武装预览实测
+
+NIGHTMARE 已验证[蒼的 153 项装备预览](../../../src/test/resources/bhe-runtime-evidence-nightmare/sou-previews.json)及[两台利维坦的训练回放](../../../src/test/resources/bhe-runtime-evidence-nightmare/leviathan-trials.json)。以下 1,028 项全量记录对应前一版 OVERDRIVE。
 
 **定稿版 24 台机体的 1,028 个可见武装槽均已实测发动。** 按机体和武装编号组合去重，1,020 项正常清场，8 项已收招并留下已知物件，随后都能发动下一招。23 台有可见初始器的机体均记录到集中线执行及复位，蒼仍隐藏初始器。各批次的完整游戏文件清单、存档种子一致，六个发布文件与定稿版 50 关实测一致。
 
