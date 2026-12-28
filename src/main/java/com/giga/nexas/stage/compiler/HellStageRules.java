@@ -49,9 +49,9 @@ final class HellStageRules {
             text(errors, name + "Briefing", stage.description(), 210);
             range(errors, name + "Hell level", stage.level(), 0, 101);
             if (!StageMaps.isSupported(stage.mapId())) {
-                errors.add(name + "Map ID must be a DiveX or BHE battle map.");
+                errors.add(name + "Map ID must be a DiveX, BHE or BFE battle map.");
             }
-            range(errors, name + "Music ID", stage.bgm(), 0, 91);
+            range(errors, name + "Music ID", stage.bgm(), 0, NightmareStages.LAST_TRACK);
             range(errors, name + "Player energy", stage.playerEnergy(), 0, 200);
             range(errors, name + "Enemy attack (%)", stage.enemyAttackPercent(), 0, 200);
             if (stage.centerX() <= 0 || stage.centerY() <= 0 || (long) stage.centerY() + PLAYER_OFFSET_Y > Integer.MAX_VALUE) {

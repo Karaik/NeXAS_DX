@@ -129,7 +129,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         sfwToggle.setId("sfw-toggle");
         var menu = new MenuButton("Project");
         menu.getItems().addAll(item("New Project", files::create), item("Open JSON…", files::open),
-                item("Edit Stage Script…", this::editScript), item("Import Stages from PAC…", () -> files.importPac(null)), item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
+                item("Edit Stage Script…", this::editScript), item("Import Stages from PAC…", () -> files.importPac(null)), item("Load NIGHTMARE · 101–256", files::nightmare),
+                item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
                 item("Stage numbering…", files::numbering),
                 item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),

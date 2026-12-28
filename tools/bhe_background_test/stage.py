@@ -62,7 +62,7 @@ def stage_spec(source):
                   mapId=number(source['mapId']), centerX=number(source['centerX']), centerY=number(source['centerY']),
                   opening=opening, waves=waves)
     if 'bgm' in source:
-        result['bgm'] = number(source['bgm'], 0, 115)
+        result['bgm'] = number(source['bgm'], 0, 124)
     return result
 
 

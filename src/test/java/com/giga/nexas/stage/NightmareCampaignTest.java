@@ -1,0 +1,92 @@
+package com.giga.nexas.stage;
+
+import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.compiler.BheMirrors;
+import com.giga.nexas.stage.compiler.DxNightmares;
+import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.compiler.NightmareStages;
+import com.giga.nexas.stage.studio.StageProject;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class NightmareCampaignTest {
+    private static final Path BASE = Path.of("src/main/resources/game/bsdx");
+
+    @Test
+    void allTemplatesAndTheCompleteNativeMenuRoundTrip(@TempDir Path temp) throws Exception {
+        var project = StageProject.nightmare();
+        var rows = project.stages();
+        assertTrue(project.append());
+        assertEquals(156, rows.size());
+        assertEquals(17, BheMirrors.stages().size());
+        for (var stage : BheMirrors.stages()) assertEquals(stage, rows.get(stage.slot() - 1));
+        for (int slot : List.of(80, 94, 100)) assertTrue(DxNightmares.matches(rows.get(slot - 1)));
+        assertEquals(List.of(121, 108, 113, 107, 19, 122), ids(rows.get(67)));
+        assertEquals(110, rows.get(67).bgm());
+        assertEquals(506, rows.get(67).mapId());
+        assertEquals(101, rows.get(67).level());
+        assertEquals(2, ids(rows.get(93)).stream().filter(i -> i == 18).count());
+        assertEquals(List.of(25, 16, 8, 22), ids(rows.get(99)));
+        var compiler = new HellStageCompiler();
+        assertEquals(List.of(), compiler.validateAppended(rows));
+        assertEquals(158, compiler.compileAppended(BASE, temp, rows).size());
+        assertEquals(256, HellStageCompiler.parseMenu(temp.resolve("HellConfig.dat")).getData().size());
+        var slots = rows.stream().map(HellStage::slot).toList();
+        assertEquals(rows, compiler.readBackAppended(BASE, temp, slots));
+        var last = temp.resolve("HellEX100.bin");
+        byte[] before = Files.readAllBytes(last);
+        before[8 + 177 * 8 + 4] ^= 1;
+        Files.write(last, before);
+        assertThrows(java.io.IOException.class, () -> compiler.readBackAppended(BASE, temp, slots));
+    }
+
+    private static List<Integer> ids(HellStage row) {
+        return row.opening().stream().map(HellStage.Enemy::mekaId).toList();
+    }
+
+    @Test
+    void fourAtATimeWithEightDistinctPilotsAndNoOpeningRepeat() throws Exception {
+        var maps = new HashSet<Integer>();
+        var starts = new HashSet<Set<Integer>>();
+        var roster = new HashSet<Integer>();
+        for (var row : StageProject.nightmare().stages()) {
+            assertTrue(NightmareStages.matches(row));
+            assertEquals(row.slot() != 94 && row.slot() != 100, NightmareStages.usesSpecialAi(row));
+            var enemies = new java.util.ArrayList<>(row.opening());
+            row.waves().forEach(wave -> enemies.addAll(wave.enemies()));
+            for (var enemy : enemies) {
+                if (NightmareStages.usesSpecialAi(row))
+                    assertTrue(NightmareRoster.profile(enemy.mekaId()) > 0, "Missing AI at " + row.slot());
+            }
+            if (row.slot() <= 100) continue;
+            assertTrue(maps.add(row.mapId()));
+            assertTrue(starts.add(Set.copyOf(ids(row))));
+            assertEquals(101, row.level());
+            assertEquals(4, row.opening().size());
+            assertEquals(4, row.waves().size());
+            assertTrue(row.enemyAttackPercent() >= 125);
+            for (var wave : row.waves()) {
+                assertEquals(3, wave.remaining());
+                assertEquals(0, wave.delay());
+                assertEquals(1, wave.enemies().size());
+            }
+            assertEquals(8, enemies.stream().map(HellStage.Enemy::mekaId).distinct().count());
+            for (var enemy : enemies) {
+                assertTrue(enemy.health() >= 900 && enemy.health() <= 999);
+                assertEquals(0, enemy.energy());
+                roster.add(enemy.mekaId());
+            }
+        }
+        assertEquals(56, maps.size());
+        for (int id = 103; id <= 126; id++) assertTrue(roster.contains(id));
+    }
+}

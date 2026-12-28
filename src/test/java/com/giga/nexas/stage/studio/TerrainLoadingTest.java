@@ -92,7 +92,7 @@ class TerrainLoadingTest {
     @Test void allBheMapsMatchCodecAndNavigationDoesNotRetainTheCampaign() throws Exception {
         assumeTrue(Files.isRegularFile(GAME.resolve("05ModBfe.pac")));
         var library = GameLibrary.open(GAME);
-        var maps = library.maps().stream().filter(m -> m.id() >= 372).toList();
+        var maps = library.maps().stream().filter(m -> m.id() >= 372 && m.id() < 509).toList();
         var archive = PacIndex.open(GAME.resolve("01ModBhe.pac"));
         for (var map : maps) {
             String name = map.key() + ".map";

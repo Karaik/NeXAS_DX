@@ -105,7 +105,7 @@ public final class HellStageCompiler {
             int row = stage.slot() - 1;
             int targetRow = append ? SLOT_COUNT + row : row;
             // 101..156 号工程项沿用原版 1..56 的对话框样式。
-            menu.getData().set(targetRow, rowFor(stage, menu.getData().get(row % SLOT_COUNT)));
+            menu.getData().set(targetRow, rowFor(stage, menu.getData().get(row % SLOT_COUNT), append));
             dispatch.getStringTable().set(FIRST_SCRIPT + targetRow, scriptName(stage.slot()));
             output.add(outputDir.resolve(scriptName(stage.slot()) + ".bin"));
         }
@@ -123,7 +123,7 @@ public final class HellStageCompiler {
             generator.generate(work.resolve(DISPATCH).toString(), dispatch, CHARSET.name());
             for (HellStage stage : stages) {
                 Path target = work.resolve(scriptName(stage.slot()) + ".bin");
-                generator.generate(target.toString(), new HellScriptEmitter().emit(stage), CHARSET.name());
+                generator.generate(target.toString(), scriptFor(bsdxRoot, stage, append), CHARSET.name());
             }
             List<Integer> slots = stages.stream().map(HellStage::slot).toList();
             if (!stages.equals(read(bsdxRoot, work, slots, append))) {
@@ -196,12 +196,19 @@ public final class HellStageCompiler {
             Bin script = loadScript(outputDir.resolve(name + ".bin"));
             HellStage stage;
             try {
-                stage = HellScriptReader.read(script, slot, (String) row.get(TITLE),
-                        (String) row.get(DESCRIPTION), (Integer) row.get(LEVEL));
+                var preset = append ? NightmareStages.template(slot) : null;
+                if (preset != null && (DxNightmares.matches(preset) || BheMirrors.matches(preset))
+                        && row.equals(rowFor(preset, original.getData().get(slot - 1), true))
+                        && isOriginalScene(bsdxRoot, script, preset)) {
+                    stage = preset;
+                } else {
+                    stage = HellScriptReader.read(script, slot, (String) row.get(TITLE),
+                            (String) row.get(DESCRIPTION), (Integer) row.get(LEVEL), append);
+                }
             } catch (IOException e) {
                 throw new IOException(name + ".bin " + e.getMessage(), e);
             }
-            if (!row.equals(rowFor(stage, original.getData().get((slot - 1) % SLOT_COUNT)))) {
+            if (!row.equals(rowFor(stage, original.getData().get((slot - 1) % SLOT_COUNT), append))) {
                 throw new IOException("Stage " + slot + " has different menu and deployment data.");
             }
             stages.add(stage);
@@ -209,7 +216,25 @@ public final class HellStageCompiler {
         return List.copyOf(stages);
     }
 
-    private static List<Object> rowFor(HellStage stage, List<Object> original) {
+    private static Bin scriptFor(Path base, HellStage stage, boolean appended) throws IOException {
+        if (appended && DxNightmares.matches(stage)) return DxNightmares.emit(base, stage);
+        return new HellScriptEmitter().emit(stage, appended);
+    }
+
+    private static boolean isOriginalScene(Path base, Bin actual, HellStage preset) throws IOException {
+        var expected = scriptFor(base, preset, true);
+        try {
+            HellScriptReader.compareScript(actual, expected);
+            return true;
+        } catch (IOException changed) {
+            // A user may have changed the formation without touching its menu.
+            // Accept it only if the regular reader can reproduce every instruction.
+            return false;
+        }
+    }
+
+    private static List<Object> rowFor(HellStage stage, List<Object> original, boolean appended) {
+        if (appended && DxNightmares.matches(stage)) return DxNightmares.menu(stage, original);
         List<Object> row = new ArrayList<>(original);
         row.set(TITLE, stage.title());
         row.set(LEVEL, stage.level());

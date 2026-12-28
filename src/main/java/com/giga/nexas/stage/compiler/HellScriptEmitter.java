@@ -4,6 +4,7 @@ import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
 
@@ -45,8 +46,18 @@ final class HellScriptEmitter {
     private final List<Bin.Instruction> code = new ArrayList<>();
     private final List<byte[]> tables = new ArrayList<>();
     private int marker;
+    private boolean elite;
+    private boolean mirror;
 
     Bin emit(HellStage stage) {
+        return emit(stage, false);
+    }
+
+    /** The normal editor still formats its editable subset. Preserve the native
+     * per-unit settings only for exact, unmodified scenes on the appended route. */
+    Bin emit(HellStage stage, boolean campaign) {
+        elite = campaign && NightmareStages.usesSpecialAi(stage);
+        mirror = campaign && BheMirrors.matches(stage);
         Map<Integer, Integer> roster = roster(stage);
         // 资源装载与释放的 AI 号必须一致，避免镜像战或重复机体泄漏引用。
         for (int bank : new int[]{LOAD_BANK, ERASE_BANK}) {
@@ -77,7 +88,7 @@ final class HellScriptEmitter {
         bin.setProperties(List.of("nX : bank(1002)", "nY : bank(1002)", "nZ : bank(1002)"));
         bin.setProperties2(List.of());
         bin.setTable(tables);
-        return bin;
+        return mirror ? BheScoreChanges.install(stage, bin) : bin;
     }
 
     /** 菜单按首次出现顺序汇总所有波次，装载时每个型号只需一次。 */
@@ -90,18 +101,25 @@ final class HellScriptEmitter {
         return counts;
     }
 
-    private static int profile(int mekaId) {
+    private int profile(int mekaId) {
+        if (elite) return NightmareRoster.profile(mekaId);
         return HellPilotAi.allIds().contains(mekaId) ? HellPilotAi.profileIndex(mekaId) : -1;
     }
 
     private void deployOpening(HellStage stage) {
         call(LoadMap, stage.mapId(), 0, 1);
+        if (mirror) {
+            for (int[] object : BheMirrors.objects(stage)) call(InitDeployTama, object);
+        }
         call(InitDeployMek, PLAYER, PLAYER_TEAM, SELECTED_MEKA, PLAYER_CONTROL,
-                stage.centerX(), stage.centerY() + PLAYER_OFFSET_Y, 1000, 180);
+                stage.centerX(), stage.centerY() + PLAYER_OFFSET_Y, height(stage, PLAYER),
+                mirror ? BheMirrors.angle(stage, PLAYER) : 180);
         int slot = 1;
         for (Enemy enemy : stage.opening()) {
-            call(InitDeployMek, slot++, ENEMY_TEAM, enemy.mekaId(), CPU_LEVEL,
-                    stage.centerX() + enemy.x(), stage.centerY() + enemy.y(), 3000, 0);
+            call(InitDeployMek, slot, ENEMY_TEAM, enemy.mekaId(), CPU_LEVEL,
+                    stage.centerX() + enemy.x(), stage.centerY() + enemy.y(),
+                    height(stage, slot), mirror ? BheMirrors.angle(stage, slot) : 0);
+            slot++;
         }
         call(PlayStageBgm, 0, 0);
         call(SetMekEnergy, PLAYER, stage.playerEnergy());
@@ -109,6 +127,16 @@ final class HellScriptEmitter {
         for (Enemy enemy : stage.opening()) {
             configure(slot++, enemy, SetMekHealthHellDefault, stage.enemyAttackPercent());
         }
+        if (mirror) {
+            for (int[] buff : BheMirrors.buffs(stage)) call(SetMekBuff, buff);
+            // DX #585 selects a voice variant despite its historical enum name.
+            int voice = BheMirrors.voiceSlot(stage);
+            if (voice >= 0) call(SetMekVisibleState, voice, 1);
+        }
+    }
+
+    private int height(HellStage stage, int slot) {
+        return mirror ? BheMirrors.height(stage, slot) : (slot == PLAYER ? 1000 : 3000);
     }
 
     private void configure(int slot, Enemy enemy, Operand healthCommand, int attackPercent) {
@@ -153,9 +181,9 @@ final class HellScriptEmitter {
         call(FadeIn, 50, 0);
         call(Wait, 10, 0);
         call(Zoom, 100, 100, 100, CAMERA_X, CAMERA_Y, 0);
-        call(SetMekLandingMotion, PLAYER, -200, UNSPECIFIED);
+        if (height(stage, PLAYER) > 0) call(SetMekLandingMotion, PLAYER, -200, UNSPECIFIED);
         for (int i = 1; i <= stage.opening().size(); i++) {
-            call(SetMekLandingMotion, i, -300, UNSPECIFIED);
+            if (height(stage, i) > 0) call(SetMekLandingMotion, i, -300, UNSPECIFIED);
         }
         call(SetMekAfterimageEffectRecovery, PLAYER, 30);
         call(RegisterMekSpawnPoint);
@@ -176,6 +204,12 @@ final class HellScriptEmitter {
         call(BlurZoom, 0, 5, 10, 0);
         call(BlurZoom, 100, 0, 0, 0);
         call(Wait, 100, 0);
+        if (mirror && stage.slot() == 51) {
+            for (int enemy = 1; enemy <= stage.opening().size(); enemy++) {
+                call(SetMekAfterimageParamJ, enemy, 30);
+                call(SetMekAfterimageEffectRecovery, enemy, 30);
+            }
+        }
         call(ShowOpenCombat);
         call(Scroll, 40, left, top + 300, 0, 0);
         call(SetScreenEffectB, 40, -998, 0, 0);

@@ -204,7 +204,7 @@ class HellStageCompilerTest {
 
     @Test
     void rejectsUnencodableTextAndInvalidUnitsBeforeWriting() {
-        HellStage invalid = new HellStage(1, "🚀", "bad\nline", 102, 0, 0, 0, 92, 201,
+        HellStage invalid = new HellStage(1, "🚀", "bad\nline", 102, 0, 0, 0, 125, 201,
                 List.of(new Enemy(127, -1, -1, 0, -1)),
                 List.of(new Wave(99, 0, List.of(new Enemy(1, 20, 0, 1, 0)))));
         String errors = String.join("\n", compiler.validate(List.of(invalid, invalid)));

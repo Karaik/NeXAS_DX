@@ -98,7 +98,9 @@ def inspect(build, src, previous):
     fresh = src["pac"]
     additions = src["assetRoot"].parent / "overdrive"
     contents = hell.read_assets(additions)
-    project = base.ROOT / "src/main/resources/stage/overdrive.json"
+    ai = hell.profiles(contents)
+    project = base.ROOT / "src/main/resources/stage" / (
+        "nightmare.json" if ai == hell.NIGHTMARE_MEKS else "overdrive.json")
     offset = hell.menu_offset(contents, base.load(project))
     require(offset == hell.BASE_STAGES, "Expected OVERDRIVE after the original stages")
     target = base.bounded(named.WORK / build.parent.name / "combined" / named.PATCH, named.WORK)
@@ -109,7 +111,7 @@ def inspect(build, src, previous):
         require(not prior.keys() - merged.keys(), "Installed base contains extra members")
         verify_roster(lambda k: merged[k].read(k))
         # The rollback seal compares bytes across processes. A set or filesystem order is unstable.
-        originals = {k: base.info(merged[k].read(k)) for k in sorted(hell.MEKS)}
+        originals = {k: base.info(merged[k].read(k)) for k in sorted(ai)}
         changed = {k: sha256(value).hexdigest() for k, value in sorted(contents.items())}
         update = dict(menuOffset=offset, projectSha256=base.record(project)["sha256"], members=changed,
                       originalMeks=originals)

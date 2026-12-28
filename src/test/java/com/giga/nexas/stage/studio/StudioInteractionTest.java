@@ -148,7 +148,7 @@ class StudioInteractionTest {
                     false, false, false, false));
             assertTrue(source.getText().startsWith("114"));
             button(editor, "Maps").fire();
-            assertEquals(184, results.getItems().size());
+            assertEquals(189, results.getItems().size());
             query.setText("Wasteland");
             assertFalse(results.getItems().isEmpty());
             query.setText("373");

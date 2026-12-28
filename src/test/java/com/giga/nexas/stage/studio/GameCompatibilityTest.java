@@ -43,7 +43,17 @@ class GameCompatibilityTest {
         assertTrue(report.quickExit());
         assertEquals(1029, report.registeredClips());
         assertEquals(report.registeredClips(), report.foundClips());
-        assertTrue(report.warnings().isEmpty(), report.warnings().toString());
+        if (library.mod().contains("NXBFHELL.ogg")) {
+            assertTrue(report.warnings().isEmpty(), report.warnings().toString());
+            for (int site : new int[]{0x56ffc, 0x62d1c1 - 0x400c00, 0x52519a - 0x400c00, 0x51fc79 - 0x400c00}) {
+                byte[] damaged = Files.readAllBytes(GAME.resolve("BaldrSky.exe"));
+                damaged[site] ^= 4;
+                Files.write(temp.resolve("BaldrSky.exe"), damaged);
+                assertFalse(GameCompatibility.inspect(temp, library.mod(), library.units()).exportable());
+            }
+        } else {
+            assertEquals(java.util.List.of("Map statistics need 509 slots. This EXE has 372."), report.warnings());
+        }
         report.requireExport(256);
         assertThrows(IOException.class, () -> report.requireExport(257));
         var exe = Files.readAllBytes(GAME.resolve("BaldrSky.exe"));

@@ -39,6 +39,11 @@ public final class StageMaps {
     public static List<Entry> all() { return List.copyOf(CATALOG.values()); }
     public static Entry find(int id) { return CATALOG.get(id); }
     public static boolean isSupported(int id) { return CATALOG.containsKey(id); }
+    public static boolean isBfe(int id) {
+        var entry = CATALOG.get(id);
+        return entry != null && entry.resource().regionMatches(true, 0, "bfe_", 0, 4);
+    }
+
     public static boolean isBhe(int id) {
         var entry = CATALOG.get(id);
         return entry != null && entry.resource().regionMatches(true, 0, "bhe_", 0, 4);

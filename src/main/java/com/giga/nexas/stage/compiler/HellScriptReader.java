@@ -27,6 +27,11 @@ final class HellScriptReader {
     }
 
     static HellStage read(Bin script, int slot, String title, String description, int level) throws IOException {
+        return read(script, slot, title, description, level, false);
+    }
+
+    static HellStage read(Bin script, int slot, String title, String description, int level,
+                          boolean appended) throws IOException {
         List<int[]> deployed = new ArrayList<>();
         Map<Integer, Integer> reserves = new HashMap<>();
         Map<Integer, Integer> hp = new HashMap<>();
@@ -93,7 +98,7 @@ final class HellScriptReader {
             throw new IOException(String.join("，", errors));
         }
         // 未在项目中单独存储的部分也必须匹配，例如 AI、胜负条件、资源释放、尾表。
-        compareScript(script, new HellScriptEmitter().emit(result));
+        compareScript(script, new HellScriptEmitter().emit(result, appended));
         return result;
     }
 
@@ -130,7 +135,7 @@ final class HellScriptReader {
         return args;
     }
 
-    private static void compareScript(Bin actual, Bin expected) throws IOException {
+    static void compareScript(Bin actual, Bin expected) throws IOException {
         if (actual.getPreCount() != 0 || actual.getTailRaw() != null
                 || !actual.getStringTable().equals(expected.getStringTable())
                 || !actual.getProperties().equals(expected.getProperties())

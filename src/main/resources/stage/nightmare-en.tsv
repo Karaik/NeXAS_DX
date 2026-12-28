@@ -1,0 +1,157 @@
+# slot	Japanese title	Japanese briefing	map,opening / remaining,delay,reserves	English title	English briefing
+1	屑鉄広場の掃討戦	菜ノ葉を追うウイルス群。斧を持つ月詠と赤緒が左右から切り込む。	423,4,103,104,54/3,0,105/3,0,50	Scrapyard Sweep	Clear a path to Nanoha before Akao and Tsukuyomi close in from both sides.
+2	夜間入学試験	レインの二世代を越え、甲華学園の試験官を倒せ。	411,3,2,105,107/3,0,113/3,0,115	Night School	Get past both versions of Rain. Save a dash for Sou and Genha when they join the fight.
+3	Ｆランクの逆襲	格下と思って飛び込めば、拳銃とメスに挟まれる。	484,103,114,123,126/3,0,107/3,0,119	Revenge of the F-Ranks	Watch Tooru's gun while you close on Fou. A careless rush puts you in reach of her scalpel.
+4	陸上部の放課後	菜ノ葉の逃げ道を断て。直翔と宗次が追跡を妨げる。	428,4,109,116/2,0,125/2,0,106	After Track Practice	Cut off Nanoha's retreat before Naoto and Yagisawa get between you and her.
+5	深海の苗床	アーチャンが群れを呼ぶ。苗床に近い月菜を先に叩け。	381,54,54,4,120/3,0,54/3,0,108	Deep Sea Nursery	Go after Tsukina early. A third Urchin will join the two already in your way.
+6	鋼のストライキ	二人のレインと二機の主役機。射線の交差に気をつけろ。	390,2,113,3,114/3,0,1/3,0,109	Steel on Strike	Circle the two Rains so Sou and Tooru have to fire along the same line.
+7	府嶽の残業命令	府嶽の夜勤は長い。門倉甲の一撃が崩した陣形に後続が入る。	452,109,110,0,111/3,0,112/3,0,106	Overtime at Fugaku	Sidestep Kou's opening hit and leave room for Motoki and Freja to join the fight.
+8	瞳の向こうの千夏	学生時代と今の千夏。二機の動きに惑わされるな。	473,5,6,120,117/3,0,119/3,0,104	Two Faces of Chinatsu	Lock onto one Chinatsu. Watch Tsukina and Bachelor while you give chase.
+9	月詠 と 絢夜歌	貴様と私、本来であれば顔を見合わせる事など出来ぬはずだが……。@n桜火が二機。どちらの剣が先に届く？	374,104,104	Tsukuyomi and Ayayaka	Keep both swords in view. Slip past the first swing before the second can catch you.
+10	蒼伍長の実地教練	訓練と聞いていたのに蒼伍長は本気だ。押し込まれる前に一角を崩せ。	404,113,107,109,4/3,0,104/3,0,106/3,0,108	Corporal Sou's Field Drill	Sou is taking this drill seriously. Break one side of the formation before it closes.
+11	金色の罠	斬撃と爆風。ゲンハの隣に長居してはいけない。	445,115,26,103,118/3,0,116/3,0,119	The Gilded Trap	Get clear of Genha's blasts and catch a swordsman on the edge of the fight.
+12	重装の交代劇	重い機体が正面を塞ぐ。重力砲の射線を先に外せ。	457,91,14,112,121/3,0,110/3,0,122	Changing the Guard	Dodge the gravity cannon first. The heavy units leave little room to turn once they close in.
+13	路地裏の待ち伏せ	路地の四隅から襲撃。最初の撃破が次の合図になる。	409,12,115,106,111/3,0,119/3,0,116/3,0,118	Alley Ambush	Your first kill brings in another attacker. Leave yourself a way out of the alley.
+14	反射する殺意	雅の乱打と重力場。反撃を誘ってから踏み込め。	470,1,107,108,91/3,0,0/3,0,123	Deadly Reflections	Draw Masa into a swing, then step around the gravity field to strike back.
+15	カトウの異変	一機のカトウを倒しても検査は終わらない。	506,110,21,117/2,0,110/2,0,112	Something About Kato	Take down the first Kato and turn to face the next one. Noi and Bachelor are still a threat.
+16	元祖・甲華学装隊	久々の再会だ。元祖、甲華学装隊ツートップの実力を見せてやる！@n桜火とストリリェーツが左右から迫る。	463,104,106	The Original Academy Aces	Tsukuyomi and Freja attack from opposite sides. Move past one to keep them together.
+17	重力機鋼の行進	磁場の間を抜けて両翼を潰せ。巨大な外殻が距離を詰めてくる。	483,91,91,121,18/3,0,122/3,0,120	March of the Gravity Guns	Slip between the two gravity fields. Take out a gunner before the Leviathans close in.
+18	四人と二人のレイン	二世代のレインと四人の客人が作る包囲網を抜けろ。	407,2,3,123,124/3,0,125/3,0,126	Four Guests and Two Rains	Fight your way past both Rains. The last two guests are waiting in reserve.
+19	お前は俺で、俺はお前だ	俺が誰か……だと？ その答えを……お前は知っているはずだ。@nどちらが本当の凄腕なのか、ここで決めようじゃないか。	464,113	You Are Me, I Am You	Sou stands alone. Draw out an attack, dodge to the side and make the opening count.
+20	改造済みの暴風圏	重力砲に足を取られれば、背後から砲撃が降る。	480,91,111,106,120/3,0,112/3,0,18	An Engineered Storm	Stay out of the gravity field or the guns behind it will have an easy shot.
+21	研究室の秘密兵器	モホークが壁になる。後方の二人に時間を与えるな。	426,14,21,7,110/3,0,108/3,0,117	The Lab's Secret Weapon	Slip around Mohawk and put pressure on the two pilots behind him.
+22	信念の壁	ふたりの司令官が前衛を入れ替えてくる。突破口は一つ。	445,111,112,16,17/3,0,115/3,0,116	A Wall of Conviction	The commanders trade places at the front. Keep attacking the same side as they move.
+23	忍びの光学戦	高速接近と光学兵器の重なりを読み切れ。	380,50,107,103,119/3,0,113/3,0,105	Shinobi in the Spotlight	Watch the beams behind the first charge. Cross their line of fire as the attacker passes.
+24	艦砲の雨	射線を重ねる艦隊。砲が揃う前に懐へ。	504,11,18,121,50/3,0,122/3,0,91	Under Naval Fire	Close on a gunner before the squad can bring all its weapons to bear.
+25	深淵に蠢く黒い影	蒼……！こんなところにまで来て私に会いにっ！？@nこの深淵は、私の本来の力が出せるから……。	504,108	A Shadow in the Deep	Misaki has you all to herself. Keep moving until you see a safe way past her reach.
+26	深淵の巡回者	先頭の剣士が引いた時こそ危ない。後衛が照準を合わせている。	419,24,25,26,108/3,0,117/3,0,118/3,0,120	Patrol of the Abyss	When the lead swordsman backs off, turn aside. The rear line is already taking aim.
+27	偉大なる伝説	二人の歴戦の覇者が手を組んだ。@nゲシュテーバーとシナツヒコ、伝説の二機を越えてみせろ。	381,111,112	Living Legends	Separate Wilhelm and Motoki. Make one of them follow you out of the other's reach.
+28	油田の火花	火気厳禁の油田に爆薬を持ち込んだのは誰だ。	386,13,115,109,116/3,0,114/3,0,112	Sparks in the Oil Field	Give Genha's explosives a wide berth and move in as soon as the smoke clears.
+29	正義を貫く者	草原に立つのは、かつて正義を貫いた門倉甲。@n強化されたカゲロウと、一対一で決着をつけろ。	501,0	A Matter of Justice	Face Kou's upgraded Shadow Wolf alone. Dodge the first blow before you commit to a combo.
+30	未来の代価	直翔を中心とした防衛線。背後からの増援に備えよ。	449,109,11,54,108/3,0,104/3,0,112	The Price of Tomorrow	Break through Naoto's line and check behind you as the reinforcements arrive.
+31	鋼鉄の航空隊	千夏と航空隊が上空を塞ぐ。地上で先に勝負を決めろ。	396,5,13,121,112/3,0,6/3,0,122	Steel Wings	Chinatsu and the heavy guns cover the sky. Pick a fight on the ground while you can.
+32	制空権争奪戦	勲の指揮で前衛が動く。飛行中の硬直を狙われるな。	417,16,13,109,106/3,0,104/3,0,110	Air Superiority	Isao leads the advance. Land behind the front line before the squad can turn its guns on you.
+33	光の残像	青白い光の中に射線が重なる。清香の衛星砲を警戒せよ。	486,50,18,124,120/3,0,19/3,0,121	Blue Afterglow	Watch for Kiyoka's orbital strike while you weave between the crossing beams.
+34	罠の部屋	重力場に捕まればバチェラの射程から逃げられない。	499,117,110,91,106/3,0,108/3,0,123	The Trap Room	The gravity field can hold you in Bachelor's range. Draw her away from the gunner first.
+35	ああ…その方はタナカです…	正面にカトウ、左右にもカトウ。@n……ああ、その方はタナカです。	460,110,110,110	Actually, That's Tanaka	One Kato in front and two on the flanks. Pick one and keep him in your sights.
+36	レーダーリサーチミサイルの恐怖	レーダーに六つの反応。ミラージュの包囲を破れ。@n足を止めれば、リサーチミサイルの雨が降る。	421,50,50,50,50,50,50	Six Blips on the Radar	Six Mirages have you surrounded. Stay on the move and break through the missile screen.
+37	実弾の白衣隊	白衣の背後で透が銃を構える。散弾を見切れ。	498,12,21,114,115/3,0,116/3,0,118	White Coats, Live Rounds	Tooru is aiming past the white coats. Wait for the spread to pass before you close.
+38	上昇気流と対空砲	低空を狙う追撃と対空砲。浮かされたら即座に離脱せよ。	452,13,108,116,112/3,0,120/3,0,122	Caught in the Updraft	If a hit launches you, break away before the next volley catches you in the air.
+39	ノイモーント防衛線	司令部を守る二陣。最初の四機を倒すと次の攻勢が始まる。	465,8,111,106,109/0,0,107,104,110,112	The Neumond Line	A second squad takes over when the first four fall. Cool down before the last hit.
+40	甲華学装隊の旗	学装隊と鳳翔が合同演習を開始。斬撃の二段目を見切れ。	495,11,22,104,106/3,0,105/3,0,107	The Academy Standard	The academy squad has company. Watch for a second cut after the first blade passes.
+41	専属護衛任務	真に付き従う凪。援護射撃の切れ目を逃すな。	377,8,107,115,114/3,0,113/3,0,119	Personal Escort	Nagi stays close to Makoto. Get between them during a pause in the covering fire.
+42	移動式機雷原	二人の父と機雷部隊。援護の届かない場所を探せ。	475,15,16,117,124/3,0,6/3,0,120	A Moving Minefield	Draw one of the fathers away from the minefield and out of range of the supporting guns.
+43	狼とベオウルフ	三機の狼とヴィルヘルム。向かい合うと囲まれる。	496,111,0,1,113/3,0,107/3,0,105	The Wolves and Beowulf	Keep the wolves on one side. Wilhelm can close the ring if you charge straight in.
+44	抑圧兵器の巣	抑圧兵器を一機沈めた後も照射は止まらない。	493,18,54,54,108/3,0,18/3,0,122	A Nest of Suppressors	A second Tranquilizer is waiting. Keep moving even after the first beam goes dark.
+45	三機衆の陰謀	三人の猛者とその控え。各個撃破を徹底せよ。	452,11,115,118/2,0,117/2,0,116/2,0,123	A Trio with a Plan	The first three have backup. Finish a wounded target before switching to the next.
+46	転移剣と転移拳	刃と拳が左右から飛ぶ。挟まれる前に離れろ。	424,107,104,109,116/3,0,103/3,0,113	Blink and You'll Miss It	Blades and fists come from both sides. Dodge past the closest attacker to escape the pincer.
+47	兄貴！兄貴！兄貴と！？	兄貴ぃぃー！あたしがいつの間にか３人に増えちゃったよどうしよう！@nグレイムテール三機、まとめて相手してくれる？	442,105,105,105	Three Cheers for Big Brother	Three Yuris want your attention. Circle the line to fight them one at a time.
+48	府嶽の四天王	全員、気をつけええっ！@n我が府嶽、最強の四天王が全身全霊をもってお相手致す！	505,109,106,110,112	Fugaku's Finest	Naoto, Freja, Kato and Motoki guard the gate. Break through one end of the line.
+49	誰を選ぶの！？	蒼を巡る戦いにモホークまで参加。飛び火に注意。	494,104,105,107,14/3,0,108/3,0,113	Who Will You Choose?	Mohawk is in the middle of the fight over Sou. Keep clear of the crossfire.
+50	大空と水無月姉妹	水無月姉妹と空の守り手。上空の射線を切れ。	373,8,9,13,112/3,0,10/3,0,121	The Minazuki Sisters	Get past Makoto and Sora while you still have room to dodge the guns overhead.
+51	歴史を刻みし者達	アカーシャに刻まれた歴史が、仮想空間で姿を得た。@n門倉甲、桐島勲、グレゴリー。三人を越えて先へ進め。	425,0,16,17	Those Who Made History	Kou and Isao stand ahead of Gregory. Attack from the side to split up the trio.
+52	アカーシャの深淵で悪夢を見た。	若者は仲間を増やし、さらに奥を目指し、ついに深淵へ辿り着きました。@n暗い暗い海の底で、若者が見たものは……。	507,113,105,112,108	A Nightmare in Akasha	Sou and Yuri hold the front. Slip around them to reach Motoki and Misaki at the gate.
+53	光翼の巫女	光翼の傍らに巨大な影。二段目の翼は黒い。	445,8,9,108,18/3,0,10/3,0,19	The Winged Priestess	Watch the space behind Makoto and Sora. A second Sora joins the fight in black.
+54	終わらぬ戦いの先	ボス同士の連戦。撃破の度に新しい機体が戦列へ入る。	436,19,108,0,113/3,0,18/3,0,121/3,0,122/3,0,10	Beyond the Endless Battle	Each fallen boss makes room for another. Keep enough energy to escape the next rush.
+55	もしもし、カトウです	同じ声がふたつ。どちらのカトウも本物だ。	492,110,110,106,117/3,0,111/3,0,112	Hello, This Is Kato	Both Katos are real. Get one in front of the other to keep their attacks from overlapping.
+56	女神と傭兵	傭兵の連携を切り崩せ。最後にもう一人の空が現れる。	501,9,0,3,6/3,0,10/3,0,113	Goddess and Mercenary	Break up the mercenaries early. A second Sora and Sou are waiting in reserve.
+57	迷彩の司令官	四方を塞ぐ指揮官を突破せよ。	468,16,112,16,112/3,0,111/3,0,14	Commanders in Camouflage	Two Isaos and two Motokis block the way. Pick a side and force a gap.
+58	一撃の重さ	近接四機の乱戦。大技にはさらに大きな一撃が返ってくる。	381,113,16,114,103/3,0,121/3,0,122	The Weight of a Blow	Keep your combos short against the four brawlers. Save the heavy hits for a clear opening.
+59	このタッグ……最凶に、歪	ふふふ……蒼、今日はとっておきのお友達を紹介するわ。@nアカーシャの深淵から引きずり出してきたの。	463,108,19	A Twisted Partnership	Keep Misaki and Neunzehn on the same side so you can see both attacks coming.
+60	鬼畜重力盤	二つの重力場に押し込まれる前に道を開け。	501,91,91,19,18/3,0,121/3,0,122/3,0,108/3,0,110	Gravity Pinball	Find a way out before the second gravity field closes. Watch for both Leviathans in reserve.
+61	凪いだ蒼空に舞う、甲殻の宴	これは、夢……それもとっておきの悪夢だ。@n蒼と凪、甲と空。二組が地獄の門に集う。	505,107,113,0,9	Two Pairs at Hell Gate	Sou and Nagi face you beside Kou and Sora. Pull one pair away from the gate.
+62	Ｇの系譜	重なる翼と司令官の弾幕。射撃に合わせて間合いを詰めろ。	425,9,111,106,19/3,0,8/3,0,10	The G Legacy	Close on Wilhelm between volleys. Keep an eye on the wings above you.
+63	漆黒の軍団	黒い影の軍団。重力砲と外殻の間に立たないこと。	474,91,10,108,19/3,0,91/3,0,121/3,0,122	The Black Legion	Stay on the outside. The gravity guns can pin you between the Leviathans.
+64	同盟を組んだルートボス	蒼さん、いよいよもって敵さんがシャレにならない構成になってきましたよ！@n月詠、カトウ、礎、みさきが一堂に会してますよ！	486,104,110,112,108	The Bosses Join Forces	Tsukuyomi and Misaki guard opposite ends of the line. Pick a flank and work inward.
+65	群青の防衛線	重装の前衛を崩すと、後続の府嶽隊が前進する。	465,111,54,18,109/3,0,106/3,0,110/3,0,112/3,0,108	The Cobalt Line	Fugaku reinforcements move up behind the heavy units. Save some energy for their arrival.
+66	三つ子の挟撃	同じ編成が二度来る。先鋒の動きから第二陣を読め。	445,106,110,107/2,0,106/2,0,110/2,0,107	Triplets on the Flank	Freja, Kato and Nagi each appear twice. Learn their approach on the first pass.
+67	みさきみさきみさき	蒼……ここに辿り着くまでに、どれだけの私を殺してきたの？@nだから蒼、ここで終わりにしよっか。私の事……忘れないでね。	495,108,108,108	Misaki, Misaki, Misaki	Three Misakis surround you. Keep moving past the nearest one to get clear of the triangle.
+68	永 遠 の 悪 夢	「最後にしよう」って言ったわね。あれは嘘よ。@n両翼に二機のリヴァイアサン。私達と一緒に、この深淵でもがき続けましょう。@nそう、永遠に……。	506,121,108,113,107,19,122	Eternal Nightmare	Two Leviathans guard the flanks. Slip past the security devices to reach the four in the middle.
+69	三叉の刃	しずかと村正の連携に月詠が加わる。刃の届く距離を見誤るな。	65,24,26,104/2,0,25/2,0,107	Three Blades	Shizuka, Muramasa and Tsukuyomi fight together. Stay just outside the reach of the next blade.
+70	近接の鬼・再戦	間合いを詰めてくる五人。後詰めの拳もかわしてみせろ。	8,0,5,6,12,13/4,0,103/4,0,116	Close Combat Rematch	Five fighters rush you at once. Keep a dash in reserve for the two waiting behind them.
+71	刀の舞・花吹雪	剣士の三人舞。最初の一人が倒れると、次の剣が舞台に上がる。	18,12,25,26/2,0,104/2,0,107	A Dance of Falling Petals	Three swordsmen open the fight. Pick a landing spot before the next blade arrives.
+72	如月戦隊と蒼い狼	影狼の編隊に蒼と凪が挑む。懐に入った相手から崩せ。	7,0,1,5,9/3,0,113/3,0,107	The Kisaragi Pack	Slip past the lead Shadow Wolf. Sou and Nagi will take up the chase.
+73	争奪戦・第二幕	四人のヒロインを追う四人。ひとり退けば次が出る。	8,3,6,8,9/3,0,104/3,0,105/3,0,107/3,0,108	Rivals, Round Two	Four more fighters take the place of the first four. Use each handoff to cool down.
+74	甲ともう一人の甲	甲の掌打が重なる。その中心から蒼が狙っている。	44,0,0,113/2,0,1/2,0,5	Kou and His Double	Two Kous can catch you between their strikes. Keep Sou in view as you circle them.
+75	深層の覇者たち	第一世代の首領に府嶽の二人が合流する。隊長格から落とせ。	68,11,12,15,16/3,0,111/3,0,112	Lords of the Deep	Take out a leader before Wilhelm and Motoki join the front line.
+76	深層の覇者たち２	抑圧兵器、ノインツェーン、そして二つの外殻。長期戦に備えよ。	66,17,18,19/2,0,121/2,0,122	Lords of the Deep II	Pace yourself against Tranquilizer and Neunzehn. Two Leviathans follow.
+77	十九番目の部隊	かつての部隊に電脳の悪夢が混ざる。最初の一機を見極めろ。	53,11,12,17,19/3,0,108/3,0,117	The Nineteenth Squad	Pick your first target carefully. Misaki and Bachelor will be along to fill the gap.
+78	支配された空	二つのノインツェーンが黒い空を従える。光の雨に気をつけろ。	2,19,19,10/2,0,108/2,0,117	Sora Under Siege	Two Neunzehns cover Sora with beams. Keep moving sideways until a firing lane opens.
+79	越境者たち	三人の客人に続くのは、さらに別の世界の四人だ。	68,24,25,26/2,0,123/2,0,124/2,0,125/2,0,126	Across the Divide	Shizuka, Yukie and Muramasa go first. Four more guests are waiting for their turn.
+80	悪夢	私……私、信じてる……。@nあなたなら、きっとこの悪夢を終わらせられるって……。	70,0,26,18,19	Nightmare	Slip past Kou and Muramasa before Tranquilizer and Neunzehn can pin you down.
+81	暁に消える足音	夜明けの市街を駆け抜け、包囲を仕掛ける機動部隊を倒せ。	42,12,13,109,106/3,0,105/3,0,110	Footsteps at Dawn	Take the fast units one at a time. Leave a way out as the next two rush in.
+82	屑鉄広場の掃討戦２	力任せに倒すと、後続の重機が一斉に詰めてくる。	2,50,54,91,4/3,0,115/3,0,14/3,0,112/3,0,18	Scrapyard Sweep II	Thin out the first group before the heavy units arrive. Keep an exit clear.
+83	新旧パートナー	ノイとクリスが前衛に立つ。援軍は打撃を得意とする二人だ。	9,21,22,103,104/3,0,114/3,0,119	Partners Old and New	Noi and Chris take the front. Keep space to dodge when Tooru and Ayane arrive.
+84	菜ノ葉と二つの影	菜ノ葉に化けた敵を追え。背後から迫る凪の斬撃に注意。	59,4,54,117,120/3,0,105/3,0,107	Nanoha and Two Shadows	Keep Nanoha in sight and watch your back when Nagi joins the chase.
+85	震機狼・解放	二台の震機狼の間に、蒼の重い一撃が飛び込んでくる。	5,12,12,113/2,0,5/2,0,6	Mirage Wolves Unleashed	Dodge past the two Mirage Wolves. Sou can land a heavy hit if you stay between them.
+86	四世代交代戦	二組の親子に別の戦場の父と子が割り込む。	67,3,16,15,0/3,0,111/3,0,113	Family Feud	Draw Kou away from Eiji before Wilhelm and Sou enter the family fight.
+87	宝物庫の番人	宝物庫を守る鉄壁の防衛隊。清香が合流する前に射線を作れ。	500,7,14,110,112/3,0,117/3,0,124	Keepers of the Vault	Open a firing lane through the guards before Kiyoka joins them.
+88	白衣の再診	白衣と甲が再登場。治療のはずがメスの雨になった。	19,12,0,21/2,0,126/2,0,108	Back for a Checkup	Kou and the white coats are back. Leave room to dodge Fou's scalpel.
+89	追い詰めたはずの男	逃げる相手を追ったつもりが待ち伏せだった。路地の出口を確保しろ。	17,11,115,118/2,0,116/2,0,119	The Hunter's Trap	The chase leads into an ambush. Keep the end of the alley open for your retreat.
+90	悪役の本領・深淵	相手は全員手加減を知らない。最も危険な射手を先に潰せ。	38,11,17,19,115/3,0,110/3,0,108	Villains of the Abyss	Find the gunner with the clearest shot at you and take that one down first.
+91	連破記録への挑戦	機動力を維持したまま八機を落とせ。足を止めれば狙い撃ちだ。	18,2,13,6,103/3,0,104/3,0,105/3,0,106/3,0,107	Eight in a Row	Stay mobile through all eight opponents. A long pause gives the next attacker a clear shot.
+92	新フェンリル演習	フェンリルの陣形を越え、ふたりの援軍を迎え撃て。	16,0,3,15,13/3,0,14/3,0,113/3,0,114	Fenrir's New Drill	Punch through the Fenrir line and turn to meet the reserves before they surround you.
+93	大乱戦・境界線	二つの世界のヒロインが激突。背後の動きに気をつけろ。	24,3,6,8,9/3,0,119/3,0,120/3,0,107/3,0,108	Battle on the Border	Four pilots from each world join the fray. Check behind you whenever a new one arrives.
+94	悪夢アナザーバージョン	悪夢とはまた違った悪夢。@n貴方にこの悪夢を終わらせることができるのでしょうか？	48,8,24,18,19,18	Another Nightmare	Two Tranquilizers cover the chapel. Break their crossfire before taking on Neunzehn.
+95	跳ね返る弾幕	光学機の十字砲火。磁場に足を取られれば逃げ道がなくなる。	37,50,50,54,124/3,0,91/3,0,18	Ricochet	Shake off the first barrage. Leave yourself a way around the gravity field when it appears.
+96	父と子の悪夢	父と子の再会に決着を。距離が開くと砲撃が止まらない。	26,15,21,0,111/3,0,113/3,0,112	A Father's Nightmare	Keep Kou and Eiji close together. Give them room and the artillery takes over.
+97	迂回路の封鎖	遠回りさえ許されない。動きを止める兵器を先に排除せよ。	15,91,18,112,117/3,0,109/3,0,111	No Way Around	The detour is blocked. Disable the gravity gun before it closes your last escape route.
+98	マタドール最終試験	直進する拳と刃を受け流せ。追い討ちの方が本命だ。	2,0,0,103,116/3,0,113/3,0,109	The Matador's Final Test	Dodge the head-on rush and wait for the follow-up before you strike back.
+99	反撃の達人たち	剣士と格闘家の反撃を誘え。初撃の後にも隙を見せるな。	47,0,26,25,107/3,0,103/3,0,104	Masters of the Counter	Feint to draw a counter. Leave enough distance to dodge the second blow.
+100	悪夢・ゼロ	私の悪夢はあの日からずっと続いているわ……。@n今度の悪夢はいったいいつ終わるのかしら？	18,25,16,8,22	Nightmare Zero	Draw Yukie away from Isao, Makoto and Chris. Dodge her first strike before you counter.
+101	八方封鎖	四方から踏み込む拳と刃。倒した隙に、次の刺客が入る。	373,103,107,116,118/3,0,114/3,0,109/3,0,26/3,0,0	Every Exit Covered	Make room after each kill. The next attacker can catch you as your combo ends.
+102	花火は海に落ちる	海上通路を焼く爆撃隊。遠くの砲台から狙え。	426,115,121,124,120/3,0,108/3,0,18/3,0,123/3,0,112	Fireworks at Sea	Take aim at a distant gunner before the bombardment cuts off your route.
+103	抜刀の合図	機体が触れる間合いで、一刀目をかわし切れるか。	380,104,25,26,107/3,0,103/3,0,12/3,0,119/3,0,125	On the Draw	At this range the first slash comes fast. Dodge sideways and strike as the blade passes.
+104	四つの照準	射程の異なる四門を同時に相手取れ。	434,112,114,124,18/3,0,121/3,0,14/3,0,120/3,0,3	Four Sights on You	Each gun covers a different range. Close on one target while the others adjust their aim.
+105	重力井戸	殻が開く前に距離を取れ。重力砲に進路を断たれるぞ。	385,91,122,19,108/3,0,121/3,0,110/3,0,117/3,0,8	Gravity Well	Move away before Ren's shell opens. Keep the gravity gun from cutting off your escape.
+106	紅蓮の通り道	交差する近接機の背後で爆撃が始まる。	400,5,6,115,119/3,0,109/3,0,114/3,0,13/3,0,106	Trail of Fire	Two Chinatsus cross in front of Genha. Get past them before the explosions begin.
+107	沈黙の医務室	医者も患者も全員が敵。メスの届く範囲に入るな。	487,21,126,12,120/3,0,7/3,0,108/3,0,124/3,0,117	The Silent Ward	Stay clear of Fou's scalpel. Turn toward the gunfire as soon as she passes.
+108	門番の試練	最初の門は二枚の外殻。抜けた先に四機が待つ。	461,121,122,111,19/3,0,113/3,0,110/3,0,18/3,0,104	Trial of the Gatekeepers	Break through the two Leviathans and keep enough energy to face four more opponents.
+109	影狼・黒の隊列	黒い影から包囲が始まる。正面の狼に気を取られるな。	394,0,1,5,10/3,0,9/3,0,113/3,0,3/3,0,6	Shadow Wolves in Black	Let the lead wolf pass and check the flanks before you give chase.
+110	太極の十字砲火	拳と火砲の闘技場。透たちを退けてもリバイアサンが待つ。	510,118,115,116,114/3,0,119/3,0,120/3,0,121/3,0,122	Taiji Crossfire	Fight past Tooru and the brawlers in the arena. Both Leviathans are waiting in reserve.
+111	鋼の家庭訪問	親の力を試すなら、子供たちの相手もしてもらおう。	499,15,16,111,112/3,0,0/3,0,3/3,0,113/3,0,9	A House Full of Steel	Draw one of the fathers away from the others. Watch the flanks as the younger pilots arrive.
+112	電脳症の境界	白い翼と黒い翼。片方が消えるたびに悪夢が増える。	472,8,9,10,108/3,0,106/3,0,110/3,0,117/3,0,120	At the Neural Limit	Keep both Soras in view. Each time a wing falls, another fighter takes its place.
+113	格闘家の円卓	殴り合いの輪から一歩外れ、追撃の隙を突け。	416,116,0,109,103/3,0,1/3,0,5/3,0,25/3,0,113	The Brawlers' Round Table	Step outside the circle of fists, then hit the first fighter who overreaches.
+114	夜襲部隊	高速の一撃が重なる夜。移動の終点を狙われる。	431,107,109,117,119/3,0,106/3,0,104/3,0,13/3,0,26	Night Raiders	Change direction as you finish a dash. The attackers will converge on your landing spot.
+115	飽和雷撃	レーザーと追尾弾。直線の退避は危険だ。	418,18,19,50,124/3,0,114/3,0,112/3,0,121/3,0,120	Under a Sky of Lasers	Break sideways to dodge the beams, then turn again to shake off the homing shots.
+116	四人の訪問者	二組の越境者が揃った。どちらの世界にも逃げ場はない。	511,123,124,125,126/3,0,22/3,0,24/3,0,25/3,0,26	Four Visitors	Fight the first four guests one at a time. Chris leads the next group into battle.
+117	訓練という名の罠	甲華学園の再試験。次の教官は撃破と同時に現れる。	411,104,106,105,107/3,0,108/3,0,110/3,0,111/3,0,113	The Training Trap	Another instructor steps in after each kill. Let your heat drop before you deliver the last hit.
+118	衝角に口づけを	戦艦上の重装戦。吹き飛ばされた先は磁場の中だ。	421,110,14,91,112/3,0,115/3,0,16/3,0,121/3,0,122	Kiss the Battering Ram	Put the gravity gun behind you before a heavy blow knocks you into its field.
+119	残光の魔弾	遠距離で光弾が重なる。反撃は最短距離で。	424,120,117,8,19/3,0,9/3,0,3/3,0,108/3,0,123	Phantom Rounds	Cross the beams while the gunners are still far apart, then rush the nearest one.
+120	兄貴の夏休み	海風より速い一撃を叩き込め。追撃には要注意。	442,105,116,13,106/3,0,109/3,0,103/3,0,107/3,0,113	Big Brother's Summer Break	Watch Yuri and Yagisawa. Dodge the first hit and keep moving until the follow-up passes.
+121	蒼天の反乱	四人の主人公を同時に相手取る剣と銃の乱戦。	501,113,0,114,103/3,0,25/3,0,26/3,0,104/3,0,119	Revolt Under Blue Skies	Sou, Kou, Tooru and Akao all take the field together. Pick one and break through.
+122	水底の花	シールド越しに糸が走る。黒い花の中心を避けろ。	512,120,119,122,117/3,0,121/3,0,124/3,0,108/3,0,110	A Flower Underwater	Watch for Ren's threads beyond the shield. Keep away from the center of the formation.
+123	地雷原の姉妹	二組の姉妹と過去の影。射線が重なる前に切り返せ。	474,9,8,5,6/3,0,10/3,0,107/3,0,112/3,0,18	Sisters in a Minefield	Makoto and Sora fight alongside two versions of Chinatsu. Turn before their fire converges.
+124	迷彩の指揮所	四人の司令官を倒し、重火器部隊を突破せよ。	466,111,112,16,17/3,0,115/3,0,118/3,0,18/3,0,19	The Camouflaged Command Post	Bring down the commanders one by one. Keep moving when the heavy guns arrive.
+125	天蓋を裂く刃	地上にも上空にも剣が待つ。打ち上げられたら離脱せよ。	422,104,107,25,119/3,0,113/3,0,0/3,0,26/3,0,12	Blades Above and Below	If a sword strike knocks you into the air, break away before the next one lands.
+126	炎上する実験棟	実験棟を焼き払う爆風。足を止めずに砲手へ近づけ。	448,115,18,3,108/3,0,118/3,0,120/3,0,124/3,0,91	The Burning Lab	Cross the blast zone on the move and close on the gunner with the clearest shot.
+127	高機動の代償	先回りしてくる四機。追われる側から追う側に回れ。	397,109,13,6,117/3,0,107/3,0,106/3,0,125/3,0,0	The Price of Speed	Double back when a fast unit cuts you off. Make the others chase you through the gap.
+128	異界の演奏会	楽器、ハンマー、注射器、衛星砲。次の一音はどこからだ。	452,123,125,126,119/3,0,105/3,0,116/3,0,124/3,0,120	An Otherworldly Concert	Dodge Shindou's guitar and Hiyorin's hammer. Save a dash for Kiyoka's orbital strike.
+129	偽りの休息	サナトリウムに味方はいない。重い前衛を突破しろ。	467,14,21,7,110/3,0,117/3,0,91/3,0,126/3,0,120	No Rest at the Sanatorium	Slip past Mohawk and Kato to reach the support units behind them.
+130	白銀の檻	遠くの一機と近くの一機を同時に見張れ。	484,108,8,117,123/3,0,19/3,0,18/3,0,112/3,0,111	A Silver Cage	Keep the nearest attacker and the most distant gunner in sight at the same time.
+131	刃と重力	剣士が追い込んだ先で開く殻。接近する順を選べ。	449,91,122,26,25/3,0,113/3,0,19/3,0,107/3,0,104	Blades and Gravity	Lead the swordsmen away from Ren. Her shell can trap you if you retreat straight back.
+132	再臨・二つの影	蓮華の門に戻った四人。その背後で二つの影が目を覚ます。	507,113,105,112,108/3,0,121/3,0,122/3,0,19/3,0,10	Two Shadows Return	The four defenders of the Lotus Gate are back. Two Leviathans wait behind them.
+133	風穴の処刑場	銃声の途切れた瞬間が突進の合図だ。	375,115,114,11,109/3,0,112/3,0,18/3,0,119/3,0,118	The Firing Line	A lull in the gunfire is your warning. Move aside before the next charge reaches you.
+134	前線の花嫁たち	二つの時代のヒロインに正面から挑め。	480,3,6,8,9/3,0,104/3,0,105/3,0,107/3,0,108	Brides on the Front Line	Pick a flank against the first four heroines. Four more take their places one by one.
+135	羅針盤のない航海	直線砲を避け、衛星の照準から抜け出せ。	496,121,18,114,124/3,0,112/3,0,122/3,0,19/3,0,117	Without a Compass	Dodge across the straight beams and keep going until you clear Kiyoka's sights.
+136	赤い彗星の軌跡	赤緒の刃を避けた先に彩音がいる。着地に注意。	455,103,119,6,109/3,0,0/3,0,5/3,0,125/3,0,26	The Red Comet's Wake	Ayane is waiting beyond Akao's blade. Check where you will land before you dodge.
+137	封鎖された裏通り	突進と砲撃が交互に飛んでくる。退路を先に作れ。	405,115,11,13,107/3,0,110/3,0,116/3,0,111/3,0,106	The Blocked Alley	Charges alternate with artillery fire. Open a path out before you turn to fight.
+138	夜の三姉妹	海上の刃と罠。遠くの月菜を放っておくな。	437,105,107,104,120/3,0,106/3,0,108/3,0,124/3,0,126	Three Sisters of the Night	Pass the blades on the walkway and close on Tsukina before she can fire again.
+139	真昼の流星群	空を覆う光学兵器。四方から降る星をくぐれ。	377,18,112,121,50/3,0,9/3,0,10/3,0,124/3,0,19	Meteor Shower at Noon	Look for the gap between the beams. An early turn can carry you into the next volley.
+140	死線の逆転劇	ルートボス四人が崩れると、仲間の逆襲が始まる。	486,110,108,104,112/3,0,113/3,0,105/3,0,109/3,0,107	Turning the Tables	The four bosses are only the first line. Keep an escape route open for Sou's counterattack.
+141	刹那の急襲	一撃の遅れが致命傷になる。間合いと熱を管理せよ。	417,26,113,107,0/3,0,103/3,0,109/3,0,119/3,0,116	A Split Second	Keep your heat low. At this range, a single missed strike can leave you open.
+142	狼の群れを追え	影狼を越え、フェンリルの古参を迎え撃て。	395,1,5,9,0/3,0,15/3,0,12/3,0,13/3,0,14	Hunting the Pack	Run down the Shadow Wolves and turn back in time to face the Fenrir veterans.
+143	対消滅	二つの時代から最終兵器が集結。照射と吸引が交差する。	513,121,122,19,18/3,0,114/3,0,113/3,0,115/3,0,108	Mutual Annihilation	Dodge the beams sideways. Ren can pull you back into their path if you get too close.
+144	秩序の崩壊	司令官も傭兵も入り乱れる。小さな隙を逃すな。	483,17,16,111,115/3,0,11/3,0,118/3,0,110/3,0,112	Order Breaks Down	Commanders and mercenaries fight side by side. Strike as soon as one breaks formation.
+145	黎明の海戦	海を挟む二つの部隊が合流する。接近戦で決着を。	438,112,114,119,120/3,0,104/3,0,107/3,0,108/3,0,113	Battle at Daybreak	Close on the first group before the second can join them on the walkway.
+146	空白のカルテ	治療の時間は終わった。白衣の一団を抜けろ。	471,126,21,8,12/3,0,123/3,0,124/3,0,125/3,0,108	The Blank Chart	Leave the white coats behind and make room to dodge the four guests who follow.
+147	暴君の帰還	暴力と重力の連戦。最後の外殻まで耐えろ。	454,115,118,19,108/3,0,16/3,0,111/3,0,121/3,0,122	Return of the Tyrant	Keep your distance from Genha's blasts. Save your strongest attacks for the two Leviathans.
+148	奈落の双璧	左右の殻に寄せられたら終わり。中央の剣から崩せ。	506,121,122,107,113/3,0,104/3,0,112/3,0,108/3,0,19	Twin Walls of the Abyss	Break through Nagi and Sou in the middle before the Leviathans squeeze you from both sides.
+149	消えない残像	接近を許した瞬間に囲まれる。射撃で足を止めよ。	419,13,107,109,105/3,0,6/3,0,119/3,0,117/3,0,26	A Lingering Afterimage	Fire in short bursts to slow the nearest attacker and keep the others from surrounding you.
+150	地獄の最深部	透と憐が円環の中央で待つ。外殻が開く前に距離を取れ。	509,114,122,118,124/3,0,117/3,0,119/3,0,120/3,0,115	The Depths of Hell	Tooru and Ren hold the center of the ring. Move out before Ren's shell opens.
+151	戦艦上の最終審査	甲華学装隊と府嶽の精鋭を一機ずつ退けろ。	420,104,109,106,107/3,0,108/3,0,105/3,0,110/3,0,111	Final Exam on Deck	Face the academy squad and Fugaku's elite on deck. Finish one target before changing course.
+152	鋼鉄の四門	磁場、巨砲、そして二つの外殻。最も重い敵陣を突破せよ。	462,14,18,91,121/3,0,19/3,0,122/3,0,110/3,0,115	Four Gates of Steel	Take out the gravity gunner first. A second Leviathan joins the battle from reserve.
+153	影を断つ剣	異世界の剣士たち。空中でも気を抜くな。	504,25,26,104,113/3,0,107/3,0,109/3,0,103/3,0,0	The Shadow Cutter	Watch the blades above you. Leave room to dodge again when you come down.
+154	最果ての交差点	戦場を渡った主人公とその宿敵が、互いの背後を守る。	464,0,108,113,114/3,0,19/3,0,103/3,0,121/3,0,122	At the World's End	Old enemies cover each other here. Pull one away to open a path through the rest.
+155	悪夢・継承	二つの悪夢を重ねた最終予選。休む間はない。	463,8,24,18,19/3,0,0/3,0,26/3,0,25/3,0,121	Nightmare Inherited	Two nightmares meet. Break up the opening group before Kou and Muramasa enter the fight.
+156	無限の夜明け	二つの外殻と深淵の主。八機すべてを撃破し、終わらない悪夢に終止符を打て。	505,121,108,113,122/3,0,19/3,0,26/3,0,115/3,0,107	Endless Dawn	Sou and Misaki stand between two Leviathans. Break the line and defeat all eight opponents.

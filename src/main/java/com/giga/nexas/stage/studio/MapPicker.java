@@ -28,7 +28,7 @@ import static com.giga.nexas.stage.studio.StudioControls.*;
 /** Virtualized rows. Searching only changes the index. SFW never starts a thumbnail worker. */
 final class MapPicker extends VBox implements AutoCloseable {
     @FunctionalInterface interface Preview { byte[] read(GameLibrary.Arena arena) throws IOException; }
-    private record Choice(GameLibrary.Arena map, boolean bhe, String caption, String key) {}
+    private record Choice(GameLibrary.Arena map, String origin, String caption, String key) {}
 
     private final TextField search = new TextField();
     private final ComboBox<String> source = new ComboBox<>();
@@ -57,13 +57,15 @@ final class MapPicker extends VBox implements AutoCloseable {
         choices = maps.stream().map(map -> {
             String title = "%03d   %s".formatted(map.id(), names.map(map.id()));
             String key = title + " " + NameMode.JP.map(map.id()) + " " + NameMode.EN.map(map.id()) + " " + map.key();
-            return new Choice(map, StageMaps.isBhe(map.id()), title, key.toLowerCase(Locale.ROOT));
+            String origin = StageMaps.isBhe(map.id()) ? "BHE" : StageMaps.isBfe(map.id()) ? "BFE" : "DiveX";
+            return new Choice(map, origin, title, (origin + " " + key).toLowerCase(Locale.ROOT));
         }).toList();
         search.setPromptText("Find a map by ID, name or filename");
         search.setId("map-search");
         source.setId("map-source");
         source.getItems().addAll("All maps", "BHE", "DiveX");
-        source.getSelectionModel().select(StageMaps.isBhe(current) ? 1 : 0);
+        if (choices.stream().anyMatch(c -> c.origin().equals("BFE"))) source.getItems().add("BFE");
+        source.getSelectionModel().select(StageMaps.isBhe(current) ? 1 : StageMaps.isBfe(current) ? 3 : 0);
         list.setId("map-list");
         list.setFixedCellSize(textOnly ? 41 : 116);
         list.setCellFactory(view -> new MapRow());
@@ -96,7 +98,7 @@ final class MapPicker extends VBox implements AutoCloseable {
         var rows = new ArrayList<List<Choice>>();
         List<Choice> line = new ArrayList<>(columns);
         for (var option : choices) {
-            if (group == 1 && !option.bhe() || group == 2 && option.bhe() || !option.key().contains(query)) continue;
+            if (group > 0 && !option.origin().equals(source.getValue()) || !option.key().contains(query)) continue;
             if (line.isEmpty()) rows.add(line);
             line.add(option);
             if (line.size() == columns) line = new ArrayList<>(columns);
@@ -132,7 +134,7 @@ final class MapPicker extends VBox implements AutoCloseable {
 
         private Button tile(Choice item) {
             var map = item.map();
-            String origin = item.bhe() ? "BHE" : "DiveX";
+            String origin = item.origin();
             String details = item.caption() + "    ·    " + origin + "    ·    " + map.key();
             var tile = button(item.caption(), details, () -> select.accept(map), "map-choice");
             tile.setId("map-" + map.id());

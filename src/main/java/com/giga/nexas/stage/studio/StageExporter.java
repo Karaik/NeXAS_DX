@@ -1,6 +1,9 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.compiler.NightmareStages;
+import com.giga.nexas.stage.compiler.DxNightmares;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
@@ -34,6 +37,13 @@ public final class StageExporter {
             byte[] updated = HellPilotAi.patch(id, Files.readAllBytes(actors.resolve(name)));
             Files.write(output.resolve(name), updated, java.nio.file.StandardOpenOption.CREATE_NEW);
         }
+        if (stages.stream().anyMatch(NightmareStages::usesSpecialAi)) {
+            for (int id : NightmareRoster.extraIds()) {
+                String name = NightmareRoster.fileName(id);
+                Files.write(output.resolve(name), NightmareRoster.patch(id, Files.readAllBytes(actors.resolve(name))),
+                        java.nio.file.StandardOpenOption.CREATE_NEW);
+            }
+        }
     }
 
     public static Path export(GameLibrary game, StageProject project, Path directory, boolean append) throws IOException {
@@ -48,6 +58,11 @@ public final class StageExporter {
         int lastStage = 100 + (append ? rows.size() : 0);
         game.requireExport(lastStage);
         validateMapBounds(game, rows);
+        boolean nightmare = append && rows.stream().anyMatch(NightmareStages::usesSpecialAi);
+        if ((nightmare || rows.stream().anyMatch(s -> s.bgm() >= NightmareStages.FIRST_BHE_TRACK))
+                && (!game.mod().contains("BGM.dat") || !game.mod().contains("NXBHE30.ogg"))) {
+            throw new IOException("Connect the matching NIGHTMARE game for the extended AI and soundtrack.");
+        }
         Path requested = directory.toAbsolutePath().normalize();
         Path parent = requested;
         while (!Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) parent = parent.getParent();
@@ -78,6 +93,12 @@ public final class StageExporter {
                 String name = HellPilotAi.fileName(id);
                 changes.put(name, HellPilotAi.patch(id, game.mod().read(name)));
             }
+            if (nightmare) {
+                for (int id : NightmareRoster.extraIds()) {
+                    String name = NightmareRoster.fileName(id);
+                    changes.put(name, NightmareRoster.patch(id, game.mod().read(name)));
+                }
+            }
             var archive = work.resolve("05ModBfe.pac");
             PacOverlay.write(game.mod(), archive, changes, retired);
             game.requireExport(lastStage);
@@ -98,6 +119,9 @@ public final class StageExporter {
         var base = work.resolve("original");
         Files.write(Files.createDirectories(base.resolve("bin")).resolve("Hell.bin"), game.update().read("Hell.bin"));
         Files.write(Files.createDirectories(base.resolve("dat")).resolve("HellConfig.dat"), game.update().read("HellConfig.dat"));
+        for (String file : DxNightmares.sources()) {
+            if (game.update().contains(file)) Files.write(base.resolve("bin").resolve(file), game.update().read(file));
+        }
         return base;
     }
 

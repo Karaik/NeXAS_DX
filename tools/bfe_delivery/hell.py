@@ -26,6 +26,20 @@ SCHEMA = "nexas.bsdx-hell-delivery/v1"
 PILOTS = ("tooru akao tsukuyomi yuri freja nagi misaki naoto katou wilhelm motoki sou "
           "genha yagisawa bachelor quwon ayane tukina leviathan leviathan2").split()
 MEKS = {name + ".mek" for name in PILOTS}
+# A legacy installation has the 20 imported HELL_EX tables. NIGHTMARE also
+# appends a last table for 28 stock opponents and the four guest pilots.
+NIGHTMARE_MEKS = MEKS | {name + ".mek" for name in (
+    "masa rain_past rain nanoha chinatsu1 chinatsu2 aki makoto sora sora2 gilberto naoki "
+    "sidsel mohawk eizi isao gregory noi chris sizuka yukie zako127a zako203a zako015b "
+    "kou muramasa tranquilizer neunzehn shindou kiyoka hiyori fau").split()}
+
+
+def profiles(keys):
+    present = set(keys) & NIGHTMARE_MEKS
+    require(present in (MEKS, NIGHTMARE_MEKS), "Partial or mixed campaign AI set")
+    return present
+
+
 SLOTS = range(1, 21)
 SCRIPTS = {i: f"HellEX{i:03}" for i in SLOTS}
 STAGES = {"hell.bin", "hellconfig.dat"} | {name.casefold() + ".bin" for name in SCRIPTS.values()}
@@ -355,13 +369,13 @@ def read_assets(folder, *, refresh=False):
     result = {}
     for entry in folder.iterdir():
         key = entry.name.casefold()
-        require(checked(entry).is_file() and (key in MEKS or key == MAP_GROUP or key.startswith("hell")) and key not in result,
+        require(checked(entry).is_file() and (key in NIGHTMARE_MEKS or key == MAP_GROUP or key.startswith("hell")) and key not in result,
                 f"Unexpected Hell asset {entry}")
         result[key] = entry.read_bytes()
     keys = result.keys() - {MAP_GROUP}
     stages = stage_files(keys)
-    require(keys == MEKS | stages or refresh and keys == stages,
-            f"Missing or unexpected Hell assets: {sorted(keys ^ (MEKS | stages))}")
+    if not (refresh and keys == stages):
+        require(keys == profiles(keys) | stages, "Missing or unexpected Hell assets")
     return result
 
 
@@ -381,7 +395,11 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
         require(MEKS <= old_members.keys() and STAGES.isdisjoint(old_members), "Unexpected pre-Hell 05 members")
         originals = {}
     contents = read_assets(assets, refresh=refresh)
-    stages_only = MEKS.isdisjoint(contents)
+    stages_only = NIGHTMARE_MEKS.isdisjoint(contents)
+    active_meks = set(originals) if refresh else profiles(contents)
+    require(active_meks in (MEKS, NIGHTMARE_MEKS), "Unknown campaign CPU roster")
+    if not stages_only:
+        require(profiles(contents) == active_meks, "Campaign upgrade requires a new roster build")
     stages = stage_files(contents)
     retired = stage_files(old_members) - stages if refresh else set()
     require(MAP_GROUP not in contents or MAP_GROUP in old_members, "Missing original MapGroup.grp")
@@ -409,7 +427,7 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
                 continue
             require(old.members[key][0] == new.members[key][0] and sha256(prior).hexdigest() == old_members[key],
                     f"Renamed or stale previous 05 member {key}")
-            if key in MEKS:
+            if key in active_meks:
                 if refresh:
                     # A second HELL_EX table or even a change inside the first one is forbidden.
                     require(contents.setdefault(key, prior) == prior, f"Changed installed Hell AI: {key}")
@@ -417,8 +435,13 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
                     require(original_mek(key, contents[key], len(prior)) == prior, f"Non-AI MEK change in {key}")
                     originals[key] = base.info(prior)
             elif key == MAP_GROUP and key in contents:
-                require(contents[key] == padded_maps(prior, se_group_count(old)),
-                        "MapGroup.grp must only pad the BHE sound lanes to SeGroup.grp")
+                from nightmare_maps import bind_roadark
+                padded = padded_maps(prior, se_group_count(old))
+                if contents[key] != padded:
+                    # Only the extended table has a Hell Gate II row. Legacy
+                    # rosters must match their exact padded table.
+                    require(uint(padded, 0) > 507 and contents[key] == bind_roadark(padded),
+                            "MapGroup.grp may only pad sound lanes and bind the Hell Gate objects")
             elif key not in stages:
                 require(new.read(key) == prior, f"Unrelated 05 member changed: {key}")
         for key, data in contents.items():
@@ -464,15 +487,17 @@ def inspect(build, previous):
 
 
 def installed_originals(update, read):
-    """Check the installed stage files and restore the 20 baseline MEKs in memory only."""
+    """Reconstruct and check each pre-campaign MEK in memory. Reject partial upgrades."""
     project_files = stage_files(update["members"])
-    require(update["members"].keys() - {MAP_GROUP} == (MEKS | project_files) and update["originalMeks"].keys() == MEKS
+    active_meks = profiles(update["originalMeks"])
+    require(update["members"].keys() - {MAP_GROUP} == (active_meks | project_files)
+            and update["originalMeks"].keys() == active_meks
             and update["menuOffset"] in (0, BASE_STAGES), "Unexpected Hell receipt")
     originals, stages = {}, {}
     for key, digest in update["members"].items():
         data = read(key)
         require(sha256(data).hexdigest() == digest, f"Installed Hell member changed: {key}")
-        if key in MEKS:
+        if key in active_meks:
             expected = update["originalMeks"][key]
             prior = original_mek(key, data, expected["size"])
             require(base.info(prior) == expected, f"Original MEK differs: {key}")

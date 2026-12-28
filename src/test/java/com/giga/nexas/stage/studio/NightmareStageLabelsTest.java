@@ -1,0 +1,123 @@
+package com.giga.nexas.stage.studio;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.stage.compiler.HellStage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The text picker uses game strings as input. No game files or FX toolkit are needed. */
+class NightmareStageLabelsTest {
+    private static final List<HellStage> rows = new ArrayList<>();
+
+    @BeforeAll
+    static void readOriginals() throws IOException {
+        var mapper = new ObjectMapper();
+        try (var in = StageLabels.class.getResourceAsStream("/stage/nightmare.json")) {
+            assertNotNull(in);
+            for (var item : mapper.readTree(in).required("stages")) {
+                rows.add(mapper.treeToValue(item, HellStage.class));
+            }
+        }
+        assertEquals(156, rows.size());
+    }
+
+    private static HellStage slot(int id) {
+        return rows.get(id - 1);
+    }
+
+    @Test
+    void all156CaptionsSwitchWithoutChangingTheJapaneseGameText() {
+        var names = new HashSet<String>();
+        var tips = new HashSet<String>();
+        for (int id = 1; id <= rows.size(); id++) {
+            var row = slot(id);
+            assertEquals(id, row.slot());
+            var title = row.title();
+            var text = row.description();
+            String english = NameMode.EN.title(row);
+            String tip = NameMode.EN.briefing(row);
+            assertTrue(names.add(english), english);
+            assertTrue(tips.add(tip), tip);
+            assertTrue(english.length() <= 32 && tip.length() <= 110, english);
+            for (String line : List.of(english, tip)) {
+                assertFalse(line.isBlank());
+                assertTrue(line.chars().allMatch(c -> c >= 32 && c <= 126 && c != ':' && c != ';'),
+                        "Slot " + id + " · " + line);
+            }
+            assertEquals(title, NameMode.JP.title(row));
+            assertEquals(text, NameMode.JP.briefing(row));
+            assertEquals(title, row.title());
+            assertEquals(text, row.description());
+        }
+    }
+
+    @Test
+    void nightmareVariantsAndTheTwoRevisedBfeFightsHaveDistinctLabels() {
+        assertEquals("Eternal Nightmare", NameMode.EN.title(slot(68)));
+        assertEquals("Nightmare", NameMode.EN.title(slot(80)));
+        assertEquals("Another Nightmare", NameMode.EN.title(slot(94)));
+        assertEquals("Nightmare Zero", NameMode.EN.title(slot(100)));
+        assertTrue(NameMode.EN.briefing(slot(94)).contains("Two Tranquilizers"));
+        assertTrue(NameMode.EN.briefing(slot(100)).contains("Yukie"));
+        assertEquals("Taiji Crossfire", NameMode.EN.title(slot(110)));
+        assertEquals("The Depths of Hell", NameMode.EN.title(slot(150)));
+        assertTrue(NameMode.EN.briefing(slot(150)).contains("Tooru and Ren"));
+        assertEquals("Endless Dawn", NameMode.EN.title(slot(156)));
+    }
+
+    @Test
+    void theSlotAndEachOriginalFieldMustMatchIndependently() {
+        var row = slot(68);
+        var edit = new StageEdit(row);
+        edit.title = slot(80).title();
+        assertEquals(edit.title, NameMode.EN.title(edit.freeze()));
+        assertEquals(NameMode.EN.briefing(row), NameMode.EN.briefing(edit.freeze()));
+        edit.title = row.title();
+        edit.description = "My own tactics@n二段目";
+        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
+        assertEquals(NameMode.EN.title(row), NameMode.EN.title(edit.freeze()));
+        edit.description = row.description();
+        edit.slot = 100;
+        assertEquals(edit.title, NameMode.EN.title(edit.freeze()));
+        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
+        edit.slot = 0;
+        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
+    }
+
+    @Test
+    void customRostersMapsAndWaveTimingDoNotReceiveUnrelatedAdvice() {
+        var original = slot(150);
+        var changes = new StageEdit(original);
+        changes.opening.remove(1);
+        assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
+        changes = new StageEdit(original);
+        changes.mapId = slot(1).mapId();
+        assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
+        changes = new StageEdit(original);
+        var wave = changes.waves.get(0);
+        changes.waves.set(0, new HellStage.Wave(wave.remaining(), wave.delay() + 1, wave.enemies()));
+        assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
+        assertEquals(NameMode.EN.title(original), NameMode.EN.title(changes.freeze()));
+    }
+
+    @Test
+    void overdriveCopiesKeepTheirOriginalPreviewEvenAtANightmareSlot() throws IOException {
+        var stages = StageProject.example().stages();
+        assertEquals(50, stages.size());
+        assertEquals("Point Blank", NameMode.EN.title(stages.get(0)));
+        assertEquals("The Last Two Shells", NameMode.EN.title(stages.get(49)));
+        for (var stage : stages) {
+            var copy = new StageEdit(stage);
+            copy.slot += 100;
+            assertEquals(NameMode.EN.title(stage), NameMode.EN.title(copy.freeze()));
+            assertEquals(NameMode.EN.briefing(stage), NameMode.EN.briefing(copy.freeze()));
+        }
+    }
+}

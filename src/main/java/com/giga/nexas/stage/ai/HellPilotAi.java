@@ -102,7 +102,16 @@ public final class HellPilotAi {
         var profile = new Mek.MekAiInfo();
         profile.setAiTypeJapanese("地獄");
         profile.setAiTypeEnglish(PROFILE);
-        profile.setCpuEventList(HellPilotTactics.build(pilot, mek, true));
+        var events = HellPilotTactics.build(pilot, mek, true);
+        // Keep ordinary Survival at its own DEFAULT rates. Only HELL_EX gets
+        // repeated pursuit and aggressive reactions after the opening grace.
+        for (var event : events) {
+            if (event instanceof com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack) {
+                event.setActivationProbability(Math.min(10_000, event.getActivationProbability() * 8));
+            }
+            event.setActivationProbabilityWhenCounter(Math.min(10_000, event.getActivationProbabilityWhenCounter() * 4));
+        }
+        profile.setCpuEventList(events);
         tables.add(profile);
         mek.setMekAiInfoList(tables);
         return pilot.index;

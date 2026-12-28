@@ -128,8 +128,18 @@ class HellPilotAiTest {
                 var extra = parser.parse(overlay, name, CHARSET).getMekAiInfoList().get(HellPilotAi.profileIndex(id));
                 checkConditions(extra, name);
                 checkOrdinaryAttackCoverage(mek, extra, name);
-                assertTrue(attacks(extra).stream().allMatch(a -> a.getActivationProbability() <= 450
-                        && a.getActivationProbabilityWhenCounter() <= 1800), name);
+                var normal = attacks(profile);
+                var hard = attacks(extra);
+                assertEquals(normal.size(), hard.size(), name);
+                for (int i = 0; i < normal.size(); i++) {
+                    var ordinary = normal.get(i);
+                    var nightmare = hard.get(i);
+                    assertEquals(ordinary.getMekWeaponInfoMapNo(), nightmare.getMekWeaponInfoMapNo(), name);
+                    assertTrue(nightmare.getActivationProbability() >= ordinary.getActivationProbability() * 5, name);
+                    assertTrue(nightmare.getActivationProbabilityWhenCounter() >= ordinary.getActivationProbabilityWhenCounter() * 3, name);
+                    assertTrue(nightmare.getActivationProbability() <= 3600
+                            && nightmare.getActivationProbabilityWhenCounter() <= 7200, name);
+                }
             }
         }
     }

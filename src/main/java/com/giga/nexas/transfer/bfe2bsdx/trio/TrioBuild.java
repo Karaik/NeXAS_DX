@@ -3,6 +3,7 @@ package com.giga.nexas.transfer.bfe2bsdx.trio;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.compiler.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
 import com.giga.nexas.dto.bsdx.Bsdx;
@@ -141,6 +142,7 @@ public final class TrioBuild {
             }
         }
         if (batch == Batch.NEKO) {
+            installCampaignInputs(root.resolveSibling("nightmare-input"), assets);
             QuickExitPlugin.install(assets);
             MenuOutlines.install(baseline, assets);
             WeaponGuide.install(assets);
@@ -339,6 +341,27 @@ public final class TrioBuild {
             Path images = Path.of(System.getProperty("bhe.staticResourceRoot", resources.resolveSibling("bhe_resources").toString()));
             BheArenaAssets.install(maps, groups.getSeGroupGrp().getSeList().size(), tooru, images, assets);
         }
+        if (batch == Batch.NEKO) {
+            require(maps.getGroupList().size() == BfeRoster.FIRST_BFE_MAP,
+                    "Expected the original 372 maps followed by the 137 BHE entries");
+            for (int id = BfeRoster.FIRST_BFE_MAP; id < BfeRoster.MAP_CAPACITY; id++) {
+                var spec = StageMaps.find(id);
+                require(StageMaps.isBfe(id), "Missing BFE map " + id);
+                // Object images were baked from the user's PS2 layers. None
+                // of the five maps needs a DX sprite, voice or sound group.
+                var row = new MapGroupGrp.MapGroup();
+                row.setExistFlag(1);
+                row.setGroupName(spec.japanese());
+                row.setGroupCodeName(spec.resource().toUpperCase(Locale.ROOT));
+                row.setGroupResourceName(spec.resource());
+                row.setInt1(1);
+                while (row.getArray1().size() < sprites) row.getArray1().add(new MapGroupGrp.IntArray());
+                while (row.getArray2().size() < groups.getSeGroupGrp().getSeList().size())
+                    row.getArray2().add(new MapGroupGrp.IntArray());
+                while (row.getArray3().size() < voices) row.getArray3().add(new MapGroupGrp.IntArray());
+                maps.getGroupList().add(row);
+            }
+        }
         write("MapGroup.grp", maps);
     }
 
@@ -348,6 +371,39 @@ public final class TrioBuild {
 
     private void write(String name, Bsdx value) throws IOException {
         io.generate(assets.resolve(name).toString(), value, ENCODING);
+    }
+
+    private static void installCampaignInputs(Path directory, Path output) throws IOException {
+        // Generated alongside the managed output by nightmare_assets.py. No
+        // arbitrary file from this directory can enter the cumulative archive.
+        var names = new java.util.HashSet<>(List.of("BGM.dat", "SurvivalMap.dat",
+                "SurvivalMekaMain.dat", "SurvivalMekaZako.dat"));
+        if (!directory.toRealPath().equals(directory)) throw new IOException("Unexpected campaign input path");
+        var music = Files.readAllBytes(directory.resolve("BGM.dat"));
+        var io = new BsdxBinService();
+        var rows = ((Dat) io.parse(directory.resolve("BGM.dat").toString(), ENCODING).getData()).getData();
+        byte[] stock = Files.readAllBytes(Path.of("src/main/resources/game/bsdx/dat/BGM.dat"));
+        if (rows.size() != 125 || music.length < stock.length
+                || !java.util.Arrays.equals(music, 0, stock.length, stock, 0, stock.length)) {
+            throw new IOException("Unexpected BGM table");
+        }
+        for (var row : rows.subList(92, rows.size())) {
+            String name = row.get(0).toString();
+            if (!name.matches("NXBHE[0-9]{2}|NXBF(?:HELL|[0-9]{2})") || !names.add(name + ".ogg"))
+                throw new IOException("Invalid campaign music name");
+        }
+        for (int id = BfeRoster.FIRST_BFE_MAP; id < BfeRoster.MAP_CAPACITY; id++) {
+            String key = StageMaps.find(id).resource();
+            names.add(key + ".map");
+            names.add(key + "_f.png");
+            names.add("T_" + key + ".bmp");
+        }
+        for (String name : names.stream().sorted().toList()) {
+            Path source = directory.resolve(name);
+            if (!source.equals(source.toRealPath()) || !Files.isRegularFile(source))
+                throw new IOException("Invalid campaign input " + name);
+            Files.copy(source, output.resolve(name));
+        }
     }
 
     private Path pack(Path directory) throws IOException {

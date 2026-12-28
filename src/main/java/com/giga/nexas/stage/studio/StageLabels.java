@@ -2,14 +2,20 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.compiler.HellStage;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /** English presentation only. The compiler always receives the project's original game strings. */
 final class StageLabels {
+    private static final int NIGHTMARE_SLOTS = 156;
+
     private StageLabels() {}
 
     private record Caption(String title, String briefing) {}
@@ -115,29 +121,83 @@ final class StageLabels {
             new Caption("The Last Two Shells",
                     "Two Leviathans, Kiyoka and Hiyorin hold the last deck. Concentrate on one wing and break through."));
 
-    // Match source text, not the current slot. Renumbering and copying retain the
-    // preview, while a user's own title or briefing appears exactly as entered.
-    private static final Map<String, String> TITLES = new HashMap<>();
-    private static final Map<String, String> BRIEFINGS = new HashMap<>();
+    // OVERDRIVE historically follows each exact source string through renumbering.
+    // Keep that behavior, including when a user changes just one of the two fields.
+    private static final class Overdrive {
+        static final Map<String, String> TITLES = new HashMap<>();
+        static final Map<String, String> BRIEFINGS = new HashMap<>();
 
-    static {
-        try {
-            for (var stage : StageProject.example().stages()) {
-                var caption = SAMPLE.get(stage.slot() - 1);
-                TITLES.put(stage.title(), caption.title());
-                BRIEFINGS.put(stage.description(), caption.briefing());
+        static {
+            try {
+                for (var stage : StageProject.example().stages()) {
+                    var caption = SAMPLE.get(stage.slot() - 1);
+                    TITLES.put(stage.title(), caption.title());
+                    BRIEFINGS.put(stage.description(), caption.briefing());
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 
+    private record NightmareCaption(String title, String briefing, String lineup, Caption english) {}
+
+    // The sample and project counter never open NIGHTMARE. The TSV carries its own
+    // original strings so this path never needs to deserialize a second full project.
+    private static final class Nightmare {
+        static final List<NightmareCaption> ROWS = load();
+
+        private static List<NightmareCaption> load() {
+            var rows = new ArrayList<NightmareCaption>();
+            try (var in = StageLabels.class.getResourceAsStream("/stage/nightmare-en.tsv")) {
+                if (in == null) throw new IOException("Missing English NIGHTMARE captions");
+                var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                for (String line; (line = reader.readLine()) != null;) {
+                    if (line.isBlank() || line.startsWith("#")) continue;
+                    String[] fields = line.split("\t", -1);
+                    if (fields.length != 6 || !fields[0].equals(Integer.toString(rows.size() + 1))) {
+                        throw new IOException("Unexpected NIGHTMARE caption at slot " + (rows.size() + 1));
+                    }
+                    rows.add(new NightmareCaption(fields[1], fields[2], fields[3], new Caption(fields[4], fields[5])));
+                }
+                if (rows.size() != NIGHTMARE_SLOTS) throw new IOException("Incomplete NIGHTMARE captions");
+                return List.copyOf(rows);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    private static NightmareCaption nightmare(HellStage stage) {
+        if (stage.slot() < 1 || stage.slot() > NIGHTMARE_SLOTS
+                || Overdrive.TITLES.containsKey(stage.title()) && Overdrive.BRIEFINGS.containsKey(stage.description())) {
+            return null;
+        }
+        var row = Nightmare.ROWS.get(stage.slot() - 1);
+        return row.title().equals(stage.title()) || row.briefing().equals(stage.description()) ? row : null;
+    }
+
     static String title(HellStage stage) {
-        return TITLES.getOrDefault(stage.title(), stage.title());
+        var row = nightmare(stage);
+        if (row == null) return Overdrive.TITLES.getOrDefault(stage.title(), stage.title());
+        return row.title().equals(stage.title()) ? row.english().title() : stage.title();
     }
 
     static String briefing(HellStage stage) {
-        return BRIEFINGS.getOrDefault(stage.description(), stage.description());
+        var row = nightmare(stage);
+        if (row == null) return Overdrive.BRIEFINGS.getOrDefault(stage.description(), stage.description());
+        // A stock hint may mention specific attackers, terrain and reinforcements.
+        // Fall back to the project's own text after a roster or wave edit.
+        if (!row.briefing().equals(stage.description()) || stage.opening() == null || stage.waves() == null) {
+            return stage.description();
+        }
+        var lineup = new StringBuilder().append(stage.mapId());
+        for (var enemy : stage.opening()) lineup.append(',').append(enemy.mekaId());
+        for (var wave : stage.waves()) {
+            lineup.append('/').append(wave.remaining()).append(',').append(wave.delay());
+            for (var enemy : wave.enemies()) lineup.append(',').append(enemy.mekaId());
+        }
+        return row.lineup().contentEquals(lineup) ? row.english().briefing() : stage.description();
     }
 
     static String count(int amount, String noun) {

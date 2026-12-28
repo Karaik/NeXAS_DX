@@ -157,8 +157,14 @@ class StudioTest {
             return;
         }
         int arenas = library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112;
-        assertEquals(70 + arenas, library.maps().size());
-        assertEquals(arenas, library.maps().stream().filter(a -> a.id() >= 372).count());
+        int forceMaps = library.mod().contains("bfe_09_01_00.map") ? 5 : 0;
+        assertEquals(70 + arenas + forceMaps, library.maps().size());
+        assertEquals(arenas, library.maps().stream().filter(a -> a.id() >= 372 && a.id() < 509).count());
+        for (int id = 509; id < 509 + forceMaps; id++) {
+            var map = library.map(id);
+            assertNotNull(library.preview(map));
+            assertNotNull(library.background(library.terrain(map)));
+        }
         for (int id : java.util.List.of(506, 507)) {
             if (arenas == 112) assertThrows(IllegalArgumentException.class, () -> library.map(id));
             else assertNotNull(library.terrain(library.map(id)));

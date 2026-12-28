@@ -156,7 +156,7 @@ public final class EncounterScript {
                         center = point();
                     }
                     case "level" -> level = number("Hell level", 0, 101);
-                    case "music" -> music = number("Music ID", 0, 91);
+                    case "music" -> music = number("Music ID", 0, NightmareStages.LAST_TRACK);
                     case "enemy" -> {
                         need("attack");
                         attackPercent = number("Enemy attack (%)", 0, 200);

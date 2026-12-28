@@ -91,6 +91,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             if (!missing.isEmpty()) errors.add("Required game files missing · " + String.join(", ", missing));
         }
         checkMenu(mod, players, errors);
+        checkCampaign(mod, image, errors, warnings);
         var voices = voices(mod, units, layers, warnings);
         checkMountOrder(game.resolve("Config.pac"), errors, warnings);
         int radars = 0, maps = 0;
@@ -205,6 +206,38 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         }
     }
 
+    private static void checkCampaign(PacIndex mod, Image image, List<String> errors, List<String> warnings) {
+        try {
+            int rows = little(mod.read("MapGroup.grp")).getInt(0);
+            boolean extended = mod.contains("NXBFHELL.ogg") || rows > BfeRoster.FIRST_BFE_MAP;
+            if (rows > image.mapRecords() && image.mapRecords() > 0) {
+                String issue = "Map statistics need " + rows + " slots. This EXE has " + image.mapRecords() + ".";
+                if (extended) errors.add(issue);
+                else warnings.add(issue);
+            }
+            if (extended != image.upgrades()) errors.add("EXE and NIGHTMARE plug-ins do not match");
+            if (!extended) return;
+            if (rows != BfeRoster.MAP_CAPACITY) errors.add("Incomplete BFE map list");
+            for (int id = BfeRoster.FIRST_BFE_MAP; id < BfeRoster.MAP_CAPACITY; id++) {
+                String key = StageMaps.find(id).resource();
+                if (!mod.contains(key + ".map") || !mod.contains(key + "_f.png") || !mod.contains("T_" + key + ".bmp"))
+                    errors.add("Incomplete BFE map " + id);
+            }
+            for (String file : List.of("BGM.dat", "NXBHE30.ogg", "NXBFHELL.ogg", "SurvivalMap.dat",
+                    "SurvivalMekaMain.dat", "SurvivalMekaZako.dat")) {
+                if (!mod.contains(file)) errors.add("Missing NIGHTMARE resource " + file);
+            }
+            var order = little(mod.read("PlugInList.dat"));
+            for (int i = 0; i < QuickExitPlugin.UPGRADES.size(); i++) {
+                String key = QuickExitPlugin.UPGRADES.get(i).title();
+                if (order.getInt(8 + (38 + i) * 4) != 307 + i || !mod.contains("【" + key + "】.png"))
+                    errors.add("Missing paid upgrade " + (i + 1));
+            }
+        } catch (IOException | RuntimeException error) {
+            errors.add("Unable to validate map statistics and installed campaign files");
+        }
+    }
+
     private static boolean plugin(PacIndex mod) {
         if (!mod.contains("PlugIn.dat") || !mod.contains("PlugInList.dat") || !mod.contains(QuickExitPlugin.ICON)) return false;
         try {
@@ -217,7 +250,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         }
     }
 
-    private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit, boolean replay) {}
+    private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit, boolean replay,
+                         int mapRecords, boolean upgrades) {}
 
     private static Image executable(Path file, List<String> errors) {
         try {
@@ -261,10 +295,15 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             boolean original = exe.getInt(capture) == 0x34247c8d && exe.getShort(capture + 4) == (short) 0xa5f3;
             boolean replay = quick && branch(exe, 0x44622d, 6, true, true) && exe.getInt(capture - 9) == 306;
             if (!original && !replay) errors.add("Unknown replay snapshot layout");
-            return new Image(count, players, history ? 256 : 139, paged, quick, replay);
+            int records = exe.get(0x56ffb) == 0x68 ? exe.getInt(0x56ffc) : 0;
+            boolean upgrades = replay && branch(exe, 0x62d1c1, 7, true, true) && branch(exe, 0x62d210, 7, true, true)
+                    && branch(exe, 0x52519a, 8, true, true) && branch(exe, 0x51fc79, 9, false, true)
+                    && branch(exe, 0x51fcfa, 10, true, true);
+            if (upgrades && records != BfeRoster.MAP_CAPACITY) errors.add("Incorrect map history capacity");
+            return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades);
         } catch (IOException | RuntimeException ex) {
             errors.add("Missing or unrecognized BaldrSky.exe");
-            return new Image(0, 0, 0, false, false, false);
+            return new Image(0, 0, 0, false, false, false, 0, false);
         }
     }
 

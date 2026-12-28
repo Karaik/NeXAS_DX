@@ -109,10 +109,13 @@ final class StudioFiles {
                 });
     }
 
-    void example() {
+    void example() { bundled(false); }
+    void nightmare() { bundled(true); }
+
+    private void bundled(boolean nightmare) {
         if (!mayDiscard()) return;
         try {
-            editor.load(StageProject.example());
+            editor.load(nightmare ? StageProject.nightmare() : StageProject.example());
             file = null;
             editor.append(true);
             editor.message("Sample restored. Use Save to create your own project.", false);

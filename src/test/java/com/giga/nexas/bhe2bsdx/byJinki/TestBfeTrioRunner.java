@@ -45,7 +45,15 @@ public class TestBfeTrioRunner {
                 "--tooru", assets.toString(), "--eight", baseline.toString());
         if (Boolean.getBoolean("mod.rebuildAssets")) command.command().add("--rebuild-assets");
         prepare(root, command);
-        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(), output, assets);
+        // Music is read only from the user's existing BHE installation. Keep
+        // all generated inputs in this managed run, separate from the PS2 cache.
+        Path campaign = output.resolveSibling("nightmare-input");
+        Path media = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"));
+        Path bhe = Path.of(System.getProperty("bhe.staticResourceRoot", media.resolveSibling("bhe_resources").toString()));
+        prepare(root, new ProcessBuilder("python", "-B", "tools/bfe_delivery/nightmare_assets.py",
+                "--resources", bhe.toString(), "--out", campaign.toString()));
+        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(),
+                output, assets);
     }
 
     private static void prepare(Path root, ProcessBuilder command) throws Exception {
@@ -60,7 +68,7 @@ public class TestBfeTrioRunner {
         try (var log = python.inputReader(java.nio.charset.StandardCharsets.UTF_8)) {
             log.lines().forEach(System.out::println);
         }
-        assertEquals(0, python.waitFor(), "PS2 input preparation failed");
+        assertEquals(0, python.waitFor(), "MOD input preparation failed: " + command.command().get(2));
     }
 
     private void buildBatch(TrioBuild.Batch batch) throws Exception {
@@ -120,7 +128,7 @@ public class TestBfeTrioRunner {
                 };
                 if (batch == TrioBuild.Batch.NEKO) {
                     StageExporter.writeCampaign(root.resolve("src/main/resources/game/bsdx"), result.assets(),
-                            StageProject.example(), destination.resolve("overdrive"));
+                            StageProject.nightmare(), destination.resolve("overdrive"));
                 }
                 TestBheByJinkiRunner.finishBuild(build, source, hash, result.assets(), result.exe(),
                         result.pac(), true, Map.of(

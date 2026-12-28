@@ -49,6 +49,13 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
         }
     }
 
+    public static StageProject nightmare() throws IOException {
+        try (var in = StageProject.class.getResourceAsStream("/stage/nightmare.json")) {
+            if (in == null) throw new IOException("Cannot find the NIGHTMARE campaign.");
+            return decode(JSON.readTree(in));
+        }
+    }
+
     public static StageProject read(Path path) throws IOException {
         if (Files.size(path) > 4 * 1024 * 1024) throw new IOException("This file is too large. Choose a JSON stage project.");
         return decode(JSON.readTree(path.toFile()));
