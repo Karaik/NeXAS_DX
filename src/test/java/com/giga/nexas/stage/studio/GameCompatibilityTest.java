@@ -30,6 +30,8 @@ class GameCompatibilityTest {
         assertEquals(55, report.voiceGroups());
         assertTrue(report.foundClips() < report.registeredClips(), "A lone 05 lacks the BHE and Tooru banks");
         assertFalse(report.replayOption());
+        assertFalse(report.paidUpgrades());
+        assertEquals("Legacy", report.replaySettings());
     }
 
     @Test void actualGameAndIndependentHeaderDrift() throws Exception {
@@ -44,6 +46,9 @@ class GameCompatibilityTest {
         assertEquals(1029, report.registeredClips());
         assertEquals(report.registeredClips(), report.foundClips());
         if (library.mod().contains("NXBFHELL.ogg")) {
+            assertEquals(514, report.mapRecords());
+            assertTrue(report.paidUpgrades());
+            assertTrue(report.replaySettings().contains("v2"));
             assertTrue(report.warnings().isEmpty(), report.warnings().toString());
             for (int site : new int[]{0x56ffc, 0x62d1c1 - 0x400c00, 0x52519a - 0x400c00, 0x51fc79 - 0x400c00}) {
                 byte[] damaged = Files.readAllBytes(GAME.resolve("BaldrSky.exe"));
@@ -104,6 +109,28 @@ class GameCompatibilityTest {
         Files.copy(image, exe, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         Files.writeString(temp.resolve("Config.pac"), "unknown");
         assertFalse(GameCompatibility.inspect(temp, library.mod(), library.units()).exportable());
+    }
+
+    @Test void assembledNightmarePackMatchesItsExecutableBeforeInstallation() throws Exception {
+        Path pointer = Path.of("target/bfe-neko-builds/latest.json");
+        assumeTrue(Files.isRegularFile(pointer));
+        var receipt = new com.fasterxml.jackson.databind.ObjectMapper().readTree(pointer.toFile());
+        var run = Path.of(receipt.required("buildRoot").asText());
+        var pac = Path.of("target/bfe-second-tmp/named-delivery").resolve(run.getFileName())
+                .resolve("combined/05ModBfe.pac");
+        assumeTrue(Files.isRegularFile(pac));
+        var mod = PacIndex.open(pac);
+        assumeTrue(mod.contains("NXBFHELL.ogg"));
+        var meka = (MekaGroupGrp) new MekaGroupGrpParser().parse(
+                new BinaryReader(mod.read("MekaGroup.grp"), "windows-31j"));
+        var units = meka.getMekaList().stream().map(m -> m.getMekaName()).toList();
+        var image = Path.of(receipt.required("exe").asText());
+        var report = GameCompatibility.inspect(image.getParent(), mod, units);
+        assertTrue(report.exportable(), report.summary());
+        assertEquals(514, report.mapRecords());
+        assertEquals(114, report.radars());
+        assertTrue(report.paidUpgrades());
+        assertTrue(report.replaySettings().contains("v2"));
     }
 
     @Test void prior123ReleaseCanUseItsOwnStagesButNeverTheNewPac() throws Exception {

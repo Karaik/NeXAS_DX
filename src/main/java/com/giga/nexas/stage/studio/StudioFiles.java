@@ -275,15 +275,19 @@ final class StudioFiles {
         details.addRow(2, label("Stage limit", "subtle"), new Label(state.stageLimit() == 0 ? "Unknown" : Integer.toString(state.stageLimit())));
         details.addRow(3, label("BHE radar files", "subtle"), new Label(state.radars() + " / " + state.radarMaps() + " sets"));
         details.addRow(4, label("Early exit", "subtle"), new Label(state.quickExit() ? "Available" : "Unavailable"));
-        details.addRow(5, label("Replay setting", "subtle"), new Label(state.replayOption() ? "Recorded · NX v1" : "Legacy"));
+        details.addRow(5, label("Replay setting", "subtle"), new Label(state.replaySettings()));
         details.addRow(6, label("Battle voice groups", "subtle"), new Label(Integer.toString(state.voiceGroups())));
         details.addRow(7, label("Added voice files", "subtle"), new Label(state.foundClips() + " / " + state.registeredClips()));
+        details.addRow(8, label("Map history", "subtle"), new Label(state.mapRecords() > 0
+                ? state.mapRecords() + " records per mode" : "Unknown"));
+        details.addRow(9, label("Paid upgrades", "subtle"), new Label(state.paidUpgrades()
+                ? "HP × 2 · Boost × 2" : "Unavailable"));
         summary.getChildren().add(details);
         for (String message : state.errors()) summary.getChildren().add(style(note(message), "error"));
         for (String message : state.warnings()) summary.getChildren().add(note(message));
         summary.getChildren().add(note("Reconnect after changing game files. Export checks the installation again."));
         var scroller = scroll(summary);
-        scroller.setPrefViewportHeight(Math.min(470, 380 + 32 * (state.errors().size() + state.warnings().size())));
+        scroller.setPrefViewportHeight(Math.min(510, 440 + 32 * (state.errors().size() + state.warnings().size())));
         dialog.getDialogPane().setContent(scroller);
         dialog.getDialogPane().getButtonTypes().add(OK);
         dialog.showAndWait();

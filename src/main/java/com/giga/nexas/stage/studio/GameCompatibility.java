@@ -1,9 +1,11 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.BatVoiceGrpParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.compiler.NightmareStages;
 import com.giga.nexas.stage.compiler.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
@@ -23,7 +25,7 @@ import java.util.List;
 /** Diagnose the selected installation without launching it. Never infer EXE capabilities from a PAC count. */
 public record GameCompatibility(int capacity, int units, int players, int stageLimit, boolean paged,
                                 boolean quickExit, boolean replayOption, int voiceGroups, int foundClips, int registeredClips,
-                                int radars, int radarMaps,
+                                int radars, int radarMaps, int mapRecords, boolean paidUpgrades,
                                 List<String> errors, List<String> warnings) {
     private static final int GRID = 0x492600, SECTION = 0x2c8, TEXT_DELTA = 0x400c00;
     private static final int LEGACY = BfeRoster.SHINDOU;
@@ -35,6 +37,11 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     }
 
     public boolean exportable() { return errors.isEmpty(); }
+    public String replaySettings() {
+        if (!replayOption) return "Legacy";
+        return paidUpgrades ? "NX v1 + v2 · Exit, HP and boost" : "NX v1 · Early exit";
+    }
+
     public String summary() {
         if (!errors.isEmpty()) return String.join(" · ", errors);
         return (warnings.isEmpty() ? "Compatible" : "Check installation") + " · " + units + " units · "
@@ -116,7 +123,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         if (!image.paged && image.capacity != 0) warnings.add("Legacy single-page selection");
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
         return new GameCompatibility(image.capacity, count, players, image.stageLimit, image.paged, plugin && image.quickExit,
-                plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps, errors, warnings);
+                plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps,
+                image.mapRecords(), plugin && image.upgrades(), errors, warnings);
     }
 
     static boolean isHellGate(int id) { return id == 506 || id == 507; }
@@ -223,7 +231,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                 if (!mod.contains(key + ".map") || !mod.contains(key + "_f.png") || !mod.contains("T_" + key + ".bmp"))
                     errors.add("Incomplete BFE map " + id);
             }
-            for (String file : List.of("BGM.dat", "NXBHE30.ogg", "NXBFHELL.ogg", "SurvivalMap.dat",
+            checkSoundtrack(mod, errors);
+            for (String file : List.of("SurvivalMap.dat",
                     "SurvivalMekaMain.dat", "SurvivalMekaZako.dat")) {
                 if (!mod.contains(file)) errors.add("Missing NIGHTMARE resource " + file);
             }
@@ -235,6 +244,28 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             }
         } catch (IOException | RuntimeException error) {
             errors.add("Unable to validate map statistics and installed campaign files");
+        }
+    }
+
+    // BGM.dat is the actual cue order. Probe only the new indexed entries and
+    // their archive names, without decoding music or touching optional SPM pages.
+    private static void checkSoundtrack(PacIndex mod, List<String> errors) {
+        try {
+            var rows = new DatParser().parse(mod.read("BGM.dat"), "BGM.dat", "windows-31j").getData();
+            if (rows.size() != NightmareStages.LAST_TRACK + 1) {
+                errors.add("Incomplete NIGHTMARE soundtrack table");
+                return;
+            }
+            var files = new java.util.HashSet<String>();
+            for (int i = NightmareStages.FIRST_BHE_TRACK; i <= NightmareStages.LAST_TRACK; i++) {
+                var name = (String) rows.get(i).get(0);
+                var prefix = i <= NightmareStages.LAST_BHE_TRACK ? "NXBHE" : "NXBF";
+                if (!name.startsWith(prefix) || !files.add(name) || !mod.contains(name + ".ogg")) {
+                    errors.add("Missing or repeated NIGHTMARE music at cue " + i);
+                }
+            }
+        } catch (IOException | RuntimeException error) {
+            errors.add("Cannot read NIGHTMARE music table");
         }
     }
 
