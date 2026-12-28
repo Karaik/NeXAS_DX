@@ -21,10 +21,10 @@ class NightmareStageLabelsTest {
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(150), true, 124));
         assertEquals("Default AI", StageInspector.cpuLabel(slot(150), false, 124));
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(80), true, 0));
-        for (int id : List.of(94, 100)) {
-            assertEquals("LIGHT  ·  Original AI", StageInspector.cpuLabel(slot(id), true, 8));
-            assertEquals("Default AI", StageInspector.cpuLabel(slot(id), true, 19));
+        for (int id : List.of(8, 24, 18, 19)) {
+            assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(94), true, id));
         }
+        assertEquals("LIGHT  ·  Original AI", StageInspector.cpuLabel(slot(100), true, 8));
         assertEquals("Default AI", StageInspector.cpuLabel(slot(100), true, 25));
     }
 
@@ -76,7 +76,8 @@ class NightmareStageLabelsTest {
         assertEquals("Nightmare", NameMode.EN.title(slot(80)));
         assertEquals("Another Nightmare", NameMode.EN.title(slot(94)));
         assertEquals("Nightmare Zero", NameMode.EN.title(slot(100)));
-        assertTrue(NameMode.EN.briefing(slot(94)).contains("Two Tranquilizers"));
+        assertTrue(NameMode.EN.briefing(slot(80)).contains("Two Tranquilizers"));
+        assertTrue(NameMode.EN.briefing(slot(94)).contains("Makoto, Shizuka"));
         assertTrue(NameMode.EN.briefing(slot(100)).contains("Yukie"));
         assertEquals("Taiji Crossfire", NameMode.EN.title(slot(110)));
         assertEquals("The Depths of Hell", NameMode.EN.title(slot(150)));

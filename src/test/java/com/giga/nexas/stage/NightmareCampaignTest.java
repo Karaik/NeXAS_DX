@@ -34,7 +34,8 @@ class NightmareCampaignTest {
         assertEquals(110, rows.get(67).bgm());
         assertEquals(506, rows.get(67).mapId());
         assertEquals(101, rows.get(67).level());
-        assertEquals(2, ids(rows.get(93)).stream().filter(i -> i == 18).count());
+        assertEquals(List.of(0, 26, 18, 19, 18), ids(rows.get(79)));
+        assertEquals(List.of(8, 24, 18, 19), ids(rows.get(93)));
         assertEquals(List.of(25, 16, 8, 22), ids(rows.get(99)));
         var compiler = new HellStageCompiler();
         assertEquals(List.of(), compiler.validateAppended(rows));
@@ -84,7 +85,7 @@ class NightmareCampaignTest {
         var roster = new HashSet<Integer>();
         for (var row : StageProject.nightmare().stages()) {
             assertTrue(NightmareStages.matches(row));
-            assertEquals(row.slot() != 94 && row.slot() != 100, NightmareStages.usesSpecialAi(row));
+            assertEquals(row.slot() != 100, NightmareStages.usesSpecialAi(row));
             var enemies = new java.util.ArrayList<>(row.opening());
             row.waves().forEach(wave -> enemies.addAll(wave.enemies()));
             for (var enemy : enemies) {

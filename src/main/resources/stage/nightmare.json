@@ -1702,7 +1702,8 @@
         { "mekaId": 0, "x": 50, "y": 50, "health": 600, "energy": 0 },
         { "mekaId": 26, "x": -50, "y": 50, "health": 700, "energy": 0 },
         { "mekaId": 18, "x": 75, "y": -50, "health": 720, "energy": 0 },
-        { "mekaId": 19, "x": -75, "y": -25, "health": 820, "energy": 0 }
+        { "mekaId": 19, "x": -75, "y": -25, "health": 820, "energy": 0 },
+        { "mekaId": 18, "x": 0, "y": -150, "health": 720, "energy": 0 }
       ],
       "waves": [],
       "enemyAttackPercent": 100
@@ -2011,8 +2012,7 @@
         { "mekaId": 8, "x": 50, "y": 50, "health": 650, "energy": 50 },
         { "mekaId": 24, "x": -50, "y": 50, "health": 700, "energy": 50 },
         { "mekaId": 18, "x": 75, "y": -50, "health": 900, "energy": 50 },
-        { "mekaId": 19, "x": -75, "y": -25, "health": 750, "energy": 50 },
-        { "mekaId": 18, "x": 0, "y": -150, "health": 900, "energy": 50 }
+        { "mekaId": 19, "x": -75, "y": -25, "health": 750, "energy": 50 }
       ],
       "waves": [],
       "enemyAttackPercent": 100

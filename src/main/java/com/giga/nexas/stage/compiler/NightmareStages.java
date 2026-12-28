@@ -51,7 +51,7 @@ public final class NightmareStages {
      * project with the same slot number continues to use ordinary profiles. */
     public static boolean usesSpecialAi(HellStage stage) {
         var template = STAGES.get(stage.slot());
-        if (DxNightmares.matches(stage)) return stage.slot() == 80;
+        if (DxNightmares.matches(stage)) return stage.slot() != 100;
         return template != null && template.title().equals(stage.title());
     }
 

@@ -209,7 +209,7 @@ final class StageInspector extends VBox {
     }
 
     static String cpuLabel(HellStage stage, boolean appended, int id) {
-        if (appended && DxNightmares.matches(stage) && stage.slot() != 80) {
+        if (appended && DxNightmares.matches(stage) && stage.slot() == 100) {
             return id == 8 ? "LIGHT  ·  Original AI" : "Default AI";
         }
         boolean custom = HellPilotAi.supports(id) || appended && NightmareStages.usesSpecialAi(stage)

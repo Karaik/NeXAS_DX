@@ -78,7 +78,7 @@
 77	十九番目の部隊	かつての部隊に電脳の悪夢が混ざる。最初の一機を見極めろ。	53,11,12,17,19/3,0,108/3,0,117	The Nineteenth Squad	Pick your first target carefully. Misaki and Bachelor will be along to fill the gap.
 78	支配された空	二つのノインツェーンが黒い空を従える。光の雨に気をつけろ。	2,19,19,10/2,0,108/2,0,117	Sora Under Siege	Two Neunzehns cover Sora with beams. Keep moving sideways until a firing lane opens.
 79	越境者たち	三人の客人に続くのは、さらに別の世界の四人だ。	68,24,25,26/2,0,123/2,0,124/2,0,125/2,0,126	Across the Divide	Shizuka, Yukie and Muramasa go first. Four more guests are waiting for their turn.
-80	悪夢	私……私、信じてる……。@nあなたなら、きっとこの悪夢を終わらせられるって……。	70,0,26,18,19	Nightmare	Slip past Kou and Muramasa before Tranquilizer and Neunzehn can pin you down.
+80	悪夢	私……私、信じてる……。@nあなたなら、きっとこの悪夢を終わらせられるって……。	70,0,26,18,19,18	Nightmare	Two Tranquilizers cover Kou, Muramasa and Neunzehn. Break their crossfire.
 81	暁に消える足音	夜明けの市街を駆け抜け、包囲を仕掛ける機動部隊を倒せ。	42,12,13,109,106/3,0,105/3,0,110	Footsteps at Dawn	Take the fast units one at a time. Leave a way out as the next two rush in.
 82	屑鉄広場の掃討戦２	力任せに倒すと、後続の重機が一斉に詰めてくる。	2,50,54,91,4/3,0,115/3,0,14/3,0,112/3,0,18	Scrapyard Sweep II	Thin out the first group before the heavy units arrive. Keep an exit clear.
 83	新旧パートナー	ノイとクリスが前衛に立つ。援軍は打撃を得意とする二人だ。	9,21,22,103,104/3,0,114/3,0,119	Partners Old and New	Noi and Chris take the front. Keep space to dodge when Tooru and Ayane arrive.
@@ -92,7 +92,7 @@
 91	連破記録への挑戦	機動力を維持したまま八機を落とせ。足を止めれば狙い撃ちだ。	18,2,13,6,103/3,0,104/3,0,105/3,0,106/3,0,107	Eight in a Row	Stay mobile through all eight opponents. A long pause gives the next attacker a clear shot.
 92	新フェンリル演習	フェンリルの陣形を越え、ふたりの援軍を迎え撃て。	16,0,3,15,13/3,0,14/3,0,113/3,0,114	Fenrir's New Drill	Punch through the Fenrir line and turn to meet the reserves before they surround you.
 93	大乱戦・境界線	二つの世界のヒロインが激突。背後の動きに気をつけろ。	24,3,6,8,9/3,0,119/3,0,120/3,0,107/3,0,108	Battle on the Border	Four pilots from each world join the fray. Check behind you whenever a new one arrives.
-94	悪夢アナザーバージョン	悪夢とはまた違った悪夢。@n貴方にこの悪夢を終わらせることができるのでしょうか？	48,8,24,18,19,18	Another Nightmare	Two Tranquilizers cover the chapel. Break their crossfire before taking on Neunzehn.
+94	悪夢アナザーバージョン	悪夢とはまた違った悪夢。@n貴方にこの悪夢を終わらせることができるのでしょうか？	48,8,24,18,19	Another Nightmare	Makoto, Shizuka, Tranquilizer and Neunzehn defend the chapel with more aggressive tactics.
 95	跳ね返る弾幕	光学機の十字砲火。磁場に足を取られれば逃げ道がなくなる。	37,50,50,54,124/3,0,91/3,0,18	Ricochet	Shake off the first barrage. Leave yourself a way around the gravity field when it appears.
 96	父と子の悪夢	父と子の再会に決着を。距離が開くと砲撃が止まらない。	26,15,21,0,111/3,0,113/3,0,112	A Father's Nightmare	Keep Kou and Eiji close together. Give them room and the artillery takes over.
 97	迂回路の封鎖	遠回りさえ許されない。動きを止める兵器を先に排除せよ。	15,91,18,112,117/3,0,109/3,0,111	No Way Around	The detour is blocked. Disable the gravity gun before it closes your last escape route.

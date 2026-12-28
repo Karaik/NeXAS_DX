@@ -4,7 +4,7 @@ import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.Bin.Instruction;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
-import com.giga.nexas.stage.ai.NightmareAi;
+import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 
 import java.io.IOException;
@@ -37,14 +37,14 @@ public final class DxNightmares {
                     new HellStage(80, "悪夢", "私……私、信じてる……。@nあなたなら、きっとこの悪夢を終わらせられるって……。",
                             101, 70, 2208, 2384, METAPHOR, 80, List.of(
                             new Enemy(0, 50, 50, 600, 0), new Enemy(26, -50, 50, 700, 0),
-                            new Enemy(TRANQUILIZER, 75, -50, 720, 0), new Enemy(19, -75, -25, 820, 0)), List.of())),
+                            new Enemy(TRANQUILIZER, 75, -50, 720, 0), new Enemy(19, -75, -25, 820, 0),
+                            new Enemy(TRANQUILIZER, 0, -150, 720, 0)), List.of())),
             94, new Source("Hell712：悪夢_02.bin",
                     "dfadbcbc779ea416c76ee18ee4e591215179a95028ae099028eb54fb68f1938a",
                     new HellStage(94, "悪夢アナザーバージョン", "悪夢とはまた違った悪夢。@n貴方にこの悪夢を終わらせることができるのでしょうか？",
                             101, 48, 1510, 2100, METAPHOR, 0, List.of(
                             new Enemy(8, 50, 50, 650, 50), new Enemy(24, -50, 50, 700, 50),
-                            new Enemy(TRANQUILIZER, 75, -50, 900, 50), new Enemy(19, -75, -25, 750, 50),
-                            new Enemy(TRANQUILIZER, 0, -150, 900, 50)), List.of())),
+                            new Enemy(TRANQUILIZER, 75, -50, 900, 50), new Enemy(19, -75, -25, 750, 50)), List.of())),
             100, new Source("Hell801：悪夢_03.bin",
                     "ec51ebba55b7ac8c18fd4644e2435d72aca0b308e3eb4cf2ab9f24b95927e953",
                     new HellStage(100, "悪夢・ゼロ", "私の悪夢はあの日からずっと続いているわ……。@n今度の悪夢はいったいいつ終わるのかしら？",
@@ -81,7 +81,7 @@ public final class DxNightmares {
         copy.set(19, -1);
         copy.set(1, stage.level());
         copy.set(22, stage.description());
-        if (stage.slot() == 94) copy.set(13, 2);    // Third displayed enemy type is Tranquilizer.
+        if (stage.slot() == 80) copy.set(13, 2);    // Third displayed enemy type is Tranquilizer.
         if (stage.slot() == 100) copy.set(6, YUKIE); // Kou is fourth in the menu but first in combat.
         return copy;
     }
@@ -102,8 +102,16 @@ public final class DxNightmares {
         var original = new BinParser().parse(bytes, source.name(), HellStageRules.CHARSET.name());
         var code = original.getInstructions();
         switch (stage.slot()) {
-            case 80 -> aggressiveProfiles(code, stage.opening());
-            case 94 -> secondTranquilizer(code, stage.opening().get(4));
+            case 80 -> {
+                var select = aggressiveProfiles(code, stage, 74, 9, 25, 41, 57);
+                secondTranquilizer(code, stage.opening().get(4), select);
+            }
+            case 94 -> {
+                // In the chapel, change only the four AI profiles. Keep every
+                // original buff, energy value, landing, camera and music cue.
+                var select = aggressiveProfiles(code, stage, 64, 6, 19, 34, 49);
+                code.addAll(302, select); // after player energy and before enemy HP
+            }
             case 100 -> {
                 // Three references, all to enemy slot 1. Leave player -1, all
                 // 48 modifiers, Makoto's LIGHT table and the other units alone.
@@ -125,14 +133,26 @@ public final class DxNightmares {
         return original;
     }
 
-    private static void aggressiveProfiles(List<Instruction> code, List<Enemy> enemies) throws IOException {
+    private static List<Instruction> aggressiveProfiles(List<Instruction> code, HellStage stage,
+                                                        int eraseDelta, int... loadPcs) throws IOException {
+        // LoadMek and EraseMek are per distinct model. SetMekAi is per deployed
+        // slot, so both Tranquilizers use the same resource and each gets an AI.
+        var roster = HellScriptEmitter.roster(stage);
+        if (roster.size() != loadPcs.length) throw new IOException("Unexpected Nightmare roster");
+        int index = 0;
+        for (int id : roster.keySet()) {
+            int profile = NightmareRoster.profile(id);
+            if (profile <= 0) throw new IOException("Missing HELL_EX for " + id);
+            // Makoto loads LIGHT (literal 1). The other stock scripts encode
+            // the default as 1 * -1. Replace just the signed factor there.
+            int expected = id == 8 ? 1 : -1;
+            int pc = loadPcs[index++];
+            replace(code, pc, expected, profile);
+            replace(code, pc + eraseDelta, expected, profile);
+        }
         var select = new ArrayList<Instruction>();
-        for (int i = 0; i < enemies.size(); i++) {
-            int profile = NightmareAi.profileIndex(enemies.get(i).mekaId());
-            // The original encodes each third argument as (1 * -1). Only
-            // substitute its signed factor, preserving the four voice arguments.
-            replace(code, 9 + 16 * i, -1, profile);  // bank 1000 · LoadMek
-            replace(code, 83 + 16 * i, -1, profile); // bank 1003 · EraseMek
+        for (int i = 0; i < stage.opening().size(); i++) {
+            int profile = NightmareRoster.profile(stage.opening().get(i).mekaId());
             select.add(instruction(MARKER, 0));
             select.add(instruction(VAL, i + 1));
             select.add(instruction(PARAM, 0));
@@ -141,22 +161,23 @@ public final class DxNightmares {
             select.add(instruction(CALL, (2 << 16) | SetMekAi.code));
             select.add(instruction(MARKER, 0));
         }
-        code.addAll(329, select); // bank 1002, after the player's energy and before the first enemy HP.
+        return select;
     }
 
-    private static void secondTranquilizer(List<Instruction> code, Enemy extra) throws IOException {
-        // Clone the original slot 3 calls, inserting from the back so all
-        // source PCs remain valid. One shared LoadMek/EraseMek pair suffices.
-        var landing = copyToFifthSlot(code, 882, 895);
-        var setup = copyToFifthSlot(code, 500, 595); // health, energy and all nine modifiers
-        var deploy = copyToFifthSlot(code, 230, 259);
-        // Preserve the original x + dx, y - dy expressions. (1510, 1950) is
-        // a clear tile behind the original formation on mapDOMINION_L02.
-        replace(deploy, 12, 75, extra.x());
-        replace(deploy, 19, 50, -extra.y());
-        code.addAll(908, landing);
-        code.addAll(690, setup);
-        code.addAll(288, deploy);
+    private static void secondTranquilizer(List<Instruction> code, Enemy extra,
+                                          List<Instruction> select) throws IOException {
+        // Hell352 uses a line-number instruction after each opening marker.
+        // Clone slot 3's deployment, 720 HP parameter and landing in descending
+        // PC order. The new unit is on the clear rear tile (2208, 2234).
+        var landing = copyToFifthSlot(code, 570, 584);
+        var health = copyToFifthSlot(code, 345, 353);
+        var deploy = copyToFifthSlot(code, 253, 283);
+        replace(deploy, 13, 75, extra.x());
+        replace(deploy, 20, 50, -extra.y());
+        code.addAll(598, landing);
+        code.addAll(361, health);
+        code.addAll(329, select);
+        code.addAll(313, deploy);
     }
 
     private static List<Instruction> copyToFifthSlot(List<Instruction> code, int from, int to) throws IOException {
@@ -167,12 +188,8 @@ public final class DxNightmares {
             ins.setOpcodeNum(original.getOpcodeNum());
             ins.setOperandNum(original.getOperandNum());
             copy.add(ins);
-            // Only the first argument after the opening marker is a slot.
-            // Attribute index 3 in SetMekBuff is not a unit reference.
-            if (ins.getOpcodeNum() == VAL.code && code.get(pc - 1).getOpcodeNum() == MARKER.code) {
-                replace(copy, copy.size() - 1, 3, 5);
-            }
         }
+        replace(copy, 2, 3, 5);
         return copy;
     }
 

@@ -4,7 +4,7 @@ import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
-import com.giga.nexas.stage.ai.NightmareAi;
+import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,7 +43,7 @@ class DxNightmaresTest {
             var stock = menu.getData().get(slot - 1);
             var expected = new ArrayList<>(stock);
             expected.set(19, -1);
-            if (slot == 94) expected.set(13, 2);
+            if (slot == 80) expected.set(13, 2);
             if (slot == 100) expected.set(6, 25);
             assertEquals(expected, DxNightmares.menu(stage, stock));
             assertEquals(stock.get(0), stage.title());
@@ -105,49 +105,74 @@ class DxNightmaresTest {
                 assertEquals(List.of(i + 1, enemy.health()), calls(restored, SetMekHealthHellDefault).get(i));
             }
             assertEquals(calls(restored, LoadMek), calls(restored, EraseMek));
-            if (slot != 80) assertTrue(calls(restored, SetMekAi).isEmpty());
+            if (slot == 100) assertTrue(calls(restored, SetMekAi).isEmpty());
         }
     }
 
     @Test
-    void stage180SelectsOnlyTheFourAppendedProfiles() throws Exception {
+    void stage180ReusesOneResourceForBothTranquilizers() throws Exception {
         var stage = DxNightmares.stage(80);
+        var source = script(BASE.resolve("bin/Hell352：悪夢.bin"));
         var mirror = DxNightmares.emit(BASE, stage);
-        assertEquals(List.of(0, 26, 18, 19), stage.opening().stream().map(Enemy::mekaId).toList());
-        var loads = calls(mirror, LoadMek);
-        var ais = calls(mirror, SetMekAi);
-        assertEquals(4, loads.size());
-        assertEquals(4, ais.size());
-        for (int i = 0; i < 4; i++) {
-            int id = stage.opening().get(i).mekaId();
-            int profile = NightmareAi.profileIndex(id);
-            assertEquals(List.of(id, 127, profile, -1), loads.get(i));
-            assertEquals(List.of(i + 1, profile), ais.get(i));
+        assertEquals(List.of(0, 26, 18, 19, 18), stage.opening().stream().map(Enemy::mekaId).toList());
+        assertProfiles(mirror, stage);
+        assertEquals(List.of(5, 2, 18, 10, 2208, 2234, 3000, 0), calls(mirror, InitDeployMek).get(5));
+        assertEquals(List.of(5, 720), calls(mirror, SetMekHealthHellDefault).get(4));
+        for (var type : List.of(InitDeployMek, SetMekHealthHellDefault, SetMekLandingMotion)) {
+            var old = calls(source, type);
+            var now = calls(mirror, type);
+            assertEquals(old, now.stream().filter(args -> args.get(0) != 5).toList());
+            assertEquals(1, now.stream().filter(args -> args.get(0) == 5).count());
+            if (type != InitDeployMek) {
+                assertEquals(old.stream().filter(args -> args.get(0) == 3).map(args -> args.subList(1, args.size())).toList(),
+                        now.stream().filter(args -> args.get(0) == 5).map(args -> args.subList(1, args.size())).toList());
+            }
         }
         assertEquals(List.of(List.of(0, 80)), calls(mirror, SetMekEnergy));
         assertTrue(calls(mirror, SetMekBuff).isEmpty());
     }
 
     @Test
-    void stage194AddsOneTranquilizerWithoutChangingTheOriginalFour() throws Exception {
+    void stage194ChangesOnlyProfilesIncludingMakotosLight() throws Exception {
+        var stage = DxNightmares.stage(94);
         var source = script(BASE.resolve("bin/Hell712：悪夢_02.bin"));
-        var mirror = DxNightmares.emit(BASE, DxNightmares.stage(94));
-        assertEquals(calls(source, LoadMek), calls(mirror, LoadMek));
-        assertEquals(List.of(8, 127, 1, -1), calls(mirror, LoadMek).get(0));
-        assertEquals(List.of(5, 2, 18, 10, 1510, 1950, 3000, 0), calls(mirror, InitDeployMek).get(5));
-        assertEquals(List.of(5, 900), calls(mirror, SetMekHealthHellDefault).get(4));
+        var mirror = DxNightmares.emit(BASE, stage);
+        assertEquals(List.of(8, 24, 18, 19), stage.opening().stream().map(Enemy::mekaId).toList());
+        assertProfiles(mirror, stage);
+        assertEquals(List.of(8, 127, 1, -1), calls(source, LoadMek).get(0));
+        assertEquals(36, calls(mirror, SetMekBuff).size());
         for (var type : List.of(InitDeployMek, SetMekHealthHellDefault, SetMekEnergy, SetMekBuff, SetMekLandingMotion)) {
-            var old = calls(source, type);
-            var now = calls(mirror, type);
-            assertEquals(old, now.stream().filter(args -> args.get(0) != 5).toList());
-            assertEquals(old.stream().filter(args -> args.get(0) == 3).count(),
-                    now.stream().filter(args -> args.get(0) == 5).count());
-            if (type != InitDeployMek) {
-                assertEquals(old.stream().filter(args -> args.get(0) == 3).map(args -> args.subList(1, args.size())).toList(),
-                        now.stream().filter(args -> args.get(0) == 5).map(args -> args.subList(1, args.size())).toList());
-            }
+            assertEquals(calls(source, type), calls(mirror, type));
         }
-        assertEquals(45, calls(mirror, SetMekBuff).size());
+        // Apart from four SetMekAi calls and renumbered markers, exactly the
+        // eight profile operands in the two resource banks are different.
+        var old = source.getInstructions();
+        var now = new ArrayList<>(mirror.getInstructions());
+        now.subList(302, 302 + 4 * 7).clear();
+        assertEquals(old.size(), now.size());
+        var changed = new ArrayList<Integer>();
+        for (int pc = 0; pc < old.size(); pc++) {
+            var a = old.get(pc);
+            var b = now.get(pc);
+            assertEquals(a.getOpcodeNum(), b.getOpcodeNum());
+            if (a.getOpcodeNum() != MARKER.code && !java.util.Objects.equals(a.getOperandNum(), b.getOperandNum())) changed.add(pc);
+        }
+        assertEquals(List.of(6, 19, 34, 49, 70, 83, 98, 113), changed);
+    }
+
+    private static void assertProfiles(Bin mirror, HellStage stage) {
+        var ids = stage.opening().stream().map(Enemy::mekaId).distinct().toList();
+        assertEquals(4, ids.size());
+        var expected = ids.stream().map(id -> List.of(id, 127, NightmareRoster.profile(id), -1)).toList();
+        assertEquals(expected, calls(mirror, LoadMek));
+        assertEquals(expected, calls(mirror, EraseMek));
+        var selected = calls(mirror, SetMekAi);
+        assertEquals(stage.opening().size(), selected.size());
+        for (int i = 0; i < selected.size(); i++) {
+            int profile = NightmareRoster.profile(stage.opening().get(i).mekaId());
+            assertTrue(profile > 0);
+            assertEquals(List.of(i + 1, profile), selected.get(i));
+        }
     }
 
     @Test
