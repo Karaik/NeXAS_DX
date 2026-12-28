@@ -62,6 +62,14 @@ class Progress:
             what = "first status" if self.last is None else "progress"
             raise TimeoutError("Preview missing " + what + " within the host deadline")
 
+    def begin_load(self, now):
+        # A native confirmation may arrive between two periodic input reports.
+        # Anchor the allowance to the last real sample. Repeating events cannot
+        # renew it, revive an expired session or delay the desktop monitor.
+        self.check(now)
+        if self.last is not None:
+            self.deadline = self.last + self.FIRST
+
     def status(self, now, samples, *, loading=False):
         # Check *before* accepting a late report, also when the host missed a scheduling slice.
         self.check(now)
@@ -147,6 +155,10 @@ class _ExtendedLimits(ctypes.Structure):
     _fields_ = [("basic", _JobLimits), ("ioCounters", ctypes.c_uint64 * 6),
                 ("processLimit", ctypes.c_size_t), ("jobLimit", ctypes.c_size_t),
                 ("peakProcess", ctypes.c_size_t), ("peakJob", ctypes.c_size_t)]
+
+
+_LOAD_PHASES = frozenset(("hell_wait_battle", "stage_return", "entering_training", "template_actor_wait",
+                          "survival_enter", "exit_replay_playing"))
 
 
 class PreviewBudget:
@@ -267,10 +279,14 @@ class PreviewBudget:
             # During synchronous resource loads, DX stops polling input while
             # switching menus. Do not relax the independent desktop watchdog.
             loading = self.allow_load_gap and (
-                event.get("uiState") == 32 or event.get("stage") in
-                ("hell_wait_battle", "stage_return", "entering_training", "template_actor_wait"))
+                event.get("uiState") == 32 or event.get("stage") in _LOAD_PHASES)
             self.progress.status(time.monotonic(), event.get("foregroundSamples"), loading=loading)
             self.max_loop = max(self.max_loop, event.get("renderedLoopCount", 0))
+        elif self.allow_load_gap and not self.completed and (
+                kind == "background_load" or
+                kind == "background_hell_stage" and event.get("stage") in _LOAD_PHASES or
+                kind == "background_stage_load" and event.get("loaded") and event.get("entry") in (1000, 1003)):
+            self.progress.begin_load(time.monotonic())
         elif kind == "background_complete":
             self.progress.check(time.monotonic())
             self.completed = True

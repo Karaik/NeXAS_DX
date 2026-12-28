@@ -50,6 +50,37 @@ class MenuProgressTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             desktop.check(1)
 
+    def test_stage_load_starts_inside_a_periodic_poll_and_never_renews_itself(self):
+        budget = PreviewBudget()
+        budget.allow_load_gap = budget.started = True
+        budget.progress = Progress(0)
+        budget.progress.status(1, 448)
+        def observe(t, **event):
+            with patch.object(time, "monotonic", return_value=t):
+                budget.observe(event)
+        observe(1.40, type="background_hell_stage", stage="hell_stage_focus")
+        self.assertEqual(5, budget.progress.deadline)
+        observe(1.40, type="background_hell_stage", stage="hell_wait_battle")
+        observe(2, type="background_stage_load", entry=1000, loaded=True)
+        observe(9, type="background_stage_load", entry=1000, loaded=True)
+        self.assertEqual(11, budget.progress.deadline)
+        observe(9.2, type="background_status", stage="stage_battle", foregroundSamples=450)
+        self.assertEqual(13.2, budget.progress.deadline)
+        with self.assertRaises(TimeoutError):
+            observe(13.2, type="background_hell_stage", stage="stage_return")
+
+    def test_preview_and_unrelated_events_cannot_extend_the_deadline(self):
+        budget = PreviewBudget()
+        budget.started = True
+        budget.progress = Progress(0)
+        budget.progress.status(1, 1)
+        with patch.object(time, "monotonic", return_value=2):
+            budget.observe(dict(type="background_hell_stage", stage="hell_wait_battle"))
+            budget.allow_load_gap = True
+            budget.observe(dict(type="background_stage_load", entry=1000, loaded=False))
+            budget.observe(dict(type="background_audio_buffer"))
+        self.assertEqual(5, budget.progress.deadline)
+
     def test_a_long_native_weapon_can_remain_healthy(self):
         progress = Progress(1)
         for i in range(120):
