@@ -1,0 +1,195 @@
+{
+  "scope": "Four consecutive private game starts, initial purchases in the native Plug-In menu, read-back and two toggle combinations. No changes to the user save.",
+  "exe": "512662956a194f9746ede962b5457d2f02e1adf75f56541de34ac01a9e0181fa",
+  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+  "prices": [
+    500,
+    1000,
+    500,
+    1000
+  ],
+  "cases": [
+    {
+      "mode": "all",
+      "case": "frida-background-upgrade-nx4-shop-01-all",
+      "manifest": "ac9d8ef0629e3f36913a45800a835e0ce6abab2314595ddce9f9fa736592df8c",
+      "mask": 15,
+      "purchased": [
+        307,
+        308,
+        309,
+        310
+      ],
+      "changed": [
+        307,
+        308,
+        309,
+        310
+      ],
+      "cost": 3000,
+      "hp": 4000,
+      "boosters": 6,
+      "diskMatches": true,
+      "foreground": 0,
+      "muted": 189,
+      "exitCode": 0,
+      "privateSave": true,
+      "originalSaveUnchanged": true
+    },
+    {
+      "mode": "readback",
+      "case": "frida-background-upgrade-nx4-shop-01-readback",
+      "manifest": "01f617ce3a54b8a628ec8672ca76be5923ed529542e25fc405255c265793068c",
+      "mask": 15,
+      "purchased": [],
+      "changed": [],
+      "cost": 0,
+      "hp": 4000,
+      "boosters": 6,
+      "diskMatches": true,
+      "foreground": 0,
+      "muted": 87,
+      "exitCode": 0,
+      "privateSave": true,
+      "originalSaveUnchanged": true
+    },
+    {
+      "mode": "half",
+      "case": "frida-background-upgrade-nx4-shop-01-half",
+      "manifest": "e042ddf9698b2675a09c2db33f79482d7abb5d8b3937ba432be2edc3e62eae07",
+      "mask": 5,
+      "purchased": [],
+      "changed": [
+        308,
+        310
+      ],
+      "cost": 0,
+      "hp": 3000,
+      "boosters": 5,
+      "diskMatches": true,
+      "foreground": 0,
+      "muted": 113,
+      "exitCode": 0,
+      "privateSave": true,
+      "originalSaveUnchanged": true
+    },
+    {
+      "mode": "off",
+      "case": "frida-background-upgrade-nx4-shop-01-off",
+      "manifest": "fdefa7fd32867115f9fcbe8ffa882665f53c2c110ca2631b2f645802be04f740",
+      "mask": 0,
+      "purchased": [],
+      "changed": [
+        307,
+        309
+      ],
+      "cost": 0,
+      "hp": 2000,
+      "boosters": 4,
+      "diskMatches": true,
+      "foreground": 0,
+      "muted": 120,
+      "exitCode": 0,
+      "privateSave": true,
+      "originalSaveUnchanged": true
+    }
+  ],
+  "earlierPilot": {
+    "scope": "Pre-campaign, 372-record map build. These four isolated menu runs validated buying, persistence and toggles. The map statistics allocation was subsequently enlarged. No player saves were installed or uploaded.",
+    "exe": "b1db87301213235267e81ff799756e14dc11980cbd0f5b38cc510a3de18d6fdc",
+    "mod05": "f2b1b616b31d4b106f9a91f42c3992b903547b8e09a87fa0accad7fbc9e1e553",
+    "prices": [
+      500,
+      1000,
+      500,
+      1000
+    ],
+    "cases": [
+      {
+        "mode": "all",
+        "case": "frida-background-upgrade-nx2-buy-02-all",
+        "manifest": "d25044d30e834c75581dd92549a8e4d61b2a9b6a50b0607c2a1bb5379ee329cf",
+        "mask": 15,
+        "purchased": [
+          307,
+          308,
+          309,
+          310
+        ],
+        "changed": [
+          307,
+          308,
+          309,
+          310
+        ],
+        "cost": 3000,
+        "hp": 4000,
+        "boosters": 6,
+        "diskMatches": true,
+        "foreground": 0,
+        "muted": 210,
+        "exitCode": 0,
+        "privateSave": true,
+        "originalSaveUnchanged": true
+      },
+      {
+        "mode": "readback",
+        "case": "frida-background-upgrade-nx2-buy-02-readback",
+        "manifest": "32f872d5d2ec863112acc88060def3f16ee7df1ed219170c19b882c46cb3af07",
+        "mask": 15,
+        "purchased": [],
+        "changed": [],
+        "cost": 0,
+        "hp": 4000,
+        "boosters": 6,
+        "diskMatches": true,
+        "foreground": 0,
+        "muted": 109,
+        "exitCode": 0,
+        "privateSave": true,
+        "originalSaveUnchanged": true
+      },
+      {
+        "mode": "half",
+        "case": "frida-background-upgrade-nx2-buy-02-half",
+        "manifest": "ac29c68bbf7fb09d6aa502a274deb11516f7f5a741c9a323639b8bda4aa923bd",
+        "mask": 5,
+        "purchased": [],
+        "changed": [
+          308,
+          310
+        ],
+        "cost": 0,
+        "hp": 3000,
+        "boosters": 5,
+        "diskMatches": true,
+        "foreground": 0,
+        "muted": 132,
+        "exitCode": 0,
+        "privateSave": true,
+        "originalSaveUnchanged": true
+      },
+      {
+        "mode": "off",
+        "case": "frida-background-upgrade-nx2-buy-02-off",
+        "manifest": "7851c5575a070512e0945d05d5f4d85e63f069e3f95104fb2745750d7e504ed5",
+        "mask": 0,
+        "purchased": [],
+        "changed": [
+          307,
+          309
+        ],
+        "cost": 0,
+        "hp": 2000,
+        "boosters": 4,
+        "diskMatches": true,
+        "foreground": 0,
+        "muted": 126,
+        "exitCode": 0,
+        "privateSave": true,
+        "originalSaveUnchanged": true
+      }
+    ],
+    "earlierAttempt": "The first observer inspected a one-byte menu-mode flag as a DWORD. It stopped before purchasing. The corrected observer validated the live game flag, normal menu bank and coin debit in a new run."
+  }
+}
