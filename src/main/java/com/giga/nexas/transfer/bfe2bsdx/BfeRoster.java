@@ -59,6 +59,9 @@ public final class BfeRoster {
         }
         int visible = before == TOORU ? VANILLA_PLAYERS : VANILLA_PLAYERS + before - VANILLA_COUNT;
         byte[] expanded = RosterGrid.expand(output, visible, VANILLA_PLAYERS + after - VANILLA_COUNT);
-        return after == CAPACITY ? HellRuntime.install(expanded) : expanded;
+        if (after != CAPACITY) return expanded;
+        byte[] mod = HellRuntime.install(expanded);
+        ModGameIcon.install(mod);
+        return mod;
     }
 }
