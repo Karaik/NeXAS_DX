@@ -70,6 +70,13 @@ def verify_campaign(patch, exe):
     from hell import map_rows
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
     from bfe_hell_map import MAPS, BGM_ROWS
+    # Only the single shared Meteor Arrow atlas name changes. Do not
+    # reject unrelated, historically unused SPM image references.
+    source_spm = (STOCK.parent / 'spm/sora_black.spm').read_bytes()
+    stale = b'sora_032_0002.png\0'
+    expected_spm = source_spm.replace(stale, b'sora_033_0001.png\0')
+    require(source_spm.count(stale) == 1 and patch.read('sora_black.spm') == expected_spm,
+            'Black Sora Meteor Arrow atlas differs from the verified DX patch')
     raw = patch.read('bgm.dat')
     base = (STOCK / 'BGM.dat').read_bytes()
     source = list(music_rows((BHE / 'bgm.dat').read_bytes()))

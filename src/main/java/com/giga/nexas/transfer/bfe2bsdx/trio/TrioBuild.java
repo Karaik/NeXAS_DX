@@ -143,6 +143,7 @@ public final class TrioBuild {
         }
         if (batch == Batch.NEKO) {
             installCampaignInputs(root.resolveSibling("nightmare-input"), assets);
+            BlackSoraSprite.install(assets);
             QuickExitPlugin.install(assets);
             MenuOutlines.install(baseline, assets);
             WeaponGuide.install(assets);
