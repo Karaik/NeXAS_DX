@@ -54,6 +54,32 @@ function survivalWave(index) {
   return {floor:index+1,mapId:row.readS32(),bgm:row.add(4).readS32(),
     generated:Array.from({length},(_,i)=>Array.from({length:5},(_,k)=>a.add(i*20+4*k).readS32()))};
 }
+// The menu may generate more floors than are currently unlocked. Record
+// at most one 492-map rotation. These are generated lineups, not claims
+// that the corresponding battles have all been played through.
+function survivalRotation() {
+  const start=bgPointer(0x8760A4),end=bgPointer(0x8760A8);
+  const total=end.sub(start).toInt32()/32;
+  survivalAssert(!start.isNull()&&Number.isInteger(total)&&total>=6,'Invalid Survival rotation');
+  const maps=[],firstSeen={},incomplete=[];
+  const floors=Math.min(total,492*5);
+  for(let n=0;n<floors;n++) {
+    const row=start.add(32*n),map=row.readS32();
+    if(n%5===0) maps.push(map);
+    else if(maps[maps.length-1]!==map) incomplete.push(n+1);
+    const a=row.add(20).readPointer(),b=row.add(24).readPointer();
+    const count=b.sub(a).toInt32()/20;
+    if(a.isNull()||!Number.isInteger(count)||count<=0||count>64) {
+      incomplete.push(n+1);
+      continue;
+    }
+    for(let i=0;i<count;i++) {
+      const actor=a.add(20*i).readS32();
+      if(actor>=103&&actor<=126&&firstSeen[actor]===undefined) firstSeen[actor]=n+1;
+    }
+  }
+  return {total,floors,maps,firstSeen,incomplete};
+}
 function survivalSelectFloor(sys,now) {
   const menu=bgPointer(0xBE8598);
   if(!bgHellMenuIs(0x8000000000)||menu.isNull()||bgU32(0x879A10)!==64) return;
@@ -76,7 +102,7 @@ function survivalSelectFloor(sys,now) {
   const button=bgTemplateButton(command);
   if(button.isNull()||button.add(536).readS32()!==6||!bgButtonAvailable(command)) return;
   const generated=survivalWave(5);
-  bgEmit('survival_floor',{...generated,page,command,highest});
+  bgEmit('survival_floor',{...generated,page,command,highest,rotation:survivalRotation()});
   survivalAssert(generated.mapId===373&&generated.generated.length===1&&generated.generated[0][0]===103,
     'The game did not load the expected new floor 6');
   bgHellFocus(sys,command,'survival_floor_focus',now);

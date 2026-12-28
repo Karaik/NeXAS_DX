@@ -119,7 +119,12 @@ def report(case):
     require([e for e in events if e.get('type') == 'background_complete'] == [bg]
             and bg.get('survival') == {k: v for k, v in result.items() if k != 'type'}, 'Changed Survival result')
     scene = next(e for e in events if e.get('type') == 'survival_initial')
-    print(json.dumps(dict(case=case.name, players=plan['players'], scene=scene, result=result,
+    rotation = next(e for e in events if e.get('type') == 'survival_floor').get('rotation')
+    if rotation is not None:
+        require(not rotation['incomplete'] and len(rotation['maps']) == (rotation['floors'] + 4) // 5,
+                'Incomplete Survival rotation readback')
+        require(set(map(int, rotation['firstSeen'])) <= set(PLAYERS), 'Unexpected added Survival pilot')
+    print(json.dumps(dict(case=case.name, players=plan['players'], scene=scene, result=result, rotation=rotation,
                           resourceBudget=budget, muted=bg['mutedPlays'], foreground=bg['ownForegroundSamples'])))
     return 0
 

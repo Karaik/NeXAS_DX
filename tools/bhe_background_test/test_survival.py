@@ -47,6 +47,32 @@ assert.throws(()=>survivalScene(1,5,373,126,126,[{meka:18,team:2}]));
         self.assertNotIn('.writeS32(', script)
         self.assertNotIn('.writePointer(', script)
 
+    def test_rotation_distinguishes_generated_lineups_from_played_floors(self):
+        script = Path(__file__).with_name('survival.js').read_text(encoding='utf-8')
+        check = """
+const assert=require('node:assert/strict');
+const data=new Int32Array(500);
+function addr(n) {
+  return {n,isNull:()=>n===0,add:k=>addr(n+k),sub:p=>({toInt32:()=>n-p.n}),
+    readS32:()=>data[n/4],readPointer:()=>addr(data[n/4])};
+}
+function bgPointer(site) { return addr(site===0x8760A4?32:32+32*10); }
+for(let i=0;i<10;i++) {
+  const row=8+i*8;
+  data[row]=i<5?10:373;
+  data[row+5]=400+20*i;
+  data[row+6]=420+20*i;
+  data[100+5*i]=[65,65,65,77,77,103,103,126,126,104][i];
+}
+assert.deepEqual(survivalRotation(),{total:10,floors:10,maps:[10,373],
+  firstSeen:{103:6,126:8,104:10},incomplete:[]});
+data[8+8]=509;
+data[8+8*7+6]+=1;
+assert.deepEqual(survivalRotation().incomplete,[2,8]);
+"""
+        result = subprocess.run(['node', '-'], input=script + check, text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_published_controller_uses_survival_not_the_hell_route(self):
         exe = survival.GAME / 'BaldrSky.exe'
         if not exe.is_file():
