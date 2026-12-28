@@ -33,15 +33,17 @@ def requests():
             for i, (a, w) in enumerate(MOVES, 1)]
 
 
-def trials():
+def trials(extended=False):
     result = []
     for template, ((actor, weapon), walks) in enumerate(MOVES.items(), 1):
         for walk in walks:
+            if extended and (walk or (actor, weapon) not in ((121, 12), (122, 13))):
+                continue
             fire = max(62, 18 + walk)
             inputs = [[6, 6 + walk, ["left"]]] if walk else []
             inputs.append([fire, fire + 4, ["A", "B"]])
             result.append(dict(round=len(result) + 1, actor=actor, weapon=weapon, template=template,
-                               walk=walk, fire=fire, inputs=inputs))
+                               walk=walk, fire=fire, inputs=inputs, frames=1800 if extended else 600))
     return result
 
 
@@ -62,19 +64,19 @@ def read_templates(case):
     return result
 
 
-def replay_paths(directory):
-    return [directory / ("Replay%03d.dat" % spec["round"]) for spec in trials()]
+def replay_paths(directory, extended=False):
+    return [directory / ("Replay%03d.dat" % spec["round"]) for spec in trials(extended)]
 
 
-def prepare_rounds(directory, case):
+def prepare_rounds(directory, case, extended=False):
     originals = read_templates(case)
     source = case / SAVE
     session.tree_manifest(source)
     shutil.copytree(source, directory, ignore=lambda root, names: [
         name for name in names if name.lower().startswith(("replay", "hellreplay"))])
-    paths = replay_paths(directory)
-    for spec, path in zip(trials(), paths, strict=True):
-        data = encode_round(originals[spec["template"]], spec["inputs"])
+    paths = replay_paths(directory, extended)
+    for spec, path in zip(trials(extended), paths, strict=True):
+        data = encode_round(originals[spec["template"]], spec["inputs"], frames=spec["frames"])
         with path.open("xb") as file:
             file.write(data)
     return make_batch_plan(paths, collect_all=True, compact_rounds=list(range(1, len(paths) + 1)))
@@ -151,7 +153,20 @@ def round_result(spec, plan, row, events):
     damage = [e for e in numbered if e["type"] == "combat_damage" and e["role"] == "enemy" and e["damage"] > 0]
     require(all(e["meka"] == target["meka"] for e in damage) and len({e["actor"] for e in damage}) <= 1,
             f"Round {number}: target identity changed")
-    samples = [e for e in events if e["type"] == "background_combat_sample"]
+    snapshots = [e for e in events if e["type"] == "background_combat_sample"]
+    terminal = row.get("naturalEnd")
+    departed = []
+    for event in snapshots + ([terminal] if terminal else []):
+        if event.get("target") is not None:
+            require(not departed, f"Round {number}: the target returned after removal")
+            continue
+        ko = event.get("targetKoObservation")
+        require(event.get("targetPresent") is False and ko and ko["frame"] <= event["counter"]
+                and any(d["actor"] == ko["actor"] and d["meka"] == ko["meka"] and d["hpAfter"] == ko["hp"] <= 0
+                        and d["lastReplayFrame"] == ko["frame"] and d["roundEventSeq"] == ko["seq"] for d in damage),
+                f"Round {number}: target missing without a matching lethal hit")
+        departed.append(event["counter"])
+    samples = [e for e in snapshots if e["target"] is not None]
     require(all(e["player"]["meka"] == actor and e["target"]["meka"] == target["meka"] for e in samples),
             f"Round {number}: combat sample identity changed")
     if valid and any(e["lastReplayFrame"] < start["lastReplayFrame"] for e in damage):
@@ -162,6 +177,8 @@ def round_result(spec, plan, row, events):
                   initialHp=target["hp"], minimumHpAfter=min([target["hp"]] + [e["hpAfter"] for e in damage]),
                   firstHit=damage[0]["lastReplayFrame"] if damage else None,
                   positiveHits=len(damage), rawDamage=sum(e["damage"] for e in damage),
+                  firstKO=next((e["lastReplayFrame"] for e in damage if e["hpAfter"] <= 0), None),
+                  targetRemovedAtSample=departed[0] if departed else None,
                   fcRawAtStart=start.get("fcRaw") if start else None,
                   minObservedFC=min((e["player"]["fcRaw"] for e in samples), default=None),
                   naturallyClosed=row["naturallyClosed"], lifecycleExited=row["lifecycleExited"])
@@ -194,11 +211,11 @@ def check_session(case):
     return state
 
 
-def report(templates, battle):
+def report(templates, battle, extended=False):
     source, state = map(check_session, (templates, battle))
     require(source["game_files"] == state["game_files"], "Mixed template and replay builds")
     originals = read_templates(templates)
-    paths = replay_paths(battle / SAVE)
+    paths = replay_paths(battle / SAVE, extended)
     plan = read(battle / "background-plan.json")
     require(plan == state["background_plan"] == make_batch_plan(paths, collect_all=True,
             compact_rounds=list(range(1, len(paths) + 1))), "Replay plan changed")
@@ -207,15 +224,25 @@ def report(templates, battle):
         if e.get("roundId"):
             events[e["roundId"]].append(e)
     results = []
-    for spec, job, row in zip(trials(), plan["rounds"], state["background_rounds"], strict=True):
-        replay = encode_round(originals[spec["template"]], spec["inputs"])
+    for spec, job, row in zip(trials(extended), plan["rounds"], state["background_rounds"], strict=True):
+        replay = encode_round(originals[spec["template"]], spec["inputs"], frames=spec["frames"])
         require(hashlib.sha256(replay).hexdigest() == job["replay_sha256"], "Unexpected replay inputs")
         observed = events[spec["round"]]
         receipts = [{k: v for k, v in e.items() if k not in ("type", "line")}
                     for e in observed if e["type"] == "background_round_complete"]
         require(receipts == [row], "Changed or missing native round receipt")
-        results.append(round_result(spec, job, row, observed))
-    return dict(**assess(results), templates=templates.name, battle=battle.name,
+        result = round_result(spec, job, row, observed)
+        end = row["naturalEnd"]
+        result.update(frames=job["frames"], endWeapon=end["player"]["active"], endControl=end["player"]["control"],
+                      remainingProjectiles=end["tama"], remainingScripts=end["script"])
+        results.append(result)
+    if extended:
+        complete = all(r["hit"] and r["firstKO"] is not None and r["endWeapon"] == -1
+                       and r["endControl"] == r["remainingProjectiles"] == r["remainingScripts"] == 0 for r in results)
+        verdict = dict(extended=True, passed=complete, rounds=results)
+    else:
+        verdict = assess(results)
+    return dict(**verdict, templates=templates.name, battle=battle.name,
                 manifest=state["manifest_sha256"], templateManifest=source["manifest_sha256"],
                 exe=state["game_files"]["BaldrSky.exe"]["sha256"], patch=state["game_files"]["05ModBfe.pac"]["sha256"])
 
@@ -226,30 +253,49 @@ def main():
     parser.add_argument("--seed", type=Path, help="Private Save under target with a stopped opponent")
     parser.add_argument("--exe", type=Path, default=GAME / "BaldrSky.exe")
     parser.add_argument("--pac", type=Path, default=GAME / "05ModBfe.pac")
+    parser.add_argument("--beam-end", action="store_true", help="Follow both beam users for 1,800 frames through recovery")
+    parser.add_argument("--templates-label", help="Reuse a prior complete set of five native recordings on the same build")
     parser.add_argument("--plan", action="store_true", help="Print ordinary inputs without launching the game")
     parser.add_argument("--report", action="store_true", help="Replay existing evidence without launching the game")
     args = parser.parse_args()
     base = session.PROJECT_ROOT / "target"
     templates, battle = [session.case_path(session.RUNTIME_ROOT, f"frida-background-{args.label}-leviathan-{part}")
                          for part in ("templates", "battle")]
+    if args.templates_label:
+        templates = session.case_path(session.RUNTIME_ROOT, f"frida-background-{args.templates_label}-leviathan-templates")
     if args.plan:
-        print(json.dumps(dict(templates=requests(), rounds=trials())))
+        print(json.dumps(dict(templates=requests(), rounds=trials(args.beam_end))))
         return 0
     if not args.report:
         require(args.seed, "Choose an independent --seed with the enemy CPU stopped")
         exe, seed = map(session.check_no_links, (args.exe, args.seed))
         require(exe.is_relative_to(base) and seed.is_relative_to(base) and exe.name == "BaldrSky.exe"
                 and (seed / "Config.dat").is_file(), "Expected an isolated Save and managed game")
-        require(not templates.exists() and not battle.exists(), "Use a fresh case label")
+        require((args.templates_label or not templates.exists()) and not battle.exists(), "Use a fresh case label")
         pacs = overlays(args.pac)
         plan = make_templates_plan(seed, requests())
         ensure_idle()
         with session.artifact_use_leases([GAME, exe, seed, *pacs]), session.PrivateGameBatch() as batch:
-            play(templates, exe, pacs, seed, plan, batch)
-            fixture = session.check_no_links(templates / "training-inputs")
-            replay = prepare_rounds(fixture, templates)
+            fixture = session.check_no_links(base / "stage-test" / (args.label + "-beam-inputs") if args.beam_end
+                                              else templates / "training-inputs")
+            if args.templates_label:
+                source = check_session(templates)
+                require(source['game_files']['BaldrSky.exe'] == session.file_record(exe)
+                        and source['game_files']['05ModBfe.pac'] == session.file_record(args.pac or GAME / '05ModBfe.pac')
+                        and source['background_plan'] == plan, "The original template inputs changed")
+            else:
+                play(templates, exe, pacs, seed, plan, batch)
+            if args.templates_label and not args.beam_end:
+                original = read_templates(templates)
+                for spec, path in zip(trials(), replay_paths(fixture), strict=True):
+                    require(session.check_no_links(path).read_bytes() == encode_round(original[spec['template']], spec['inputs']),
+                            "Unexpected input or seed in the template replay")
+                replay = make_batch_plan(replay_paths(fixture), collect_all=True,
+                                         compact_rounds=list(range(1, len(trials()) + 1)))
+            else:
+                replay = prepare_rounds(fixture, templates, args.beam_end)
             play(battle, exe, pacs, fixture, replay, batch)
-    summary = report(templates, battle)
+    summary = report(templates, battle, args.beam_end)
     if not args.report:
         session.write_json(battle / "leviathan-trial.json", summary)
     print(json.dumps(summary), flush=True)

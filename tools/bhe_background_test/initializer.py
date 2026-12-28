@@ -70,11 +70,11 @@ def scenarios(actors, solo=False):
     return rows
 
 
-def encode_round(template, intervals):
+def encode_round(template, intervals, *, frames=600):
     """Regenerate only the ordinary-button block, preserving both original native blocks."""
     original = parse_replay(template)
     # Leave enough idle time for lingering projectiles and the opponent's recovery.
-    raw, _ = compile_inputs(dict(frames=600, tail_frames=30, ranges=[
+    raw, _ = compile_inputs(dict(frames=frames, tail_frames=30, ranges=[
         dict(start=start, end=end, held=list(keys)) for start, end, keys in intervals]))
     packed = zlib.compress(raw)
     output = HEADER + original.blocks[0].encoded + original.blocks[1].encoded

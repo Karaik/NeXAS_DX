@@ -85,8 +85,13 @@ class BackgroundReplayBatch {
     if(this.stage==='playing'&&s.sealed) {
       if(s.sealed.roundId!==this.round.round_id||!s.naturalEnd) throw new Error('Missing or mismatched sealed natural end');
       const naturalEnd=JSON.parse(JSON.stringify(s.naturalEnd));
+      const ko=naturalEnd.targetKoObservation;
+      const departed=naturalEnd.target===null&&naturalEnd.targetPresent===false&&ko&&
+        [121,122].includes(this.round.player_meka)&&this.round.enemy_cpu===0&&ko.meka===this.round.enemy_meka&&
+        Number.isInteger(ko.hp)&&ko.hp<=0&&Number.isInteger(ko.frame)&&ko.frame>=0&&ko.frame<this.round.frames;
+      const actors=departed?[naturalEnd.player]:[naturalEnd.player,naturalEnd.target];
       if(this.collectAll&&(![naturalEnd.tama,naturalEnd.script].every(n=>Number.isInteger(n)&&n>=0)||
-         ![naturalEnd.player,naturalEnd.target].every(a=>a&&Number.isInteger(a.active)&&Number.isInteger(a.control))))
+         !actors.every(a=>a&&Number.isInteger(a.active)&&Number.isInteger(a.control))))
         throw new Error('Incomplete pre-exit combat snapshot');
       this.current={roundId:this.round.round_id,replaySlot:this.round.replay_slot,
         observer:s.sealed,initialState:s.initialState?JSON.parse(JSON.stringify(s.initialState)):null,naturalEnd,naturallyClosed:backgroundNaturalClosure(naturalEnd),lifecycleExited:false};

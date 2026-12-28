@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -84,6 +85,84 @@ class TrialTests(unittest.TestCase):
             trial.session.write_json(case / "state.json", state)
             with self.assertRaises(ValueError):
                 trial.read_templates(case)
+
+    def test_long_beams_keep_the_same_inputs_and_do_not_repeat_unrelated_moves(self):
+        normal = trial.trials()
+        long_beams = trial.trials(True)
+        self.assertEqual([(121, 12), (122, 13)], [(r['actor'], r['weapon']) for r in long_beams])
+        for item, initial in zip(long_beams, (normal[0], normal[9]), strict=True):
+            self.assertEqual(item['inputs'], initial['inputs'])
+            self.assertEqual(item['template'], initial['template'])
+            self.assertEqual(1800, item['frames'])
+            self.assertEqual(600, initial['frames'])
+
+    def test_batch_reads_only_a_live_target_or_corroborated_ko(self):
+        src = Path(__file__).with_name("native.js").read_text(encoding="utf-8")
+        helpers = src[src.index("function bgActorResult("):src.index("function bgBatchInitialized(")]
+        probe = r"""
+const assert = require("node:assert/strict");
+const player=0x10000, target=0x20000, manager=0x30000, unit=0x40000, playerUnit=0x50000;
+const memory=new Map([[0x86CF88,player],[0x86CE14,manager],[manager+0x144,target],
+  [target+0x158,unit],[player+0x158,playerUnit],[playerUnit+0x2C,122],[unit+0x2C,104],
+  [0x870CA0,480],[target+0x161C,3600]]);
+const backgroundPlan={collect_all:true};
+let gone=false;
+function bgU32(n) {
+  if(gone&&n>=target&&n<target+0x1940) throw Error('Read after exit');
+  return memory.get(n)??0;
+}
+function bgGlobal(n) {
+  return {n,isNull:()=>n===0,add:k=>bgGlobal(n+k),equals:p=>n===p.n,
+    toString:()=>'0x'+n.toString(16),readU32:()=>bgU32(n),readS32:()=>bgU32(n)|0,
+    readPointer:()=>bgPointer(n)};
+}
+function bgPointer(n) { return bgGlobal(bgU32(n)); }
+const round={player_meka:122,enemy_cpu:0,round_id:3,enemy_meka:104,frames:600};
+bgBindBatchVictim(round);
+assert.equal(bgCombatSnapshot(true).target.hp,3600);
+function leave(){gone=true;memory.set(manager+0x144,0);}
+function restore(){gone=false;memory.set(manager+0x144,target);}
+const ko={type:"combat_damage",role:"enemy",actor:"0x20000",meka:104,roundId:3,roundEventSeq:38,
+          tick:1731,replayReadTick:1731,lastReplayFrame:159,lastReplayConsumer:"0x86f700",hp:-164,damage:210};
+for(const invalid of [{meka:19},{roundId:2},{actor:"other"},{hp:10},{replayReadTick:0},{lastReplayFrame:600}]) {
+  bheSingleReplayEnemyHp({...ko,...invalid});
+  leave();assert.throws(()=>bgCombatSnapshot(true),/unavailable/);restore();
+}
+bheSingleReplayEnemyHp(ko);
+bgCombatSnapshot(true); // any live recovery supersedes the earlier damage
+leave();assert.throws(()=>bgCombatSnapshot(true),/unavailable/);restore();
+bheSingleReplayEnemyHp(ko);
+leave();
+assert.equal(bgCombatSnapshot(true).targetKoObservation.frame,159);
+assert.equal(bgCombatSnapshot(true).target,null);
+assert.throws(()=>bgCombatSnapshot(),/unavailable/);
+restore();assert.throws(()=>bgCombatSnapshot(true),/changed/);
+bgBindBatchVictim({...round,enemy_cpu:1});
+assert.equal(globalThis.bheSingleReplayEnemyHp,undefined);
+"""
+        run = subprocess.run(["node", "-"], input=helpers + probe, text=True, capture_output=True, timeout=15)
+        self.assertEqual(0, run.returncode, run.stderr)
+
+    def test_removal_requires_a_matching_enemy_knockout_and_is_not_an_idle_target(self):
+        spec, job, row, events = native_round()
+        ko = dict(actor='target', meka=104, frame=86, hp=-32400, seq=4)
+        end = dict(counter=600, target=None, targetPresent=False, targetKoObservation=ko,
+                   player=dict(active=-1, control=0), tama=0, script=0)
+        row.update(naturalEnd=end, naturallyClosed=False)
+        answer = trial.round_result(spec, job, row, events)
+        self.assertTrue(answer['pullKO'])
+        self.assertFalse(answer['naturallyClosed'])
+        self.assertEqual(86, answer['firstKO'])
+        self.assertEqual(600, answer['targetRemovedAtSample'])
+        self.assertFalse(trial.session._collected_combat_closed(end, death=ko))
+        with self.assertRaises(ValueError):
+            trial.session._collected_combat_closed(end)
+        for key in ('actor', 'frame', 'meka', 'seq', 'hp'):
+            changed = dict(ko, **{key: 1})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                trial.round_result(spec, job, dict(row, naturalEnd=dict(end, targetKoObservation=changed)), events)
+            with self.assertRaises(ValueError):
+                trial.session._collected_combat_closed(end, death=changed)
 
     def test_movement_and_real_hp_subtraction_are_both_required(self):
         spec, job, row, events = native_round()

@@ -184,13 +184,47 @@ function bgBatchObserver() {
   if(!globalThis.bheReplayObserver) throw new Error('Batch replay observer was not installed');
   return globalThis.bheReplayObserver;
 }
-function bgCombatSnapshot() {
+// Lethal training FCs can remove the stationary victim before the last
+// replay frame. Only accept that disappearance for a bound, observed KO.
+// A missing opponent is never evidence that both actors are idle.
+let bgBatchVictim=null;
+function bgBindBatchVictim(round) {
+  delete globalThis.bheSingleReplayEnemyHp;
+  bgBatchVictim=null;
+  if(!backgroundPlan.collect_all||![121,122].includes(round.player_meka)||round.enemy_cpu!==0) return;
+  const manager=bgPointer(0x86CE14),player=bgPointer(0x86CF88);
+  const target=manager.add(0x144).readPointer(),unit=target.add(0x158).readPointer();
+  const bound={manager,player,target,unit,ko:null,missing:false};
+  bgBatchVictim=bound;
+  globalThis.bheSingleReplayEnemyHp=event=>{
+    if(event.roundId!==round.round_id||event.role!=='enemy'||event.actor!==target.toString()||
+       event.meka!==round.enemy_meka||event.lastReplayConsumer!==bgGlobal(0x86F700).toString()||
+       !Number.isInteger(event.lastReplayFrame)||event.lastReplayFrame<0||event.lastReplayFrame>=round.frames||
+       event.tick!==event.replayReadTick||!Number.isInteger(event.hp)) return;
+    if(event.hp>0) bound.ko=null;
+    else if(event.type==='combat_damage'&&event.damage>0&&bound.ko===null)
+      bound.ko={actor:event.actor,meka:event.meka,frame:event.lastReplayFrame,hp:event.hp,seq:event.roundEventSeq};
+  };
+}
+function bgCombatSnapshot(allowDeparture=false) {
   const player=bgPointer(0x86CF88),manager=bgPointer(0x86CE14);
   if(player.isNull()||manager.isNull()) throw new Error('Replay terminal actors are unavailable');
   const target=manager.add(0x144).readPointer();
-  if(target.isNull()) throw new Error('Replay terminal target is unavailable');
-  return {tick:bgU32(0x879A5C),counter:bgU32(0x870CA0),player:bgActorResult(player),target:bgActorResult(target),
+  const bound=allowDeparture?bgBatchVictim:null;
+  const data={tick:bgU32(0x879A5C),counter:bgU32(0x870CA0),player:bgActorResult(player),
     tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)};
+  if(bound&&(!manager.equals(bound.manager)||!player.equals(bound.player)))
+    throw new Error('Training replay manager or player changed');
+  if(target.isNull()) {
+    if(!bound||!bound.ko||bound.ko.frame>data.counter) throw new Error('Replay terminal target is unavailable');
+    bound.missing=true;
+    return {...data,target:null,targetPresent:false,targetKoObservation:bound.ko};
+  }
+  if(bound&&(bound.missing||!bound.target.equals(target)||!target.add(0x158).readPointer().equals(bound.unit)))
+    throw new Error('Training replay opponent changed');
+  data.target=bgActorResult(target);
+  if(bound&&data.target.hp>0) bound.ko=null;
+  return data;
 }
 // Single play binds its training opponent only after the planned replay input was verified.
 let bgSingleEnemy=null;
@@ -265,6 +299,7 @@ function bgBatchInitialized(pending) {
   const seedHash=Checksum.compute('sha256',bgGlobal(0x86F72C).readByteArray(2732));
   if(inputHash!==round.input_sha256||seedHash!==round.seed_sha256) throw new Error('Batch loaded input/seed identity mismatch');
   bgBatchInitial=bgCombatSnapshot();
+  bgBindBatchVictim(round);
   const equipment=Array.from({length:14},(_,i)=>bgGlobal(0x8757C4+i*4).readS32());
   if(bgBatchInitial.player.meka!==round.player_meka||bgBatchInitial.target.meka!==round.enemy_meka||
      bgU32(0x874EF4)!==round.map||bgU32(0x874EEC)!==0||equipment.some((value,i)=>value!==round.equipment_ids[i]))
@@ -335,6 +370,7 @@ function bgBatchTick(sys,now) {
       bgEmit('background_round_natural_end',action.result);
     } else if(action.kind==='round_complete') {
       observer.exited();bgStats.rounds=bgBatch.results;
+      bgBatchVictim=null;delete globalThis.bheSingleReplayEnemyHp;
       bgEmit('background_round_complete',action.result);
       if(action.failure) { bgFail(action.failure);bgQuit(1);return; }
       if(action.final) {
@@ -350,7 +386,7 @@ function bgBatchTick(sys,now) {
     // this FC test so a closing player cannot be mistaken for a pulled victim.
     const watchPull=round.player_meka===122&&round.equipment_ids[12]===12&&counter<=200;
     if(counter!==bgLastCombatSample&&(watchPull||counter%60===0)) {
-      bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot()});
+      bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot(true)});
     }
   }
 }
@@ -853,7 +889,7 @@ const bgBatchFrameObserver=bgBatchMode?new NativeCallback(function(){
   try {
     const receipt=bgBatchObserver().sealAfterFrame();
     if(receipt!==null) {
-      bgBatchNatural=bgCombatSnapshot();
+      bgBatchNatural=bgCombatSnapshot(true);
       bgEmit('background_batch_frame_sealed',{roundId:receipt.roundId,terminal:receipt.terminal,naturalEnd:bgBatchNatural});
     }
   } catch(error) { bgFail('Batch frame observation: '+error.message);bgQuit(1); }

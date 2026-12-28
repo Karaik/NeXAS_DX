@@ -1654,16 +1654,20 @@ def _record_guard_event(state, payload):
     return kind
 
 
-def _collected_combat_closed(snapshot):
+def _collected_combat_closed(snapshot, *, death=None):
     if not isinstance(snapshot, dict):
         raise ValueError('Missing replay combat snapshot')
     counters = (snapshot.get('tama'), snapshot.get('script'))
     actors = (snapshot.get('player'), snapshot.get('target'))
+    removed = (death is not None and snapshot.get('targetPresent') is False and 'target' in snapshot
+               and snapshot['target'] is None and snapshot.get('targetKoObservation') == death)
+    if removed:
+        actors = actors[:1]
     if (any(type(value) is not int or value < 0 for value in counters)
             or any(not isinstance(actor, dict) or type(actor.get('active')) is not int
                    or type(actor.get('control')) is not int for actor in actors)):
         raise ValueError('Missing replay combat snapshot fields')
-    return counters == (0, 0) and all(actor['active'] == -1 and actor['control'] == 0 for actor in actors)
+    return not removed and counters == (0, 0) and all(actor['active'] == -1 and actor['control'] == 0 for actor in actors)
 
 
 def apply_background_batch_event(state, payload, plan):
@@ -1714,6 +1718,18 @@ def apply_background_batch_event(state, payload, plan):
                 or type(payload['roundEventSeq']) is not int or payload['roundEventSeq'] != current['events'] + 1):
             raise ValueError('Replay round events are missing, duplicated, stale or out of order')
         current['events'] += 1
+        if (collect_all and item.get('player_meka') in (121, 122) and item.get('enemy_cpu') == 0
+                and kind in ('combat_damage', 'combat_reaction_applied') and payload.get('role') == 'enemy'
+                and payload.get('meka') == item['enemy_meka'] and type(payload.get('hp')) is int
+                and payload.get('actor') not in (None, '0x0') and payload.get('tick') == payload.get('replayReadTick')
+                and payload.get('lastReplayConsumer') == current['armed']['epoch']['consumer']
+                and type(payload.get('lastReplayFrame')) is int and 0 <= payload['lastReplayFrame'] < item['frames']):
+            if payload['hp'] > 0:
+                current.pop('knockout', None)
+            elif (kind == 'combat_damage' and payload.get('damage', 0) > 0
+                  and payload.get('hpAfter') == payload['hp']):
+                current.setdefault('knockout', dict(actor=payload['actor'], meka=payload['meka'],
+                                   frame=payload['lastReplayFrame'], hp=payload['hp'], seq=payload['roundEventSeq']))
     elif kind == 'replay_round_sealed':
         current = evidence.get(key)
         terminal = payload.get('terminal', {})
@@ -1734,14 +1750,15 @@ def apply_background_batch_event(state, payload, plan):
         if (current is None or current['sealed'] is None or 'naturalEnd' in current
                 or number != len(rounds) + 1 or payload.get('replaySlot') != item['replay_slot']
                 or payload.get('observer') != current['sealed'] or payload.get('lifecycleExited') is not False
-                or not isinstance(natural_end, dict) or payload.get('naturallyClosed') is not _collected_combat_closed(natural_end)):
+                or not isinstance(natural_end, dict) or payload.get('naturallyClosed') is not
+                _collected_combat_closed(natural_end, death=current.get('knockout'))):
             raise ValueError('Natural end does not match the sealed replay round')
         current['naturalEnd'] = natural_end
     elif kind == 'background_round_complete':
         current = evidence.get(key)
         end = payload.get('naturalEnd', {})
         closed = (end.get('tama') == 0 and end.get('script') == 0
-                  and all(end.get(role, {}).get('active') == -1 and end.get(role, {}).get('control') == 0
+                  and all(isinstance(end.get(role), dict) and end[role].get('active') == -1 and end[role].get('control') == 0
                           for role in ('player', 'target')))
         if (number != len(rounds) + 1 or current is None or current['sealed'] is None
                 or payload.get('replaySlot') != item['replay_slot']
