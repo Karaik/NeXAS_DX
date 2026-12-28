@@ -140,6 +140,7 @@ function bgStageRadar() {
   if(radar.isNull()) return result;
   const name=radar.add(268),length=name.add(20).readU32(),capacity=name.add(24).readU32();
   stageAssert(length<=capacity&&length<=64,'Invalid live radar filename');
+  if(!length) return result; // PS2 maps can have a native menu thumbnail but no radar.
   result.name=bgStageText(capacity<16?name.add(4):name.add(4).readPointer(),length);
   result.visible=radar.add(144).readS32()===2&&!radar.add(256).readPointer().isNull();
   result.width=radar.add(184).readS32();

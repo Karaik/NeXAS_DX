@@ -62,7 +62,7 @@ class Progress:
             what = "first status" if self.last is None else "progress"
             raise TimeoutError("Preview missing " + what + " within the host deadline")
 
-    def status(self, now, samples):
+    def status(self, now, samples, *, loading=False):
         # Check *before* accepting a late report, also when the host missed a scheduling slice.
         self.check(now)
         if type(samples) is not int or samples <= self.samples:
@@ -73,7 +73,7 @@ class Progress:
             self.max_gap = max(self.max_gap, now - self.last)
         self.samples = samples
         self.last = now
-        self.deadline = now + self.GAP
+        self.deadline = now + (self.FIRST if loading else self.GAP)
 
 
 class DesktopHealth:
@@ -159,6 +159,8 @@ class PreviewBudget:
     BELOW_NORMAL = 0x4000
 
     def __init__(self):
+        # The menu-preview path always uses the short deadline, including boot.
+        self.allow_load_gap = False
         self.job = None
         self.started = False
         self.stop = threading.Event()
@@ -262,7 +264,12 @@ class PreviewBudget:
             return
         kind = event.get("type")
         if kind == "background_status" and not self.completed:
-            self.progress.status(time.monotonic(), event.get("foregroundSamples"))
+            # During synchronous resource loads, DX stops polling input while
+            # switching menus. Do not relax the independent desktop watchdog.
+            loading = self.allow_load_gap and (
+                event.get("uiState") == 32 or event.get("stage") in
+                ("hell_wait_battle", "stage_return", "entering_training", "template_actor_wait"))
+            self.progress.status(time.monotonic(), event.get("foregroundSamples"), loading=loading)
             self.max_loop = max(self.max_loop, event.get("renderedLoopCount", 0))
         elif kind == "background_complete":
             self.progress.check(time.monotonic())

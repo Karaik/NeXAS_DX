@@ -1917,6 +1917,7 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
                 "difference": state["original_driver_state_prelaunch_check"]})
         write_json(case / "state.json", state)
         if budget is not None:
+            budget.allow_load_gap = preview_evidence is None
             budget.preflight()
             state["resource_budget"] = budget.snapshot()
             if stop_file.exists():

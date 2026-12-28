@@ -35,6 +35,21 @@ class MenuProgressTests(unittest.TestCase):
         with self.assertRaisesRegex(TimeoutError, "progress"):
             progress.check(6)
 
+    def test_only_a_proven_load_phase_can_span_a_normal_pulse_gap(self):
+        progress = Progress(0)
+        progress.status(1, 200, loading=True)
+        progress.status(6, 201)
+        with self.assertRaises(TimeoutError):
+            progress.check(10)
+        loading = Progress(0)
+        loading.status(1, 200, loading=True)
+        loading.status(6, 200, loading=True)
+        with self.assertRaises(TimeoutError):
+            loading.status(11, 201, loading=True)
+        desktop = DesktopHealth(0)
+        with self.assertRaises(TimeoutError):
+            desktop.check(1)
+
     def test_a_long_native_weapon_can_remain_healthy(self):
         progress = Progress(1)
         for i in range(120):
