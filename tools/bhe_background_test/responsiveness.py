@@ -8,6 +8,8 @@ from contextvars import ContextVar
 import ctypes
 from ctypes import wintypes
 import os
+from pathlib import Path
+import subprocess
 import threading
 import time
 
@@ -42,6 +44,43 @@ def blocks(source, *, copying=False):
             left = seconds - (time.monotonic() - started)
             if left > 0:
                 time.sleep(left)
+
+
+def _nvidia_load():
+    """Read GPU 0 once, only on the opt-in test host. No driver settings are changed."""
+    program = Path(os.environ["SystemRoot"]) / "System32/nvidia-smi.exe"
+    sample = subprocess.check_output(
+        [str(program), "--id=0", "--query-gpu=utilization.gpu,utilization.encoder,memory.free",
+         "--format=csv,noheader,nounits"], creationflags=subprocess.CREATE_NO_WINDOW,
+        timeout=10, text=True, encoding="ascii")
+    gpu, encoder, available = map(int, sample.strip().split(","))
+    if not (0 <= gpu <= 100 and 0 <= encoder <= 100 and available >= 0):
+        raise ValueError("Unexpected GPU sample")
+    return gpu, encoder, available
+
+
+def wait_for_gpu(stop, publish):
+    """Wait before process creation during a concurrent video render.
+
+    This is an optional test-host setting, independent of the desktop watchdog.
+    Count three consecutive samples to avoid opening the game in a short gap
+    between encodes. The normal preflight and all runtime limits still apply.
+    """
+    start = time.monotonic()
+    count = ready = 0
+    while True:
+        if stop.exists():
+            raise InterruptedError("STOP requested before GPU preflight")
+        gpu, encoder, free = _nvidia_load()
+        count += 1
+        ready = ready + 1 if gpu <= 65 and encoder <= 30 and free >= 3072 else 0
+        sample = dict(gpu=gpu, encoder=encoder, freeMiB=free, count=count, consecutive=ready,
+                      elapsedSeconds=round(time.monotonic() - start, 2))
+        if count == 1 or ready or count % 6 == 0:
+            publish(sample)
+        if ready == 3:
+            return sample
+        time.sleep(5)
 
 
 class Progress:

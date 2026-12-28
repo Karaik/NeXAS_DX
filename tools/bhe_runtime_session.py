@@ -22,9 +22,9 @@ import time
 import uuid
 
 if __package__:
-    from .bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
+    from .bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited, wait_for_gpu
 else:
-    from bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited
+    from bhe_background_test.responsiveness import PreviewBudget, blocks, io_limited, wait_for_gpu
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -2003,6 +2003,12 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
     try:
         if game_batch is not None:
             game_batch.begin_launch(case)
+        if budget is not None and os.environ.get("NEXAS_TEST_GPU_IDLE") == "1":
+            def gpu_status(sample):
+                state["gpu_admission"] = sample
+                record({"event": "prelaunch_gpu_sample", **sample})
+                write_json(case / "state.json", state)
+            wait_for_gpu(stop_file, gpu_status)
         # Recheck immediately before creating a process; no shared source is copied at launch.
         require_unchanged(manifest["original_save"], manifest["original_save_files"], "Original save")
         state["original_setupapi_cache_before"] = setupapi_source_records()

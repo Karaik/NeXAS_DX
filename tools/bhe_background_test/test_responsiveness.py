@@ -14,6 +14,24 @@ from bhe_background_test.responsiveness import (DesktopHealth, PreviewBudget, Pr
                                                   blocks, limited_io, RATE)
 
 
+class GpuAdmissionTests(unittest.TestCase):
+    def test_busy_encoder_or_small_memory_restarts_quiet_window(self):
+        from bhe_background_test import responsiveness as monitor
+        quiet = (40, 3, 4100)
+        sequence = [quiet, (50, 92, 4200), quiet, (50, 2, 2000), quiet, quiet, quiet]
+        samples = []
+        with patch.object(monitor, '_nvidia_load', side_effect=sequence), patch.object(time, 'sleep'):
+            result = monitor.wait_for_gpu(Path(__file__).with_name('absent-stop'), samples.append)
+        self.assertEqual((7, 3), (result['count'], result['consecutive']))
+        self.assertEqual(result, samples[-1])
+
+    def test_stop_precedes_any_query(self):
+        from bhe_background_test import responsiveness as monitor
+        with patch.object(monitor, '_nvidia_load') as probe, self.assertRaises(InterruptedError):
+            monitor.wait_for_gpu(Path(__file__), self.fail)
+        probe.assert_not_called()
+
+
 class MenuProgressTests(unittest.TestCase):
     def test_recorded_stall_is_caught_before_resetting_the_deadline(self):
         progress = Progress(0)
