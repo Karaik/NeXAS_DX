@@ -112,6 +112,35 @@ assert.throws(()=>move(order,999,true,false));
 """
         subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage_option.js"))], check=True)
 
+    def test_optional_wave_trial_is_separate_from_idle_and_replay_evidence(self):
+        spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
+        standard = stage.load_plan(spec, [101], 0, [122], 100)
+        self.assertNotIn("waveTrial", standard)
+        trial = stage.checked_plan(dict(standard, waveTrial=True))
+        self.assertNotEqual(standard, trial)
+        for kwargs in (dict(quickExit="on"), dict(frames=90), dict(waveTrial=1),
+                       dict(stages=stage.load_plan(spec, [101], 0, [0], 100)["stages"]),
+                       dict(stages=stage.load_plan(spec, [99], 0, [122], 100)["stages"])):
+            with self.assertRaises(ValueError):
+                stage.checked_plan(dict(trial, **kwargs))
+        exe = stage.GAME / "BaldrSky.exe"
+        if exe.exists():
+            self.assertNotIn("function bgWaveTrial(", script_for_case(exe, None, standard))
+            self.assertIn("function bgWaveTrial(", script_for_case(exe, None, trial))
+        probe = """
+const assert=require("node:assert/strict");
+const {waveButtons:buttons}=require(process.argv[1]);
+assert.equal(buttons(24,240,10000,3000),0x300);
+assert.equal(buttons(24,240,10000,0),0);
+assert.equal(buttons(24,Infinity,10000,3000),0);
+assert.equal(buttons(72,360,0,3000),0x800);
+assert.equal(buttons(3,240,10000,3000),0);
+assert.equal(buttons(24,240,0,3000),0x400);
+"""
+        run = subprocess.run(["node", "-e", probe, str(Path(stage.__file__).with_name("wave_trial.js"))],
+                             text=True, capture_output=True, timeout=15)
+        self.assertEqual(0, run.returncode, run.stderr)
+
     def test_plan_input_validation(self):
         plan = stage.make_plan([scene(3), scene(1)])
         self.assertEqual(['HellEX003', 'HellEX001'], [s['script'] for s in plan['stages']])

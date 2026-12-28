@@ -1,6 +1,6 @@
 'use strict';
 // A HellStage is selected with a real, enabled menu button. The initial script,
-// actor list and native CPU calls are independent observations. Combat is idle.
+// actor list and native CPU calls are independent observations. Combat defaults to idle.
 function stageAssert(ok,message) {
   if(!ok) throw new Error(message);
 }
@@ -595,6 +595,7 @@ function bgStageInput() {
     stageAssert(counter>r.lastCounter||r.lastCounter===null,'Recording counter moved backwards');
     r.lastCounter=counter;
     if(typeof bgNightmareFrame==='function') bgNightmareFrame(p,r,counter);
+    if(backgroundPlan.waveTrial) bgWaveTrial(r,counter);
     if(!r.radar&&counter-r.firstCounter>=60) {
       if(p.bgm!==undefined) {
         r.music=bgStageMusic();

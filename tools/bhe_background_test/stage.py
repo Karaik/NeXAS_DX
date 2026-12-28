@@ -3,7 +3,8 @@
 python -B tools/bhe_background_test/stage.py --label smoke --slots 1 2 --pac <candidate/05ModBfe.pac>
 Select a different repository JSON with --spec. Stock fixtures can specify a script
 basename per stage. A zero frame limit waits for the game's own end and allows
-multiple stages per launch. No incoming replay, save edits or combat inputs.
+multiple stages per launch. No incoming replay or save edits. The optional wave
+trial uses only normal gamepad inputs in the managed process and is never rated.
 """
 import argparse
 from contextlib import nullcontext
@@ -66,7 +67,7 @@ def stage_spec(source):
     return result
 
 
-def make_plan(stages, frames=0, quick_exit=None, exit_replay=None):
+def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial=False):
     items = [stage_spec(item) for item in stages]
     require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
     require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
@@ -79,11 +80,19 @@ def make_plan(stages, frames=0, quick_exit=None, exit_replay=None):
         require(not frames and len(items) == 1 and quick_exit is not None, "A replay check needs one complete stage and --quick-exit")
         plan["replay_slot"] = number(exit_replay, 1, 100)
         plan["timeout_ms"] += 720000
+    if wave_trial:
+        require(wave_trial is True and not frames and quick_exit is None and exit_replay is None
+                and all(101 <= i['slot'] <= 156 and i['row'] == i['slot'] + 99 and i['player'] == 122
+                        and i['level'] == 101 and len(i['opening']) == 4 and len(i['waves']) == 4
+                        and all(w['remaining'] == 3 and not w['delay'] and len(w['enemies']) == 1 for w in i['waves'])
+                        for i in items), 'A wave trial requires Ren and the four-reserve NIGHTMARE pattern')
+        plan['waveTrial'] = True
     return plan
 
 
 def checked_plan(plan):
-    expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'), plan.get('replay_slot'))
+    expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'), plan.get('replay_slot'),
+                         wave_trial=plan.get('waveTrial', False))
     require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
     return expected
 
@@ -184,6 +193,7 @@ def main():
     parser.add_argument('--quick-exit', choices=('on', 'off'),
                         help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
     parser.add_argument('--exit-replay', type=int, help='Save this one battle to an empty private slot and replay with the opposite preference')
+    parser.add_argument('--wave-trial', action='store_true', help='Opt in to ordinary Ren inputs to test reinforcements')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
     temporary = session.check_no_links(WORK / 'tmp')
@@ -195,6 +205,8 @@ def main():
         return max(report(case) for case in cases)
     require(not any(case.exists() for case in cases), 'A case cannot be reused')
     plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit, args.exit_replay)
+    if args.wave_trial:
+        plan = checked_plan(dict(plan, waveTrial=True))
     exe = session.check_no_links(args.exe or GAME / 'BaldrSky.exe')
     require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target'),
             'Expected the installed or staged BaldrSky.exe under target')
