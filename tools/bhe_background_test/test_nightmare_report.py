@@ -1,6 +1,7 @@
 """Synthetic fixtures only. No native session is created and no report is saved."""
 from copy import deepcopy
 from pathlib import Path
+import struct
 import sys
 import unittest
 
@@ -33,6 +34,31 @@ class NightmareReportTest(unittest.TestCase):
             queue=[dict(slot=i, remaining=3, delay=0, accepted=True) for i in range(100, 104)],
             nightmareWaves=dict(violations=[], peakActive=4, peakCounted=4, frames=434, queueTicks=300, refills=[]),
             music=dict(cue=115, playerCue=115, length=125, file='NXBFHELL', stream=True, loop=123))
+
+    def test_saved_history_keeps_loadouts_and_counts_the_very_last_battle(self):
+        c = report.config
+        head = c.STATS + 5 * 127 * 168
+        def data(count):
+            base = head + 4 + 5 * count * 80
+            buf = bytearray(base + 127 * c.RECORD + 4)
+            for pos, value in [(0, 0x4CEC), (c.STAT_LENGTH, 127 * 168), (head, count * 80)]:
+                struct.pack_into('<I', buf, pos, value)
+            for i in range(127):
+                struct.pack_into('<I', buf, base + i * c.RECORD + 0x1080, 512)
+            return base, buf
+        _, old = data(372)
+        base, new = data(514)
+        last = base + 0x1084 + 2 * 511
+        visit = head + 4 + (3 * 514 + 513) * 80 + 8
+        new[last] = 1
+        new[visit] = 1
+        proof = report.check_history(old, new, [256], [513])
+        self.assertEqual((372, 514, 2667), (proof['previousMaps'], proof['savedMaps'], proof['gearRows']))
+        for pos in (visit, last, last - 512, base + 126 * c.RECORD + c.PRESETS[-1], head):
+            bad = bytearray(new)
+            bad[pos] ^= 1
+            with self.subTest(pos=pos), self.assertRaises(ValueError):
+                report.check_history(old, bad, [256], [513])
 
     def test_loss_before_and_after_death_and_no_synthetic_radar_or_arrivals(self):
         row = dict(zip(report.COLUMNS, report.check_fight(self.spec, self.item, self.result, self.music, []), strict=True))

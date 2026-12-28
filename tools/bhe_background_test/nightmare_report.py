@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 from statistics import median
+import struct
 import sys
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(TOOLS / 'bfe_delivery'))
 from bhe_background_test.stage import PREFIX, WORK, checked_plan, load_plan, read, require, session
 from bhe_background_test.stage_report import summarize_result
+import migrate_roster as config
 from nightmare_assets import music_rows
 from pac import Archive
 
@@ -123,6 +125,51 @@ def read_results(case):
                 hp, damage = {}, []
 
 
+def check_history(before, after, numbers, maps):
+    # 452F30 persists 127 variable equipment records. Each has the current
+    # equipment, twenty presets, then two vectors of 256 unsigned words.
+    # An idle loss adds one attempt but no clear. Compare the whole vector,
+    # including the previous campaign and the final addressable word (#256).
+    a, b = (config.equipment_start(data, 127) for data in (before, after))
+    scores = struct.Struct('<512H')
+    for actor in range(127):
+        old = a + actor * config.RECORD
+        new = b + actor * config.RECORD
+        for offset in config.PRESETS:
+            require(config.GEAR.unpack_from(before, old + offset) == config.GEAR.unpack_from(after, new + offset),
+                    f'Unexpected equipment change at actor {actor}')
+        expected = list(scores.unpack_from(before, old + 0x1084))
+        if actor == 0:
+            for number in numbers:
+                expected[256 + number - 1] += 1
+        require(tuple(expected) == scores.unpack_from(after, new + 0x1084),
+                f'Unexpected clear or attempt vector at actor {actor}')
+    width, count = 80, 514
+    marker = struct.pack('<I', count * width)
+    header = after.find(marker, config.STATS, b)
+    require(header >= 0 and header + 4 + 5 * width * count <= b
+            and after.find(marker, header + 4, b) == -1, 'Expected one 514-map statistics header')
+    previous = config.integer(before, header)
+    require(previous in (372 * width, 509 * width, 514 * width)
+            and b - a == 5 * (count * width - previous), 'Unexpected change to map statistics layout')
+    # The third DWORD of each 80-byte row records use. Ordinary Hell is bank 3.
+    start = header + 4 + 3 * count * width
+    for area in maps:
+        require(config.integer(after, start + area * width + 8) > 0, f'No saved Hell activity on map {area}')
+    return dict(previousMaps=previous // width, savedMaps=count, gearRows=127 * len(config.PRESETS),
+                newAttempts=len(numbers), unchangedClears=True, hellMapRows=len(set(maps)))
+
+
+def saved_history(folder, manifest, plan):
+    seed = session.check_no_links(Path(manifest['seed_source']) / 'Config.dat')
+    saved = session.check_no_links(folder / 'docs' / session.SAVE_SUFFIX / 'Config.dat')
+    require(seed.is_relative_to(ROOT / 'target') and session.file_record(seed) == manifest['save_seed_files']['Config.dat'],
+            'Use an unchanged, independent test configuration')
+    before, after = [config.unpack_config(p.read_bytes())[1] for p in (seed, saved)]
+    return check_history(before, after, [s['row'] + 1 for s in plan['stages']],
+                         [s['mapId'] for s in plan['stages']])
+
+
 def collect(labels, *, partial=False):
     stages = {s['slot']: s for s in read(PROJECT)['stages']}
     results = {}
@@ -167,6 +214,7 @@ def collect(labels, *, partial=False):
             require(slot not in results and slot == result['slot'], f'Duplicate or missing slot {slot}')
             results[slot] = check_fight(stages[slot], item, result, music, damage)
         sessions.append(dict(case=folder.name, manifest=state['manifest_sha256'], observed=len(slots),
+                             history=saved_history(folder, manifest, plan),
                              peakCommitMiB=cap['peakJobCommitMiB'], maxDwmFlushMs=cap['maxDwmFlushMs'],
                              muted=bg['mutedPlays'], foreground=bg['ownForegroundSamples'],
                              externalWrites=state['external_write_count']))
