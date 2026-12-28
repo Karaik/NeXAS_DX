@@ -1,8 +1,58 @@
 # BSDX后台静音测试
 
-装备预览需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。监测异常或进度停滞会终止本次预览，不自动重试。没有设置 GPU 上限，其他回放和关卡模式也没有这套资源限制。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+后台验收需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。游戏局部静音，输入限于测试进程，读写副本和校验哈希限速。关卡、预览、生存、训练和回放共享桌面保护，不设置 GPU 上限。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+
+## NIGHTMARE
+
+先在[本地交付流程](../bfe_delivery/README.md)中完成 `named.py inspect`。用其确认的 EXE、累计 05 和仓库 `target` 下的独立存档。下面的测试使用普通菜单进入战斗。每个标签只能用一次，开始前请关闭游戏。准备和退出后的检查各要读取多份文件，`checking_inputs` 表示游戏已关闭，请等到输出最终结果。
+
+```powershell
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+$spec = 'src/main/resources/stage/nightmare.json'
+$receipt = Get-Content target/bfe-neko-builds/latest.json -Raw | ConvertFrom-Json
+$runName = Split-Path $receipt.buildRoot -Leaf
+$patch = "target/bfe-second-tmp/named-delivery/$runName/combined/05ModBfe.pac"
+$seed = 'target/NeXAS-Recommended-SET20'
+$game = @('--exe', $receipt.exe, '--pac', $patch, '--seed', $seed)
+python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "hell-$tag" --slots 50 68 80 94 100 150 156 --players 0 0 0 0 0 0 0
+python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --partial
+```
+
+工程槽号加 100 得到游戏关号。示例先查旧档焦点 150、四场恶梦、PS2 地狱 35 对应的 250 和最后一关。每关由 2,000 耐久的甲待机，使用未开启付费项的独立种子。正式汇总时传入覆盖 1～156 且不重复的全部标签，去掉 `--partial`。程序核对同一批文件、真实战斗脚本、敌方 CPU 起手、失血、退场、音乐流、雷达与补员队列。退出后还会核对第 256 关在内的挑战和通关计数、地图统计以及 127 台机体的 2,667 组配装。最终输出 `target/stage-test/nightmare-runtime.json`。一次待机的结果反映开场压力，不能推算玩家通关率。
+
+| 目标 | 单独运行的命令 |
+| --- | --- |
+| 选过全部 24 台后用最后一台进入普通生存 | `python -B tools/bhe_background_test/survival.py @game --label "surv-$tag" --all-players --frames 300` |
+| 独立配置中购买、重启、各开一个、全关 | `python -B tools/bhe_background_test/upgrade.py @game --label "shop-$tag" --spec $spec --cycle` |
+| 蒼 153 件菜单预览 | `python -B tools/bhe_background_test/preview_batch.py @game --label "sou-$tag" --one-process --actors 113` |
+| 两台利维坦的五条 FC 路线 | `python -B tools/bhe_background_test/leviathan_trial.py @game --label "fc-$tag"` |
+
+生存测试需已经达到第 6 层的副本，原生跳层扣费只发生在该副本。它会记录已经生成的轮换表，实战只进入第 6 层。购买测试需要副本里有至少 3,000 コイン且四项尚未解锁。训练回放需要敌方 CPU 关闭，敌人保持静止。各项测试按需单独启动，不同时开启多个游戏。
+
+### 利维坦回放
+
+`leviathan_trial.py` 先录五份训练场原生模板，再只改普通输入块。默认 13 轮，每轮 600 帧。要单独跟踪两台机的「安らぎの歌」到 1,800 帧，可在同一版 EXE、05 和同一份种子下复用前一批的五份模板。
+
+```powershell
+python -B tools/bhe_background_test/leviathan_trial.py @game --label "tail-$tag" --templates-label "fc-$tag" --beam-end
+```
+
+训练靶零血后可能在回放结束前退场。只有实际扣血事件、原对象身份、时间和机体编号均匹配才接受这一状态。缺席的训练靶始终记为 `target=null`，不会据此宣称双方自然收招。切回训练界面必须再次得到双方可操作、无残留脚本和弹体的记录。
+
+### 实战补位与贴图诊断
+
+使用保留憐默认第一 FC 的独立配置。以下命令只向测试进程输入常规手柄按键，让玩家机尝试击破敌机。不会改耐久、能量、位置和增援计数。成功进入关卡与观察到补位是两项独立结论。只有 `nightmare_wave_refill` 事件才证明实机补位。该结果不进入待机压力统计。
+
+```powershell
+python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "wave-$tag" --slots 101 150 156 --players 122 122 122 --wave-trial
+python -B tools/bhe_background_test/audit_nightmare_sprites.py --pac $patch
+```
+
+[贴图诊断](audit_nightmare_sprites.py)沿强化 AI 的正概率攻击、WAZ 子动作与具体姿势追踪 SPM 中实际引用的图片。仅报告静态可解析的路径。原版有大量指向旧资源的占位项，检查结果不会阻断构建。[黒空修复前后对照](../../src/test/resources/bhe-runtime-evidence-nightmare/sprite-audit.json)
 
 ## OVERDRIVE
+
+以下为旧版 OVERDRIVE 工程的命令和记录，需配套安装相同的关卡脚本。
 
 127 ID 版分批轮换 24 台新增机体，检查第 101～150 关的部署、开场保护和退场。[50 关记录](../../src/test/resources/bhe-runtime-evidence-20261227/roster-127.json) · [选机与武装](../../src/test/resources/bhe-runtime-evidence-20261227/controls-and-combat.json) · [旧 123 ID 版 20 关记录](../../src/test/resources/bhe-runtime-evidence-20261216/roster-123.json)。
 

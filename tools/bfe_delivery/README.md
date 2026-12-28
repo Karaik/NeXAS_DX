@@ -30,30 +30,48 @@
 
 图形界面的操作见[编号 37–39 导出与安装](../../docs/stage-studio.md#导出与安装)。使用 [SFW 纯文字模式](../../docs/sfw.md) 时先应用脚本草稿，再点 **49 Export Pack**。两种视图共用同一导出流程。试玩目录根部的 `使用说明.md` 通过相对路径引用仓库里的指示图。分享 ZIP 只保留六个游戏文件。
 
-[Stage Studio](../../docs/stage-studio.md) 从已连接的组合版导出一份完整 05。BHE 地图需要含完整物件和滚动背景的新版资源。`-VerifyInstalled` 比较角色基线，核对已安装关卡、20 个 `HELL_EX` 表和 24 台机体的默认 AI、地图依赖和六件 ZIP。在内存中还原旧 MEK 后再逐项比对，保留原来已有的装备和语音。
+[Stage Studio](../../docs/stage-studio.md) 从已连接的组合版导出一份完整 05。先确认配套的 EXE 与五份 PAC 都在。新版必须用同一批次的 514 项地图统计、四个付费扩张、NIGHTMARE 专用 CPU 和曲目表。只把新版 05 放到旧 EXE 旁会让地图统计越界。启动前备份整个 `GIGA/BALDRSKY_DIVEX/Save`，旧版程序不能直接读取新版写回的 514 项配置，读取失败时还可能重写配置。回退须先关游戏、保存新版进度，恢复旧文件和完整的旧 Save 目录，再启动旧程序。
 
-关卡文件为每关一份 `HellEXnnn.bin` 加 `Hell.bin` 和 `HellConfig.dat`。50 关工程共 52 份。首次安装地狱层还需要 20 个带 `HELL_EX` 的 MEK。PS2 四人继续使用各自的 `DEFAULT`。更新已有的地狱层可只提供关卡文件，或同时附上内容一致的 20 个 MEK。首次补齐 BHE 地图音效槽时还需 `MapGroup.grp`。`$assets` 指平铺的编译输出，`$pac` 是同批次的完整 `05ModBfe.pac`。首次引入 BHE 地图物件时提供 `--bhe-resources`，后续只改关卡可以省略。
+**NIGHTMARE 构建**使用 [nightmare.json](../../src/main/resources/stage/nightmare.json)。受管目录名沿用 `neko/overdrive`，检查内容时请看清单。156 个 `HellEXnnn.bin`、`Hell.bin`、`HellConfig.dat` 和 52 个含关卡 AI 的 MEK 共 210 份。52 台包含 20 台原有强化机、4 台 PS2 特典和 28 台 DX 原生机。普通生存使用各自的 `DEFAULT`。原版 100 行、剧情变体预览编号、脚本入口、音频循环与五张 BFE 地图会在交付前分别校验。
+
+[旧示例 OVERDRIVE](../../src/main/resources/stage/overdrive.json) 有 52 份关卡文件和 20 个带 `HELL_EX` 的 MEK。以下 `hell.py prepare` 适用于已安装匹配资源后的关卡层更新。首次装入地图、曲目、普通生存和 EXE 扩张时要走整个组合构建。用 `$assets` 指向平铺的关卡编译输出，`$pac` 指向同批次的完整 `05ModBfe.pac`。首次引入 BHE 地图物件时提供 `--bhe-resources`，后续只改关卡可以省略。
 
 保留原版 100 关时，追加序号从 1 连续到最多 156。超过第 139 关必须使用配套 EXE。第 140～256 关的合计成绩从每台机体保存的两组 256 项计数汇总。覆盖模式仍限原版前 100 关。
 
 ```powershell
-$project = 'src/main/resources/stage/overdrive.json'
+$project = 'src/main/resources/stage/nightmare.json'
 $build = python -B tools/bfe_delivery/hell.py prepare --assets $assets --pac $pac --project $project --bhe-resources 'D:/BDY/NeXAS_Resources/bhe_resources'
 $run = Split-Path $build -Parent
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-正式验收时按[实机流程](../bhe_background_test/README.md#overdrive)取得这份 05 的对应记录，随后使用下文的 `named.py generate`、`verify`、`install` 和六件 ZIP 导出步骤。分享包中不添加 README、说明、截图或工程文件。
+正式验收时按[实机流程](../bhe_background_test/README.md#nightmare)取得这份 05 的对应记录，随后使用下文的 `named.py generate`、`verify`、`install` 和六件 ZIP 导出步骤。分享包中不添加 README、说明、截图或工程文件。
 
 已安装关卡的本地数值更新明确不进行实机测试时，使用 `named.py generate --build $build --guide $guide --evidence $project --no-runtime`。此时项目必须与关卡编译回执的源工程一致，安装回执将写入 `runtime: not-run`，清空本次运行用例，不继承旧包的通过记录。
 
 ### BHE 地图读取
 
-[BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/trio/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。地图选择器排除黑底、资源未重绑和无法解析的地图，提供 112 张 BHE 地图。25 份地图把原工程中的滚动背景相对路径改为已挂载的文件名。397 张本地物件图按原始文件名和原 PNG 载荷写入 05。
+[BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/trio/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。选择器提供 114 张 BHE 地图，包含 506 和 507 两张地狱之门。506 的四处安防装置使用 DX 内已有的对应物件。地图文件中的外部路径需重绑到实际挂载的资源名。
 
 原生读取 PNG 时不支持再次套用 PAC 外层 zlib。即使离线解压结果一致，运行时也可能拿不到贴图。增量封包和地图交付会检查这些 PNG 的存储方式。普通 SPM 中未被本次地图使用的历史缺图记录继续按原规则处理。
 
-战斗右上角的小地图由原生 `RadarMap.spm` 绘制标记，另按 `MapGroup.grp` 的资源名动态查找 `R_<资源名>.spm`。Eight 为 112 张可选 BHE 地图各注册一份雷达 SPM 和 R、S 两张平面图，累计 05 中共 336 项。交付时会检查两张图的名称、尺寸和未压缩存储方式。保留第 470 号地图文件名中的空格。选图缩略图 `T_*.bmp` 和场景图不能代替雷达。仅校验可选地图使用的雷达资源。
+战斗雷达按 `MapGroup.grp` 中的名称查找 `R_<资源名>.spm`。114 张 BHE 地图各注册一份雷达 SPM 和 R、S 两张平面图，累计 05 中共 342 项。交付检查图片名称、尺寸和未压缩存储方式。保留第 470 号地图文件名中的空格。五张 [BFE 地狱场地](../../docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) 使用 509～513，保留原选关缩略图，不合成战斗雷达。
+
+### 音乐、普通生存和统计
+
+[地图与音乐装配](nightmare_assets.py)读取本机 BHE 资源目录和用户提供的 PS2 原盘。保留 DX 的 92 行 `BGM.dat`，追加 BHE 23 首和 BFE 地狱 10 首。OGG 必须以原始成员写入 PAC。验证程序检查文件存在、Vorbis 头、结束页和循环点。第 167 关另有两次按敌机剩余数切曲。
+
+[普通生存](nightmare_survival.py)只改 `SurvivalMekaMain.dat`、`SurvivalMekaZako.dat` 和 `SurvivalMap.dat`。373 行原轮换穿插 119 个新增场地，5 层一换。第 6 层首次出现赤緒与 BHE 地图，第 26 层可进入 PS2 地狱 35 的场地。两台利维坦进入高成本敌机池。ES 的地图、敌机和商店表保持原样。
+
+在 `named.py inspect` 完成后，对实际候选运行以下两项检查。前者验证旧档停在第 150 行时的预览访问，后者将 17 关的部署、物件与修正值同 BHE 原脚本比对。
+
+```powershell
+$receipt = Get-Content target/bfe-neko-builds/latest.json -Raw | ConvertFrom-Json
+$runName = Split-Path $receipt.buildRoot -Leaf
+$patch = "target/bfe-second-tmp/named-delivery/$runName/combined/05ModBfe.pac"
+python -B tools/bhe_background_test/test_hell_menu_preview.py --exe $receipt.exe --pac $patch
+python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receipt.buildRoot 'neko/overdrive')
+```
 
 ## 单机体和单资源试改
 
@@ -83,7 +101,11 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 
 ### 可选的早期退场
 
-[QuickExitPlugin](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/QuickExitPlugin.java) 在原版 `PlugIn.dat` 的 306 条记录后添加「自機の早期退場」，只在普通 `PlugInList.dat` 的 36 号「オーバーキラー」下方插入新编号 306。对应图片是 `【自機の早期退場】.png`。升级前未设置过的选项默认打开，退出菜单后写回配置中已有的预留位，不增加存档或录像块长度。
+[QuickExitPlugin](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/QuickExitPlugin.java) 在原版 `PlugIn.dat` 的 306 条记录后追加五个编号。普通 `PlugInList.dat` 把它们放在 36 号「オーバーキラー」下方。306「自機の早期退場」免费，首次默认开启。
+
+307、308「追加耐久ゲージ」各加 1,000 耐久，309、310「追加ブースター」各加 1 个推进器。两组中第 1 项为 500 コイン，第 2 项为 1,000 コイン。初始锁定且关闭，原生购买确认与扣款都使用游戏内的持久钱包，买后可以各自开关。只有普通生存和地狱的自机得到加成。
+
+五个状态用配置的预留位存储。录像保留原 306 项快照的长度。尾部 `+2728` 为 NX v1 退场标记，`+2724` 为 NX v2 的四位购买启用掩码。录像回放只读取录制时生效的开关。地图统计单独扩容，保存后需用兼容 514 项的程序。
 
 [运行逻辑](hell_runtime.asm)只在玩家零耐久且满足原有退场前提时请求正常的复活和战败判断。关闭后恢复原有追击规则。原版机体编号、练习、装备预览、敌方 Over Killer 和 BQ 独立列表保持原样。[开启和关闭的游戏画面](../../docimages/readme/guide/early-exit.webp)
 
@@ -110,7 +132,7 @@ python -B tools/bfe_delivery/migrate_roster.py --source "$env:USERPROFILE\Docume
 | `02ModBhe.pac` | 旧 BHE 的 22 项差分。使用新完整 BHE 时省略。 |
 | `03ModBfe.pac` | 透的增量包依赖同一版 BHE。透的全量包已含 BHE，可独立使用。两种构建选其一。 |
 | `04ModBfe` | 两轮包名表都保留这个空位。无需生成或加载对应的 PAC。 |
-| `05ModBfe.pac` | 最后一层累计资源。使用 Neko 阶段和 50 关组装的最终版本，包含最终 `BatVoice.grp` 和 `TOORU2` 的 13 个预留音频。 |
+| `05ModBfe.pac` | 最后一层累计资源。使用 Neko 阶段和 156 关组装的最终版本，包含最终 `BatVoice.grp` 和 `TOORU2` 的 13 个预留音频。 |
 
 ### 透的声组
 
@@ -141,11 +163,11 @@ $build = Join-Path $run 'build.json'
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-`inspect` 输出实测应挂载的 05 路径。127 ID 版从新构建重新生成累计包，核对已安装基础包与新编译的 EXE、角色及 50 关。按[后台测试](../bhe_background_test/README.md)同时传入 `--exe` 和 `--pac`。将 `$caseName` 设为 `target/bhe-playable-runtime` 下正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
+`inspect` 输出实测应挂载的 05 路径。127 ID 版从新构建重新生成累计包，核对已安装基础包与新编译的 EXE、角色及 156 关。按[后台测试](../bhe_background_test/README.md)同时传入 `--exe` 和 `--pac`。将 `$caseName` 设为 `target/bhe-playable-runtime` 下正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
 
 ```powershell
 $guide = 'docs/project-deep-dive/bhe-playable-rework/玩家指南.md'
-$proof = 'src/test/resources/bhe-runtime-evidence-20261227/roster-127.json'
+$proof = 'src/test/resources/bhe-runtime-evidence-nightmare/pressure.json'
 python -B tools/bfe_delivery/named.py generate --build $build --guide $guide --evidence $proof --case $caseName
 $candidate = Join-Path 'target/bfe-second-tmp/named-delivery' (Join-Path (Split-Path $run -Leaf) 'candidate.json')
 python -B tools/bfe_delivery/named.py verify --candidate $candidate

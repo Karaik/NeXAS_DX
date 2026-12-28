@@ -26,7 +26,7 @@
 
 每一行都是独立示例。首次指定 BHE 起点时可能需要重新生成前序。更换外部媒体后要完整重建。`-VerifyInstalled` 用于让新构建与已安装成品保持一致，已确认的有意改动会被它报告为差异。参见[完整对照记录](../../../../../../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
 
-`Eight` 处理两台利维坦和ゲンハ供体，`Neko` 读取 Eight 回执，接入 PS2 特典四人、分页、24 台默认 CPU、早期退场和 50 关输入。交付读取 `target/bfe-neko-builds/latest.json`。实际测试同时使用本次的 EXE 和组装后的 05，见[后台实机说明](../../../../../../../tools/bhe_background_test/README.md)。
+`Eight` 处理两台利维坦和ゲンハ供体，`Neko` 读取 Eight 回执，接入 PS2 特典四人、分页、24 台默认 CPU、早期退场、四项付费扩张、NIGHTMARE 的 156 关、五张 PS2 场地、33 首新增配乐和普通生存轮换。交付读取 `target/bfe-neko-builds/latest.json`。实际测试同时使用本次的 EXE 和组装后的 05，见[后台实机说明](../../../../../../../tools/bhe_background_test/README.md)。
 
 在候选目录运行 `StudioTest` 时可用 JVM 参数 `-Dstage.gameDir=...` 指向独立的 `game`。`HellPilotAiTest` 还可通过 `-Dstage.ai.mekDir=...` 读取按加载顺序整理、尚未追加 `HELL_EX` 的 MEK 和同名 WAZ，分别核对默认和追加 AI 表。
 
