@@ -126,6 +126,12 @@ def menu_offset(assets, project=None):
         end = menu.index(0, pos)
         title = menu[pos:end]
         level, area = uint(menu, end + 1), uint(menu, end + 5)
+        # 53D0C0 preloads only the Meka.dat list. The four story variants
+        # are valid in battle but 53FBC0 cannot display their names, even
+        # on a concealed (negative) slot. Check the packed menu independently.
+        types = struct.unpack_from("<8i", menu, end + 9)
+        require(all(unit == -999 or 0 <= abs(unit) < 127 and abs(unit) not in (10, 20, 23, 49)
+                    for unit in types), f"Unavailable preview unit in Hell row {len(rows) + 1}")
         pos = end + 1 + 21 * 4
         end = menu.index(0, pos)
         rows.append((title, level, area, menu[pos:end]))
@@ -456,6 +462,8 @@ def describe(assets, pac, project, previous, *, bhe_resources=None):
                    pacSha256=base.record(pac)["sha256"], hellUpdate=update)
     if stages_only:
         receipt["stagesOnly"] = True
+    if "nightmare" in previous.get("hellUpdate", {}):
+        update["nightmare"] = previous["hellUpdate"]["nightmare"]
     if media is not None:
         update["arenaMedia"] = media
     if bhe_resources is not None:
@@ -516,6 +524,10 @@ def check_installed(receipt):
         archive = Archive(checked(base.RELEASE / named.LIVE), stack)
         require(archive.members.keys() == members.keys(), "Installed Hell 05 member set differs")
         installed_originals(update, archive.read)
+        if "nightmare" in update:
+            from nightmare_assets import verify_campaign
+            require(verify_campaign(archive, base.RELEASE / 'game' / base.EXE) == update['nightmare'],
+                    'Campaign media differ from the installed receipt')
         if "arenaMedia" in update:
             media, hashes = arena_media(archive)
             require(media == update["arenaMedia"] and hashes.items() <= members.items(),

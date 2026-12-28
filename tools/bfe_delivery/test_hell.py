@@ -191,6 +191,19 @@ class HellDeliveryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.prepare()
 
+    def test_story_variants_must_never_be_used_as_menu_names(self):
+        assets = {k.lower(): v for k, v in stage_data(self.stages, True).items()}
+        menu = bytearray(assets["hellconfig.dat"])
+        assets["hellconfig.dat"] = menu
+        first_enemy = menu.index(0, 96) + 9
+        for hidden in (10, -20, 23, 49, 127):
+            with self.subTest(hidden=hidden):
+                struct.pack_into("<i", menu, first_enemy, hidden)
+                with self.assertRaisesRegex(ValueError, "Unavailable preview unit in Hell row 1$"):
+                    hell.menu_offset(assets)
+        struct.pack_into("<8i", menu, first_enemy, 9, -19, 22, 48, 0, 126, -999, -999)
+        self.assertEqual(100, hell.menu_offset(assets))
+
     def test_damaged_dispatch_and_script_rejected_even_when_assets_match(self):
         stages = stage_data(self.stages, True)
         for changes in ({"Hell.bin": stages["Hell.bin"].replace(b"HellEX002", b"HellEX003")},

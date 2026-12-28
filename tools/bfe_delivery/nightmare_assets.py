@@ -64,6 +64,43 @@ def soundtrack(media):
     return result
 
 
+def verify_campaign(patch, exe):
+    """Check the final overlay itself, including raw storage for streamed audio."""
+    from nightmare_survival import check_spawn
+    from hell import map_rows
+    sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
+    from bfe_hell_map import MAPS, BGM_ROWS
+    raw = patch.read('bgm.dat')
+    base = (STOCK / 'BGM.dat').read_bytes()
+    source = list(music_rows((BHE / 'bgm.dat').read_bytes()))
+    expected = [(f'NXBHE{i:02d}', *source[i][1:]) for i in TRACKS] + list(BGM_ROWS)
+    require(raw.startswith(base) and list(music_rows(raw))[DX_COUNT:] == expected, 'Changed campaign title or loop')
+    for file, _, loop, _ in expected:
+        name = file.lower() + '.ogg'
+        require(name in patch.members, 'Missing campaign music: ' + name)
+        _, _, plain, packed = patch.members[name]
+        require(plain == packed, 'DX streams require uncompressed OGG members: ' + name)
+        ogg = patch.read(name)
+        last = ogg.rfind(b'OggS')
+        require(ogg.startswith(b'OggS') and ogg[28:35] == b'\x01vorbis' and last > 0
+                and last + 27 <= len(ogg) and ogg[last + 5] & 4
+                and struct.unpack_from('<Q', ogg, last + 6)[0] > loop, 'Invalid loop for ' + name)
+    tables = {file: patch.read(file.lower()) for file in MEMBERS}
+    require(tables == compile_tables(tables, True, True), 'Missing Survival rotation')
+    groups = {idx: key for idx, key, _, _ in map_rows(patch.read('mapgroup.grp'))}
+    require(len(groups) == 514, 'Expected 514 maps')
+    with exe.open('rb') as binary:
+        binary.seek(0x56ffb)
+        require(binary.read(16) == bytes.fromhex('68020200008d8d90000000e8f5370000'),
+                'Missing expanded map history allocation')
+    for i, key in enumerate(MAPS, 509):
+        require(groups.get(i) == key and 't_' + key + '.bmp' in patch.members and key + '_f.png' in patch.members,
+                f'Incomplete map {i}: {key}')
+        check_spawn(patch.read(key + '.map'), key)
+    return dict(maps=len(groups), tracks=DX_COUNT + len(expected), bfeMaps=len(MAPS),
+                bfeTracks=len(BGM_ROWS), bheTracks=len(TRACKS))
+
+
 def build(media, out):
     out = checked(out)
     require(not out.exists() and out.is_relative_to(ROOT / 'target/bfe-neko-builds'),

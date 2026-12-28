@@ -133,6 +133,9 @@ def inspect(build, src, previous):
         else:
             compare_layers([*lower, target], [full, fresh], hell_update=update)
         final = Archive(target, stack)
+        if ai == hell.NIGHTMARE_MEKS:
+            from nightmare_assets import verify_campaign
+            update["nightmare"] = verify_campaign(final, src["exe"])
         members = {key: sha256(final.read(key)).hexdigest() for key in sorted(final.members)}
         require(changed.items() <= members.items(), "Compiled stages or AI changed")
         update["arenaMedia"], _ = hell.arena_media(final, require_radars=True)

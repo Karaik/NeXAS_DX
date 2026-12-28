@@ -39,7 +39,18 @@ class NightmareCampaignTest {
         var compiler = new HellStageCompiler();
         assertEquals(List.of(), compiler.validateAppended(rows));
         assertEquals(158, compiler.compileAppended(BASE, temp, rows).size());
-        assertEquals(256, HellStageCompiler.parseMenu(temp.resolve("HellConfig.dat")).getData().size());
+        var menu = HellStageCompiler.parseMenu(temp.resolve("HellConfig.dat")).getData();
+        assertEquals(256, menu.size());
+        for (var entry : menu) {
+            for (var id : entry.subList(3, 11)) {
+                assertFalse(Set.of(10, 20, 23, 49).contains(Math.abs((Integer) id)), entry.toString());
+            }
+        }
+        // Restore a save focused on #150. Both Soras share one visible name,
+        // while the first reserve must still be the alternate combat unit.
+        assertEquals(List.of(8, 9, 13, 112, 121, -999, -999, -999), menu.get(149).subList(3, 11));
+        assertEquals(List.of(1, 2, 1, 1, 1, 0, 0, 0), menu.get(149).subList(11, 19));
+        assertEquals(10, rows.get(49).waves().get(0).enemies().get(0).mekaId());
         var slots = rows.stream().map(HellStage::slot).toList();
         assertEquals(rows, compiler.readBackAppended(BASE, temp, slots));
         var last = temp.resolve("HellEX100.bin");
@@ -47,6 +58,19 @@ class NightmareCampaignTest {
         before[8 + 177 * 8 + 4] ^= 1;
         Files.write(last, before);
         assertThrows(java.io.IOException.class, () -> compiler.readBackAppended(BASE, temp, slots));
+    }
+
+    @Test
+    void storyVariantsKeepTheirActualSpawnsButUsePreloadedMenuNames(@TempDir Path temp) throws Exception {
+        var units = List.of(10, 20, 23, 49, 9, 19, 22, 48).stream()
+                .map(id -> new HellStage.Enemy(id, id * 3, 0, 100, 0)).toList();
+        var rows = List.of(new HellStage(1, "Variants", "Test", 80, 68, 1280, 1024, 5, 0, units, List.of()));
+        var compiler = new HellStageCompiler();
+        compiler.compileAppended(BASE, temp, rows);
+        var entry = HellStageCompiler.parseMenu(temp.resolve("HellConfig.dat")).getData().get(100);
+        assertEquals(List.of(9, 19, 22, 48, -999, -999, -999, -999), entry.subList(3, 11));
+        assertEquals(List.of(2, 2, 2, 2, 0, 0, 0, 0), entry.subList(11, 19));
+        assertEquals(rows, compiler.readBackAppended(BASE, temp, List.of(1)));
     }
 
     private static List<Integer> ids(HellStage row) {

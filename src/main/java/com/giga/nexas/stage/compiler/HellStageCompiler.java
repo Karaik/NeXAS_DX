@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -76,7 +77,7 @@ public final class HellStageCompiler {
 
     /**
      * 将项目第 1～n 关登记为原版第 101～100+n 关，保留原版全部关卡和对应成绩索引。
-     * BSDX 按选关表行数滚动，追加上限取自原版全局成绩记录范围。
+     * BSDX 按选关表行数滚动，扩展版上限取自每台玩家机体的 256 项成绩向量。
      */
     public List<Path> compileAppended(Path bsdxRoot, Path outputDir, List<HellStage> stages) throws IOException {
         return build(bsdxRoot, outputDir, stages, true);
@@ -246,8 +247,19 @@ public final class HellStageCompiler {
             row.set(TYPES + i, HellScriptEmitter.UNSPECIFIED);
             row.set(COUNTS + i, 0);
         }
+        // 1.08 的 53D0C0 只为 Meka.dat 中的机体预读名称。若在预览里直接
+        // 使用剧情变体，53FBC0 会解引用空资料，旧档记住该行时甚至进不了选关。
+        // 仅合并预览的同名项。LoadMek、登场和 AI 仍由原始 ID 生成。
+        Map<Integer, Integer> preview = new LinkedHashMap<>();
+        HellScriptEmitter.roster(stage).forEach((id, count) -> {
+            int visible = switch (id) {
+                case 10, 20, 23, 49 -> id - 1; // Sora2 / Neunzehn2 / Chris2 / Zako208a2
+                default -> id;
+            };
+            preview.merge(visible, count, Integer::sum);
+        });
         int i = 0;
-        for (Map.Entry<Integer, Integer> entry : HellScriptEmitter.roster(stage).entrySet()) {
+        for (Map.Entry<Integer, Integer> entry : preview.entrySet()) {
             row.set(TYPES + i, entry.getKey());
             row.set(COUNTS + i, entry.getValue());
             i++;
