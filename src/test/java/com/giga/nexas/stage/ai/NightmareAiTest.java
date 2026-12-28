@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -93,6 +94,23 @@ class NightmareAiTest {
             }
             assertTrue(attacks >= 10 && close && ranged && follow && counter && finisher, NAMES.get(id));
         }
+    }
+
+    @Test
+    void neunzehnKeepsTheStockDecoyButCannotSummonAFifthEnemyInNightmare() throws IOException {
+        byte[] source = Files.readAllBytes(MEKS.resolve("Neunzehn.mek"));
+        var mek = parse(19, NightmareAi.patch(19, source));
+        var profiles = mek.getMekAiInfoList();
+        // 第 194 关沿用原生 CPU。它能用 15 号武装生成独立的 20 号机体，
+        // 因此在限制同屏四台的关卡中，强化 AI 的普通攻击和反击都不能选它。
+        int decoy = 15;
+        assertEquals("デコイ", mek.getMekWeaponInfoMap().get(decoy).getWeaponName());
+        IntPredicate canSummon = index -> profiles.get(index).getCpuEventList().stream()
+                .anyMatch(event -> event instanceof CCpuEventAttack attack
+                        && attack.getMekWeaponInfoMapNo() == decoy
+                        && (attack.getActivationProbability() > 0 || attack.getActivationProbabilityWhenCounter() > 0));
+        assertTrue(canSummon.test(0));
+        assertFalse(canSummon.test(NightmareAi.profileIndex(19)));
     }
 
     @Test
