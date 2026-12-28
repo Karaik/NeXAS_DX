@@ -1,0 +1,552 @@
+[
+  {
+    "stage": {
+      "slot": 9,
+      "title": "月詠 と 絢夜歌",
+      "description": "貴様と私、本来であれば顔を見合わせる事など出来ぬはずだが……。@n桜火が二機。どちらの剣が先に届く？",
+      "level": 64,
+      "mapId": 374,
+      "centerX": 1584,
+      "centerY": 3600,
+      "bgm": 104,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 104, "x": -100, "y": 0, "health": 390, "energy": 0},
+        {"mekaId": 104, "x": 100, "y": 0, "health": 390, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": 2,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 16,
+      "title": "元祖・甲華学装隊",
+      "description": "久々の再会だ。元祖、甲華学装隊ツートップの実力を見せてやる！@n桜火とストリリェーツが左右から迫る。",
+      "level": 68,
+      "mapId": 463,
+      "centerX": 1344,
+      "centerY": 3184,
+      "bgm": 104,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 104, "x": -50, "y": 0, "health": 390, "energy": 0},
+        {"mekaId": 106, "x": 50, "y": 0, "health": 455, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": 1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 19,
+      "title": "お前は俺で、俺はお前だ",
+      "description": "俺が誰か……だと？ その答えを……お前は知っているはずだ。@nどちらが本当の凄腕なのか、ここで決めようじゃないか。",
+      "level": 77,
+      "mapId": 464,
+      "centerX": 1800,
+      "centerY": 2200,
+      "bgm": 107,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 113, "x": 0, "y": 0, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 25,
+      "title": "深淵に蠢く黒い影",
+      "description": "蒼……！こんなところにまで来て私に会いにっ！？@nこの深淵は、私の本来の力が出せるから……。",
+      "level": 84,
+      "mapId": 504,
+      "centerX": 1400,
+      "centerY": 3100,
+      "bgm": 107,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 108, "x": 0, "y": 0, "health": 910, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 27,
+      "title": "偉大なる伝説",
+      "description": "二人の歴戦の覇者が手を組んだ。@nゲシュテーバーとシナツヒコ、伝説の二機を越えてみせろ。",
+      "level": 82,
+      "mapId": 381,
+      "centerX": 1500,
+      "centerY": 2500,
+      "bgm": 109,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 111, "x": -100, "y": 0, "health": 585, "energy": 0},
+        {"mekaId": 112, "x": 100, "y": 0, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 29,
+      "title": "正義を貫く者",
+      "description": "草原に立つのは、かつて正義を貫いた門倉甲。@n強化されたカゲロウと、一対一で決着をつけろ。",
+      "level": 87,
+      "mapId": 501,
+      "centerX": 1000,
+      "centerY": 2200,
+      "bgm": 111,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 0, "x": 0, "y": 0, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [
+      [1, 3, 50],
+      [1, 4, 50],
+      [1, 5, -25],
+      [1, 6, -25],
+      [1, 13, 80],
+      [1, 14, 50]
+    ],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 35,
+      "title": "ああ…その方はタナカです…",
+      "description": "正面にカトウ、左右にもカトウ。@n……ああ、その方はタナカです。",
+      "level": 83,
+      "mapId": 460,
+      "centerX": 1500,
+      "centerY": 2600,
+      "bgm": 103,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 110, "x": 0, "y": 0, "health": 520, "energy": 0},
+        {"mekaId": 110, "x": -150, "y": -100, "health": 520, "energy": 0},
+        {"mekaId": 110, "x": 150, "y": -100, "health": 520, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 36,
+      "title": "レーダーリサーチミサイルの恐怖",
+      "description": "レーダーに六つの反応。ミラージュの包囲を破れ。@n足を止めれば、リサーチミサイルの雨が降る。",
+      "level": 85,
+      "mapId": 421,
+      "centerX": 1700,
+      "centerY": 5600,
+      "bgm": 102,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 50, "x": -600, "y": -1600, "health": 260, "energy": 0},
+        {"mekaId": 50, "x": 1500, "y": -1100, "health": 260, "energy": 0},
+        {"mekaId": 50, "x": -1200, "y": -100, "health": 260, "energy": 0},
+        {"mekaId": 50, "x": -1200, "y": 1500, "health": 260, "energy": 0},
+        {"mekaId": 50, "x": 300, "y": 1500, "health": 260, "energy": 0},
+        {"mekaId": 50, "x": 1500, "y": 700, "health": 260, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 47,
+      "title": "兄貴！兄貴！兄貴と！？",
+      "description": "兄貴ぃぃー！あたしがいつの間にか３人に増えちゃったよどうしよう！@nグレイムテール三機、まとめて相手してくれる？",
+      "level": 86,
+      "mapId": 442,
+      "centerX": 1400,
+      "centerY": 2000,
+      "bgm": 104,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 105, "x": 0, "y": 0, "health": 455, "energy": 0},
+        {"mekaId": 105, "x": -150, "y": 0, "health": 455, "energy": 0},
+        {"mekaId": 105, "x": 150, "y": 0, "health": 455, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 48,
+      "title": "府嶽の四天王",
+      "description": "全員、気をつけええっ！@n我が府嶽、最強の四天王が全身全霊をもってお相手致す！",
+      "level": 90,
+      "mapId": 505,
+      "centerX": 2200,
+      "centerY": 2700,
+      "bgm": 108,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 109, "x": 0, "y": 0, "health": 390, "energy": 0},
+        {"mekaId": 106, "x": 150, "y": 0, "health": 455, "energy": 0},
+        {"mekaId": 110, "x": 200, "y": 100, "health": 520, "energy": 0},
+        {"mekaId": 112, "x": -50, "y": 100, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 51,
+      "title": "歴史を刻みし者達",
+      "description": "アカーシャに刻まれた歴史が、仮想空間で姿を得た。@n門倉甲、桐島勲、グレゴリー。三人を越えて先へ進め。",
+      "level": 87,
+      "mapId": 425,
+      "centerX": 2000,
+      "centerY": 3100,
+      "bgm": 111,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 0, "x": -100, "y": 100, "health": 650, "energy": 0},
+        {"mekaId": 16, "x": 100, "y": 100, "health": 650, "energy": 0},
+        {"mekaId": 17, "x": 0, "y": 0, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 0, "angle": 180},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0},
+      {"height": 0, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 52,
+      "title": "アカーシャの深淵で悪夢を見た。",
+      "description": "若者は仲間を増やし、さらに奥を目指し、ついに深淵へ辿り着きました。@n暗い暗い海の底で、若者が見たものは……。",
+      "level": 96,
+      "mapId": 507,
+      "centerX": 2220,
+      "centerY": 3350,
+      "bgm": 112,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 113, "x": -100, "y": 0, "health": 650, "energy": 0},
+        {"mekaId": 105, "x": 100, "y": 0, "health": 455, "energy": 0},
+        {"mekaId": 112, "x": -150, "y": -100, "health": 650, "energy": 0},
+        {"mekaId": 108, "x": 150, "y": -100, "health": 910, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 59,
+      "title": "このタッグ……最凶に、歪",
+      "description": "ふふふ……蒼、今日はとっておきのお友達を紹介するわ。@nアカーシャの深淵から引きずり出してきたの。",
+      "level": 92,
+      "mapId": 463,
+      "centerX": 1344,
+      "centerY": 3184,
+      "bgm": 109,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 108, "x": -150, "y": 0, "health": 910, "energy": 0},
+        {"mekaId": 19, "x": 150, "y": 0, "health": 910, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 61,
+      "title": "凪いだ蒼空に舞う、甲殻の宴",
+      "description": "これは、夢……それもとっておきの悪夢だ。@n蒼と凪、甲と空。二組が地獄の門に集う。",
+      "level": 96,
+      "mapId": 505,
+      "centerX": 2200,
+      "centerY": 2700,
+      "bgm": 112,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 107, "x": -150, "y": -50, "health": 520, "energy": 0},
+        {"mekaId": 113, "x": -100, "y": 0, "health": 650, "energy": 0},
+        {"mekaId": 0, "x": 100, "y": 0, "health": 650, "energy": 0},
+        {"mekaId": 9, "x": 150, "y": -50, "health": 650, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 64,
+      "title": "同盟を組んだルートボス",
+      "description": "蒼さん、いよいよもって敵さんがシャレにならない構成になってきましたよ！@n月詠、カトウ、礎、みさきが一堂に会してますよ！",
+      "level": 98,
+      "mapId": 486,
+      "centerX": 1850,
+      "centerY": 2200,
+      "bgm": 108,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 104, "x": -300, "y": 0, "health": 390, "energy": 0},
+        {"mekaId": 110, "x": -100, "y": 0, "health": 520, "energy": 0},
+        {"mekaId": 112, "x": 100, "y": 0, "health": 650, "energy": 0},
+        {"mekaId": 108, "x": 300, "y": 0, "health": 910, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": 1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 67,
+      "title": "みさきみさきみさき",
+      "description": "蒼……ここに辿り着くまでに、どれだけの私を殺してきたの？@nだから蒼、ここで終わりにしよっか。私の事……忘れないでね。",
+      "level": 100,
+      "mapId": 495,
+      "centerX": 1600,
+      "centerY": 1500,
+      "bgm": 105,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 108, "x": -300, "y": 600, "health": 910, "energy": 0},
+        {"mekaId": 108, "x": 0, "y": 100, "health": 910, "energy": 0},
+        {"mekaId": 108, "x": 300, "y": 600, "health": 910, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0}
+    ],
+    "buffs": [],
+    "objects": []
+  },
+  {
+    "stage": {
+      "slot": 68,
+      "title": "永 遠 の 悪 夢",
+      "description": "「最後にしよう」って言ったわね。あれは嘘よ。@n両翼に二機のリヴァイアサン。私達と一緒に、この深淵でもがき続けましょう。@nそう、永遠に……。",
+      "level": 101,
+      "mapId": 506,
+      "centerX": 1800,
+      "centerY": 3300,
+      "bgm": 110,
+      "playerEnergy": 0,
+      "opening": [
+        {"mekaId": 121, "x": -300, "y": 400, "health": 900, "energy": 0},
+        {"mekaId": 108, "x": -200, "y": 300, "health": 910, "energy": 0},
+        {"mekaId": 113, "x": -100, "y": 200, "health": 650, "energy": 0},
+        {"mekaId": 107, "x": 100, "y": 200, "health": 520, "energy": 0},
+        {"mekaId": 19, "x": 200, "y": 300, "health": 910, "energy": 0},
+        {"mekaId": 122, "x": 300, "y": 400, "health": 950, "energy": 0}
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
+    },
+    "voiceSlot": -1,
+    "placements": [
+      {"height": 1000, "angle": 180},
+      {"height": 3000, "angle": 270},
+      {"height": 3000, "angle": 315},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 0},
+      {"height": 3000, "angle": 45},
+      {"height": 3000, "angle": 90}
+    ],
+    "buffs": [
+      [2, 3, 10],
+      [2, 4, 10],
+      [2, 5, -25],
+      [2, 6, -25],
+      [2, 7, 30],
+      [2, 8, 30],
+      [2, 9, 30],
+      [2, 10, 30],
+      [2, 11, 30],
+      [2, 12, 30],
+      [2, 13, 20],
+      [3, 3, 10],
+      [3, 4, 10],
+      [3, 5, -25],
+      [3, 6, -25],
+      [3, 7, 30],
+      [3, 8, 30],
+      [3, 9, 30],
+      [3, 10, 30],
+      [3, 11, 30],
+      [3, 12, 30],
+      [3, 13, 20],
+      [4, 3, 100],
+      [4, 4, 100],
+      [4, 5, -25],
+      [4, 6, -25],
+      [4, 7, 100],
+      [4, 8, 100],
+      [4, 9, 50],
+      [4, 10, 50],
+      [4, 11, 30],
+      [4, 12, 30],
+      [4, 13, 50],
+      [5, 3, 10],
+      [5, 4, 10],
+      [5, 5, -25],
+      [5, 6, -25],
+      [5, 7, 100],
+      [5, 8, 100],
+      [5, 9, 50],
+      [5, 10, 50],
+      [5, 11, 30],
+      [5, 12, 30],
+      [5, 13, 20]
+    ],
+    "objects": [
+      [80, 8, 107, 900, 3200, 0, 1],
+      [81, 8, 107, 3500, 3500, 0, 1],
+      [82, 8, 107, 2000, 3200, 0, 1],
+      [83, 8, 107, 3200, 4200, 0, 1]
+    ]
+  }
+]
