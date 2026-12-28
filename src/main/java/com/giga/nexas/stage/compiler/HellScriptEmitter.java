@@ -188,14 +188,17 @@ final class HellScriptEmitter {
         call(SetMekAfterimageEffectRecovery, PLAYER, 30);
         call(RegisterMekSpawnPoint);
         call(DeleteAllySlot0);
-        call(DeleteAllySlot3, 0);
+        // DX #663（历史枚举名 DeleteAllySlot3）等待指定机体先离地再落地。
+        // BHE 36、51 全员地面出生，没有 #601，空等会让开战脚本无法返回。
+        if (height(stage, PLAYER) > 0) call(DeleteAllySlot3, PLAYER);
         call(Wait, 10, 0);
         int left = stage.centerX() - CAMERA_X;
         int top = stage.centerY() - CAMERA_Y;
         call(Scroll, 30, left, top - 200, 0, 0);
-        call(DeleteAllySlot3, 1);
+        boolean enemyLanding = height(stage, 1) > 0;
+        if (enemyLanding) call(DeleteAllySlot3, 1);
         call(BGMPlay, stage.bgm(), 100, 0, 100, 0);
-        call(SEPlay, 0, 100, 0, 100, 0);
+        if (enemyLanding) call(SEPlay, 0, 100, 0, 100, 0);
         call(Scroll, 10, left, top, 0, 0);
         call(SetScreenEffectB, 0, 1000, 1000, 0);
         call(Zoom, 0, 300, 300, CAMERA_X, CAMERA_Y, 0);

@@ -106,7 +106,7 @@ def bhe_calls(path):
             continue
         native = value & 65535
         require(native not in (586, 726, 727), f"Unexpected reserved enemies in {path}")
-        if native in (408, 419, 423, 561, 571, 611, 643, 644, 730, 732, 736):
+        if native in (408, 419, 423, 561, 571, 611, 643, 644, 721, 730, 732, 736):
             args = expression(code[line:pc], local, strings)
             require(len(args) == value >> 16, f"Invalid call at {path}:{pc}")
             calls[native].append(args)
@@ -126,7 +126,7 @@ def general_health(code):
 
 def dx_calls(path):
     code, strings = script(path)
-    fields = {160, 385, 393, 506, 515, 553, 567, 572, 585, 586, 645, 651, 671, 673, 677}
+    fields = {160, 385, 393, 486, 506, 515, 553, 567, 572, 585, 586, 601, 645, 651, 663, 671, 673, 677}
     calls = defaultdict(list)
     for pc, (op, value) in enumerate(code):
         if op == 7 and value & 65535 in fields:
@@ -187,6 +187,12 @@ def verify_row(row, name, maps, units, targets, compiled):
         for deployed, pos in zip(expected, row["placements"], strict=True):
             deployed.extend([pos["height"], pos["angle"]])
         require(live[553] == expected, f"Wrong compiled positions {name}")
+        # BHE #721 and DX #663 both wait for a real landing. A ground
+        # opening cannot satisfy a leave-ground followed by a touch-down.
+        land = [[i, -300 if i else -200, -999] for i, unit in enumerate(expected) if unit[6] > 0]
+        waits = [[0 if row == [0] else row[0] - 47] for row in calls[721]]
+        require(live[601] == land and live[663] == waits and live[486] == [[]]
+                and all(slot[0] in {a[0] for a in land} for slot in waits), f"Invalid landing wait {name}")
         require(live[567] == [[i, e["health"]] for i, e in enumerate(opening, 1)]
                 and live[572] == [[i, 0] for i in range(len(expected))], f"Wrong compiled health/energy {name}")
         if number == 67:

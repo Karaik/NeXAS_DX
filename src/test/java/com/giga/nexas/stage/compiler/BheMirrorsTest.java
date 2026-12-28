@@ -55,6 +55,21 @@ class BheMirrorsTest {
     }
 
     @Test
+    void noLandingWaitOrImpactSoundForGroundStarts() {
+        for (var stage : BheMirrors.stages()) {
+            var code = new HellScriptEmitter().emit(stage, true).getInstructions();
+            var calls = code.stream().filter(i -> i.getOpcodeNum() == CALL.code)
+                    .map(i -> (i.getOperandNum() & 65535)).toList();
+            boolean ground = stage.slot() == 36 || stage.slot() == 51;
+            assertEquals(ground ? 0 : stage.opening().size() + 1,
+                    java.util.Collections.frequency(calls, SetMekLandingMotion.code));
+            assertEquals(ground ? 0 : 2, java.util.Collections.frequency(calls, DeleteAllySlot3.code));
+            assertEquals(ground ? 0 : 1, java.util.Collections.frequency(calls, SEPlay.code));
+            assertEquals(1, java.util.Collections.frequency(calls, ShowOpenCombat.code));
+        }
+    }
+
+    @Test
     void theTwoLeviathansFlankTheOriginalFourWithTheirOwnAnglesAndSecurityDevices() {
         var stage = mirror(68);
         assertEquals(101, stage.level());
