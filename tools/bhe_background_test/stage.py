@@ -58,8 +58,12 @@ def stage_spec(source):
     player = source.get('player')
     require(player is None or (type(player) is int and player in available_players()), 'Unknown playable actor')
     row = number(source.get('row', slot - 1), 0, 255)
-    return dict(slot=slot, row=row, player=player, script=script, title=title, level=number(source['level']), mapId=number(source['mapId']),
-                centerX=number(source['centerX']), centerY=number(source['centerY']), opening=opening, waves=waves)
+    result = dict(slot=slot, row=row, player=player, script=script, title=title, level=number(source['level']),
+                  mapId=number(source['mapId']), centerX=number(source['centerX']), centerY=number(source['centerY']),
+                  opening=opening, waves=waves)
+    if 'bgm' in source:
+        result['bgm'] = number(source['bgm'], 0, 115)
+    return result
 
 
 def make_plan(stages, frames=0, quick_exit=None, exit_replay=None):
@@ -199,8 +203,9 @@ def main():
     if args.exit_replay is None:
         script_for_case(exe, None, plan)
     else:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
-        require(session.file_record(exe)["sha256"] == PAGED_NEKO_EXE_SHA256, "Expected NX v1 replay support")
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
+        require(session.file_record(exe)["sha256"] in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256),
+                "Expected replay settings support")
     ensure_idle()
     seed = session.check_no_links(args.seed) if args.seed else None
     if seed is not None:
@@ -228,4 +233,6 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(session.run_cli(main))
+    from bhe_background_test.responsiveness import limited_io
+    with limited_io():
+        raise SystemExit(session.run_cli(main))

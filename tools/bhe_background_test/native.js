@@ -173,7 +173,8 @@ function bgLoad(sys,slot) { bgQueueNative('load',sys,slot); }
 function bgActorResult(actor) {
   return {meka:actor.add(0x158).readPointer().add(0x2C).readU32(),hp:actor.add(0x161C).readS32(),
     active:actor.add(0x18DC).readS32(),state:actor.add(0x188C).readU32(),control:actor.add(0x18EC).readS32(),
-    group:actor.add(0x15B8).readU32(),skill:actor.add(0x15BC).readU32(),block:actor.add(0x15C4).readU32(),
+    group:actor.add(0x15B8).readU32(),skill:actor.add(0x15BC).readU32(),
+    entry:actor.add(0x15C0).readU32(),block:actor.add(0x15C4).readU32(),
     slot71Clock:actor.add(0x1480).readU32(),nextState:actor.add(0x1890).readS32(),sdBudgetRaw:actor.add(0x1928).readS32(),
     xRaw:actor.add(0xA0).readS32(),yRaw:actor.add(0xA4).readS32(),zRaw:actor.add(0xA8).readS32(),
     heatRaw:actor.add(0x1910).readS32(),normalGate:actor.add(0x1900).readS32(),sdGate:actor.add(0x1904).readS32(),
@@ -345,7 +346,10 @@ function bgBatchTick(sys,now) {
   }
   if(bgBatch.stage==='playing'&&bgU8(0x870C9D)!==0) {
     const counter=bgU32(0x870CA0);
-    if(counter!==bgLastCombatSample&&counter%60===0) {
+    // Ren's suction phase lasts only 42 ticks. Sample both real actors during
+    // this FC test so a closing player cannot be mistaken for a pulled victim.
+    const watchPull=round.player_meka===122&&round.equipment_ids[12]===12&&counter<=200;
+    if(counter!==bgLastCombatSample&&(watchPull||counter%60===0)) {
       bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot()});
     }
   }
@@ -780,6 +784,8 @@ function bgTitleSelection() {
 function bgStatus(extra={}) {
   // This independent frame counter is diagnostic only. Never gate input on it here.
   extra = {...extra, renderedLoopCount: bgFrameCount.readU32()};
+  if(backgroundPlan.survival===true) extra = {...extra,...survivalStatus()};
+  if(backgroundPlan.upgrades===true) extra = {...extra,...bgUpgradeStatus()};
   bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString(),titleSelection:bgTitleSelection()});
 }
 bgListeners.push(Interceptor.attach(bgAddr('input'),{

@@ -329,10 +329,17 @@ def script_for_case(exe_path, replay_path, plan):
     batch = plan.get('mode') == 'replay_batch'
     hell = plan.get('mode') == 'hell_friendlies'
     stages = plan.get('mode') == 'hell_stages'
+    survival = stages and 'survival' in plan
+    upgrades = stages and 'upgrades' in plan
     preview = plan.get('mode') == 'menu_preview'
     replay_paths = []
     if stages:
-        from bhe_background_test.stage import checked_plan
+        if survival:
+            from bhe_background_test.survival import checked_plan
+        elif upgrades:
+            from bhe_background_test.upgrade import checked_plan
+        else:
+            from bhe_background_test.stage import checked_plan
         actual = checked_plan(plan)
         if replay_path is not None:
             raise ValueError('Hell stage verification takes no replay')
@@ -378,8 +385,8 @@ def script_for_case(exe_path, replay_path, plan):
         raise ValueError('Background plan/replay identity changed')
     profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
     if stages and 'quickExit' in plan:
-        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256
-        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
+        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
             raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
@@ -402,11 +409,16 @@ def script_for_case(exe_path, replay_path, plan):
                 initializer_arms[actor] = initializer
     initializer_groups = {a: INITIALIZER_VOICES[a][1] for a in initializer_arms if a in INITIALIZER_VOICES}
     addresses = dict(ADDRESSES)
-    if stages:
+    if survival:
+        addresses.update(survival_wave=0x6033A0, stage_cpu=0x6604C0, stage_start=0x620A72)
+    elif stages:
         addresses.update(stage_load=0x77FBE0, stage_deploy=0x675B00, stage_cpu=0x6604C0,
                          stage_reserve=0x675960, stage_queue=0x5EF820, stage_profile=0x62CB80,
                          stage_choose=0x660120, stage_start=0x620A72,
-                         stage_death=0x6225D8, stage_exit=0x621EF0)
+                         stage_death=0x6225D8, stage_exit=0x621EF0, stage_spawn=0x5EF0D0,
+                         stage_queue_tick=0x5EF3E0)
+    if upgrades:
+        addresses.update(upgrade_purchase=0x51FC30, upgrade_coin=0x452ED0)
     if stages and 'replay_slot' in plan:
         addresses.update(stage_replay_load=0x44B450)
     if initializer_arms:
@@ -428,8 +440,8 @@ def script_for_case(exe_path, replay_path, plan):
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
     if stages and 'replay_slot' in plan:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
-        if profile['exeSha256'] != PAGED_NEKO_EXE_SHA256:
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256):
             raise ValueError('This replay check requires NX v1')
         case = check_no_links(Path(exe_path).parent.parent)
         from bhe_runtime_session import RUNTIME_ROOT, SAVE_SUFFIX, case_path
@@ -461,10 +473,13 @@ def script_for_case(exe_path, replay_path, plan):
             + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
             + ((SOURCE_ROOT / 'initializer.js').read_text(encoding='utf-8') + '\n' if initializer_arms else '')
             + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell or stages else '')
+            + ((SOURCE_ROOT / 'upgrade.js').read_text(encoding='utf-8') + '\n' if upgrades else '')
             + ((SOURCE_ROOT / 'stage_option.js').read_text(encoding='utf-8') + '\n'
                if stages and 'quickExit' in plan else '')
             + ((SOURCE_ROOT / 'stage_replay.js').read_text(encoding='utf-8') + '\n'
                if stages and 'replay_slot' in plan else '')
-            + ((SOURCE_ROOT / 'stage.js').read_text(encoding='utf-8') + '\n' if stages else '')
+            + ((SOURCE_ROOT / 'nightmare_waves.js').read_text(encoding='utf-8') + '\n' if stages and not survival else '')
+            + ((SOURCE_ROOT / ('survival.js' if survival else 'stage.js')).read_text(encoding='utf-8') + '\n'
+               if stages else '')
             + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
                if hell or bfe_groups or initializer_groups else '') + '})();\n')

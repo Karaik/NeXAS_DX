@@ -335,6 +335,7 @@ function bgStageChooseActor(sys,now) {
 }
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
+  if(backgroundPlan.upgrades&&bgUpgradeUi(sys,now)) return;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
   if(backgroundPlan.replay_slot&&bgCrossUi(sys,now)) return;
   if(stage==='boot'||stage==='hell_start_focus') bgHellUiDecision(sys,now);
@@ -388,10 +389,11 @@ function bgStageUiTick(sys,now) {
 }
 function bgStageActivity(actor) {
   if(bgFailed||bgStats.stage!=='stage_battle'||actor.isNull()||actor.add(0x1594).readS32()!==2) return null;
-  const key=actor.toString(),result=bgStageResult;
+  // A just-freed opening enemy address may be recycled for a reserve.
+  const key=actor.add(0x1590).readS32()+'@'+actor.toString(),result=bgStageResult;
   if(!result.activity[key]) {
     const item=bgHellActor(actor);
-    result.activity[key]=stageActivity(item.slot,item.meka,key,bgU32(0x870CA0));
+    result.activity[key]=stageActivity(item.slot,item.meka,actor.toString(),bgU32(0x870CA0));
   }
   return result.activity[key];
 }
@@ -477,6 +479,7 @@ function bgStageObserve() {
     try {
       if(bgStats.stage!=='stage_battle') return;
       const actor=this.context.esi,r=bgStageResult;
+      if(typeof bgNightmareLife==='function') bgNightmareLife(actor,false);
       if(r.playerDeathCounter!==null||!actor.equals(bgPointer(0x86CF88))||
          actor.toString()!==r.player||actor.add(0x161C).readS32()!==0) return;
       r.playerHp=0;
@@ -489,6 +492,7 @@ function bgStageObserve() {
       try {
         if(bgStats.stage!=='stage_battle') return;
         const actor=this.context.ecx,r=bgStageResult;
+        if(typeof bgNightmareLife==='function') bgNightmareLife(actor,true);
         if(!actor.equals(bgPointer(0x86CF88))||actor.toString()!==r.player) return;
         if(actor.add(0x161C).readS32()!==0) return;
         stageAssert(r.playerDeathCounter!==null,'Removed player without a zero-HP observation');
@@ -528,7 +532,12 @@ function bgStageObserve() {
   // probe form here: a function hook would track a non-return stack slot.
   bgListeners.push(Interceptor.attach(bgAddr('stage_start'),function() {
       try {
-        const actor=this.context.esi,item=bgStageActivity(actor);
+        const actor=this.context.esi;
+        if(bgStats.stage==='hell_wait_battle'&&bgStageResult&&actor.add(0x1594).readS32()===2) {
+          const early=bgStageResult.beforeControl??=[];
+          if(early.length<16) early.push({slot:actor.add(0x1590).readS32(),weapon:this.context.ebx.toInt32(),counter:bgU32(0x870CA0)});
+        }
+        const item=bgStageActivity(actor);
         if(!item) return;
         const weapon=this.context.ebx.toInt32(),counter=bgU32(0x870CA0);
         stageAssert(weapon>=0&&actor.add(0x18DC).readS32()===weapon,'Unexpected enemy START');
@@ -549,6 +558,21 @@ function bgStageObserve() {
       } catch(error) { bgFail('Enemy START: '+error.message); }
   }));
 }
+// Reading the combat stream object verifies the actual game lookup, separate
+// from the command that requested the track. Audio stays muted throughout.
+function bgStageMusic() {
+  const cue=bgGlobal(0xCA9764).readS32(),owner=bgPointer(0xBE88E4);
+  const table=bgPointer(0xCB6C04),length=bgPointer(0xCB6C08).sub(table).toInt32()/64;
+  const report={cue,length,stream:false};
+  if(cue<0||cue>=length||table.isNull()||owner.isNull()) return report;
+  const row=table.add(cue*64),size=row.add(20).readU32(),cap=row.add(24).readU32();
+  if(size>0&&size<=64&&size<=cap) report.file=bgStageText(cap<16?row.add(4):row.add(4).readPointer(),size);
+  report.loop=row.add(56).readS32();
+  report.playerCue=owner.add(156).readS32();
+  const stream=owner.add(256).readPointer();
+  report.stream=!stream.isNull()&&!stream.add(28).readPointer().isNull();
+  return report;
+}
 function bgStageInput() {
   if(bgFailed||!['hell_wait_battle','stage_battle'].includes(bgStats.stage)) return;
   try {
@@ -562,13 +586,19 @@ function bgStageInput() {
       Object.assign(r,{row:bgU32(0xCA7538),rank:bgU32(0xCA7540),map:map.add(0x38).readS32(),
         initial:actors,player,firstCounter:counter,
         replayMode:bgU32(0x86CD24),replayExitTag:bgU32(0x8701D4),liveExitFlags:bgU32(0x8755AC)});
+      if(backgroundPlan.upgrades) bgUpgradeReadback(r);
       bgEmit('background_stage_initial',{...r});
       stageCheckScene(p,r,actors,player,r.playerMeka,backgroundPlan.stages[bgStageIndex-1]);
       bgHellStage('stage_battle',Date.now(),540000);
     }
     stageAssert(counter>r.lastCounter||r.lastCounter===null,'Recording counter moved backwards');
     r.lastCounter=counter;
+    if(typeof bgNightmareFrame==='function') bgNightmareFrame(p,r,counter);
     if(!r.radar&&counter-r.firstCounter>=60) {
+      if(p.bgm!==undefined) {
+        r.music=bgStageMusic();
+        bgEmit('background_stage_music',{slot:p.slot,counter,expected:p.bgm,...r.music});
+      }
       r.radar=bgStageRadar();
       bgEmit('background_stage_radar',{slot:p.slot,counter,...r.radar});
     }
@@ -586,8 +616,8 @@ function bgStageInput() {
     if((counter-r.firstCounter)%15===0) {
       const actors=bgHellReadActors();
       for(const actor of actors.filter(a=>a.team===2)) {
-        const first=r.initial.find(a=>a.actor===actor.actor);
-        if(!first&&!r.reinforcements.some(a=>a.actor===actor.actor))
+        const first=r.initial.find(a=>a.slot===actor.slot&&a.actor===actor.actor);
+        if(!first&&!r.reinforcements.some(a=>a.slot===actor.slot&&a.actor===actor.actor))
           r.reinforcements.push({...actor,counter});
         if(first&&!r.movement.some(a=>a.actor===actor.actor)&&(actor.xRaw!==first.xRaw||actor.yRaw!==first.yRaw))
           r.movement.push({slot:actor.slot,actor:actor.actor,counter,xRaw:actor.xRaw,yRaw:actor.yRaw});
@@ -602,6 +632,7 @@ function bgStageQuit() {
   bgQuit(0);
 }
 function bgStageFinish(reason) {
+  if(typeof bgNightmareFinish==='function') bgNightmareFinish(bgStageResult);
   const result=stageSummary({...bgStageResult,reason});
   bgEmit('background_stage_result',{result});
   bgStageResult=null;
@@ -635,6 +666,7 @@ function bgStagePoll(now) {
 if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_stages') {
   bgHellState={deadline:bgStarted+120000,decisionFrame:-1,command:-1,inputCheck:null};
   bgStageObserve();
+  if(typeof bgNightmareObserve==='function') bgNightmareObserve();
   bgStageDamageObserver();
   if(backgroundPlan.replay_slot) bgCrossObserve();
 }

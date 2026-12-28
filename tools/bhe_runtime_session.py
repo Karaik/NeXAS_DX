@@ -1773,7 +1773,9 @@ def _launch_case(case_dir, *, timeout=0, ready_timeout=30, runtime_root=RUNTIME_
         state['background_controller_sha256'] = hashlib.sha256(extension.encode('utf-8')).hexdigest()
     if templates_mode:
         state['template_readbacks'] = []
-    budget = PreviewBudget() if preview_evidence is not None else None
+    # Only managed, muted test sessions receive a process cap. Manual play is
+    # never put in the job. Guard stage, survival and training launches too.
+    budget = PreviewBudget() if background_plan is not None else None
     if preview_evidence is not None:
         state['menu_previews'] = preview_evidence.results
     events = queue.Queue()
