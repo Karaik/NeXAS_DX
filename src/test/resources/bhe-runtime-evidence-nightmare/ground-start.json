@@ -1,0 +1,61 @@
+{
+  "scope": "Entry 1002 no longer waits for a takeoff and landing on ground-only openings. The only omitted calls are the two waits and their impact sound. The unmodified 2,342 archive members were compared after decompression.",
+  "before": {
+    "case": "frida-background-stage-nx5-stage-2-1",
+    "observedWaitCounter": 5129,
+    "reason": "Hell stage timeout at hell_wait_battle",
+    "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df"
+  },
+  "verified": {
+    "case": "frida-background-stage-nx6-stage-2-1",
+    "manifest": "7d59b8fc20302e47a8c3ad01964848e101b72a6a79b8395a3b3650ace637880b",
+    "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e"
+  },
+  "changes": [
+    {
+      "stage": 136,
+      "member": "HellEX036.bin",
+      "old": "e02170691a25f3bed802cc1c9527b570f9755d4d758ae9ae1166c9758d727da7",
+      "current": "63d76e204d3a32f9bb85e500df568399342649e13fecf21635c4083ace28419d",
+      "heights": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "startCalls": 1,
+      "landingWaitCalls": 0,
+      "controlCounter": 111,
+      "firstAttack": 133,
+      "firstHit": 346,
+      "enemyStarts": 84,
+      "cpuActive": true,
+      "actualBgm": 102,
+      "outcome": "returned_to_menu"
+    },
+    {
+      "stage": 151,
+      "member": "HellEX051.bin",
+      "old": "c9400d4d8dd1288e8c01eb8b77125797f64b67cc76d18ffbd9db93f13262eae2",
+      "current": "a9bb4b83fe749de13db26bb1335db210ef2f112fd5c6c22fffc90524b0d1fe0a",
+      "heights": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "startCalls": 1,
+      "landingWaitCalls": 0,
+      "controlCounter": 111,
+      "firstAttack": 131,
+      "firstHit": 165,
+      "enemyStarts": 83,
+      "cpuActive": true,
+      "actualBgm": 111,
+      "outcome": "returned_to_menu"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import html
+import os
 import re
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -72,15 +73,16 @@ def fragment(title):
     return re.sub(r"[^\w\- ]", "", title.lower()).strip().replace(" ", "-")
 
 
-def article(name):
+def article(name, *, pages=PAGES, checkout=None):
+    source = DOCS / name
     renderer = MarkdownIt("commonmark", {"html": False}).enable("table")
-    block = BeautifulSoup(renderer.render((DOCS / name).read_text(encoding="utf-8")), "html.parser")
+    block = BeautifulSoup(renderer.render(source.read_text(encoding="utf-8")), "html.parser")
     for title in block.find_all(["h1", "h2", "h3"]):
-        title["id"] = PAGES[name][1] + "-" + fragment(title.get_text())
+        title["id"] = pages[name][1] + "-" + fragment(title.get_text())
     for table in block.find_all("table"):
         table.wrap(block.new_tag("div", attrs={"class": "table"}))
     for image in block.find_all("img"):
-        file = (DOCS / unquote(image["src"])).resolve()
+        file = (source.parent / unquote(image["src"])).resolve()
         if not file.is_relative_to(ROOT / "docimages/readme") or file.suffix not in {".webp", ".png"}:
             raise ValueError(file)
         encoded = base64.b64encode(file.read_bytes()).decode("ascii")
@@ -89,26 +91,37 @@ def article(name):
         url = urlsplit(link["href"])
         if url.scheme in {"http", "https"}:
             continue
-        path = unquote(url.path) or name
+        local = (source.parent / unquote(url.path)).resolve() if url.path else source
+        path = local.relative_to(DOCS).as_posix() if local.is_relative_to(DOCS) else None
         anchor = unquote(url.fragment)
-        if path in PAGES:
-            file, key, _ = PAGES[path]
-            prefix = "" if file == PAGES[name][0] else file
+        if path in pages:
+            file, key, _ = pages[path]
+            prefix = "" if file == pages[name][0] else file
             link["href"] = prefix + "#" + key + ("-" + anchor if anchor else "")
         else:
-            local = (DOCS / path).resolve().relative_to(ROOT)
-            link["href"] = REMOTE + quote(local.as_posix()) + ("#" + quote(anchor) if anchor else "")
-    return f'<section id="{PAGES[name][1]}">{block}</section>'
+            relative = local.relative_to(ROOT)
+            href = (REMOTE + quote(relative.as_posix()) if checkout is None
+                    else quote(Path(os.path.relpath(local, checkout)).as_posix()))
+            link["href"] = href + ("#" + quote(anchor) if anchor else "")
+    return f'<section id="{pages[name][1]}">{block}</section>'
 
 
-def write(folder):
+def write(folder, *, checkout=False):
     base = ROOT / "target"
     if not folder.is_relative_to(base) or base != base.resolve() or folder.resolve() != folder:
         raise ValueError("Choose a local directory under target")
     folder.mkdir(parents=True, exist_ok=True)
-    links = "".join(f'<a href="{file}#{key}">{label}</a>' for file, key, label in PAGES.values())
-    for target in dict.fromkeys(p[0] for p in PAGES.values()):
-        body = "".join(article(name) for name, info in PAGES.items() if info[0] == target)
+    pages = PAGES.copy()
+    if checkout:
+        # A local build may contain stages not published in the last desktop
+        # release. Keep their reference tables available without a network.
+        prefix = "project-deep-dive/bhe-playable-rework/"
+        pages[prefix + "nightmare-stages.md"] = ("使用说明.html", "nightmare", "101–256")
+        pages[prefix + "nightmare-bfe-media.md"] = ("使用说明.html", "bfe", "BFE")
+    links = "".join(f'<a href="{file}#{key}">{label}</a>' for file, key, label in pages.values())
+    for target in dict.fromkeys(p[0] for p in pages.values()):
+        body = "".join(article(name, pages=pages, checkout=folder if checkout else None)
+                       for name, info in pages.items() if info[0] == target)
         title = html.escape(target.removesuffix(".html"))
         page = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -129,4 +142,6 @@ def write(folder):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True)
-    write(cli.parse_args().out.absolute())
+    cli.add_argument("--checkout", action="store_true", help="Include local campaign tables and relative source links")
+    args = cli.parse_args()
+    write(args.out.absolute(), checkout=args.checkout)

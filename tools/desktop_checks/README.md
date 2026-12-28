@@ -12,6 +12,8 @@ python -B tools/desktop_checks/build_image.py --out target/desktop-release
 
 [build_image.py](build_image.py) 从 HEAD 读取源码、许可和资源白名单，编译到指定的新目录。未提交的修改不进入镜像。Maven 仓库为 `.mvn/repository`，可加 `--offline`。输出中的 `build.json` 记录源码提交、项目图标与每个 JAR 的 SHA-256。四个 EXE 在 `target/desktop-release/NeXASConverter`，共用 `app/` 与 `runtime/`。
 
+本地源码版可执行 `python -B tools/desktop_checks/offline_help.py --out target/NeXAS-Nightmare --checkout`，在本地工坊旁生成两份图文手册。这个选项把 101～256 的关卡表、PS2 地图和音乐表放进主手册，其他工程链接相对当前仓库解析。请使用尚未生成过手册的目录。分享用的六件 MOD 压缩包不会包含手册。
+
 ## 独立桌面功能检查
 
 准备本地匹配的 127 机体试玩目录，以及一份独立的 `Config.dat` 测试副本。默认用 `target/bhe-user-playable/game` 与 `target/NeXAS-Recommended-SET20/Config.dat`，可以用 `--game`、`--config` 指向 `target/` 下的其他验证副本。套装测试会选 SET 19，请使用该套装仍处于初始状态的副本。
