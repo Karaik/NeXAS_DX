@@ -51,22 +51,25 @@ def _encode(values, width):
     return header(width) + b''.join(record.pack(*row) for row in values)
 
 
-def _arenas(include_gates):
+def _arenas(include_gates, include_force=False):
     table = (RESOURCES / 'stage/maps.tsv').read_text(encoding='utf-8-sig')
     entries = {}
     for line in table.splitlines():
         if line.strip():
             code, resource, _, _ = line.split('\t')
             index = int(code)
+            if include_force and 509 <= index <= 513:
+                require(index not in entries and resource.lower().startswith('bfe_'), 'Invalid BFE arena')
+                entries[index] = resource.casefold()
             if 372 <= index <= 507 and (index not in GATES or include_gates):
                 require(index not in entries and resource.lower().startswith('bhe_'), 'Invalid Survival arena')
                 entries[index] = resource.casefold()
-    require(len(entries) == (114 if include_gates else 112) and 373 in entries,
+    require(len(entries) == (114 if include_gates else 112) + 5 * include_force and 373 in entries,
             'Incomplete BHE arena catalog')
     return dict(sorted(entries.items()))
 
 
-def _campaign(stock, include_gates):
+def _campaign(stock, include_gates, include_force=False):
     main, zako = rows(stock[MAIN], 6), rows(stock[ZAKO], 6)
     maps = rows(stock[MAPS], 1)
     require((len(main), len(zako), len(maps)) == (24, 86, 373), 'Expected original 1.08 Survival tables')
@@ -84,7 +87,7 @@ def _campaign(stock, include_gates):
 
     # The native map index is (zero-based floor // 5) % row count. Simple
     # tail append would postpone the first BHE map until floor 1866.
-    arenas = _arenas(include_gates)
+    arenas = _arenas(include_gates, include_force)
     additions = {i * len(maps) // len(arenas): (key,) for i, key in enumerate(arenas)}
     rotation = []
     for i, row in enumerate(maps):
@@ -94,11 +97,11 @@ def _campaign(stock, include_gates):
     return {MAIN: _encode(main, 6), ZAKO: _encode(zako, 6), MAPS: _encode(rotation, 1)}
 
 
-def compile_tables(current, include_gates):
+def compile_tables(current, include_gates, include_force=False):
     """Allow clean 1.08 or our complete prior rotation. Reject mixed or unrelated edits."""
     stock = {name: (RESOURCES / 'game/bsdx/dat' / name).read_bytes() for name in MEMBERS}
-    result = _campaign(stock, include_gates)
-    require(current == stock or current == result or current == _campaign(stock, not include_gates),
+    result = _campaign(stock, include_gates, include_force)
+    require(current == stock or current == result or current == _campaign(stock, True) or current == _campaign(stock, False),
             'Changed or incomplete Survival tables. Keep the existing game untouched.')
     return result
 
@@ -177,12 +180,13 @@ def collect(game: Path, *, include_gates=None) -> dict[str, bytes]:
         require(all(gates) or not any(gates), 'Incomplete Hell Gate map pair')
         if include_gates is None:
             include_gates = all(gates)
-        for index, resource in _arenas(include_gates).items():
+        force = len(catalog) == 514
+        for index, resource in _arenas(include_gates, force).items():
             require(catalog.get(index) == resource, f'Unexpected Survival arena index {index}')
             check_spawn(read(resource + '.map'), resource)
             # If gates are added in this build, the assembled pack verifies
             # their image and radar dependencies together with the other maps.
-            if index not in GATES or all(gates):
+            if index < 509 and (index not in GATES or all(gates)):
                 radar_hashes(layers[f'r_{resource}.spm'], resource)
         current = {name: read(name) for name in MEMBERS}
-        return compile_tables(current, include_gates)
+        return compile_tables(current, include_gates, force)

@@ -43,15 +43,18 @@ class SurvivalTablesTest(unittest.TestCase):
         # order of all 373 rows, including intentional repeated maps.
         stock = self.stock()
         old = survival.rows(stock['SurvivalMap.dat'], 1)
-        for gates, total in ((False, 112), (True, 114)):
-            pack = survival.compile_tables(stock, gates)
+        for gates, force, total in ((False, False, 112), (True, False, 114), (True, True, 119)):
+            pack = survival.compile_tables(stock, gates, force)
             maps = survival.rows(pack['SurvivalMap.dat'], 1)
             self.assertEqual(old, [v for v in maps if v[0] < 372])
             self.assertEqual(len(maps), 373 + total)
             self.assertEqual(len({n for n, in maps if n >= 372}), total)
-            self.assertEqual(set(range(506, 508)) if gates else set(), {n for n, in maps if n >= 506})
+            expected = set(range(506, 508)) if gates else set()
+            if force:
+                expected.update(range(509, 514))
+            self.assertEqual(expected, {n for n, in maps if n >= 506})
             self.assertEqual([10, 10, 10, 10, 10, 373], [maps[i // 5][0] for i in range(6)])
-            self.assertEqual(pack, survival.compile_tables(pack, gates))
+            self.assertEqual(pack, survival.compile_tables(pack, gates, force))
             self.assertTrue(all(a < 372 or b < 372 for (a,), (b,) in zip(maps, maps[1:])))
             # The first six stages take the even Zako rows >= 8 on floors
             # 1/4/6, with a CPU surcharge of 3 and a 20/21/22 budget.
@@ -90,8 +93,9 @@ class SurvivalTablesTest(unittest.TestCase):
         with ExitStack() as stack:
             maps = Archive(GAME / '05ModBfe.pac', stack)
             gates = 'r_bhe_mapb06_hellgate02.spm' in maps.members
-            self.assertEqual(survival.compile_tables(self.stock(), gates), result)
-            self.assertEqual(487 if gates else 485, len(survival.rows(result['SurvivalMap.dat'], 1)))
+            force = 'bfe_09_01_00.map' in maps.members
+            self.assertEqual(survival.compile_tables(self.stock(), gates, force), result)
+            self.assertEqual((487 if gates else 485) + 5 * force, len(survival.rows(result['SurvivalMap.dat'], 1)))
 
 
 if __name__ == '__main__':

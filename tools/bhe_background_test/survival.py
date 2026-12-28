@@ -88,7 +88,8 @@ def preflight(seed, pac):
                 'The candidate does not include ordinary Survival')
         actual = {name: archive.read(name.casefold()) for name in nightmare_survival.MEMBERS}
         gates = 'r_bhe_mapb06_hellgate02.spm' in archive.members
-        require(actual == nightmare_survival.compile_tables(actual, gates), 'Invalid Survival overlay')
+        require(actual == nightmare_survival.compile_tables(actual, gates, 'bfe_09_01_00.map' in archive.members),
+                'Invalid Survival overlay')
 
 
 def report(case):
