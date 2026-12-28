@@ -1458,6 +1458,41 @@ console.log(JSON.stringify([
         self.assertEqual(json.loads(result.stdout), [root + suffix for suffix in (
             "\\nvdrssel.bin", "\\nvAppTimestamps", "\\NewFile.bin", "\\nested\\db.bin", "\\nvdrsdb0.bin", "")] + [None] * 3)
 
+    def test_shadow_exception_records_only_the_faulting_page_without_handling_the_fault(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node is unavailable")
+        script = r"""
+const assert = require("node:assert/strict");
+const memory = Buffer.alloc(0x70000);
+const ptr = value => ({value, add: x=>ptr(value+x), sub: p=>ptr(value-p.value),
+  equals:p=>value===p.value, toUInt32:()=>value, toString:()=>"0x"+value.toString(16),
+  readVolatile:count=>memory.buffer.slice(value,value+count)});
+const Process = {arch:"ia32",mainModule:{name:"BaldrSky.exe",base:ptr(0x400000)},
+  findModuleByAddress:()=>null};
+const sp=0x10000,bp=sp+0x100,local=bp-0x50,actor=0x30000,bank=0x40000;
+function set(addr,value) { memory.writeUInt32LE(value,addr); }
+set(sp+4,0x20000); set(sp+0x14,0x75eb93); set(sp+0x1c,14); set(sp+0x28,740);
+set(sp+0x3c,bp); set(sp+0x94,0x768abb); set(bp+4,0x60b7e7); set(bp+12,1776);
+set(local+4,actor); set(local+16,bank); set(local+20,1);
+set(actor,0x7f12ac); set(actor+0x44,bank); set(actor+0x1590,2); set(actor+0x1638,1776);
+let event;
+function announce(type,payload) { event=payload; }
+""" + harness.exception_observer() + r"""
+const e={type:"access-violation",address:ptr(0x74ecb1),context:{esp:ptr(sp)}};
+assert.equal(observeException(e),false);
+assert.equal(event.shadow.sprite.page,1776);
+assert.equal(event.shadow.sprite.chip,1);
+assert.equal(event.shadow.battleObject.slot,2);
+assert.equal(event.shadow.surface.zeroBits,true);
+assert.equal(observeException({...e,address:ptr(0x74ecb2)}),false);
+assert.equal(event.shadow,undefined);
+set(sp+4,0xf00000);
+assert.equal(observeException(e),false);
+assert.ok(event.shadow.incomplete);
+"""
+        subprocess.run([node, "-"], input=script, text=True, capture_output=True, timeout=15, check=True)
+
     def test_exception_observer_records_module_context_without_symbol_or_stack_resolution(self):
         node = shutil.which("node")
         if not node:
