@@ -49,9 +49,11 @@ Stage Studio opens in **light mode**. Click **Dark** or press **F7** to change t
 
 **In SFW** · Edit the script directly. **F5** checks the draft and **Ctrl+Enter** applies it. Use **Source → Save Source** to keep comments. **Names** switches labels between EN and JP in either view.
 
-**OVERDRIVE** keeps the original 100 stages and adds 50 encounters on 50 BHE maps. Each opens with four different enemies, zero enemy energy and a one-second pause before the first enemy attack. Ratings vary by encounter. The matching editor and game support up to **256 total stages**.
+**NIGHTMARE · source build** keeps the original 100 Hell stages and adds 156. Open **Project → Load NIGHTMARE · 101–256** in the matching editor. Try the six-unit BHE encounter at 168, the three DX Nightmare remixes at 180, 194 and 200, or the PS2 Hell 35 arena at 250. Stages 201–256 have the highest rating (∞). Four enemies start, four more join one at a time as the others fall.
 
-[Visual guide · 01–39](docs/stage-studio.md#主界面) · [SFW guide · 40–49](docs/sfw.md) · [Editable project](src/main/resources/stage/overdrive.json)
+[NIGHTMARE project](src/main/resources/stage/nightmare.json) · [Stage list](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE maps and music](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE sample](src/main/resources/stage/overdrive.json)
+
+[Visual guide · 01–39](docs/stage-studio.md#主界面) · [SFW guide · 40–49](docs/sfw.md)
 
 ## Inside the Hell Script editor
 
@@ -83,9 +85,13 @@ Switching **Pseudo / ASM**, reloading or closing asks how to handle your edits. 
 
 **01 DX** keeps all 70 original choices. **02 EXTRA** holds 24 additions. Move down from row seven, press Page Down, use the mouse wheel or click the page above the pilot name. Up and down wrap within the current column. The last row skips empty cells. [See both pages](docimages/readme/guide/pages.webp)
 
-The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR HEART EXE** and **13 BALDR FORCE EXE** units, including Shindou, Kiyoka, Hiyorin and Fou from the PS2 bonus mode. Each added unit has its own default CPU. Use the matching executable and all five PACs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
+The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR HEART EXE** and **13 BALDR FORCE EXE** units, including Shindou, Kiyoka, Hiyorin and Fou from the PS2 bonus mode. Each added unit has its own default CPU. Use the matching executable with the amber visor icon and all five PACs. [Upgrade notes and save migration](tools/bfe_delivery/README.md#旧配装迁移)
 
-**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. Enemy defeats keep their own setting. [See the switch](docimages/readme/guide/early-exit.webp) All 112 selectable BHE maps include a [combat radar](docimages/readme/guide/radar.webp). [Current preview coverage and earlier full run](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**Quick exit** is on by default. In **機能拡張 → 戦闘関連**, select **自機の早期退場** just below **オーバーキラー**. Your unit can leave at zero HP without waiting for further hits. [See the switch](docimages/readme/guide/early-exit.webp) · [Weapon tests](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+
+**Hell and Survival** offer four optional coin purchases. They raise the player's maximum from 2,000 HP and four boosters to 4,000 HP and six boosters. Normal Survival adds 24 opponents and 119 maps. ES stays unchanged. All 114 BHE maps have [combat radar](docimages/readme/guide/radar.webp). The five PS2 arenas use menu thumbnails only.
+
+**Back up your Save folder before upgrading.** Map history now has 514 entries. Going back to an older executable requires its matching backup. [Sou's 153 weapons and the ten changed slots](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="The 24 new units in selection order, from Akao through Fou, with their permanent IDs" width="100%"></a>

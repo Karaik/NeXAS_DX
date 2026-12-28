@@ -49,9 +49,11 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 **SFW 表示** · コードを直接編集し、**F5** で検証、**Ctrl+Enter** で反映します。コメントも残す場合は **Source → Save Source** を使います。どちらの表示でも **Names** で英語名と日本語名を切り替えられます。
 
-**OVERDRIVE** は原作の 100 ステージを残し、異なる BHE マップを使った 50 ステージ（101～150）を追加します。開幕時の敵機は 4 種類で各 1 機。初期エネルギーは 0 で、操作開始から 1 秒間は攻撃を控えます。地獄度はステージ別です。対応するゲームとエディターでは合計 **256 ステージ** まで扱えます。
+**NIGHTMARE（ソース版）** では、原作の 100 ステージに 156 ステージを追加しました。対応する工房の **Project → Load NIGHTMARE · 101–256** から開けます。168 は BHE の「永 遠 の 悪 夢」、180・194・200 は DX の「悪夢」三部作のアレンジです。250 では PS2 版の地獄 35 のマップと楽曲を使います。最後の 56 ステージは地獄度 **∞**。先発は 4 機で、敵が退場するたびに控えの 4 機が 1 機ずつ加わります。
 
-[マップ操作 · 01–39](docs/stage-studio.md#主界面) · [SFW 操作 · 40–49](docs/sfw.md) · [サンプルの JSON](src/main/resources/stage/overdrive.json)
+[NIGHTMARE プロジェクト](src/main/resources/stage/nightmare.json) · [ステージ一覧](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE のマップと楽曲](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE サンプル](src/main/resources/stage/overdrive.json)
+
+[マップ操作 · 01–39](docs/stage-studio.md#主界面) · [SFW 操作 · 40–49](docs/sfw.md)
 
 ## バルド地獄のステージを編集する
 
@@ -83,9 +85,13 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 **01 DX** は従来の 70 枠、**02 EXTRA** は追加の 24 枠です。キーボードやゲームパッドで 7 行目から下に進むと次のページに移ります。Page Up / Page Down、マウスホイール、パイロット名の上にあるタブでも切り替えられます。 [ゲーム内の切り替えタブ](docimages/readme/guide/pages.webp)
 
-原作の 103 機に、**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 13 機**を追加しました。PS2 版の隠しキャラクター、やかま進藤・清香・まじかるひよりん・ファウは 2 ページ目の 3 行目です。追加機体にはすべて標準の CPU 設定があります。EXE と PAC 5 個は同じビルドをお使いください。[旧設定の移行（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
+原作の 103 機に、**JINKI から 1 機、BALDR HEART EXE から 10 機、BALDR FORCE EXE から 13 機**を追加しました。PS2 版の隠しキャラクター、やかま進藤・清香・まじかるひよりん・ファウは 2 ページ目の 3 行目です。追加機体にはすべて標準の CPU 設定があります。金色のバイザーが目印の MOD 版 EXE と、同じビルドの PAC 5 個をお使いください。[旧設定の移行（中国語）](tools/bfe_delivery/README.md#旧配装迁移)
 
-**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) BHE の全 112 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。 [今回の武装プレビューの検証範囲と過去の全件記録（中国語）](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**機能拡張 → 戦闘関連 → 自機の早期退場** は初期設定で ON です。耐久力が 0 になった自機は、追撃を待たずに退場します。「オーバーキラー」の設定とは独立しています。[操作画面](docimages/readme/guide/early-exit.webp) · [武装テスト](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+
+**バルド地獄とサバイバル**には、コインで購入できる機能拡張を 4 項目追加しました。すべて有効にすると、自機の耐久力は 2,000 から 4,000 に、ブースターは 4 個から 6 個になります。通常のサバイバルには敵機 24 機とマップ 119 枚を追加し、ES は変更していません。BHE の全 114 マップで[レーダーマップ](docimages/readme/guide/radar.webp)を表示できます。PS2 版の 5 マップは選択画面のサムネイルのみです。
+
+**更新前にセーブデータをバックアップしてください。** 新版はマップの記録を 514 件保存します。旧版に戻す際にはセーブデータも元に戻してください。[蒼の武装 153 種と変更した 10 枠](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="赤緒からファウまで、追加機体 24 機の選択順と機体 ID" width="100%"></a>

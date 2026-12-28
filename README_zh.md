@@ -49,9 +49,11 @@
 
 **纯文字模式** · 直接编辑脚本，按 **F5** 检查，按 **Ctrl+Enter** 应用。保留手写注释用 **Source → Save Source**。两种视图都能通过 **Names** 切换英日显示名。
 
-**OVERDRIVE** 保留原版 100 关，新关为第 101～150 关，每关一张不同的 BHE 地图。开场四名不同敌人，敌方能量为零，玩家可以操作后的第一秒敌机不会发起攻击。各关单独评定地狱度。配套工坊与游戏最多支持 **256 关**。
+**NIGHTMARE · 源码版** 保留原版 100 关，追加 156 关。用配套工坊的 **Project → Load NIGHTMARE · 101–256** 打开。第 168 关重现 BHE 的六机恶梦，180、194、200 改编自 DX 的三场恶梦，第 250 关用 PS2 地狱 35 的场地和音乐。最后 56 关地狱度为 **∞**，四台首发，四台后援逐台补位。
 
-[可视化图解 · 01–39](docs/stage-studio.md#主界面) · [纯文字图解 · 40–49](docs/sfw.md) · [可编辑工程](src/main/resources/stage/overdrive.json)
+[NIGHTMARE 工程](src/main/resources/stage/nightmare.json) · [逐关图鉴](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE 地图与配乐](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE 示例](src/main/resources/stage/overdrive.json)
+
+[可视化图解 · 01–39](docs/stage-studio.md#主界面) · [纯文字图解 · 40–49](docs/sfw.md)
 
 ## 打开地狱关卡，对照地图和脚本
 
@@ -83,9 +85,13 @@
 
 第一页 **01 DX** 保留原版 70 个位置，第二页 **02 EXTRA** 放 24 台新增机体。键盘或手柄从第七行向下即可翻页，也可以用 Page Up、Page Down、鼠标滚轮或姓名栏上方的页签。方向键沿同列循环，末行会跳过空位。 [实机翻页图解](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#两页选机)
 
-组合包注册 127 个 ID，保留原版 103 台，追加 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 13 台**。PS2 特典的进藤、清香、ひよりん和ファウ位于第二页第三行。每台新增机体都有独立的默认 CPU。请成套使用同一批 EXE 和五个 PAC。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
+组合包注册 127 个 ID，保留原版 103 台，追加 **JINKI 1 台、BALDR HEART EXE 10 台、BALDR FORCE EXE 13 台**。PS2 特典的进藤、清香、ひよりん和ファウ位于第二页第三行。每台新增机体都有独立的默认 CPU。请成套使用带金色面甲图标的 MOD 版 EXE 和同批五个 PAC。[升级和配装迁移说明](tools/bfe_delivery/README.md#旧配装迁移)
 
-**自机早期退场**默认开启。进入「機能拡張 → 戦闘関連」，在「オーバーキラー」下方切换「自機の早期退場」。开启后自机零血即可退场，不用等敌方连段打完。敌机的退场设置独立保留。[开关位置和实测](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) 112 张可选 BHE 地图均已补齐[战斗小地图](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。 [本轮武装复测范围与历史全量记录](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+**自机早期退场**默认开启。进入「機能拡張 → 戦闘関連」，在「オーバーキラー」下方切换「自機の早期退場」。开启后自机零血即可退场，敌机退场独立设置。[开关位置和实测](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#自机早期退场) · [武装测试记录](docs/project-deep-dive/bhe-playable-rework/README.md#武装预览实测)
+
+**地狱与普通生存**可花游戏内金币购买四项扩张。全开时，玩家从 2,000 耐久和 4 个推进器提升到 4,000 耐久和 6 个推进器。普通生存增加 24 台敌机、119 张地图。ES 保持原样。114 张 BHE 地图都有[战斗雷达](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)，5 张 PS2 场地只提供选关缩略图。
+
+**升级前请备份存档。** 新版写入 514 项地图统计，回退旧版时需还原对应的存档备份。[蒼的 153 件武装和十个换位](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到ファウ，按菜单顺序排列的 24 台机体及其独立 ID" width="100%"></a>

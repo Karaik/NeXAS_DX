@@ -13,7 +13,7 @@
 | 比较桌面版改造前后 | [性能数据、截图和回归结果](desktop-performance.md) | [复现步骤](../tools/desktop_checks/README.md) |
 | 导出一个文件，编辑后回写 | [Workspace 操作与图解](workspace.md#第一次导出和回写) | [引擎与 DTO](../src/main/java/com/giga/nexas/dto/AGENT.md) |
 | 仅用文字和代码操作 | [SFW 模式与键盘操作](sfw.md) | [Windows 桌面版](https://github.com/Karaik/NeXAS_DX/releases/latest) |
-| 创建地狱关卡、调整敌方 AI | [Stage Studio 与追加的 50 关](stage-studio.md) | [工程 JSON](../src/main/resources/stage/overdrive.json) |
+| 创建地狱关卡、调整敌方 AI | [Stage Studio 与追加的 156 关](stage-studio.md) · [逐关图鉴](project-deep-dive/bhe-playable-rework/nightmare-stages.md) | [NIGHTMARE](../src/main/resources/stage/nightmare.json) · [OVERDRIVE 示例](../src/main/resources/stage/overdrive.json) |
 | 修改原版脚本 | [Hell Script 图解 01–11](workspace.md#hell-script) | [BIN 编辑器图解 01–06](bin-pseudo-editor.md#editing-a-script) |
 | 启动试玩版、翻页选机或设置推荐装备 | [玩家指南](project-deep-dive/bhe-playable-rework/玩家指南.md) | [角色实测与历史记录](project-deep-dive/bhe-playable-rework/README.md) |
 | 从本机素材构建或局部试改 | [素材准备](../tools/bfe_source/README.md) | [构建与交付](../tools/bfe_delivery/README.md) |

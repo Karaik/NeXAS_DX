@@ -20,5 +20,11 @@
   "gameWindowIconPixels": "fe99cf895b45d438e2971a3e1bfbf2158cdf3b1e784c4c0036cdcc90a32b0881",
   "stockWindowIconPixels": "cec7df87a32f443709cc56f570fb131e8cc4c5e4fd0a8d2b57447bc8f04b85d2",
   "headerPreserved": true,
-  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df"
+  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+  "finalPair": {
+    "case": "frida-background-stage-nx6-stage-3-1",
+    "manifest": "4099dbf25dff27593f8503fc05f71eda96ca61fbcb51defc685ed5e1a506ecb4",
+    "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
+    "gameWindowIconPixels": "fe99cf895b45d438e2971a3e1bfbf2158cdf3b1e784c4c0036cdcc90a32b0881"
+  }
 }
