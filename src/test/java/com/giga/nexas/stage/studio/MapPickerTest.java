@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -49,6 +50,21 @@ class MapPickerTest {
                 assertEquals(library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112, choices.getItems().size());
                 source.getSelectionModel().select(2);
                 assertEquals(70, choices.getItems().size());
+                if (library.mod().contains("bfe_09_01_00.map")) {
+                    assertEquals("BFE", source.getItems().get(3));
+                    source.getSelectionModel().select(3);
+                    assertEquals(5, choices.getItems().size());
+                    for (int id = 509; id <= 513; id++) {
+                        search.setText(Integer.toString(id));
+                        assertEquals(1, choices.getItems().size());
+                        search.fireEvent(new ActionEvent());
+                        assertEquals(id, picked.get());
+                    }
+                    search.clear();
+                    picked.set(-1);
+                } else {
+                    assertFalse(source.getItems().contains("BFE"));
+                }
                 source.getSelectionModel().select(0);
                 assertEquals(library.maps().size(), choices.getItems().size());
                 for (var map : library.maps()) {
@@ -100,7 +116,15 @@ class MapPickerTest {
             assertTrue(first.await(5, TimeUnit.SECONDS));
             fx(() -> {
                 assertTrue(view.lookupAll(".map-choice").size() <= 28);
-                assertEquals(46, ((ListView<?>) view.lookup("#map-list")).getItems().size());
+                // Four columns. The 182-map release ended with two tiles, the 189-map
+                // release ends with only the fifth PS2 arena. Verify every row, including the tail.
+                var rows = ((ListView<?>) view.lookup("#map-list")).getItems();
+                int maps = library.maps().size();
+                assertEquals((maps + 3) / 4, rows.size());
+                for (int i = 0; i < rows.size(); i++) {
+                    var row = assertInstanceOf(List.class, rows.get(i));
+                    assertEquals(Math.min(4, maps - 4 * i), row.size(), "Map row " + i);
+                }
                 var filter = (TextField) view.lookup("#map-search");
                 filter.setText("373");
                 layout(view);

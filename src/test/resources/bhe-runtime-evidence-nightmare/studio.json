@@ -1,9 +1,9 @@
 {
-  "scope": "Local source image on a private Windows desktop. No game launched. File picker actions used isolated test paths. Game files match the tested Hell release candidate.",
-  "source": "3901648ef7de0c3999cd528cba001a9b8ccb2881",
-  "jar": "fd9936239f5fd2dba05fc91d892a3afee48098180d152049452f361b4314423e",
-  "exe": "512662956a194f9746ede962b5457d2f02e1adf75f56541de34ac01a9e0181fa",
-  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+  "scope": "Local source image on a private Windows desktop. No game launched. File picker actions used isolated test paths. Ran against the installed NIGHTMARE game files after the ground entry fix.",
+  "source": "a7a83bc4967a541576c60c8c0aabb5468d5340e1",
+  "jar": "0bdb48257165b777d0e97350a939d1f5385382d8c5cfa58e03f120625e8c561c",
+  "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+  "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
   "launchers": [
     {
       "name": "NeXASConverter.exe",
@@ -29,15 +29,15 @@
   "tests": {
     "StudioWorkflow": {
       "summary": "WORKFLOW_OK 277 assertions, export=true",
-      "log": "f43229bc543ae2bf7a91167398237e4210ad792639af990fddeb4ac05b92dc87"
+      "log": "389e63e909984af02a500d7442a3eb83b5f2ae695676820d29bf58d3c643cf4a"
     },
     "ConverterWorkflow": {
       "summary": "CONVERTER_OK 37 assertions",
-      "log": "98ec2ebfbd01ceb3c7deb6a46010610d67dc83a220796ead709a3d8edd934e19"
+      "log": "e81cbcd7aca5a8c8b7352f6fdea3ae670b7c75e6964e59a8f83dd082b5d67641"
     },
     "CompactLayout": {
       "summary": "LAYOUT_OK",
-      "log": "7136a97edc6683a444765669f9387e193e09c696f3158677f8f786f9f5c117ae"
+      "log": "45d9fb6f0b76820469c5808222962a8a6956a47194b0ce400db7aa3fb485ade6"
     }
   },
   "portraits": 127,
@@ -80,5 +80,11 @@
     "nightmare-sfw.png": "7e07bcca9e14ceca730739d0b192d14e5e105787fae9ed79496ec9a25e6cfc09",
     "nightmare-terrain.png": "4c6b596606151f1ed2376e695bf5f2b36cb819e1aded3c1b0722fdd513e9bfc6",
     "nightmare-export.png": "4302d50680d305e21b8d93ff91d693baf061ec80ca5b0cca2973919ffc88a551"
+  },
+  "beforeGroundFix": {
+    "revision": "34141d86d",
+    "sha256": "0acc7af5313927420709c25f61f8bb206e0dd0f4ce8c09051ca6dd408842e90c",
+    "source": "3901648ef7de0c3999cd528cba001a9b8ccb2881",
+    "jar": "fd9936239f5fd2dba05fc91d892a3afee48098180d152049452f361b4314423e"
   }
 }

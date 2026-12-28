@@ -172,6 +172,8 @@ when enemies <= 3 wait 90 {
 
 **Review Spawn Positions** 表示某些出生点的地形标志不为零。NIGHTMARE 原工程有 14 关会列出提示，含沿用原版第 100 关阵形的第 200 关。保留现有位置请选 **Keep Positions**。自己调整过的阵形可以点 **Cancel**，打开 **Tile Flags** 逐格查看。超出地图的坐标无法导出。
 
+例如第 168 关会显示 **Check tile flags · Enemy 6 (2)**。6 是首发列表里的憐，括号里的 2 是脚下的地形标志。保持原位置时，实机记录中憐在 `(2100, 3700)` 出场，发动了 12 次武装。本版有地形提示的 14 关在[这轮实测](project-deep-dive/bhe-playable-rework/nightmare-runtime.md#定稿版-156-关实测)中都能进场，所有首发机体均有出招记录。
+
 关闭游戏并备份旧的 `game/05ModBfe.pac`。把 **39** 导出的文件复制到同一版本的组合包 `game` 目录，其他五件文件保持原样。重新进入「バルド地獄」，在第 100 关之后查找新增关卡。安装后若想恢复，关闭游戏再换回备份的 05。
 
 ### 关卡上限与记录
@@ -201,7 +203,7 @@ when enemies <= 3 wait 90 {
 
 24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。194、200 保留 DX 原有行为。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
 
-选中一台机体，右侧会标出 **Default AI**、**HELL_EX** 或 **LIGHT**。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
+选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
 
 第 201～256 关使用四个单机增援波。每一波都设 **Remaining = 3**、**Delay = 0**，场上空出一个位置就补一台。把四台塞进同一波会让四台一起登场。空、ノインツェーン、クリス、ハーミット的剧情变体在游戏预览中沿用本体名称，实战和工程仍保留各自的机体编号。
 
