@@ -1,11 +1,11 @@
 'use strict';
 // A separate optional smoke test. Attack using Ren's regular gamepad inputs.
 // Never write HP, FC, combat objects, the spawn queue or the system keyboard.
-function waveButtons(elapsed, distance, fc, hp) {
-  if(hp<=0||!Number.isFinite(distance)||elapsed<4) return 0;
-  if(fc>=10000&&distance<=285) return elapsed%8<3?0x300:0;
+function waveButtons(elapsed, distanceSquared, fc, hp) {
+  if(hp<=0||distanceSquared<0||elapsed<4) return 0;
+  if(fc>=10000&&distanceSquared<=285*285) return elapsed%8<3?0x300:0;
   const phase=elapsed%72;
-  if(distance>280&&phase<14) return 0x800;
+  if(distanceSquared>280*280&&phase<14) return 0x800;
   if(phase%12>=3) return 0;
   return [0x100,0x200,0x400,0x200,0x100,0x400][Math.floor(phase/12)];
 }
@@ -14,11 +14,20 @@ function bgWaveTrial(result, counter) {
     throw new Error('Expected the four-reserve sample and Ren with her first FC');
   const actors=bgHellReadActors(),own=actors.find(a=>a.actor===result.player);
   if(!own||own.hp<=0) return;
-  const nearest=actors.filter(a=>a.team===2&&a.hp>0).reduce((d,a)=>
-    Math.min(d,Math.hypot(a.xRaw-own.xRaw,a.yRaw-own.yRaw)),Infinity);
+  // Keep distance comparisons in integer world coordinates, as in stage.js.
+  // Avoid the x86 runtime's floating-point infinity and hypot path.
+  let nearest=-1;
+  for(const a of actors) {
+    if(a.team!==2||a.hp<=0) continue;
+    const dx=a.xRaw-own.xRaw,dy=a.yRaw-own.yRaw,d=dx*dx+dy*dy;
+    if(nearest<0||d<nearest) nearest=d;
+  }
   const fc=ptr(own.actor).add(0x1934).readS32();
   const state=result.waveTrial??={attempts:0,previous:0,peakFC:0,activations:[],active:-1};
-  const held=waveButtons(counter-result.firstCounter,nearest,fc,own.hp);
+  const elapsed=counter-result.firstCounter;
+  if(elapsed===4) bgEmit('nightmare_trial_ready',{counter,nearestSquared:nearest,hp:own.hp,fc});
+  if(elapsed>=30&&!state.attempts) throw new Error('No trial input reached a live encounter');
+  const held=waveButtons(elapsed,nearest,fc,own.hp);
   const edge=(held&~state.previous)>>>0;
   state.previous=held;
   state.peakFC=Math.max(fc,state.peakFC);
@@ -27,9 +36,22 @@ function bgWaveTrial(result, counter) {
   state.active=own.active;
   if(edge) {
     ++state.attempts;
-    bgEmit('nightmare_trial_input',{counter,edge,fc,nearest:Math.round(nearest),hp:own.hp});
+    bgEmit('nightmare_trial_input',{counter,edge,fc,nearestSquared:nearest,hp:own.hp});
   }
   bgGlobal(0x876F78).writeU32(edge);
   bgGlobal(0x876F74).writeU32(held);
+}
+// A victory can leave the result overlay waiting for confirmation after
+// declining the replay. Only advance it while the menu is still disabled.
+// Once the selector is interactive, the existing Back route owns input.
+function bgWaveVictoryInput(v,now) {
+  if(now<v.after||v.pulses>=4||!bgHellMenuIs(0x200000000)||bgU32(0x879A10)!==32||
+     !bgPointer(0xBF2478).isNull()||bgU8(0x870C9C)!==0||bgU8(0x870C9D)!==0) return;
+  const menu=bgPointer(0xBE8628),message=bgPointer(0xBF240C);
+  bgEmit('nightmare_victory_input',{slot:v.slot,pulse:++v.pulses,menu:!menu.isNull(),
+    message:!message.isNull(),mode:bgU32(0x876F54)});
+  v.after=now+1200;
+  bgGlobal(0x876F78).writeU32(0x100);
+  bgGlobal(0x876F74).writeU32(0x100);
 }
 if(typeof module!=='undefined') module.exports={waveButtons};

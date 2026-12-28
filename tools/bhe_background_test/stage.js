@@ -575,7 +575,12 @@ function bgStageMusic() {
   return report;
 }
 function bgStageInput() {
-  if(bgFailed||!['hell_wait_battle','stage_battle'].includes(bgStats.stage)) return;
+  if(bgFailed) return;
+  if(backgroundPlan.waveTrial&&bgHellState.victory&&['stage_back','hell_stage_wait'].includes(bgStats.stage)) {
+    bgWaveVictoryInput(bgHellState.victory,Date.now());
+    return;
+  }
+  if(!['hell_wait_battle','stage_battle'].includes(bgStats.stage)) return;
   try {
     if(!bgHellBattleReady()) return;
     const r=bgStageResult,p=bgStagePlan(),counter=bgU32(0x870CA0),map=bgPointer(0x86CE00);
@@ -637,6 +642,11 @@ function bgStageFinish(reason) {
   if(typeof bgNightmareFinish==='function') bgNightmareFinish(bgStageResult);
   const result=stageSummary({...bgStageResult,reason});
   bgEmit('background_stage_result',{result});
+  if(backgroundPlan.waveTrial) {
+    const w=result.nightmareWaves;
+    bgHellState.victory=result.playerHp>0&&w&&w.refills.length===4&&w.remaining===0
+      ? {slot:result.slot,after:Date.now()+2500,pulses:0} : null;
+  }
   bgStageResult=null;
   ++bgStageIndex;
   if(reason==='sample') {

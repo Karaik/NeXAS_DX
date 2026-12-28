@@ -144,6 +144,11 @@ def report(case):
             and status.get('plays', 0) > 0 and status['plays'] == status.get('mutedPlays')
             and 'access-violation' not in exceptions)
     complete = bool(safe and slots == finished and status.get('stageCount') == len(slots))
+    if plan.get('waveTrial'):
+        complete = complete and all(
+            (r.get('waveTrial') or {}).get('attempts', 0) > 0 and r['waveTrial']['activations']
+            and r['nightmareWaves']['peakActive'] == 4 and not r['nightmareWaves']['violations']
+            for r in results)
     if 'quickExit' in plan:
         check = status.get('quickExit', {})
         wanted = plan['quickExit'] == 'on'

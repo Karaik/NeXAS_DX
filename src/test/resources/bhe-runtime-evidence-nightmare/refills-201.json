@@ -1,0 +1,632 @@
+{
+  "scope": "Production stage 201, four paid bonuses enabled, Ren using ordinary inputs. Actor queues, HP, FC, camera and game code untouched by the inputs. Timings use the native battle counter. Previous attempt recorded the win but timed out navigating away from the victory screen, so only the second is accepted for delivery.",
+  "exe": "512662956a194f9746ede962b5457d2f02e1adf75f56541de34ac01a9e0181fa",
+  "mod05": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+  "previous": {
+    "case": "frida-background-stage-nx4-wave-02",
+    "manifest": "68739c1efda70aafef82422249c8b1094ca755ae737978fad66665192207f3a6",
+    "status": "failed",
+    "controllerError": "Hell stage timeout at stage_back",
+    "exitCode": 0,
+    "privateClearsAndAttempts": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "stage": 201,
+    "player": 122,
+    "opening": [
+      [
+        122,
+        4000
+      ],
+      [
+        103,
+        9250
+      ],
+      [
+        107,
+        9400
+      ],
+      [
+        116,
+        9400
+      ],
+      [
+        118,
+        9250
+      ]
+    ],
+    "firstReserveHp": [
+      [
+        114,
+        11830
+      ],
+      [
+        109,
+        12025
+      ],
+      [
+        26,
+        12220
+      ],
+      [
+        0,
+        11830
+      ]
+    ],
+    "playerHpAtReturn": 3806,
+    "actions": [
+      [
+        194,
+        8
+      ],
+      [
+        206,
+        0
+      ],
+      [
+        278,
+        5
+      ],
+      [
+        290,
+        16
+      ],
+      [
+        325,
+        6
+      ],
+      [
+        351,
+        15
+      ],
+      [
+        374,
+        3
+      ],
+      [
+        398,
+        9
+      ],
+      [
+        470,
+        7
+      ],
+      [
+        487,
+        1
+      ],
+      [
+        512,
+        2
+      ],
+      [
+        590,
+        10
+      ],
+      [
+        727,
+        1
+      ],
+      [
+        764,
+        7
+      ],
+      [
+        775,
+        2
+      ],
+      [
+        794,
+        8
+      ],
+      [
+        806,
+        3
+      ],
+      [
+        818,
+        6
+      ],
+      [
+        830,
+        9
+      ],
+      [
+        842,
+        16
+      ],
+      [
+        846,
+        12
+      ],
+      [
+        1272,
+        12
+      ],
+      [
+        1670,
+        3
+      ],
+      [
+        1671,
+        12
+      ],
+      [
+        2366,
+        12
+      ]
+    ],
+    "peak": 4,
+    "pending": 0,
+    "queueTicks": 2753,
+    "violations": [],
+    "refills": [
+      {
+        "slot": 100,
+        "counter": 1024,
+        "tick": 843,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 114,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 4,
+        "zero": 900,
+        "exit": 1023,
+        "left": 1023,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 101,
+        "counter": 1261,
+        "tick": 1080,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 109,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 3,
+        "zero": 900,
+        "exit": 1260,
+        "left": 1260,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 102,
+        "counter": 1623,
+        "tick": 1442,
+        "before": 2,
+        "countedBefore": 2,
+        "meka": 26,
+        "after": 3,
+        "countedAfter": 3,
+        "removedSlot": 1,
+        "zero": 1320,
+        "exit": 1622,
+        "left": 1622,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 103,
+        "counter": 1623,
+        "tick": 1442,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 0,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 2,
+        "zero": 1320,
+        "exit": 1622,
+        "left": 1622,
+        "framesSinceLeft": 1
+      }
+    ],
+    "units": [
+      {
+        "slot": 1,
+        "meka": 103,
+        "appeared": 181,
+        "zero": 1320,
+        "exit": 1622,
+        "left": 1622
+      },
+      {
+        "slot": 2,
+        "meka": 107,
+        "appeared": 181,
+        "zero": 1320,
+        "exit": 1622,
+        "left": 1622
+      },
+      {
+        "slot": 3,
+        "meka": 116,
+        "appeared": 181,
+        "zero": 900,
+        "exit": 1260,
+        "left": 1260
+      },
+      {
+        "slot": 4,
+        "meka": 118,
+        "appeared": 181,
+        "zero": 900,
+        "exit": 1023,
+        "left": 1023
+      },
+      {
+        "slot": 100,
+        "meka": 114,
+        "appeared": 1024,
+        "zero": 2520,
+        "exit": 2796,
+        "left": 2796
+      },
+      {
+        "slot": 101,
+        "meka": 109,
+        "appeared": 1261,
+        "zero": 2520,
+        "exit": 2796,
+        "left": 2796
+      },
+      {
+        "slot": 102,
+        "meka": 26,
+        "appeared": 1623,
+        "zero": 2520,
+        "exit": 2796,
+        "left": 2796
+      },
+      {
+        "slot": 103,
+        "meka": 0,
+        "appeared": 1623,
+        "zero": 2520,
+        "exit": 2796,
+        "left": 2796
+      }
+    ],
+    "confirmations": []
+  },
+  "verified": {
+    "case": "frida-background-stage-nx4-wave-03",
+    "manifest": "f83a4f3edaf77eadd94d38d4d34de407bdeb17c4bed03bb224cd375f6f45f072",
+    "status": "exited",
+    "controllerError": null,
+    "exitCode": 0,
+    "privateClearsAndAttempts": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "stage": 201,
+    "player": 122,
+    "opening": [
+      [
+        122,
+        4000
+      ],
+      [
+        103,
+        9250
+      ],
+      [
+        107,
+        9400
+      ],
+      [
+        116,
+        9400
+      ],
+      [
+        118,
+        9250
+      ]
+    ],
+    "firstReserveHp": [
+      [
+        114,
+        11830
+      ],
+      [
+        109,
+        12025
+      ],
+      [
+        26,
+        12220
+      ],
+      [
+        0,
+        11830
+      ]
+    ],
+    "playerHpAtReturn": 2917,
+    "actions": [
+      [
+        194,
+        8
+      ],
+      [
+        206,
+        0
+      ],
+      [
+        272,
+        1
+      ],
+      [
+        302,
+        3
+      ],
+      [
+        326,
+        9
+      ],
+      [
+        338,
+        16
+      ],
+      [
+        350,
+        6
+      ],
+      [
+        386,
+        15
+      ],
+      [
+        446,
+        7
+      ],
+      [
+        486,
+        2
+      ],
+      [
+        519,
+        10
+      ],
+      [
+        566,
+        5
+      ],
+      [
+        770,
+        1
+      ],
+      [
+        797,
+        2
+      ],
+      [
+        842,
+        8
+      ],
+      [
+        854,
+        6
+      ],
+      [
+        866,
+        16
+      ],
+      [
+        890,
+        15
+      ],
+      [
+        974,
+        3
+      ],
+      [
+        1022,
+        9
+      ],
+      [
+        1098,
+        7
+      ],
+      [
+        1238,
+        10
+      ],
+      [
+        1239,
+        12
+      ],
+      [
+        1670,
+        12
+      ],
+      [
+        2068,
+        8
+      ],
+      [
+        2078,
+        6
+      ],
+      [
+        2090,
+        16
+      ],
+      [
+        2114,
+        15
+      ],
+      [
+        2174,
+        3
+      ],
+      [
+        2246,
+        9
+      ],
+      [
+        2271,
+        12
+      ],
+      [
+        3696,
+        12
+      ]
+    ],
+    "peak": 4,
+    "pending": 0,
+    "queueTicks": 3986,
+    "violations": [],
+    "refills": [
+      {
+        "slot": 100,
+        "counter": 1607,
+        "tick": 1426,
+        "before": 2,
+        "countedBefore": 2,
+        "meka": 114,
+        "after": 3,
+        "countedAfter": 3,
+        "removedSlot": 2,
+        "zero": 1320,
+        "exit": 1606,
+        "left": 1606,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 101,
+        "counter": 1607,
+        "tick": 1426,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 109,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 4,
+        "zero": 1320,
+        "exit": 1606,
+        "left": 1606,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 102,
+        "counter": 2024,
+        "tick": 1843,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 26,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 1,
+        "zero": 1740,
+        "exit": 2023,
+        "left": 2023,
+        "framesSinceLeft": 1
+      },
+      {
+        "slot": 103,
+        "counter": 2035,
+        "tick": 1854,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 0,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 3,
+        "zero": 1740,
+        "exit": 2034,
+        "left": 2034,
+        "framesSinceLeft": 1
+      }
+    ],
+    "units": [
+      {
+        "slot": 1,
+        "meka": 103,
+        "appeared": 181,
+        "zero": 1740,
+        "exit": 2023,
+        "left": 2023
+      },
+      {
+        "slot": 2,
+        "meka": 107,
+        "appeared": 181,
+        "zero": 1320,
+        "exit": 1606,
+        "left": 1606
+      },
+      {
+        "slot": 3,
+        "meka": 116,
+        "appeared": 181,
+        "zero": 1740,
+        "exit": 2034,
+        "left": 2034
+      },
+      {
+        "slot": 4,
+        "meka": 118,
+        "appeared": 181,
+        "zero": 1320,
+        "exit": 1606,
+        "left": 1606
+      },
+      {
+        "slot": 100,
+        "meka": 114,
+        "appeared": 1607,
+        "zero": 2580,
+        "exit": 2871,
+        "left": 2871
+      },
+      {
+        "slot": 101,
+        "meka": 109,
+        "appeared": 1607,
+        "zero": 3720,
+        "exit": 4042,
+        "left": 4042
+      },
+      {
+        "slot": 102,
+        "meka": 26,
+        "appeared": 2024,
+        "zero": 2340,
+        "exit": 2870,
+        "left": 2870
+      },
+      {
+        "slot": 103,
+        "meka": 0,
+        "appeared": 2035,
+        "zero": 2340,
+        "exit": 2840,
+        "left": 2840
+      }
+    ],
+    "confirmations": [
+      {
+        "type": "nightmare_victory_input",
+        "slot": 101,
+        "pulse": 1,
+        "menu": true,
+        "message": false,
+        "mode": 16384
+      }
+    ]
+  }
+}

@@ -130,15 +130,56 @@ assert.throws(()=>move(order,999,true,false));
         probe = """
 const assert=require("node:assert/strict");
 const {waveButtons:buttons}=require(process.argv[1]);
-assert.equal(buttons(24,240,10000,3000),0x300);
-assert.equal(buttons(24,240,10000,0),0);
-assert.equal(buttons(24,Infinity,10000,3000),0);
-assert.equal(buttons(72,360,0,3000),0x800);
-assert.equal(buttons(3,240,10000,3000),0);
-assert.equal(buttons(24,240,0,3000),0x400);
+assert.equal(buttons(24,240*240,10000,3000),0x300);
+assert.equal(buttons(24,240*240,10000,0),0);
+assert.equal(buttons(24,-1,10000,3000),0);
+assert.equal(buttons(72,360*360,0,3000),0x800);
+assert.equal(buttons(3,240*240,10000,3000),0);
+assert.equal(buttons(24,240*240,0,3000),0x400);
 """
         run = subprocess.run(["node", "-e", probe, str(Path(stage.__file__).with_name("wave_trial.js"))],
                              text=True, capture_output=True, timeout=15)
+        self.assertEqual(0, run.returncode, run.stderr)
+
+    def test_wave_trial_controller_produces_normal_edges_for_live_combat(self):
+        controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
+        probe = """
+const assert=require('node:assert/strict');
+const nightmareMonitor=true, log=[], inputs=[];
+const result={player:'p',playerMeka:122,firstCounter:181,equipment:Array(14).fill(12)};
+const own={actor:'p',team:1,hp:4000,xRaw:1760,yRaw:3272,active:-1};
+const foe={actor:'e',team:2,hp:9250,xRaw:1575,yRaw:3047};
+const bgHellReadActors=()=>[own,foe],bgEmit=(type,data)=>log.push({type,...data});
+let charge=0;
+const ptr=()=>({add:()=>({readS32:()=>charge})});
+function bgGlobal(address) {
+  assert.ok([0x876f78,0x876f74].includes(address));
+  return {writeU32:value=>inputs.push([address,value])};
+}
+for(let n=0;n<40;n++) bgWaveTrial(result,181+n);
+assert.equal(log[0].nearestSquared,185*185+225*225);
+assert.equal(log[1].edge,0x800);
+assert.ok(result.waveTrial.attempts>=3);
+charge=16000;foe.xRaw=1760;
+bgWaveTrial(result,181+40);
+assert.equal(log.at(-1).edge,0x300);
+own.active=12;bgWaveTrial(result,181+41);
+assert.deepEqual(result.waveTrial.activations,[[222,12]]);
+own.hp=0;const end=inputs.length;bgWaveTrial(result,181+42);assert.equal(inputs.length,end);
+let state=32,dialog=false;
+const bgU32=()=>state,bgU8=()=>0,bgHellMenuIs=n=>n===0x200000000;
+const bgPointer=address=>({isNull:()=>!(address===0xBF2478&&dialog)});
+const win={slot:101,pulses:0,after:2500};
+bgWaveVictoryInput(win,2499);assert.equal(win.pulses,0);
+state=64;bgWaveVictoryInput(win,2500);assert.equal(win.pulses,0);
+state=32;dialog=true;bgWaveVictoryInput(win,2600);assert.equal(win.pulses,0);
+dialog=false;bgWaveVictoryInput(win,2700);assert.equal(win.pulses,1);
+assert.equal(inputs.at(-1)[1],0x100);
+bgWaveVictoryInput(win,2701);assert.equal(win.pulses,1);
+for(let i=1;i<12;i++)bgWaveVictoryInput(win,2700+1300*i);
+assert.equal(win.pulses,4);
+"""
+        run = subprocess.run(["node", "-"], input=controller + probe, text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
     def test_plan_input_validation(self):
