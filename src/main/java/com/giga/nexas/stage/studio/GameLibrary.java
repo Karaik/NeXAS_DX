@@ -8,6 +8,7 @@ import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.compiler.StageMaps;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.dto.bsdx.spm.parser.SpmParser;
 import java.util.LinkedHashMap;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
@@ -155,11 +156,51 @@ public final class GameLibrary {
         return archive == null ? null : archive.read(data.image());
     }
 
+    // System.pac names the stock C_ banks after sprites. Most follow the
+    // MEK stem, except for these shared chassis and the Zako prefix.
+    private String portraitKey(int id) {
+        String name = units.get(id).toLowerCase(Locale.ROOT);
+        return "c_" + switch (name) {
+            case "nanoha" -> "zako_021a";
+            case "chinatsu1" -> "chinatsu_past";
+            case "chinatsu2" -> "chinatsu";
+            case "aki" -> "zako_003c";
+            case "neunzehn2" -> "neunzehn";
+            case "noi" -> "imukun";
+            case "chris2" -> "chris+";
+            case "yukie" -> "mayutti";
+            case "akao" -> "moribito_2";
+            default -> name.startsWith("zako") ? "zako_" + name.substring(4) : name;
+        };
+    }
+
     public byte[] portrait(int id) throws IOException {
-        String key = id == 103 ? "moribito_2" : units.get(id).toLowerCase(Locale.ROOT);
-        String name = "c_" + key + ".png";
-        for (var layer : visuals) if (layer.contains(name)) return layer.read(name);
-        return null;
+        String name = portraitKey(id) + ".png";
+        var layer = source(name, system);
+        return layer == null ? null : layer.read(name);
+    }
+
+    record PortraitFrame(byte[] png, int left, int top, int width, int height) {}
+
+    /** The first native pose can be above the second one or packed beside it.
+     * Read only this small bank on demand. A missing optional icon stays optional. */
+    PortraitFrame portraitFrame(int id) throws IOException {
+        String bank = portraitKey(id) + ".spm";
+        var layer = source(bank, system);
+        if (layer == null) return null;
+        var spm = new SpmParser().parse(layer.read(bank), bank, ENCODING);
+        if (spm.getPageData().isEmpty()) return null;
+        var chips = spm.getPageData().get(0).getChipData();
+        if (chips.size() != 1) return null;
+        var chip = chips.get(0);
+        int index = chip.getImageNo();
+        if (index < 0 || index >= spm.getImageData().size()) return null;
+        String file = spm.getImageData().get(index).getImageName();
+        var image = source(file, system);
+        if (image == null) return null;
+        var r = chip.getSrcRect();
+        return new PortraitFrame(image.read(file), r.getLeft(), r.getTop(),
+                r.getRight() - r.getLeft(), r.getBottom() - r.getTop());
     }
 
     synchronized Terrain cachedTerrain(int map) { return terrain.get(map); }

@@ -16,6 +16,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class NightmareStageLabelsTest {
     private static final List<HellStage> rows = new ArrayList<>();
 
+    @Test void aiLabelsFollowTheActualSpecialProfileAndOriginalBranches() {
+        assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(68), true, 19));
+        assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(150), true, 124));
+        assertEquals("Default AI", StageInspector.cpuLabel(slot(150), false, 124));
+        assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(80), true, 0));
+        for (int id : List.of(94, 100)) {
+            assertEquals("LIGHT  ·  Original AI", StageInspector.cpuLabel(slot(id), true, 8));
+            assertEquals("Default AI", StageInspector.cpuLabel(slot(id), true, 19));
+        }
+        assertEquals("Default AI", StageInspector.cpuLabel(slot(100), true, 25));
+    }
+
     @BeforeAll
     static void readOriginals() throws IOException {
         var mapper = new ObjectMapper();

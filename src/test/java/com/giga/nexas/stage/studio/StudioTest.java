@@ -159,6 +159,20 @@ class StudioTest {
         int arenas = library.mod().contains("bhe_mapB06_HellGate02.map") ? 114 : 112;
         int forceMaps = library.mod().contains("bfe_09_01_00.map") ? 5 : 0;
         assertEquals(70 + arenas + forceMaps, library.maps().size());
+        if (forceMaps == 5) {
+            for (int id = 0; id < 127; ++id) {
+                var frame = library.portraitFrame(id);
+                assertNotNull(frame, "No first pose at " + id);
+                var icon = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(frame.png()));
+                assertNotNull(icon);
+                assertTrue(frame.width() > 0 && frame.height() > 0 && frame.left() >= 0 && frame.top() >= 0);
+                assertTrue(frame.width() + frame.left() <= icon.getWidth());
+                assertTrue(frame.height() + frame.top() <= icon.getHeight());
+            }
+            // Neunzehn and the vertically packed Mirage are both used by NIGHTMARE.
+            assertEquals(28, library.portraitFrame(19).width());
+            assertEquals(34, library.portraitFrame(50).width());
+        }
         assertEquals(arenas, library.maps().stream().filter(a -> a.id() >= 372 && a.id() < 509).count());
         for (int id = 509; id < 509 + forceMaps; id++) {
             var map = library.map(id);

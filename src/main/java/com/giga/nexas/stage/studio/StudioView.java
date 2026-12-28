@@ -357,13 +357,29 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     Image portrait(int id) {
         if (sfw() || library == null) return null;
         if (!portraits.containsKey(id)) {
-            try { portraits.put(id, firstPose(image(library.portrait(id)))); }
-            catch (IOException ignored) { portraits.put(id, null); }
+            Image pose = null;
+            try {
+                var frame = library.portraitFrame(id);
+                if (frame != null) {
+                    var sheet = image(frame.png());
+                    if (sheet.getPixelReader() != null && frame.width() > 0 && frame.height() > 0
+                            && frame.left() >= 0 && frame.top() >= 0
+                            && frame.width() <= sheet.getWidth() - frame.left()
+                            && frame.height() <= sheet.getHeight() - frame.top()) {
+                        pose = new WritableImage(sheet.getPixelReader(), frame.left(), frame.top(), frame.width(), frame.height());
+                    }
+                }
+            } catch (IOException | RuntimeException ignored) { /* Fall back to the loose two-pose image. */ }
+            if (pose == null) {
+                try { pose = firstPose(image(library.portrait(id))); }
+                catch (IOException ignored) { /* The canvas still shows the slot number. */ }
+            }
+            portraits.put(id, pose);
         }
         return portraits.get(id);
     }
 
-    // C_ 图标横排两帧。只取第一帧并去掉透明边，保持每个标记只有一台机体。
+    // 没有可读的 C_ SPM 时兼容旧版横排双帧 PNG。
     static Image firstPose(Image sheet) {
         if (sheet == null || sheet.getPixelReader() == null) return null;
         int width = (int) sheet.getWidth() / 2, height = (int) sheet.getHeight();
@@ -539,7 +555,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         slotLabel.setText(StageNavigator.code(stage(), append()));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
         explain(mapButton, "Choose map · " + mapName(stage().mapId()));
-        rank.setText("Hell  " + stage().level());
+        rank.setText("Hell  " + (stage().level() == 101 ? "∞" : stage().level()));
         navigator.update(project(), rowIndex, names);
         timeline();
         checkPlacement();

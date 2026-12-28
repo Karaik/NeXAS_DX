@@ -1,6 +1,9 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.compiler.DxNightmares;
+import com.giga.nexas.stage.compiler.NightmareStages;
 import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import javafx.geometry.Insets;
@@ -202,7 +205,16 @@ final class StageInspector extends VBox {
                             new Enemy(old.mekaId(), old.x(), v, old.health(), old.energy())))));
         }
         add(row(8, label("CPU   10", "small-tag"),
-                label(HellPilotAi.supports(current.mekaId()) ? "HELL_EX  ·  Custom AI" : "Default AI", "hint")));
+                label(cpuLabel(editor.stage(), editor.append(), current.mekaId()), "hint")));
+    }
+
+    static String cpuLabel(HellStage stage, boolean appended, int id) {
+        if (appended && DxNightmares.matches(stage) && stage.slot() != 80) {
+            return id == 8 ? "LIGHT  ·  Original AI" : "Default AI";
+        }
+        boolean custom = HellPilotAi.supports(id) || appended && NightmareStages.usesSpecialAi(stage)
+                && NightmareRoster.profile(id) > 0;
+        return custom ? "HELL_EX  ·  Custom AI" : "Default AI";
     }
 
     private void updateUnit(UnaryOperator<Enemy> op) {
