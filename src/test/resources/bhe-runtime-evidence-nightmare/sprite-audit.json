@@ -1,0 +1,103 @@
+{
+  "scope": "Read-only audit of HELL_EX actions with positive selection weights. Static directions and nested actions only. Runtime map-dependent events are reported separately. Unused SPM names are not errors.",
+  "program": "tools/bhe_background_test/audit_nightmare_sprites.py",
+  "previous": {
+    "patchSha256": "7e9d0569f50cb41eb7b742c2cfd7ae7576071e4de9cc8d9522e553a2780dddd0",
+    "profiles": 52,
+    "noActiveHellEx": [],
+    "weapons": 693,
+    "wazFiles": 59,
+    "skillNodes": 6118,
+    "spriteEvents": 46459,
+    "dynamicSkipped": 1,
+    "imageSlots": 1650,
+    "missingEvents": 3,
+    "hits": [
+      {
+        "meka": 10,
+        "weapon": 9,
+        "label": "メテオアロー",
+        "waz": "Sora",
+        "skill": 23,
+        "phase": 3,
+        "frames": [
+          6,
+          9
+        ],
+        "spm": "sora_black.spm",
+        "animation": 93,
+        "pose": 3,
+        "pages": [
+          1776,
+          1777,
+          1778,
+          1779,
+          1780
+        ],
+        "image": 42,
+        "file": "sora_032_0002.png"
+      },
+      {
+        "meka": 10,
+        "weapon": 9,
+        "label": "メテオアロー",
+        "waz": "Sora",
+        "skill": 23,
+        "phase": 3,
+        "frames": [
+          10,
+          11
+        ],
+        "spm": "sora_black.spm",
+        "animation": 93,
+        "pose": 4,
+        "pages": [
+          1784,
+          1785,
+          1786,
+          1787,
+          1788
+        ],
+        "image": 42,
+        "file": "sora_032_0002.png"
+      },
+      {
+        "meka": 10,
+        "weapon": 9,
+        "label": "メテオアロー",
+        "waz": "Sora",
+        "skill": 23,
+        "phase": 3,
+        "frames": [
+          12,
+          16
+        ],
+        "spm": "sora_black.spm",
+        "animation": 93,
+        "pose": 5,
+        "pages": [
+          1792,
+          1793,
+          1794,
+          1795,
+          1796
+        ],
+        "image": 42,
+        "file": "sora_032_0002.png"
+      }
+    ]
+  },
+  "current": {
+    "patchSha256": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+    "profiles": 52,
+    "noActiveHellEx": [],
+    "weapons": 693,
+    "wazFiles": 59,
+    "skillNodes": 6118,
+    "spriteEvents": 46459,
+    "dynamicSkipped": 1,
+    "imageSlots": 1650,
+    "missingEvents": 0,
+    "hits": []
+  }
+}
