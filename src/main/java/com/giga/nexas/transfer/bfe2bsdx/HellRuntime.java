@@ -45,6 +45,17 @@ final class HellRuntime {
         exe.putInt(HEADER + 16, rawSize);
         exe.putInt(0x124, 0x3d9000 + rawSize);
         exe.position(start).put(code);
+
+        // 457BFB builds five arrays of 80-byte map statistics. CHell (5FCC1A)
+        // increments a row by the real map ID with no upper bound. Size all
+        // arrays for the complete map group, including the hidden black map.
+        // 454970 accepts shorter old saves and 452F30 writes the actual sizes.
+        int mapOffset = 0x457bfb - 0x400c00;
+        var mapCall = HEX.parseHex("68740100008d8d90000000e8f5370000");
+        if (!Arrays.equals(image, mapOffset, mapOffset + mapCall.length, mapCall, 0, mapCall.length)) {
+            throw new IllegalStateException("Unexpected map history allocator");
+        }
+        exe.putInt(mapOffset + 1, BfeRoster.MAP_CAPACITY);
         // CCpu's movement call at 6606A6 is not an attack. Only delay the two
         // attack/counter branches. Their original thiscall ABI is unchanged.
         install(exe, 0x66073a, "e8e1f9ffff", true, 0);

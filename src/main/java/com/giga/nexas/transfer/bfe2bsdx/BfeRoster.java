@@ -23,6 +23,8 @@ public final class BfeRoster {
     public static final int CAPACITY = FAU + 1;
     public static final int VANILLA_COUNT = 103;
     public static final int VANILLA_PLAYERS = 70;
+    public static final int FIRST_BFE_MAP = 509;
+    public static final int MAP_CAPACITY = FIRST_BFE_MAP + 5;
 
     private BfeRoster() {}
 
