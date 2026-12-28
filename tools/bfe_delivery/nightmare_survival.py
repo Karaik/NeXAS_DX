@@ -87,7 +87,15 @@ def _campaign(stock, include_gates, include_force=False):
 
     # The native map index is (zero-based floor // 5) % row count. Simple
     # tail append would postpone the first BHE map until floor 1866.
-    arenas = _arenas(include_gates, include_force)
+    arenas = list(_arenas(include_gates, include_force))
+    if include_force:
+        # BFE must be reachable in an ordinary run. Sorting by map ID puts
+        # all five at floors 2361+ instead. Preserve each DX/BHE subsequence
+        # and place one PS2 field after the first BHE field, then every fourth
+        # imported field. Start with Hell 35 (509) on floor 26.
+        for i, key in enumerate(range(509, 514)):
+            arenas.remove(key)
+            arenas.insert(1 + 4 * i, key)
     additions = {i * len(maps) // len(arenas): (key,) for i, key in enumerate(arenas)}
     rotation = []
     for i, row in enumerate(maps):

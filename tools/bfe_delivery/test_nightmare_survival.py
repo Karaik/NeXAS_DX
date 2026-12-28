@@ -52,6 +52,9 @@ class SurvivalTablesTest(unittest.TestCase):
             expected = set(range(506, 508)) if gates else set()
             if force:
                 expected.update(range(509, 514))
+                self.assertEqual([(509, 26), (510, 106), (511, 191), (512, 271), (513, 356)],
+                                 [(item, i * 5 + 1) for i, (item,) in enumerate(maps) if item >= 509])
+                self.assertEqual(sorted(survival._arenas(gates)), [v for v, in maps if 372 <= v < 509])
             self.assertEqual(expected, {n for n, in maps if n >= 506})
             self.assertEqual([10, 10, 10, 10, 10, 373], [maps[i // 5][0] for i in range(6)])
             self.assertEqual(pack, survival.compile_tables(pack, gates, force))
