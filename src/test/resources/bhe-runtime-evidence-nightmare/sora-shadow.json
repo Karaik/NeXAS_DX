@@ -1,0 +1,146 @@
+{
+  "scope": "Independent issues. The first menu crash had only an exit code. The missing name fault is reproduced with the native instructions in test_hell_menu_preview.py. Both shadow crashes happened in combat. The second matches the exact actor, sprite and missing atlas. Original files and graphics code unchanged.",
+  "menu": {
+    "rememberedStage": 150,
+    "variantPreviewAliases": {
+      "10": 9,
+      "20": 19,
+      "23": 22,
+      "49": 48
+    },
+    "verifiedRows": 256,
+    "scriptRetainsOriginalId": true
+  },
+  "failedCases": [
+    {
+      "case": "frida-background-stage-nightmare-key-01",
+      "manifest": "bca68597a1644617177fad51a36f76fd54d46fee4c1af432d3242fb993f32c90",
+      "patch": "be720afb385e424264950a7d042fe9daa3aa66671553de3ae958f6e83bf0eba9",
+      "exitCode": "0xc0000005",
+      "lastUI": "hell_stage_wait"
+    },
+    {
+      "case": "frida-background-stage-nightmare-key-04",
+      "manifest": "b4342b343c7ca499dabf33f4f3f6c1a59eff75111a8e3b3325ac4de0ba7ed97a",
+      "patch": "7e9d0569f50cb41eb7b742c2cfd7ae7576071e4de9cc8d9522e553a2780dddd0",
+      "exitCode": "0xc0000005",
+      "lastUI": "stage_battle",
+      "address": "0x74ecb1",
+      "read": "0x2e7"
+    },
+    {
+      "case": "frida-background-stage-nightmare-key-05",
+      "manifest": "cc2819d5dfbb5612e057ebe77fffe48dafa83be168056f8155eb10598b81c166",
+      "patch": "7e9d0569f50cb41eb7b742c2cfd7ae7576071e4de9cc8d9522e553a2780dddd0",
+      "exitCode": "0xc0000005",
+      "lastUI": "stage_battle",
+      "address": "0x74ecb1",
+      "read": "0x25f",
+      "shadow": {
+        "slot": 2,
+        "meka": 10,
+        "group": 26,
+        "skill": 23,
+        "phase": 3,
+        "page": 1777,
+        "chip": 1,
+        "rect": [
+          151,
+          95,
+          183,
+          127
+        ],
+        "image": 42,
+        "filename": "sora_032_0002.png",
+        "empty": true
+      }
+    }
+  ],
+  "correction": {
+    "file": "sora_black.spm",
+    "bytesChanged": 2,
+    "imageSlot": 42,
+    "replacement": "sora_033_0001.png",
+    "matchedChips": 15,
+    "pages": [
+      1776,
+      1777,
+      1778,
+      1779,
+      1780,
+      1784,
+      1785,
+      1786,
+      1787,
+      1788,
+      1792,
+      1793,
+      1794,
+      1795,
+      1796
+    ],
+    "sourceSha256": "0526038202ffdf27717b04a3e066c44d3967b26743053afeaebb4ff6ab9c40f1",
+    "outputSha256": "43852a1b342114f00410a96e1cede8b0afbd34768628caf83f0f4004e7d451da"
+  },
+  "verified": [
+    {
+      "case": "frida-background-stage-nightmare-key-06",
+      "manifest": "45055c83ae8db55e9a272e138e299bbdd8bced17ac9f5cfb31bd147b3f2b1a6f",
+      "patch": "993e2adf13a15e4620661ac0f39c2211dc5302ebb29ac8020c14b29f0eefc3df",
+      "exitCode": "0x0",
+      "sora2ArrowStart": [
+        163
+      ],
+      "visited": [
+        163,
+        150
+      ],
+      "sora2StartsCounterWeapon": [
+        [
+          241,
+          8
+        ],
+        [
+          293,
+          7
+        ],
+        [
+          430,
+          9
+        ],
+        [
+          596,
+          1
+        ],
+        [
+          630,
+          0
+        ],
+        [
+          648,
+          3
+        ],
+        [
+          775,
+          6
+        ],
+        [
+          857,
+          5
+        ],
+        [
+          987,
+          4
+        ],
+        [
+          1111,
+          2
+        ],
+        [
+          1317,
+          10
+        ]
+      ]
+    }
+  ]
+}

@@ -39,7 +39,16 @@ def summarize_result(expected, result):
                 and activity[index]['actor'] == actor['actor'], f'Unexpected opening at slot {slot}')
     arrivals = {item['slot']: item for item in result['reinforcements']}
     reserves = {item['slot']: item['meka'] for item in result['reserves']}
+    # The unmodified Neunzehn normally uses weapon 15 (デコイ). The clone
+    # appears in slot 10000 without a #669 queue entry. Keep it in the CPU
+    # log, but never count it as a refill or allow it on a four-unit trial.
+    summons = []
     for index, actor in arrivals.items():
+        if (menu['row'] < 200 and index == 10000 and actor['meka'] == 20 and actor.get('team') == 2
+                and index not in reserves and any(a['meka'] == 19 and 15 in a.get('weapons', [])
+                                                  for a in activity.values())):
+            summons.append([index, actor['meka'], actor['counter']])
+            continue
         require(reserves.get(index) == actor['meka'], f'Unexpected reinforcement at slot {slot}')
     cpu = []
     for index, item in sorted(activity.items()):
@@ -58,7 +67,8 @@ def summarize_result(expected, result):
                 firstEnemyAttack=min(starts) if starts else None, radar=result.get('radar'),
                 firstCounter=result['firstCounter'], lastCounter=result['lastCounter'],
                 adjustedPositions=result['adjustedPositions'], cpu=cpu,
-                queued=len(result['queue']), arrived=[[i, a['meka'], a['counter']] for i, a in arrivals.items()])
+                queued=len(result['queue']), summons=summons,
+                arrived=[[i, a['meka'], a['counter']] for i, a in arrivals.items() if i in reserves])
 
 
 def summarize(labels, spec, offset):

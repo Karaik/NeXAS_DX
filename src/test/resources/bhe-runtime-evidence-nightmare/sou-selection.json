@@ -1,0 +1,97 @@
+{
+  "scope": "Readback of the actual cumulative PAC. Numeric weapon positions use DX numbering. The usage list retains the original sparse BHE IDs.",
+  "source": "sou-weapon-usage.tsv",
+  "sourceSha256": "14b2130c57efd3a44dd81bcbefa82db42aea683edcc8b217c90b75d5a2896c20",
+  "entries": 298,
+  "usage": 30109896,
+  "candidates": 174,
+  "visible": 153,
+  "ordinary": 133,
+  "fc": 20,
+  "hiddenInitializer": true,
+  "registered": 211,
+  "priorMekSha256": "6993eda3a5150cad3929c2cb6ffd12e8fe9c0dc7ccc0e4bb47b6df2a9ea30ee1",
+  "currentMekSha256": "9740b7c06d9d7cb2d61f0a45aa67ee287f032f2f9ae1a7cce8ede94cf35f33de",
+  "lowestIncluded": 6944,
+  "highestExcluded": 6894,
+  "retained": 143,
+  "changes": [
+    "slot",
+    "oldTitle",
+    "newTitle",
+    "code",
+    "uses"
+  ],
+  "rows": [
+    [
+      43,
+      "ランサーチャージ",
+      "トライバレル４６",
+      "EX_CANNON",
+      10976
+    ],
+    [
+      71,
+      "ガトリング",
+      "ネガトロンバスター",
+      "EX_P_LASER",
+      12558
+    ],
+    [
+      72,
+      "ライフル",
+      "もふりん多元世界へと",
+      "EX_BOUND",
+      12215
+    ],
+    [
+      111,
+      "チャクラム",
+      "ゲルマ＝グー",
+      "EX_GELMA_GOO",
+      12164
+    ],
+    [
+      137,
+      "ラブシャワー",
+      "連改機装ディプライザー",
+      "EX_G_BIT",
+      19336
+    ],
+    [
+      138,
+      "Ｔ．Ｋ．Ｏ",
+      "ゴライアスハンマー",
+      "EX_HAMMER",
+      34036
+    ],
+    [
+      144,
+      "乱打・超次元ラッシュ",
+      "インペリアルファイナル",
+      "EX_I_STRIKE",
+      15211
+    ],
+    [
+      145,
+      "雷神電光烈閃掌",
+      "トリガーハイズショウタイム",
+      "EX_MACHINEGUN",
+      8306
+    ],
+    [
+      149,
+      "グリガントランス",
+      "トラストリア・ショットガン",
+      "EX_SHOTGUN",
+      10835
+    ],
+    [
+      152,
+      "朱血染のエッジレギオン",
+      "グラルパトン",
+      "EX_DD",
+      6944
+    ]
+  ]
+}
