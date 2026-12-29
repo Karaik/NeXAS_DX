@@ -42,7 +42,6 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
         if (sample != null) return sample;
         try (var in = StageProject.class.getResourceAsStream("/stage/overdrive.json")) {
             if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
-            // Jackson hands us mutable nested lists. Freeze them before sharing the bundled example.
             var project = decode(JSON.readTree(in));
             sample = project;
             return sample;
@@ -82,8 +81,7 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
                 row.put("enemyAttackPercent", 100);
             }
         }
-        var project = JSON.treeToValue(root, StageProject.class).checked();
-        return project.withStages(project.stages().stream().map(HellStage::snapshot).toList());
+        return JSON.treeToValue(root, StageProject.class).checked();
     }
 
     private static void upgradeEnemies(JsonNode enemies) {

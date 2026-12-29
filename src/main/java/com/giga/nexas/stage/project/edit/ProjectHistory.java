@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.project.edit;
 
 import com.giga.nexas.stage.compiler.HellStageCompiler;
 import com.giga.nexas.stage.model.HellStage;
@@ -57,8 +57,7 @@ final class ProjectHistory {
         var stages = new ArrayList<>(current.stages());
         stages.set(index, stage);
         var next = current.withStages(stages);
-        // The only cross-row constraint is a unique slot. Moving a stage must still check the
-        // entire project. Otherwise all other rows are the same validated history snapshots.
+        // 仅关号唯一性跨行校验。其他修改只需重验当前行，未变关卡共享历史快照。
         if (stage.slot() != previous.slot()) {
             change(next);
             return;

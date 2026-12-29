@@ -193,7 +193,7 @@ public final class DesktopProbe {
         start = System.nanoTime();
         for (int i = 0; i < 40; i++) {
             int next = 30 + i;
-            view.field(edit -> edit.level = next);
+            view.field(edit -> edit.setLevel(next));
             layout(view);
             if (view.stage().level() != next) throw new AssertionError("Edit lost");
         }

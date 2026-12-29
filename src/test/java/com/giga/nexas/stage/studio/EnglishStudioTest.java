@@ -3,6 +3,7 @@ package com.giga.nexas.stage.studio;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
 import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
 import com.giga.nexas.stage.studio.names.NameMode;
 import com.giga.nexas.stage.studio.names.PilotCatalog;
 import com.giga.nexas.stage.studio.names.StageLabels;
@@ -33,7 +34,7 @@ class EnglishStudioTest {
     @Test
     void diagnosticsExplainDuplicateSlotsAndEncodingInEnglish() {
         var edit = new StageEdit(StageEdit.empty(1));
-        edit.title = "🛰";
+        edit.setTitle("🛰");
         var issues = new HellStageCompiler().validate(List.of(StageEdit.empty(1), edit.freeze()));
         assertEquals(2, issues.size());
         issues.forEach(EnglishStudioTest::english);
@@ -49,11 +50,11 @@ class EnglishStudioTest {
             english(StageLabels.briefing(stage));
         }
         var copy = new StageEdit(original);
-        copy.slot = 27;
+        copy.setSlot(27);
         assertEquals("Point Blank", StageLabels.title(copy.freeze()));
         assertEquals(original.title(), copy.freeze().title());
         assertEquals(original.description(), copy.freeze().description());
-        copy.title = "My stage";
+        copy.setTitle("My stage");
         assertEquals("My stage", StageLabels.title(copy.freeze()));
         assertEquals(StageLabels.briefing(original), StageLabels.briefing(copy.freeze()));
     }
@@ -71,9 +72,9 @@ class EnglishStudioTest {
         assertEquals(373, row.mapId());
         assertEquals(original, row.title());
         var custom = new StageEdit(row);
-        custom.title = "My new stage";
-        assertEquals(custom.title, NameMode.JP.title(custom.freeze()));
-        assertEquals(custom.title, NameMode.EN.title(custom.freeze()));
+        custom.setTitle("My new stage");
+        assertEquals(custom.freeze().title(), NameMode.JP.title(custom.freeze()));
+        assertEquals(custom.freeze().title(), NameMode.EN.title(custom.freeze()));
     }
 
     @Test

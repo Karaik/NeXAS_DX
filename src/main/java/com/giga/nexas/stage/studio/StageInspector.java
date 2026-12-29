@@ -7,6 +7,7 @@ import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.campaign.dx.DxNightmares;
 import com.giga.nexas.stage.model.HellStage.Enemy;
 import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.edit.Formation;
 import com.giga.nexas.stage.studio.names.PilotCatalog;
 import com.giga.nexas.stage.studio.names.StageLabels;
 
@@ -81,8 +82,8 @@ final class StageInspector extends VBox {
         var title = editor.names().title(row);
         var briefing = editor.names().briefing(row);
         var preview = new VBox(7, label(title, "section-title"), note(briefing.replace("@n", "\n")));
-        var original = new VBox(9, string("In-game title", row.title(), 30, value -> editor.field(e -> e.title = value)),
-                string("In-game briefing", row.description(), 210, value -> editor.field(e -> e.description = value)),
+        var original = new VBox(9, string("In-game title", row.title(), 30, value -> editor.field(e -> e.setTitle(value))),
+                string("In-game briefing", row.description(), 210, value -> editor.field(e -> e.setDescription(value))),
                 note("Use @n for a line break. The game uses Windows-31J."));
         if (!row.title().equals(StageLabels.title(row)) || !row.description().equals(StageLabels.briefing(row))) {
             var edit = button("Edit in-game text", "Edit the original title and briefing stored in the game", () -> {
@@ -95,14 +96,14 @@ final class StageInspector extends VBox {
             add(original);
         }
         add(
-                pair(number("Stage slot", row.slot(), v -> editor.field(e -> e.slot = v)),
-                        number("Hell level  0–101", row.level(), v -> editor.field(e -> e.level = v))),
-                pair(number("BGM  0–124", row.bgm(), v -> editor.field(e -> e.bgm = v)),
-                        number("Player EN  0–200", row.playerEnergy(), v -> editor.field(e -> e.playerEnergy = v))),
-                number("Enemy attack (%)", row.enemyAttackPercent(), v -> editor.field(e -> e.enemyAttackPercent = v)),
+                pair(number("Stage slot", row.slot(), v -> editor.field(e -> e.setSlot(v))),
+                        number("Hell level  0–101", row.level(), v -> editor.field(e -> e.setLevel(v)))),
+                pair(number("BGM  0–124", row.bgm(), v -> editor.field(e -> e.setBgm(v))),
+                        number("Player EN  0–200", row.playerEnergy(), v -> editor.field(e -> e.setPlayerEnergy(v)))),
+                number("Enemy attack (%)", row.enemyAttackPercent(), v -> editor.field(e -> e.setEnemyAttackPercent(v))),
                 new Separator(), title("Formation center", "MAP"),
-                pair(number("Center X", row.centerX(), v -> editor.field(e -> e.centerX = v)),
-                        number("Center Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
+                pair(number("Center X", row.centerX(), v -> editor.field(e -> e.setCenterX(v))),
+                        number("Center Y", row.centerY(), v -> editor.field(e -> e.setCenterY(v)))),
                 note(editor.sfw() ? "The player starts 400 units below the center. Edit the center to move the formation."
                         : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
         if (editor.append() && Ps2Encounter.splitPower(row)) {
@@ -136,11 +137,11 @@ final class StageInspector extends VBox {
             mode.setOnAction(ev -> {
                 int n = mode.getSelectionModel().getSelectedIndex();
                 int remaining = n == 1 ? 99 : Math.max(0, n - 1);
-                editor.change(e -> e.condition(wave, remaining, Math.max(remaining == 99 ? 1 : 0, e.waves.get(wave - 1).delay())));
+                editor.change(e -> e.setRemaining(wave, remaining));
             });
             add(pair(new VBox(4, label("Trigger", "hint"), mode),
                     number("Delay (frames)", rule.delay(),
-                            v -> editor.field(e -> e.condition(wave, e.waves.get(wave - 1).remaining(), v)))),
+                            v -> editor.field(e -> e.setDelay(wave, v)))),
                     note("Waves run in order. The delay starts when the trigger fires. The game places the entire wave at once."),
                     new Separator());
         }
@@ -193,7 +194,7 @@ final class StageInspector extends VBox {
         combo.setOnAction(e -> {
             int id = combo.getValue();
             editor.change(draft -> {
-                var old = draft.units(wave).get(index);
+                var old = draft.enemy(wave, index);
                 draft.enemy(wave, index, new Enemy(id, old.x(), old.y(), old.health(), old.energy()));
             });
         });
@@ -227,7 +228,7 @@ final class StageInspector extends VBox {
 
     private void updateUnit(UnaryOperator<Enemy> op) {
         int wave = editor.wave(), index = editor.unit();
-        editor.field(e -> e.enemy(wave, index, op.apply(e.units(wave).get(index))));
+        editor.field(e -> e.enemy(wave, index, op.apply(e.enemy(wave, index))));
     }
 
     private HBox unitRow(int index, Enemy unit, Label health) {

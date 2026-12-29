@@ -32,7 +32,7 @@ public final class NightmareStages {
             for (var item : rows) {
                 var stage = mapper.treeToValue(item, HellStage.class);
                 if (stage.slot() != result.size() + 1) throw new IOException("Unordered NIGHTMARE stages");
-                result.put(stage.slot(), stage.snapshot());
+                result.put(stage.slot(), stage);
             }
             if (result.size() != StageFormat.APPENDED_CAPACITY)
                 throw new IOException("Incomplete NIGHTMARE project");

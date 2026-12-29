@@ -7,6 +7,8 @@ import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage.Enemy;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
+import com.giga.nexas.stage.project.edit.StageEditor;
 import com.giga.nexas.stage.studio.map.DeploymentCanvas;
 import com.giga.nexas.stage.studio.map.PortraitCache;
 import com.giga.nexas.stage.studio.map.TerrainLoader;
@@ -79,9 +81,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     private final TerrainLoader terrainLoader = new TerrainLoader(worker);
     private boolean editing;
     private final StageInspector inspector;
-    private ProjectHistory history;
+    private StageEditor editor;
     private GameLibrary library;
-    private int rowIndex, wave, unit;
     private NameMode names = NameMode.EN;
     private boolean busy;
 
@@ -93,7 +94,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
         this.window = window;
         this.paths = paths;
         this.mode = mode;
-        history = new ProjectHistory(project);
+        editor = new StageEditor(project);
         files = new StudioFiles(window, this);
         inspector = new StageInspector(this);
         connect = button("Connect Game", "Choose the game folder containing the character mod", files::connect, "connect");
@@ -140,7 +141,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
                 item("Load OVERDRIVE Sample", files::example), item("Rename Project…", files::rename),
                 new SeparatorMenuItem(), item("Save As…", () -> files.save(true)),
                 item("Stage numbering…", files::numbering),
-                item("Renumber in List Order", () -> modify(() -> history.renumber(), false)),
+                item("Renumber in List Order", () -> modify(editor::renumber, false)),
                 new SeparatorMenuItem(), item("Game Compatibility…", files::compatibility),
                 item("Recommended Equipment…", files::equipment),
                 item("How to use Stage Studio", files::help));
@@ -320,33 +321,32 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     }
 
     @Override public GameLibrary library() { return library; }
-    @Override public HellStage stage() { return history.current().stages().get(rowIndex); }
-    int unit() { return unit; }
-    int wave() { return wave; }
-    List<Enemy> members() { return wave == 0 ? stage().opening() : stage().waves().get(wave - 1).enemies(); }
-    StageProject project() { return history.current(); }
-    boolean dirty() { return history.dirty(); }
+    @Override public HellStage stage() { return editor.stage(); }
+    int unit() { return editor.unit(); }
+    int wave() { return editor.wave(); }
+    List<Enemy> members() { return editor.members(); }
+    StageProject project() { return editor.project(); }
+    boolean dirty() { return editor.dirty(); }
     boolean busy() { return busy; }
     boolean append() { return project().append(); }
     void append(boolean value) {
-        if (value != append()) modify(() -> history.change(new StageProject(project().name(), project().stages(), value)), false);
+        if (value != append()) modify(() -> editor.append(value), false);
     }
 
     void markSaved() {
-        history.markSaved();
+        editor.markSaved();
         title();
     }
 
     void load(StageProject value) {
-        history = new ProjectHistory(value);
-        rowIndex = wave = unit = 0;
+        editor = new StageEditor(value);
         navigator.clearSearch();
         inspector.selectTab(false);
         refresh(true);
     }
 
     void rename(String name) {
-        modify(() -> history.change(new StageProject(name, project().stages(), append())), false);
+        modify(() -> editor.rename(name), false);
     }
 
     void attach(Path game) {
@@ -374,116 +374,91 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     }
 
     private void timeline() {
-        int total = timeline.update(stage(), wave);
+        int total = timeline.update(stage(), wave());
         enemyCount.setText(total == 1 ? "1 enemy" : total + " enemies");
     }
 
     private void navigate(int index) {
-        if (index == rowIndex) return;
-        rowIndex = index;
-        wave = unit = 0;
+        if (index == editor.row()) return;
+        editor.navigate(index);
         refresh(true);
     }
 
     void pickUnit(int index) {
-        unit = index;
+        editor.selectUnit(index);
         inspector.choose(false);
         if (sfw()) table.refresh();
-        else canvas.show(stage(), library, wave == 0 ? unit : -2, false);
+        else canvas.show(stage(), library, wave() == 0 ? unit() : -2, false);
     }
 
     void pickWave(int index) {
-        wave = index;
-        unit = 0;
+        editor.selectWave(index);
         inspector.selectTab(false);
         refresh(false);
-        if (sfw()) message(wave == 0 ? "Opening positions use world coordinates. Edit offsets in Enemies."
+        waveSelected();
+    }
+
+    private void waveSelected() {
+        if (sfw()) message(wave() == 0 ? "Opening positions use world coordinates. Edit offsets in Enemies."
                 : "Reinforcement positions are assigned by the game.", false);
-        else message(wave == 0 ? "Drag an enemy to move it. Drag the player to move the formation." : "The game places reinforcements. The map shows the starting formation.", false);
+        else message(wave() == 0 ? "Drag an enemy to move it. Drag the player to move the formation." : "The game places reinforcements. The map shows the starting formation.", false);
     }
 
     private void addWave() {
-        int count = stage().waves().size();
-        change(StageEdit::addWave);
-        if (stage().waves().size() > count) {
-            pickWave(count + 1);
-            Platform.runLater(() -> { if (wave == count + 1) timeline.setHvalue(1); });
+        if (editSelection(editor::addWave)) {
+            waveSelected();
+            int added = wave();
+            Platform.runLater(() -> { if (wave() == added) timeline.setHvalue(1); });
         }
     }
 
     void moveWave(int direction) {
-        int to = wave + direction;
-        change(e -> e.moveWave(wave, to));
-        pickWave(to);
+        if (editSelection(() -> editor.moveWave(direction))) waveSelected();
     }
 
     void removeWave() {
-        if (wave == 0) return;
-        change(e -> e.waves.remove(wave - 1));
-        pickWave(Math.min(wave, stage().waves().size()));
+        if (wave() != 0 && editSelection(editor::removeWave)) waveSelected();
     }
 
     void addUnit() {
-        if (wave != 0) {
-            var source = members().get(unit);
-            int next = members().size();
-            change(e -> e.addEnemy(wave, new Enemy(source.mekaId(), 0, 0, source.health(), source.energy())));
-            if (next < members().size()) pickUnit(next);
-            return;
-        }
-        // 优先空闲的近距离阵位，避免新机与已有机体重叠。
-        for (int ring = 1; ring <= 3; ring++) {
-            for (int i = 0; i < 8; i++) {
-                int x = (int) Math.round(200 * ring * Math.cos(i * Math.PI / 4));
-                int y = (int) Math.round(200 * ring * Math.sin(i * Math.PI / 4));
-                if (Math.hypot(x, y - 400) < 120 || members().stream().anyMatch(e -> Math.hypot(e.x() - x, e.y() - y) < 120)) continue;
-                addAt(stage().centerX() + x, stage().centerY() + y);
-                return;
-            }
-        }
+        editSelection(editor::addUnit);
     }
 
     void removeUnit() {
-        if (unit >= 0) change(e -> e.removeEnemy(wave, unit));
+        if (unit() >= 0) modify(editor::removeUnit, false);
     }
 
     private void insert(boolean duplicate) {
-        int previous = project().stages().size();
-        modify(() -> history.add(rowIndex, duplicate), false);
-        if (previous < project().stages().size()) {
+        if (modify(() -> editor.insert(duplicate), true)) {
             navigator.clearSearch();
-            navigate(rowIndex + 1);
             navigator.reveal();
         }
     }
 
     private void delete() {
-        if (project().stages().size() < 2) {
-            message("Keep at least one stage in the project.", true);
-            return;
-        }
-        modify(() -> history.remove(rowIndex), true);
+        modify(editor::delete, true);
     }
 
     private void history(boolean forward) {
-        if (forward) history.redo();
-        else history.undo();
+        if (forward) editor.redo();
+        else editor.undo();
         refresh(true);
     }
 
     /** 输入框失焦时只刷新受影响的外层组件，避免重建正在转移焦点的表单。 */
     void field(Consumer<StageEdit> update) {
-        var edit = new StageEdit(stage());
-        update.accept(edit);
-        history.replace(rowIndex, edit.freeze());
+        editor.change(update);
         updateOuter(false);
     }
 
     boolean change(Consumer<StageEdit> update) {
+        return modify(() -> editor.change(update), false);
+    }
+
+    private boolean editSelection(Runnable operation) {
         return modify(() -> {
-            var edit = new StageEdit(stage());
-            update.accept(edit);
-            history.replace(rowIndex, edit.freeze());
+            operation.run();
+            inspector.selectTab(false);
         }, false);
     }
 
@@ -500,15 +475,12 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     }
 
     private void refresh(boolean refit) {
-        rowIndex = Math.min(rowIndex, project().stages().size() - 1);
-        wave = Math.min(wave, stage().waves().size());
-        unit = Math.min(unit, members().size() - 1);
         updateOuter(refit);
         inspector.refresh();
     }
 
     private void title() {
-        String name = project().name() + (history.dirty() ? "  •" : "");
+        String name = project().name() + (dirty() ? "  •" : "");
         window.setTitle(name + "   —   NeXAS Stage Studio" + (sfw() ? " [SFW]" : "") + (editing ? " · Draft" : ""));
         projectName.setText(name);
         projectCount.setText(StageLabels.count(project().stages().size(), "stage"));
@@ -516,15 +488,15 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
 
     private void updateOuter(boolean fit) {
         title();
-        undo.setDisable(!history.canUndo());
-        redo.setDisable(!history.canRedo());
+        undo.setDisable(!editor.canUndo());
+        redo.setDisable(!editor.canRedo());
         sceneTitle.setText(names.title(stage()));
         explain(sceneTitle, names.briefing(stage()).replace("@n", "\n"));
         slotLabel.setText(StageNavigator.code(stage(), append()));
         mapButton.setText(mapName(stage().mapId()) + "   ▾");
         explain(mapButton, "Choose map · " + mapName(stage().mapId()));
         rank.setText("Hell  " + (stage().level() == 101 ? "∞" : stage().level()));
-        navigator.update(project(), rowIndex, names);
+        navigator.update(project(), editor.row(), names);
         timeline();
         checkPlacement();
         boolean textOnly = sfw();
@@ -532,7 +504,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
             script.sync(stage());
             table.refresh();
         } else {
-            canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
+            canvas.show(stage(), library, wave() == 0 ? unit() : -2, fit);
         }
         if (library != null) {
             terrainLoader.request(library, stage().mapId(), textOnly, (terrain, image) -> {
@@ -550,8 +522,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
 
     @Override public void applyScript(HellStage result) {
         requestFocus();
-        history.replace(rowIndex, result);
-        wave = unit = 0;
+        editor.applyScript(result);
         inspector.selectTab(false);
         refresh(true);
         message("Applied script to the stage. Ctrl+Z undoes this edit.", false);
@@ -577,9 +548,9 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
 
     void applyFormation(int id, FormationPlacement.Point point) {
         boolean accepted = change(edit -> {
-            edit.mapId = id;
-            edit.centerX = point.x();
-            edit.centerY = point.y();
+            edit.setMapId(id);
+            edit.setCenterX(point.x());
+            edit.setCenterY(point.y());
         });
         if (!accepted) return;
         fitMap();
@@ -600,8 +571,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     void fitMap() { if (canvas != null) canvas.fit(false); }
 
     @Override public void select(int index) {
-        wave = 0;
-        unit = index;
+        editor.selectOnMap(index);
         timeline();
         inspector.choose(index < 0);
         if (sfw()) table.refresh();
@@ -609,23 +579,11 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions, S
     }
 
     @Override public void move(int index, int x, int y) {
-        change(edit -> {
-            if (index < 0) {
-                edit.centerX = x;
-                edit.centerY = y - 400;
-            } else {
-                var old = edit.opening.get(index);
-                edit.enemy(0, index, new Enemy(old.mekaId(), x - edit.centerX, y - edit.centerY, old.health(), old.energy()));
-            }
-        });
+        modify(() -> editor.moveOnMap(index, x, y), false);
     }
 
     @Override public void addAt(int x, int y) {
-        wave = 0;
-        int n = stage().opening().size();
-        int id = stage().opening().get(Math.max(0, Math.min(n - 1, unit))).mekaId();
-        change(edit -> edit.addEnemy(0, new Enemy(id, x - edit.centerX, y - edit.centerY, 500, 0)));
-        if (stage().opening().size() > n) pickUnit(n);
+        editSelection(() -> editor.addAt(x, y));
     }
 
     @Override public void status(String text) { pointer.setText(text); }

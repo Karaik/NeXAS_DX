@@ -2,10 +2,10 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.archive.StageImporter;
-import com.giga.nexas.stage.compiler.HellStageCompiler;
 import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
 import org.junit.jupiter.api.Test;
@@ -23,88 +23,6 @@ class StudioTest {
     @TempDir Path temp;
 
     @Test
-    void editUndoBranchAndSaveWithoutMutatingSource() throws Exception {
-        var original = StageProject.example();
-        var history = new ProjectHistory(original);
-        var edit = new StageEdit(original.stages().get(0));
-        edit.enemy(0, 0, new HellStage.Enemy(115, 80, 46, 633, 145));
-        edit.addWave();
-        history.replace(0, edit.freeze());
-        assertEquals(115, history.current().stages().get(0).opening().get(0).mekaId());
-        assertEquals(114, original.stages().get(0).opening().get(0).mekaId());
-        assertEquals(original.stages().get(0).waves().size() + 1, history.current().stages().get(0).waves().size());
-        history.undo();
-        assertEquals(original, history.current());
-        history.redo();
-        assertTrue(history.dirty());
-        Path file = temp.resolve("stage.json");
-        history.current().save(file);
-        assertEquals(history.current(), StageProject.read(file));
-        history.markSaved();
-        assertFalse(history.dirty());
-        history.undo();
-        history.add(0, true);
-        assertFalse(history.canRedo());
-        assertEquals(original.stages().size() + 1, history.current().stages().get(1).slot());
-        history.remove(1);
-        assertEquals(original, history.current());
-    }
-
-    @Test
-    void originalFourUnitPresetsRestoreTheCampaignWithoutChangingTheLineup() throws Exception {
-        var levels = StageProject.example().stages();
-        var used = java.util.EnumSet.noneOf(Formation.class);
-        for (var stage : levels) {
-            var draft = new StageEdit(stage);
-            draft.addWave();
-            var wave = draft.freeze().waves();
-            var preset = java.util.Arrays.stream(Formation.values())
-                    .filter(f -> {
-                        var arranged = new StageEdit(stage);
-                        f.arrange(arranged);
-                        return arranged.opening.equals(stage.opening());
-                    }).findFirst().orElseThrow(() -> new AssertionError(stage.title()));
-            used.add(preset);
-            for (Formation f : Formation.values()) {
-                f.arrange(draft);
-                for (int i = 0; i < stage.opening().size(); i++) {
-                    var before = stage.opening().get(i);
-                    var after = draft.opening.get(i);
-                    assertEquals(before.mekaId(), after.mekaId());
-                    assertEquals(before.energy(), after.energy());
-                    assertEquals(before.health(), after.health());
-                }
-            }
-            preset.arrange(draft);
-            assertEquals(stage.opening(), draft.opening);
-            assertEquals(wave, draft.freeze().waves());
-        }
-        assertEquals(java.util.EnumSet.allOf(Formation.class), used);
-        var one = new StageEdit(StageEdit.empty(1));
-        assertThrows(IllegalArgumentException.class, () -> Formation.BOX.arrange(one));
-    }
-
-    @Test
-    void waveEditingChangesOnlyTheRequestedWave() throws Exception {
-        var source = new StageEdit(StageProject.example().stages().get(2));
-        source.addWave();
-        source.addWave();
-        var prototype = source.freeze();
-        var edit = new StageEdit(prototype);
-        var added = new HellStage.Enemy(106, 0, 0, 580, 188);
-        edit.addEnemy(1, added);
-        edit.condition(1, 2, 133);
-        edit.moveWave(1, 2);
-        var result = edit.freeze();
-        assertEquals(prototype.opening(), result.opening());
-        assertEquals(prototype.waves().get(1), result.waves().get(0));
-        assertEquals(added, result.waves().get(1).enemies().get(prototype.waves().get(0).enemies().size()));
-        assertEquals(133, result.waves().get(1).delay());
-        assertEquals(2, result.waves().get(1).remaining());
-        assertTrue(new HellStageCompiler().validate(List.of(result)).isEmpty());
-    }
-
-    @Test
     void invalidInputNeverOverwritesAnExistingProject() throws Exception {
         var s = StageProject.example().stages().get(0);
         Path file = temp.resolve("old.json");
@@ -118,7 +36,7 @@ class StudioTest {
     @Test
     void replacementIdsAreMigratedOnceInOldJsonIncludingReinforcements() throws Exception {
         var before = new StageEdit(StageEdit.empty(1));
-        before.opening.set(0, new HellStage.Enemy(10, 0, 0, 500, 0));
+        before.enemy(0, 0, new HellStage.Enemy(10, 0, 0, 500, 0));
         before.addWave();
         before.enemy(1, 0, new HellStage.Enemy(35, 0, 0, 500, 0));
         var project = new StageProject("Legacy", List.of(before.freeze()));

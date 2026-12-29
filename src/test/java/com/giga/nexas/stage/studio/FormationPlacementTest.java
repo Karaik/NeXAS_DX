@@ -7,6 +7,7 @@ import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
 
 import javafx.application.Platform;
 import javafx.scene.control.Label;
@@ -53,12 +54,12 @@ class FormationPlacementTest {
         var terrain = fromOrigin(64);
         var edit = new StageEdit(StageEdit.empty(1));
         edit.enemy(0, 0, new HellStage.Enemy(114, -900, -450, 600, 0));
-        var point = FormationPlacement.suggest(4, terrain, edit.opening);
+        var point = FormationPlacement.suggest(4, terrain, edit.freeze().opening());
         assertEquals(new FormationPlacement.Point(901, 451), point);
-        edit.centerX = point.x();
-        edit.centerY = point.y();
+        edit.setCenterX(point.x());
+        edit.setCenterY(point.y());
         assertDoesNotThrow(() -> new StageProject("Edge", List.of(edit.freeze())).checked());
-        edit.centerX = 900;
+        edit.setCenterX(900);
         assertTrue(FormationPlacement.warning(terrain, edit.freeze()).contains("Enemy 1 outside map"));
     }
 
@@ -115,14 +116,14 @@ class FormationPlacementTest {
     @Test void flagsAreWarningsButInvalidBoundsStillFail() {
         var stage = new StageEdit(StageEdit.empty(1));
         var terrain = arena(48);
-        var p = FormationPlacement.suggest(4, terrain, stage.opening);
-        stage.centerX = p.x();
-        stage.centerY = p.y();
+        var p = FormationPlacement.suggest(4, terrain, stage.freeze().opening());
+        stage.setCenterX(p.x());
+        stage.setCenterY(p.y());
         String note = FormationPlacement.warning(terrain, stage.freeze());
         assertTrue(note.contains("Player") && note.contains("Enemy 1") && note.contains("48"), note);
         assertTrue(terrain.contains(p.x(), p.y() + 400));
-        stage.opening.add(new HellStage.Enemy(115, 1500, 0, 800, 0));
-        assertThrows(IllegalArgumentException.class, () -> FormationPlacement.suggest(4, terrain, stage.opening));
+        stage.addEnemy(0, new HellStage.Enemy(115, 1500, 0, 800, 0));
+        assertThrows(IllegalArgumentException.class, () -> FormationPlacement.suggest(4, terrain, stage.freeze().opening()));
     }
 
     @Test void campaignHintsAndAllBheMapsKeepTheBossFormationIntact() throws Exception {
@@ -141,12 +142,12 @@ class FormationPlacementTest {
             var terrain = library.terrain(map);
             var position = FormationPlacement.suggest(map.id(), terrain, boss.opening());
             var edit = new StageEdit(boss);
-            edit.mapId = map.id();
-            edit.centerX = (terrain.left() + terrain.right()) / 2;
-            edit.centerY = (terrain.top() + terrain.bottom()) / 2 - 200;
+            edit.setMapId(map.id());
+            edit.setCenterX((terrain.left() + terrain.right()) / 2);
+            edit.setCenterY((terrain.top() + terrain.bottom()) / 2 - 200);
             if (!FormationPlacement.warning(terrain, edit.freeze()).isEmpty()) geometric++;
-            edit.centerX = position.x();
-            edit.centerY = position.y();
+            edit.setCenterX(position.x());
+            edit.setCenterY(position.y());
             var row = edit.freeze();
             StageExporter.validateMapBounds(library, java.util.List.of(row));
             assertEquals(boss.opening(), row.opening());

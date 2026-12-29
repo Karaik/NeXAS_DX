@@ -211,7 +211,7 @@ class SfwModeTest {
             var view = new StudioView(new Stage(), StageProject.example(), new SfwMode(List.of("--sfw")));
             try {
                 new Scene(view, 1450, 900);
-                view.field(edit -> edit.centerX = 2010);
+                view.field(edit -> edit.setCenterX(2010));
                 assertTextOnly(view);
                 var table = view.lookup("#deployment-table");
                 var enemy = view.members().get(0);

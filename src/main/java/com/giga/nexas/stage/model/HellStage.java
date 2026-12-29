@@ -28,12 +28,17 @@ public record HellStage(
         List<Wave> waves,
         int enemyAttackPercent
 ) {
-    /** Discard mutable editor and JSON lists before sharing or caching a stage. */
-    public HellStage snapshot() {
-        var reserves = waves.stream()
-                .map(w -> new Wave(w.remaining(), w.delay(), List.copyOf(w.enemies()))).toList();
-        return new HellStage(slot, title, description, level, mapId, centerX, centerY, bgm,
-                playerEnergy, List.copyOf(opening), reserves, enemyAttackPercent);
+    /**
+     * 工程、历史记录和编译器共享只读行。空字段和空元素交给规则校验器报告具体位置，
+     * 因此使用允许 null 元素的不可变副本，避免 JSON 解析时丢失所在关卡的信息。
+     */
+    public HellStage {
+        opening = immutable(opening);
+        waves = immutable(waves);
+    }
+
+    private static <T> List<T> immutable(List<T> values) {
+        return values == null ? null : values.stream().toList();
     }
 
     /** 菜单和资源装卸必须按第一次出现的顺序合并相同机型。 */
@@ -66,5 +71,8 @@ public record HellStage(
      * delay 是门槛满足后的等待帧数（0～4500），仅计时须至少 1 帧。队内其余机体跟随第一台登场。
      */
     public record Wave(int remaining, int delay, List<Enemy> enemies) {
+        public Wave {
+            enemies = immutable(enemies);
+        }
     }
 }

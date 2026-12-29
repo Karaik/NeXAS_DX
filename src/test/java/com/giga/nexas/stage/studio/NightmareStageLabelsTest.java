@@ -3,6 +3,7 @@ package com.giga.nexas.stage.studio;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
 import com.giga.nexas.stage.studio.names.NameMode;
 import com.giga.nexas.stage.studio.names.StageLabels;
 
@@ -96,33 +97,33 @@ class NightmareStageLabelsTest {
     void theSlotAndEachOriginalFieldMustMatchIndependently() {
         var row = slot(68);
         var edit = new StageEdit(row);
-        edit.title = slot(80).title();
-        assertEquals(edit.title, NameMode.EN.title(edit.freeze()));
+        edit.setTitle(slot(80).title());
+        assertEquals(edit.freeze().title(), NameMode.EN.title(edit.freeze()));
         assertEquals(NameMode.EN.briefing(row), NameMode.EN.briefing(edit.freeze()));
-        edit.title = row.title();
-        edit.description = "My own tactics@n二段目";
-        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
+        edit.setTitle(row.title());
+        edit.setDescription("My own tactics@n二段目");
+        assertEquals(edit.freeze().description(), NameMode.EN.briefing(edit.freeze()));
         assertEquals(NameMode.EN.title(row), NameMode.EN.title(edit.freeze()));
-        edit.description = row.description();
-        edit.slot = 100;
-        assertEquals(edit.title, NameMode.EN.title(edit.freeze()));
-        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
-        edit.slot = 0;
-        assertEquals(edit.description, NameMode.EN.briefing(edit.freeze()));
+        edit.setDescription(row.description());
+        edit.setSlot(100);
+        assertEquals(edit.freeze().title(), NameMode.EN.title(edit.freeze()));
+        assertEquals(edit.freeze().description(), NameMode.EN.briefing(edit.freeze()));
+        edit.setSlot(0);
+        assertEquals(edit.freeze().description(), NameMode.EN.briefing(edit.freeze()));
     }
 
     @Test
     void customRostersMapsAndWaveTimingDoNotReceiveUnrelatedAdvice() {
         var original = slot(150);
         var changes = new StageEdit(original);
-        changes.opening.remove(1);
+        changes.removeEnemy(0, 1);
         assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
         changes = new StageEdit(original);
-        changes.mapId = slot(1).mapId();
+        changes.setMapId(slot(1).mapId());
         assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
         changes = new StageEdit(original);
-        var wave = changes.waves.get(0);
-        changes.waves.set(0, new HellStage.Wave(wave.remaining(), wave.delay() + 1, wave.enemies()));
+        var wave = original.waves().get(0);
+        changes.setDelay(1, wave.delay() + 1);
         assertEquals(original.description(), NameMode.EN.briefing(changes.freeze()));
         assertEquals(NameMode.EN.title(original), NameMode.EN.title(changes.freeze()));
     }
@@ -135,7 +136,7 @@ class NightmareStageLabelsTest {
         assertEquals("The Last Two Shells", NameMode.EN.title(stages.get(49)));
         for (var stage : stages) {
             var copy = new StageEdit(stage);
-            copy.slot += 100;
+            copy.setSlot(stage.slot() + 100);
             assertEquals(NameMode.EN.title(stage), NameMode.EN.title(copy.freeze()));
             assertEquals(NameMode.EN.briefing(stage), NameMode.EN.briefing(copy.freeze()));
         }

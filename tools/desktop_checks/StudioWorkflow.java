@@ -4,6 +4,8 @@ import com.giga.nexas.SfwMode;
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.game.EquipmentPresets;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.Formation;
+import com.giga.nexas.stage.project.edit.StageEdit;
 import com.giga.nexas.stage.studio.map.DeploymentCanvas;
 import com.giga.nexas.stage.studio.names.NameMode;
 import com.giga.nexas.stage.studio.names.StageLabels;

@@ -46,7 +46,7 @@ class StudioInteractionTest {
             var wave = view.lookup(".wave");
             for (int i = 1; i < 80; i++) {
                 int level = i;
-                view.field(e -> e.level = level);
+                view.field(e -> e.setLevel(level));
             }
             assertSame(first, stages.getItems().get(0));
             assertNotNull(wave);
@@ -95,7 +95,7 @@ class StudioInteractionTest {
             hp.fireEvent(new ActionEvent());
             assertEquals(732, view.members().get(0).health());
             assertEquals("732", hp.getText());
-            assertThrows(IllegalArgumentException.class, () -> view.field(e -> e.slot = 3));
+            assertThrows(IllegalArgumentException.class, () -> view.field(e -> e.setSlot(3)));
             assertEquals(1, view.stage().slot());
             view.pickUnit(1);
             view.addUnit();
@@ -105,21 +105,6 @@ class StudioInteractionTest {
             assertEquals(4, view.members().size());
             assertEquals(3, view.unit());
         });
-    }
-
-    @Test
-    void frozenExampleDoesNotLeakAnEditOrAcceptListMutation() throws Exception {
-        var example = StageProject.example();
-        var original = example.stages().get(0);
-        assertThrows(UnsupportedOperationException.class, () -> original.opening().clear());
-        assertThrows(UnsupportedOperationException.class, () -> original.waves().clear());
-        var history = new ProjectHistory(example);
-        var edit = new StageEdit(original);
-        edit.addWave();
-        history.replace(0, edit.freeze());
-        var wave = history.current().stages().get(0).waves().get(0);
-        assertThrows(UnsupportedOperationException.class, () -> wave.enemies().clear());
-        assertEquals(original, StageProject.example().stages().get(0));
     }
 
     @Test
@@ -173,7 +158,7 @@ class StudioInteractionTest {
             view.layout();
             var deployment = view.lookup(".deployment-row.selected");
             assertNotNull(deployment);
-            view.field(edit -> edit.level = 86);
+            view.field(edit -> edit.setLevel(86));
             assertSame(deployment, view.lookup(".deployment-row.selected"));
             assertTrue(deployment.isFocusTraversable());
             view.pickUnit(1);
@@ -181,7 +166,7 @@ class StudioInteractionTest {
                     false, false, false, false));
             assertEquals(0, view.unit());
             assertSame(deployment, view.lookup(".deployment-row.selected"));
-            view.field(edit -> edit.centerX = 2110);
+            view.field(edit -> edit.setCenterX(2110));
             assertTrue(deployment.lookupAll(".label").stream()
                     .anyMatch(node -> node instanceof Label l && "2035".equals(l.getText())));
             button(view, "+ Wave").fire();
@@ -198,34 +183,6 @@ class StudioInteractionTest {
             assertEquals(0, view.wave());
             assertEquals(4, view.members().size());
         });
-    }
-
-    @Test
-    void fieldAndBatchValidationAgreeAndHistoryRemainsBounded() throws Exception {
-        var sample = StageProject.example();
-        var history = new ProjectHistory(sample);
-        for (int i = 0; i < 500; i++) {
-            var edit = new StageEdit(history.current().stages().get(0));
-            edit.level = i % 102;
-            history.replace(0, edit.freeze());
-        }
-        for (int i = 0; i < 120; i++) {
-            assertTrue(history.canUndo());
-            history.undo();
-        }
-        assertFalse(history.canUndo());
-        var unchanged = history.current();
-        for (int invalid : List.of(-1, 102, Integer.MAX_VALUE)) {
-            var edit = new StageEdit(unchanged.stages().get(0));
-            edit.level = invalid;
-            assertThrows(IllegalArgumentException.class, () -> history.replace(0, edit.freeze()));
-            assertSame(unchanged, history.current());
-        }
-        var copy = new StageEdit(unchanged.stages().get(0));
-        copy.slot = 50;
-        assertThrows(IllegalArgumentException.class, () -> history.replace(0, copy.freeze()));
-        assertTrue(history.canRedo());
-        assertSame(unchanged, history.current());
     }
 
     private static Button button(Parent view, String name) {

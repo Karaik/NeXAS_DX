@@ -6,6 +6,7 @@ import com.giga.nexas.stage.compiler.HellStageCompiler;
 import com.giga.nexas.stage.game.EquipmentPresets;
 import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.project.edit.StageEdit;
 import com.giga.nexas.stage.studio.map.MapPicker;
 import com.giga.nexas.stage.studio.names.StageLabels;
 
