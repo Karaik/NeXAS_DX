@@ -69,7 +69,7 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 $receipt = Get-Content target/bfe-neko-builds/latest.json -Raw | ConvertFrom-Json
 $runName = Split-Path $receipt.buildRoot -Leaf
 $patch = "target/bfe-second-tmp/named-delivery/$runName/combined/05ModBfe.pac"
-python -B tools/bhe_background_test/test_hell_menu_preview.py --exe $receipt.exe --pac $patch
+python -B tools/bhe_background_test/tests/battle/test_hell_menu_preview.py --exe $receipt.exe --pac $patch
 python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receipt.buildRoot 'neko/overdrive')
 ```
 

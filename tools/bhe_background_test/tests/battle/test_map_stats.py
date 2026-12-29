@@ -20,7 +20,7 @@ except ImportError:
     uc = None
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 IMAGES = [p for p in (ROOT / 'target/bhe-user-playable/game/BaldrSky.exe',
                       ROOT / 'src/main/resources/bsdx_game/BaldrSky.exe') if p.is_file()]
 # Five independent vectors. Each contains one 80-byte row per MapGroup ID.

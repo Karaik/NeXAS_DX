@@ -15,8 +15,8 @@ sys.path.insert(0, str(TOOLS))
 import bhe_runtime_session as session
 from bhe_background_test.controller import make_batch_plan, make_templates_plan, validate_template
 from bhe_background_test.initializer import GAME, SAVE, encode_round, ensure_idle, overlays, read, require
-from bhe_background_test.initializer_report import journal
-from bhe_background_test.responsiveness import limited_io
+from bhe_background_test.reports.initializer import journal
+from bhe_background_test.host.responsiveness import limited_io
 from bhe_background_test.specialties import play
 
 

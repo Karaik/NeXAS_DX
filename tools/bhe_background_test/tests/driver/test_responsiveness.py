@@ -8,15 +8,15 @@ import time
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from bhe_background_test.responsiveness import (DesktopHealth, PreviewBudget, Progress,
+from bhe_background_test.host.responsiveness import (DesktopHealth, PreviewBudget, Progress,
                                                   blocks, limited_io, RATE)
 
 
 class GpuAdmissionTests(unittest.TestCase):
     def test_busy_encoder_or_small_memory_restarts_quiet_window(self):
-        from bhe_background_test import responsiveness as monitor
+        from bhe_background_test.host import responsiveness as monitor
         quiet = (40, 3, 4100)
         sequence = [quiet, (50, 92, 4200), quiet, (50, 2, 2000), quiet, quiet, quiet]
         samples = []
@@ -26,7 +26,7 @@ class GpuAdmissionTests(unittest.TestCase):
         self.assertEqual(result, samples[-1])
 
     def test_stop_precedes_any_query(self):
-        from bhe_background_test import responsiveness as monitor
+        from bhe_background_test.host import responsiveness as monitor
         with patch.object(monitor, '_nvidia_load') as probe, self.assertRaises(InterruptedError):
             monitor.wait_for_gpu(Path(__file__), self.fail)
         probe.assert_not_called()
@@ -153,8 +153,8 @@ class MenuProgressTests(unittest.TestCase):
     def test_io_limit_counts_reads_and_writes_and_never_uses_a_previous_idle_period(self):
         data = bytes(1024 * 1024 + 123)
         for writes in (False, True):
-            with patch('bhe_background_test.responsiveness.time.sleep') as wait, \
-                    patch('bhe_background_test.responsiveness.time.monotonic', return_value=123):
+            with patch('bhe_background_test.host.responsiveness.time.sleep') as wait, \
+                    patch('bhe_background_test.host.responsiveness.time.monotonic', return_value=123):
                 with limited_io():
                     chunks = list(blocks(io.BytesIO(data), copying=writes))
                 self.assertEqual(b''.join(chunks), data)

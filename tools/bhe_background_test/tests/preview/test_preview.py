@@ -7,7 +7,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
 
@@ -19,8 +19,8 @@ class MenuPreviewTests(unittest.TestCase):
 
     def module(self):
         from importlib.util import find_spec
-        self.assertIsNotNone(find_spec('bhe_background_test.preview'), 'Sou preview evidence is not implemented')
-        from bhe_background_test import preview
+        self.assertIsNotNone(find_spec('bhe_background_test.plans.preview'), 'Sou preview evidence is not implemented')
+        from bhe_background_test.plans import preview
         return preview
 
     def test_plan_accepts_ordered_weapons_for_each_playable_actor_without_reserving_a_replay(self):
@@ -256,9 +256,9 @@ class MenuPreviewTests(unittest.TestCase):
                 tracker.check_deadline(10)
                 if report:
                     status = dict(type="background_status", stage="boot", foregroundSamples=103)
-                    with patch("bhe_background_test.preview.monotonic", return_value=10):
+                    with patch("bhe_background_test.plans.preview.monotonic", return_value=10):
                         tracker.consume(status)
-                    with patch("bhe_background_test.preview.monotonic", return_value=22):
+                    with patch("bhe_background_test.plans.preview.monotonic", return_value=22):
                         tracker.consume(status)  # Duplicate counter cannot keep a frozen boot alive.
                 tracker.check_deadline(24)
                 with self.assertRaisesRegex(TimeoutError, "startup"):
@@ -269,17 +269,17 @@ class MenuPreviewTests(unittest.TestCase):
         tracker = self.tracker([0])
         tracker.check_deadline(0)
         for t in (1, 10, 20, 30):
-            with patch("bhe_background_test.preview.monotonic", return_value=t):
+            with patch("bhe_background_test.plans.preview.monotonic", return_value=t):
                 tracker.consume(dict(type="background_status", stage="boot", foregroundSamples=t))
             tracker.check_deadline(t + 2)
-        with patch("bhe_background_test.preview.monotonic", return_value=34):
+        with patch("bhe_background_test.plans.preview.monotonic", return_value=34):
             tracker.consume(self.begin(tracker, 0))
         tracker.check_deadline(75)
 
     def test_unresponsive_menu_stops_this_case_while_preserving_each_item_status(self):
         tracker = self.tracker([0, 2])
         self.assertTrue(hasattr(tracker, 'check_deadline'), 'A stalled game must not consume the entire batch budget')
-        with patch('bhe_background_test.preview.monotonic', return_value=5):
+        with patch('bhe_background_test.plans.preview.monotonic', return_value=5):
             tracker.consume(self.begin(tracker, 0))
         tracker.check_deadline(244)
         with self.assertRaisesRegex(TimeoutError, 'unresponsive'):

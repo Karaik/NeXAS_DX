@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller, survival
 
@@ -25,7 +25,7 @@ class SurvivalTests(unittest.TestCase):
             controller.script_for_case(Path('unopened.exe'), Path('replay.dat'), plan)
 
     def test_menu_selects_only_an_available_unlocked_floor_six(self):
-        script = (Path(__file__).parent / 'driver/battle/survival.js').read_text(encoding='utf-8')
+        script = (Path(__file__).resolve().parents[2] / 'driver/battle/survival.js').read_text(encoding='utf-8')
         check = """
 const assert=require('node:assert/strict');
 assert.equal(survivalRow(0,1130),628);
@@ -56,7 +56,7 @@ assert.throws(()=>survivalScene(1,5,373,126,126,[{meka:18,team:2}]));
         self.assertNotIn('.writePointer(', script)
 
     def test_rotation_distinguishes_generated_lineups_from_played_floors(self):
-        script = (Path(__file__).parent / 'driver/battle/survival.js').read_text(encoding='utf-8')
+        script = (Path(__file__).resolve().parents[2] / 'driver/battle/survival.js').read_text(encoding='utf-8')
         check = """
 const assert=require('node:assert/strict');
 const data=new Int32Array(500);

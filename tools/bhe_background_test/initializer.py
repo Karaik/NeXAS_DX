@@ -12,7 +12,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import INITIALIZER_ARMS, INITIALIZER_VOICES
 from bhe_background_test.controller import make_batch_plan, make_templates_plan, validate_template
-from bhe_background_test.preview import make_preview_plan
+from bhe_background_test.plans.preview import make_preview_plan
 from bhe_replay_input_fixture import HEADER, compile_inputs, parse_replay
 from bhe_runtime_observer import profile_for_exe
 import bhe_runtime_session as session
@@ -189,7 +189,7 @@ def main():
     require(args.label != 'plan', 'Use a fresh --label for an actual case')
     if args.mode != 'report':
         launch(args)
-    from bhe_background_test.initializer_report import report
+    from bhe_background_test.reports.initializer import report
     return report(case(args.label), WORK)
 
 

@@ -11,9 +11,10 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
+from bhe_background_test.plans import friendlies
 from bhe_background_test import run as background_cli
 from bhe_replay_input_fixture import parse_replay
 from bhe_runtime_session import PROJECT_ROOT
@@ -106,7 +107,7 @@ class HellTests(unittest.TestCase):
         return data, bytes(inputs)
 
     def node(self, body):
-        component = (Path(__file__).parent / 'driver/battle/hell.js')
+        component = (Path(__file__).resolve().parents[2] / 'driver/battle/hell.js')
         self.assertTrue(component.is_file(), 'Missing bounded Hell scene component')
         result = subprocess.run(['node', '-e', body, str(component)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3500:])
@@ -176,11 +177,11 @@ class HellTests(unittest.TestCase):
         self.assertEqual(self.validate(self.path, plan)['equipment_ids'], equipment)
         for scenario in ('hell554', 'snow-group'):
             with self.assertRaises(ValueError):
-                controller._hell_contract(3, scenario, equipment_ids=equipment)
+                friendlies._hell_contract(3, scenario, equipment_ids=equipment)
         with self.assertRaises(ValueError):
-            controller._checked_hell_plan({**plan, 'attack_weapon': 135})
+            friendlies._checked_hell_plan({**plan, 'attack_weapon': 135})
         with self.assertRaises(ValueError):
-            controller._hell_contract(3, 'snow-pair', equipment_ids=[-1] * 9 + [-1, 63, 1, -1, -1])
+            friendlies._hell_contract(3, 'snow-pair', equipment_ids=[-1] * 9 + [-1, 63, 1, -1, -1])
         actual = {'inputPlan': {'attempts': [{'sent': True}, {'sent': True}]},
                   'observedWeaponActivations': [{'counter': 211, 'active': 134}, {'counter': 661, 'active': 134}]}
         report = controller.summarize_hell_scenario(plan, actual)
@@ -205,7 +206,7 @@ class HellTests(unittest.TestCase):
                                            ('snow-group', 114, gear), ('snow-pair', 11, gear),
                                            ('snow-pair', 114, gear[:9] + [64] + gear[10:])]:
             with self.subTest(scenario=scenario, actor=actor), self.assertRaises(ValueError):
-                controller._hell_contract(3, scenario, equipment, player_meka=actor)
+                friendlies._hell_contract(3, scenario, equipment, player_meka=actor)
 
     def test_bfe_pair_requires_native_selection_and_all_fourteen_saved_slots(self):
         for actor, equipment in ((115, [0, 11, 2, 17, 24]), (116, [0, 29, 7, 23, 32]),
@@ -217,11 +218,11 @@ class HellTests(unittest.TestCase):
                 plan = controller.make_hell_plan(self.save, scenario='snow-pair', player_meka=actor, equipment_ids=gear)
                 self.assertEqual([x['meka'] for x in plan['expected_actors']], [actor, 2, 3])
                 with self.assertRaises(ValueError):
-                    controller._hell_contract(3, 'snow-pair', player_meka=actor)
+                    friendlies._hell_contract(3, 'snow-pair', player_meka=actor)
                 with self.assertRaises(ValueError):
-                    controller._hell_contract(3, 'hell554', gear, player_meka=actor)
+                    friendlies._hell_contract(3, 'hell554', gear, player_meka=actor)
                 with self.assertRaises(ValueError):
-                    controller._checked_hell_plan({**plan, 'player_meka': 114})
+                    friendlies._checked_hell_plan({**plan, 'player_meka': 114})
 
     def test_bfe_pair_approaches_one_enemy_then_requires_two_observed_activations(self):
         self.node(r'''
@@ -695,7 +696,7 @@ for(const change of [{actor:'0x100'},{team:2},{meka:0},{hp:0}])
         self.assertEqual(observed, [(self.path, plan)])
 
     def test_actual_native_dispatch_keeps_hell_out_of_training_and_runs_ui_after_ready(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
         script = r'''
 const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(process.argv[1],'utf8');
@@ -727,7 +728,7 @@ readyHook.onEnter.call(receiver);readyHook.onLeave.call(receiver,{toUInt32:()=>0
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
     def test_actual_hell_confirmation_requires_expected_kind_animation_yes_and_slot(self):
-        component = (Path(__file__).parent / 'driver/battle/hell.js')
+        component = (Path(__file__).resolve().parents[2] / 'driver/battle/hell.js')
         script = r'''
 const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const table={},selected={isNull:()=>false,equals:other=>other===selected,add:()=>({readS32:()=>command})};

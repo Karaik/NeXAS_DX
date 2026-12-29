@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
 from bhe_runtime_observer import (profile_for_exe, PAGED_TOORU_EXE_SHA256, PAGED_TRIO_EXE_SHA256,
@@ -133,7 +133,7 @@ class VoiceTests(unittest.TestCase):
             profile_for_exe(baseline, observe_combat=True)
 
     def node(self, body):
-        path = (Path(__file__).parent / 'driver/preview/voice.js')
+        path = (Path(__file__).resolve().parents[2] / 'driver/preview/voice.js')
         self.assertTrue(path.is_file(), 'Missing passive voice probe')
         result = subprocess.run(['node', '-e', HARNESS + body, str(path)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3500:])

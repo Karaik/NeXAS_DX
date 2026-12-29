@@ -17,7 +17,7 @@ sys.path.insert(0, str(TOOLS))
 import bhe_runtime_session as session
 from bhe_background_test import stage
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
-from bhe_background_test.responsiveness import limited_io
+from bhe_background_test.host.responsiveness import limited_io
 from bhe_background_test.stage import require, read
 
 PREFIX = 'frida-background-upgrade-'

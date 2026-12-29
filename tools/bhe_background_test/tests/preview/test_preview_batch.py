@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import preview_batch
 

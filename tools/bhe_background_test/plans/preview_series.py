@@ -2,7 +2,7 @@
 import json
 from time import monotonic
 
-from bhe_background_test.preview import PreviewEvidence, make_preview_plan
+from bhe_background_test.plans.preview import PreviewEvidence, make_preview_plan
 
 
 def checked_menu(menu):

@@ -4,7 +4,7 @@ import subprocess
 import unittest
 
 
-SOURCE = (Path(__file__).parent / 'driver/battle/nightmare_waves.js')
+SOURCE = (Path(__file__).resolve().parents[2] / 'driver/battle/nightmare_waves.js')
 
 
 class NightmareWavesTest(unittest.TestCase):

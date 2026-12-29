@@ -5,10 +5,10 @@ import sys
 import unittest
 import zlib
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from bhe_background_test import INITIALIZER_VOICES
 from bhe_background_test.initializer import ACTORS, GAME, encode_round, overlays, requests, scenarios
-from bhe_background_test.initializer_report import RADIAL, activation, paired_reset, valid, verify_controls
+from bhe_background_test.reports.initializer import RADIAL, activation, paired_reset, valid, verify_controls
 from bhe_replay_input_fixture import HEADER, parse_replay
 
 

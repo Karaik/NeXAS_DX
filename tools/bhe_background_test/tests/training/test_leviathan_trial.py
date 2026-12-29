@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import zlib
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import leviathan_trial as trial
 from bhe_replay_input_fixture import HEADER, parse_replay
@@ -97,7 +97,7 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(600, initial['frames'])
 
     def test_batch_reads_only_a_live_target_or_corroborated_ko(self):
-        src = (Path(__file__).parent / 'driver/core/native.js').read_text(encoding="utf-8")
+        src = (Path(__file__).resolve().parents[2] / 'driver/core/native.js').read_text(encoding="utf-8")
         helpers = src[src.index("function bgActorResult("):src.index("function bgBatchInitialized(")]
         probe = r"""
 const assert = require("node:assert/strict");

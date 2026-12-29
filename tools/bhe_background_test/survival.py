@@ -17,7 +17,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 import bhe_runtime_session as session
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
-from bhe_background_test.responsiveness import limited_io
+from bhe_background_test.host.responsiveness import limited_io
 from bhe_background_test.stage import WORK, read, require
 
 PLAYERS = list(range(103, 127))

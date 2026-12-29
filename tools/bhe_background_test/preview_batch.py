@@ -13,9 +13,9 @@ sys.path.insert(0, str(TOOLS / "bfe_delivery"))
 import bhe_runtime_session as session
 from bhe_background_test.controller import script_for_case
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
-from bhe_background_test.preview import LINGERING, make_preview_plan
-from bhe_background_test.preview_series import SeriesEvidence, make_series_plan
-from bhe_background_test.responsiveness import PreviewBudget, Progress, limited_io
+from bhe_background_test.plans.preview import LINGERING, make_preview_plan
+from bhe_background_test.plans.preview_series import SeriesEvidence, make_series_plan
+from bhe_background_test.host.responsiveness import PreviewBudget, Progress, limited_io
 from runtime_report import expected
 
 

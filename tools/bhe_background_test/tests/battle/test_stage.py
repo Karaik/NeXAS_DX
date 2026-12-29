@@ -6,7 +6,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import stage
 from bhe_background_test.controller import script_for_case
@@ -31,7 +31,7 @@ assert.equal(kind(victim,{slot:1,team:2}),'teammate');
 assert.equal(kind(victim,{slot:0,team:1}),'opponent');
 assert.equal(kind(victim,{slot:0,team:0}),'unattributed');
 """
-        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).resolve().parents[2] / 'driver/battle/stage.js'))], check=True)
 
     def test_native_set_twenty_addresses_skip_working_equipment_and_other_actors(self):
         script = r"""
@@ -46,7 +46,7 @@ assert.equal(rows[0].set20[0],103*4336+0x7C+19*208);
 assert.equal(rows[9].set20[13],112*4336+0x7C+19*208+13*4);
 assert.deepEqual(read(123,x=>x),[]);
 """
-        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).resolve().parents[2] / 'driver/battle/stage.js'))], check=True)
 
     def test_direction_route_reaches_every_button_on_a_partial_page(self):
         script = r"""
@@ -69,7 +69,7 @@ for(let i=0;i<94;i++) for(let to=0;to<94;to++) {
 }
 assert.throws(()=>step(94,0,94));
 """
-        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).resolve().parents[2] / 'driver/battle/stage.js'))], check=True)
 
     def test_cross_option_replay_requires_a_single_complete_stage_and_an_empty_private_slot(self):
         for option in ("on", "off"):
@@ -110,7 +110,7 @@ assert.throws(()=>move([36,37],36,true,false));
 assert.throws(()=>move([...order,306],306,true,false));
 assert.throws(()=>move(order,999,true,false));
 """
-        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage_option.js'))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).resolve().parents[2] / 'driver/battle/stage_option.js'))], check=True)
 
     def test_optional_wave_trial_is_separate_from_idle_and_replay_evidence(self):
         spec = stage.DEFAULT_SPEC.with_name("nightmare.json")

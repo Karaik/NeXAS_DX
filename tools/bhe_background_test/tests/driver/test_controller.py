@@ -11,7 +11,7 @@ from unittest.mock import patch
 import zlib
 import subprocess
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller, run as background_cli
 from bhe_runtime_session import PROJECT_ROOT
@@ -361,7 +361,7 @@ ctx.bgStats.stage='template_opponent_list';locked=true;enemyMenu=true;
 assert.throws(step,/locked|disabled/);
 locked=false;ids.splice(ids.indexOf(97),1);assert.throws(step,/absent/);
 '''
-        path = (Path(__file__).parent / 'driver/preview/opponent.js')
+        path = (Path(__file__).resolve().parents[2] / 'driver/preview/opponent.js')
         result = subprocess.run(['node', '-e', script, str(path)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
@@ -448,7 +448,7 @@ locked=false;ids.splice(ids.indexOf(97),1);assert.throws(step,/absent/);
         self.assertEqual([v['equipment_ids'] for v in accepted], [a, b])
 
     def test_native_template_batch_waits_for_readback_and_reopens_normal_training(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
         script = r'''
 const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
@@ -512,7 +512,7 @@ assert.throws(step,/invalid CPU/);assert.equal(ctx.bgTemplateIndex,0);
                 controller.validate_template(output, plan)
 
     def test_template_ui_state_preserves_a0_pages_to_the_slot_and_requires_selected_yes(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {backgroundTemplateEquipmentAction:equipment,backgroundReplayRowAction:row,
@@ -539,7 +539,7 @@ for(const change of [{dialogMatches:false},{dialogState:3},{dialogKind:2},{selec
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
     def test_template_policy_protects_first_nonempty_ordinary_slot_before_clearing(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {backgroundTemplateEquipmentAction:equipment,backgroundTemplateSaveConfirmAllowed:confirm}=require(process.argv[1]);
@@ -569,8 +569,8 @@ for(const index of [0,23,99]) {
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
     def test_native_poll_isolates_physical_ui_in_every_mode_and_active_state(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
@@ -605,8 +605,8 @@ for(const mode of ['create_template','replay_batch','replay']) {
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
     def test_native_template_save_wait_uses_the_planned_absolute_slot_and_confirmation(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
@@ -730,7 +730,7 @@ for(const slot of [1,24,100]) {
         second = self.path.with_name('Replay023.dat')
         second.write_bytes(self.path.read_bytes())
         plan = controller.make_batch_plan([self.path, second])
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
@@ -761,7 +761,7 @@ assert.ok(plan.timeout_ms>plan.rounds.reduce((total,round)=>total+round.play_tim
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
     def test_batch_waits_for_seal_and_exit_and_only_completes_after_the_planned_last_round(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
@@ -807,7 +807,7 @@ assert.throws(()=>new Batch([allRounds[0],allRounds[1],{...allRounds[2],replay_s
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
     def test_collect_all_continues_after_an_unclosed_middle_round_only_after_clean_exit(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
@@ -850,7 +850,7 @@ step({flagsExited:true,trainingReady:true,canRecord:true});step({recordingReady:
 assert.throws(()=>step({sealed:{roundId:1},naturalEnd:{tama:4,script:0}}),/snapshot/);
 assert.equal(batch.index,0);assert.equal(batch.results.length,0);
 '''
-        result = subprocess.run(['node', '-e', script, str((Path(__file__).parent / 'driver/core/policy.js'))], capture_output=True, text=True)
+        result = subprocess.run(['node', '-e', script, str((Path(__file__).resolve().parents[2] / 'driver/core/policy.js'))], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-1400:])
 
     def test_collection_cli_preserves_strict_plans_and_reports_distinct_exit_statuses(self):
@@ -936,7 +936,7 @@ assert.equal(batch.index,0);assert.equal(batch.results.length,0);
             apply('gameplay_observer_error',error='input frame missing')
 
     def test_batch_keeps_unclosed_natural_state_even_when_exit_cleans_objects(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
@@ -957,7 +957,7 @@ assert.throws(()=>other.step({now:1,frame:1,speed:2,loop:0,loopPending:0}),/1x/)
         self.assertEqual(result.returncode,0,result.stderr[-2500:])
 
     def test_single_replay_finishes_after_observed_enemy_ko_and_refuses_unknown_or_replaced_target(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
         script = r'''
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const text=fs.readFileSync(process.argv[1],'utf8');
@@ -1034,7 +1034,7 @@ for(const s of ['parry27','living','immediate','unknown','foreign-event','stale-
         self.assertEqual(result.returncode, 0, result.stderr[-2300:])
 
     def test_fc_raw_initial_and_natural_end_snapshots_read_each_actor_again(self):
-        native = (Path(__file__).parent / 'driver/core/native.js')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js')
         script = r'''
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
@@ -1070,7 +1070,7 @@ assert.equal(initial.player.fcRaw,9999);assert.equal(initial.target.fcRaw,20007)
         self.assertEqual(result.returncode,0,result.stderr[-3000:])
 
     def test_batch_arms_after_native_initialization_for_sync_and_async_map_loads(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {BackgroundReplayBatch:Batch}=require(process.argv[1]);
@@ -1151,7 +1151,7 @@ assert.throws(()=>wrong.loadEntered(24,'2'.repeat(64)),/identity/);
             runtime_session.apply_background_batch_event(broken, dict(type='combat_damage', roundId=1, roundEventSeq=2), plan)
 
     def test_com_alias_policy_rejects_notify_unknown_and_unregistered_objects(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {backgroundBufferQueryAllowed:allowed}=require(process.argv[1]);
@@ -1165,7 +1165,7 @@ assert.equal(allowed(true,'85fa9a278149ce11a5210020af0be560'),true);
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
     def test_virtual_confirm_is_confined_to_the_normal_title_selector(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {backgroundTitleConfirmAllowed:allowed}=require(process.argv[1]);
@@ -1178,7 +1178,7 @@ for(const change of [{uiState:128},{selectorMatches:false},{visible:false},{obje
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
     def test_failed_hook_installation_remains_retryable(self):
-        policy = (Path(__file__).parent / 'driver/core/policy.js')
+        policy = (Path(__file__).resolve().parents[2] / 'driver/core/policy.js')
         script = r'''
 const assert=require('node:assert/strict');
 const {backgroundAttachOnce:install}=require(process.argv[1]);

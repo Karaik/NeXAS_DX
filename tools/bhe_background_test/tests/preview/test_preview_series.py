@@ -9,12 +9,12 @@ import sys
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 import bhe_runtime_observer as observer
 from bhe_background_test import BFE_VOICE_GROUPS, controller, preview_batch
-from bhe_background_test.preview import make_preview_plan
-from bhe_background_test.preview_series import SeriesEvidence, make_series_plan
+from bhe_background_test.plans.preview import make_preview_plan
+from bhe_background_test.plans.preview_series import SeriesEvidence, make_series_plan
 from test_bhe_runtime_observer import NODE_MODEL
 
 
@@ -279,8 +279,8 @@ assert.deepEqual(ofType('actor_menu_ready').map(e=>[e.menuIndex,e.meka,e.request
 ''')
 
     def test_controller_reopens_actor_selection_only_after_ordinary_b_and_training(self):
-        source = (Path(__file__).parent / 'driver/preview/preview.js').read_text(encoding='utf-8')
-        native = (Path(__file__).parent / 'driver/core/native.js').read_text(encoding='utf-8')
+        source = (Path(__file__).resolve().parents[2] / 'driver/preview/preview.js').read_text(encoding='utf-8')
+        native = (Path(__file__).resolve().parents[2] / 'driver/core/native.js').read_text(encoding='utf-8')
         source += native[native.index('function bgTemplatePulse'):native.index('// 7AAB80 calls')]
         source += native[native.index('function bgTemplateTick'):native.index("bgListeners.push(Interceptor.attach(bgAddr('practice')")]
         self.run_node('const plan=' + json.dumps(self.plan) + '; const source=' + json.dumps(source) + r''';

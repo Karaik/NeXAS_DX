@@ -272,6 +272,6 @@ def main():
 
 
 if __name__ == '__main__':
-    from bhe_background_test.responsiveness import limited_io
+    from bhe_background_test.host.responsiveness import limited_io
     with limited_io():
         raise SystemExit(session.run_cli(main))

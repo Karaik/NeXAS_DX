@@ -10,7 +10,7 @@ from bhe_background_test import HELL_ACTORS, MENU_ACTORS
 from bhe_background_test.controller import (make_plan, make_batch_plan, make_template_plan, make_templates_plan,
                                             make_hell_plan, validate_template, validate_hell_record,
                                             summarize_hell_scenario, HELL_SCENARIOS)
-from bhe_background_test.preview import make_preview_plan
+from bhe_background_test.plans.preview import make_preview_plan
 from bhe_runtime_session import (PROJECT_ROOT, RUNTIME_ROOT, case_path, check_no_links,
                                  launch_case, prepare_case, run_cli, write_json)
 

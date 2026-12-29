@@ -19,7 +19,7 @@ except ImportError:
     uc = None
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 IMAGES = [ROOT / 'target/bhe-user-playable/game/BaldrSky.exe',
           ROOT / 'src/main/resources/bsdx_game/BaldrSky.exe']
 IMAGE = next((p for p in IMAGES if p.is_file()), None)

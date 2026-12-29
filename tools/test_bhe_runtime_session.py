@@ -217,7 +217,7 @@ class RuntimeSessionTests(unittest.TestCase):
         self.assertIs(harness._running_snapshot(legacy), legacy)
 
     def test_io_limited_preview_hashes_every_byte_and_refuses_overwrite(self):
-        from bhe_background_test.responsiveness import limited_io
+        from bhe_background_test.host.responsiveness import limited_io
         large = self.base / "data.bin"
         large.write_bytes(bytes(range(256)) * 4107 + b"tail")
         before = harness.file_record(large)
@@ -236,8 +236,8 @@ class RuntimeSessionTests(unittest.TestCase):
         self.assertEqual(harness.file_record(large), before)
 
     def test_preview_budget_aborts_only_its_owned_process_before_or_after_resume(self):
-        from bhe_background_test.preview import make_preview_plan
-        from bhe_background_test.preview_series import make_series_plan
+        from bhe_background_test.plans.preview import make_preview_plan
+        from bhe_background_test.plans.preview_series import make_series_plan
         from unittest.mock import Mock
         plan = make_series_plan([make_preview_plan(a, [0]) for a in (115, 116)])
         for fail_at in ('preflight', 'limit', 'arm', 'running'):
