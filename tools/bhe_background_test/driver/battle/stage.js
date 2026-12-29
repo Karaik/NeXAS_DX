@@ -336,6 +336,7 @@ function bgStageChooseActor(sys,now) {
 }
 function bgStageDecision(sys,now) {
   const stage=bgStats.stage;
+  if(backgroundPlan.camera&&bgCameraUi(sys,now)) return;
   if(backgroundPlan.upgrades&&bgUpgradeUi(sys,now)) return;
   stageAssert(bgPointer(0xBF240C).isNull(),'Unexpected native message during Hell stage verification');
   if(backgroundPlan.replay_slot&&bgCrossUi(sys,now)) return;

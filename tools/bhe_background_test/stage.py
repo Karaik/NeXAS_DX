@@ -242,8 +242,8 @@ def main():
     if args.exit_replay is None:
         script_for_case(exe, None, plan)
     else:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
-        require(session.file_record(exe)["sha256"] in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256),
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
+        require(session.file_record(exe)["sha256"] in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256),
                 "Expected replay settings support")
     ensure_idle()
     seed = session.check_no_links(args.seed) if args.seed else None

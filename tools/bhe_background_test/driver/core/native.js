@@ -821,6 +821,7 @@ function bgStatus(extra={}) {
   // This independent frame counter is diagnostic only. Never gate input on it here.
   extra = {...extra, renderedLoopCount: bgFrameCount.readU32()};
   if(backgroundPlan.survival===true) extra = {...extra,...survivalStatus()};
+  if(backgroundPlan.camera&&!backgroundPlan.survival) extra = {...extra,...bgCameraStatus()};
   if(backgroundPlan.upgrades===true) extra = {...extra,...bgUpgradeStatus()};
   bgEmit('background_status',{...bgStats,...extra,windowActive:bgU8(0x867BF4),backgroundEnabled:bgU32(0x879578),displayMode:bgU32(0x87958C),uiState:bgU32(0x879A10),mode:bgU32(0x86CD58),outerMode:bgU32(0x86CD5C),replayMode:bgU8(0x86CD28),replayActive:bgU8(0x870C9D),counter:bgU32(0x870CA0),buttons:Object.fromEntries([9,10,14,38,39,43,74,155,165,167,789].map(id=>[id,bgButtonAvailable(id)])),titleState:bgU32(0xCA9904),menu:bgGlobal(0x876F58).readU64().toString(),selector:bgPointer(0xBF23B8).toString(),titleSelection:bgTitleSelection()});
 }

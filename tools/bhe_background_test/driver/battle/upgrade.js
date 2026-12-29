@@ -38,17 +38,20 @@ function bgUpgradeStart(sys,now) {
   if(command===undefined) return;
   const begin=bgPointer(0xBE881C),end=bgPointer(0xBE8820);
   const list=bgPointer(0xBE8864),tail=bgPointer(0xBE8868);
-  stageAssert(!begin.isNull()&&!list.isNull()&&end.sub(begin).toInt32()===311*80&&
-    tail.sub(list).toInt32()===307*4,'The paid extension tables are missing');
-  const order=Array.from({length:307},(_,i)=>list.add(i*4).readS32());
-  const anchor=order.indexOf(306);
-  stageAssert(anchor===37&&[36,306,307,308,309,310,37].every((id,i)=>order[anchor+i-1]===id)&&
+  const rows=end.sub(begin).toInt32()/80,tree=rows===315;
+  stageAssert(!begin.isNull()&&!list.isNull()&&(tree||rows===311)&&
+    tail.sub(list).toInt32()===(rows-4)*4,'The paid extension tables are missing');
+  const order=Array.from({length:rows-4},(_,i)=>list.add(i*4).readS32());
+  const groups=tree?[[12,13,14,15,309,310,16],[20,21,22,23,24,307,308,25],
+    [36,306,37],[42,43,44,45,311,312,313,314,46]]:[[36,306,307,308,309,310,37]];
+  stageAssert(groups.every(group=>group.every((id,i)=>order[order.indexOf(group[0])+i]===id))&&
     new Set(order).size===order.length,'Invalid extension order');
+  if(tree) stageAssert([307,308,309,310].every(id=>begin.add(id*80).readS32()===3),'Expected native child items');
   const prices=upgradePrices.map((_,i)=>begin.add((307+i)*80+20).readS32());
   stageAssert(prices.every((v,i)=>v===upgradePrices[i]),'Unexpected upgrade prices');
   const before=bgUpgradeSnapshot();
   upgradeMask(before.live);
-  bgUpgrade={order,before,deadline:now+90000,wait:38,pending:null,closing:false,done:false,changes:0};
+  bgUpgrade={order,tree,before,deadline:now+90000,wait:38,pending:null,closing:false,done:false,changes:0};
   bgEmit('upgrade_open',{before,prices});
   if(backgroundPlan.upgradeMode==='readback') {
     // Checking a restart must not open the shop or repair the previous run.
@@ -143,6 +146,11 @@ function bgUpgradeUi(sys,now) {
     mask=here<t.order.indexOf(action.id)?0x10:0x01;
     t.wait=5;
   } else {
+    if(t.tree) {
+      const parent=focus.add(396).readPointer();
+      stageAssert(!parent.isNull()&&parent.add(2016).readS32()===(id<309?20:12),'Wrong native parent for '+id);
+      bgEmit('upgrade_parent',{id,parent:parent.add(2016).readS32()});
+    }
     stageAssert(++t.changes<=8,'Repeated upgrade attempt detected');
     t.pending={...action,before,sys,confirmed:false,payment:0,nativeId:null};
     mask=0x100;

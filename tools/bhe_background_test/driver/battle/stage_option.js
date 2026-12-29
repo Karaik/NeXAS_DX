@@ -28,7 +28,7 @@ function bgStageOption(sys,now,requested=backgroundPlan.quickExit==='on') {
     if(cmd===undefined) return true;
     const start=bgPointer(0xBE8864),end=bgPointer(0xBE8868);
     const rows=bgPointer(0xBE8820).sub(bgPointer(0xBE881C)).toInt32()/80;
-    stageAssert([307,311].includes(rows)&&!start.isNull()&&end.sub(start).toInt32()===(rows-4)*4,
+    stageAssert([307,311,315].includes(rows)&&!start.isNull()&&end.sub(start).toInt32()===(rows-4)*4,
       'Quick-exit DATs are not mounted');
     const order=Array.from({length:rows-4},(_,i)=>start.add(4*i).readS32());
     bgOption={order,requested,before:flag(0x8755AC),

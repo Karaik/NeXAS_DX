@@ -43,7 +43,9 @@ def script_for_case(exe_path, replay_path, plan):
     preview = plan.get('mode') == 'menu_preview'
     replay_paths = []
     if stages:
-        if survival:
+        if 'camera' in plan:
+            from bhe_background_test.plans.camera import checked_plan
+        elif survival:
             from bhe_background_test.survival import checked_plan
         elif upgrades:
             from bhe_background_test.upgrade import checked_plan
@@ -94,8 +96,8 @@ def script_for_case(exe_path, replay_path, plan):
         raise ValueError('Background plan/replay identity changed')
     profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
     if stages and 'quickExit' in plan:
-        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
-        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
+        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
             raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
@@ -126,6 +128,11 @@ def script_for_case(exe_path, replay_path, plan):
                          stage_choose=0x660120, stage_start=0x620A72,
                          stage_death=0x6225D8, stage_exit=0x621EF0, stage_spawn=0x5EF0D0,
                          stage_queue_tick=0x5EF3E0)
+    if stages and 'camera' in plan:
+        from bhe_runtime_observer import CAMERA_EXE_SHA256
+        if profile['exeSha256'] != CAMERA_EXE_SHA256:
+            raise ValueError('Camera verification requires the matching camera runtime')
+        addresses.update(camera_follow=0x45CB54)
     if upgrades:
         addresses.update(upgrade_purchase=0x51FC30, upgrade_coin=0x452ED0)
     if stages and 'replay_slot' in plan:
@@ -149,8 +156,8 @@ def script_for_case(exe_path, replay_path, plan):
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
     if stages and 'replay_slot' in plan:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256
-        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, NX1_EXE_SHA256):
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256):
             raise ValueError('This replay check requires NX v1')
         case = check_no_links(Path(exe_path).parent.parent)
         from bhe_runtime_session import RUNTIME_ROOT, SAVE_SUFFIX, case_path

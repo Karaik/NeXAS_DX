@@ -20,6 +20,10 @@ def components(config):
     if hell or stages:
         yield 'battle/hell.js'
     if stages:
+        if 'camera' in config:
+            if not survival:
+                yield 'battle/camera_menu.js'
+            yield 'observers/combat_camera.js'
         if 'upgrades' in config:
             yield 'battle/upgrade.js'
         if 'quickExit' in config:

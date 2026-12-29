@@ -6,7 +6,6 @@ separate processes, carrying forward only the game's own private save.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 import struct
 import sys
@@ -16,7 +15,8 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 import bhe_runtime_session as session
 from bhe_background_test import stage
-from bhe_background_test.initializer import GAME, ensure_idle, overlays
+from bhe_background_test.initializer import GAME
+from bhe_background_test.host.battles import play_series
 from bhe_background_test.host.responsiveness import limited_io
 from bhe_background_test.stage import require, read
 
@@ -57,7 +57,11 @@ def validate(plan, events):
     menus = [e for e in events if e.get('type') == 'upgrade_menu']
     require(all(e.get('mode') == 0 and e['bank'] == '0x8750e4' and e['wallet'] == '0x8750dc' for e in menus),
             'Wrong purchase menu or plug-in bank')
-    trace = [e for e in events if e.get('type', '').startswith('upgrade_') and e['type'] != 'upgrade_menu']
+    parents = [e for e in events if e.get('type') == 'upgrade_parent']
+    require(all(e.get('id') in range(307, 311) and e.get('parent') == (20 if e['id'] < 309 else 12)
+                for e in parents), 'Unexpected native plug-in parent')
+    trace = [e for e in events if e.get('type', '').startswith('upgrade_')
+             and e['type'] not in ('upgrade_menu', 'upgrade_parent')]
     require(len(trace) >= 2 and trace[0]['type'] == 'upgrade_open' and trace[0]['prices'] == list(PRICES),
             'Missing real price table')
     first = previous = trace[0]['before']
@@ -195,38 +199,8 @@ def main():
     cases = [session.case_path(session.RUNTIME_ROOT, PREFIX + args.label + ('-' + k if args.cycle else ''))
              for k in modes]
     if not args.report:
-        require(args.seed is not None and not any(c.exists() for c in cases), 'Choose a fresh case and independent seed')
-        temporary = session.check_no_links(stage.WORK / 'tmp')
-        temporary.mkdir(parents=True, exist_ok=True)
-        os.environ.update(TEMP=str(temporary), TMP=str(temporary), TMPDIR=str(temporary))
-        exe, seed = map(session.check_no_links, (args.exe, args.seed))
-        require(exe.name == 'BaldrSky.exe' and exe.is_relative_to(session.PROJECT_ROOT / 'target')
-                and seed.is_relative_to(session.PROJECT_ROOT / 'target'), 'Use managed inputs under target')
-        pacs = overlays(args.pac)
         plans = [load_plan(args.spec, args.slot, args.player, mode, args.frames) for mode in modes]
-        from bhe_background_test.controller import script_for_case
-        for plan in plans:
-            script_for_case(exe, None, plan)
-        ensure_idle()
-        with session.artifact_use_leases([GAME, exe, seed, *pacs]), session.PrivateGameBatch() as batch:
-            for case, plan in zip(cases, plans, strict=True):
-                ensure_idle()
-                print('Seed', saved_config(seed / 'Config.dat'), flush=True)
-                session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
-                                     save_dir=Path.home() / 'Documents' / session.SAVE_SUFFIX, save_seed_dir=seed,
-                                     game_batch=batch)
-                session.write_json(case / 'background-plan.json', plan)
-                ensure_idle()
-                rc = session.launch_case(case, timeout=plan['timeout_ms'] / 1000 + 30, observe_gameplay=True,
-                                         background_plan=plan, game_batch=batch)
-                ensure_idle()
-                if rc:
-                    return rc
-                state = read(case / 'state.json')
-                if state['background'].get('stageCount') == 0:
-                    cases = cases[:cases.index(case) + 1]
-                    break
-                seed = case / 'docs' / session.SAVE_SUFFIX
+        cases = play_series(args.exe, args.pac, args.seed, cases, plans)
     previous = None
     for index, case in enumerate(cases):
         result = report(case)

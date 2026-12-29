@@ -13,7 +13,7 @@ TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 from bhe_background_test import controller
 from bhe_runtime_observer import (profile_for_exe, PAGED_TOORU_EXE_SHA256, PAGED_TRIO_EXE_SHA256,
-                                  PAGED_SECOND_EXE_SHA256, PAGED_ROSTER_EXE_SHA256, PAGED_NEKO_EXE_SHA256)
+                                  PAGED_SECOND_EXE_SHA256, PAGED_ROSTER_EXE_SHA256, CAMERA_EXE_SHA256)
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
 
@@ -109,13 +109,16 @@ class VoiceTests(unittest.TestCase):
 
     def test_bonus_profile_keeps_pinned_observation_sites(self):
         image = self.managed_image("bfe-neko-builds", "neko")
-        self.assertEqual(profile_for_exe(image)["exeSha256"], PAGED_NEKO_EXE_SHA256)
+        self.assertEqual(profile_for_exe(image)["exeSha256"], CAMERA_EXE_SHA256)
         data = image.read_bytes()
         self.assertEqual(data[0x1e3f40], 127)
         self.assertEqual(data[0x559d1], 0xe8)   # normal-session plug-in transfer
-        self.assertEqual(data[0x11eac0], 0xe8)  # write back just the new standard flag
+        self.assertEqual(data[0x11eac0], 0xe8)  # write back only the added standard flags
         self.assertEqual(data[0x2219d2], 0xe8)  # standard player removal check
         self.assertEqual(data[0x44622d - 0x400c00], 0xe8)  # fixed-length replay marker
+        self.assertEqual(data[0x45cb4e - 0x400c00], 0xe9)  # native camera target
+        for site in (0x446638, 0x446652):
+            self.assertEqual(data[site - 0x400c00], 0xe8)
 
     def test_exact_trio_executable_keeps_the_same_passive_observation_sites(self):
         baseline = self.managed_image('bfe-playable-builds', 'tooru')

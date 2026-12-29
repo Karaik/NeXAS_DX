@@ -44,6 +44,26 @@ python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --p
 
 生存测试需已经达到第 6 层的副本，原生跳层扣费只发生在该副本。它会记录已经生成的轮换表，实战只进入第 6 层。购买测试需要副本里有至少 3,000 コイン且四项尚未解锁。训练回放需要敌方 CPU 关闭，敌人保持静止。各项测试按需单独启动，不同时开启多个游戏。
 
+### 距离和空中追踪
+
+使用同一份旧版配置副本进行多次正常启动。一次只运行一个游戏进程。相邻用例复用已校验的私有游戏文件，后一个进程读取前一个进程实际写出的存档。每个标签仅使用一次。两关地狱和普通生存第 6 层即可分别检查地面、挑空和模式范围。
+
+```powershell
+python -B tools/bhe_background_test/camera.py @game --label "camera-$tag" --modes wide wider air combined survival off restart --slot 1 --air-slot 88 --frames 180 --air-frames 1390
+```
+
+| 参数 | 复核内容 |
+| --- | --- |
+| `default`、`restart` | 不打开菜单，检查载入时四个开关和实战缩放都回到原始值 |
+| `wide`、`wider` | 原生菜单打开距离分组，直接切换两个互斥子项 |
+| `groupOff` | 保留超远子项，关闭父项后仍应恢复原生距离 |
+| `air` | 只开空中追踪。记录实际高度、原生目标、镜头范围和玩家位置 |
+| `combined` | 超远和空中追踪同时生效 |
+| `survival` | 使用上次保存的选项进入普通生存第 6 层，要求副本已解锁该层 |
+| `off` | 用菜单逐项关闭并核对 311～314 的持久状态 |
+
+[菜单驱动](driver/battle/camera_menu.js)只发送测试进程内按键。[镜头观察](driver/observers/combat_camera.js)读出原生跟随的目标值和场景数据。[报告](reports/combat_camera.py)核对设置、存档、进程退出和每次普通跟随的倍率。发生挑空、实际触发跟随修正、画面无遮挡是三项不同的结论。只有读取到对应证据才记录。使用 `--report` 和原标签、相同的 `--modes` 顺序可复核已有记录。
+
 ### 利维坦回放
 
 `leviathan_trial.py` 先录五份训练场原生模板，再只改普通输入块。默认 13 轮，每轮 600 帧。要单独跟踪两台机的「安らぎの歌」到 1,800 帧，可在同一版 EXE、05 和同一份种子下复用前一批的五份模板。
