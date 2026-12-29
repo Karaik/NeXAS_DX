@@ -183,6 +183,25 @@ assert.deepEqual(r.score.populations.map(i=>i.live),[3,2,1]);
         run = subprocess.run(["node", "-"], input=code + probe, text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
+    def test_first_ko_yields_the_buttons_to_the_axe_reserve_only_in_213(self):
+        controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
+        probe = """
+const assert=require('node:assert/strict');
+const state={},enemy={slot:1,team:2,hp:100};
+const result={slot:113,map:510,reserves:[{meka:14}],activity:{}};
+assert.equal(waitForAxe(result,state,12,[enemy]),false);
+enemy.hp=0;
+assert.equal(waitForAxe({...result,slot:101},state,20,[enemy]),false);
+assert.equal(waitForAxe(result,state,20,[enemy]),true);
+assert.equal(waitForAxe(result,state,110,[]),true);
+assert.equal(waitForAxe(result,{waitAt:20},920,[]),false);
+result.activity.guest={slot:100,meka:14,starts:1,firstStart:129};
+assert.equal(waitForAxe(result,state,130,[]),false);
+assert.equal(state.reserveStart,129);
+assert.equal(waitForAxe(result,state,131,[enemy]),false);
+"""
+        subprocess.run(["node", "-"], input=controller+probe, text=True, timeout=15, check=True)
+
     def test_wave_trial_controller_produces_normal_edges_for_live_combat(self):
         controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
         probe = """

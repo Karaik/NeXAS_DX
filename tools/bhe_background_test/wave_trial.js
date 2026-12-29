@@ -31,6 +31,22 @@ function bgScoreTrace(result,counter,actors) {
     bgEmit('nightmare_score_active',{...active,counter,live:count});
   }
 }
+// In the five-enemy Taiji fight a second FC can destroy the reserve
+// before it has picked a weapon. Release the player's buttons until the
+// actual reserve starts an action, or until the 15-second observation ends.
+function waitForAxe(result, state, counter, actors) {
+  if(result.slot!==113||result.map!==510||result.reserves?.length!==1||result.reserves[0].meka!==14) return false;
+  if(state.resumeAt!==undefined) return false;
+  if(state.waitAt===undefined) {
+    if(!actors.some(a=>a.team===2&&(a.hp<=0||a.slot===100))) return false;
+    state.waitAt=counter;
+  }
+  const action=Object.values(result.activity).find(a=>a.slot===100&&a.meka===14&&a.starts>0);
+  if(!action&&counter-state.waitAt<900) return true;
+  state.resumeAt=counter;
+  state.reserveStart=action?.firstStart??null;
+  return false;
+}
 function bgWaveTrial(result, counter) {
   const score=result.slot===67&&backgroundPlan.scoreTrial;
   if((!nightmareMonitor&&!score)||result.playerMeka!==122||result.equipment[12]!==12)
@@ -51,7 +67,7 @@ function bgWaveTrial(result, counter) {
   const elapsed=counter-result.firstCounter;
   if(elapsed===4) bgEmit('nightmare_trial_ready',{counter,nearestSquared:nearest,hp:own.hp,fc});
   if(elapsed>=30&&!state.attempts) throw new Error('No trial input reached a live encounter');
-  const held=waveButtons(elapsed,nearest,fc,own.hp);
+  const held=waitForAxe(result,state,counter,actors)?0:waveButtons(elapsed,nearest,fc,own.hp);
   const edge=(held&~state.previous)>>>0;
   state.previous=held;
   state.peakFC=Math.max(fc,state.peakFC);
