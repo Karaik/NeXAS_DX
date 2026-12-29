@@ -96,8 +96,8 @@
 
 | 变化文件 | 当前SHA256 | 增量文字判断 |
 | --- | --- | --- |
-| `src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java` | `ce65f122929969f3e0973ee608bc0572ea66d9af41f16e8eae19d7b453527ea5` | 第39行新增私有冷却实体日文名，正常可读。 |
-| `src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolTest.java` | `147025878ba09126d3b42e2aa02c25b6bf08c0af0a63842903e0018bbe4798c2` | 第50行同步名称、第197行原版`発光爆風（小）`供体断言，正常可读。 |
+| `src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolFixer.java` | `ce65f122929969f3e0973ee608bc0572ea66d9af41f16e8eae19d7b453527ea5` | 第39行新增私有冷却实体日文名，正常可读。 |
+| `src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolTest.java` | `147025878ba09126d3b42e2aa02c25b6bf08c0af0a63842903e0018bbe4798c2` | 第50行同步名称、第197行原版`発光爆風（小）`供体断言，正常可读。 |
 
 这两文件均重新严格UTF-8解码成功，无BOM、裸LF／CR、U+FFFD、私用区、C1或NUL；全部3条新增非ASCII行已按上下文人工阅读，未发现新增确证乱码。Git基线blob按工作区CRLF还原后的hash与旧清单相同；没有把Git存储换行与工作区换行差异判成文字损坏。本轮是窄增量复核，不宣称重新逐句阅读全部历史注释。
 

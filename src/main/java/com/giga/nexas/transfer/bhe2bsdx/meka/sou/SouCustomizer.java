@@ -3,6 +3,7 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaCustomizer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchSite;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouCoolGainReturnProtocolFixer;
 
 import java.util.List;
 
@@ -24,19 +25,9 @@ public final class SouCustomizer implements FollowupMekaCustomizer {
                 && (context.getRequest() == null || !context.getRequest().isPlanExeCapacityPatch())) {
             throw new IllegalStateException("Sou Cool Gain victim heat requires EXE patching before resource delivery");
         }
-        // 委派至专门的技能重映射器处理 138 件非占位普通武装升级至 Lv3 完全体及热量消耗规整
-        SouSkillGlitchFixer.INSTANCE.fix(context);
-        SouHumanCannonCounterFixer.fix(context);
-        SouCursedBladeSingleTargetFixer.fix(context);
-        SouCursedBladeSecondTargetFixer.fix(context);
-        SouSnowMoonSingleTargetFixer.fix(context);
-        SouFlareSeekerSingleTargetFixer.fix(context);
-        SouCoolGainReturnProtocolFixer.fix(context);
-        SouBoostProcterDashContinuationFixer.fix(context);
-        SouNightmarePartyMotionFixer.fix(context);
-        SouHomingLaserLockFixer.fix(context);
-        SouSnowMoonSingleTargetFixer.installTargetCapture(context);
-        SouLockOnMissileFixer.fix(context);
+        for (SouRepair repair : SouRepair.values()) {
+            repair.apply(context);
+        }
     }
 
     @Override

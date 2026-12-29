@@ -54,11 +54,11 @@ Sou122对应的三等级私有本体修复已完成，有效RED为8项失败、0
 
 P0原有四项OR守卫仍只属于P0：`INDEX_OVER`检查记忆链序号上限；`TAMAENDCHECK`检查耐久或攻击槽剩余值；`MAPSTOP/MAPSTOP2`使用参数10作为碰撞mask `0b01010`进行接触／重叠检查。10不是超时帧数或HP阈值。本轮未把这些条件搬到P1，也未增加计时器或修改公共转换器。
 
-[SouBoostProcterDashContinuationFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouBoostProcterDashContinuationFixer.java)分别深复制各等级公共本体，追加`DX_SOU_BOOST_PROCTER_LV1/2/3`。只改私有双名并删除P1第②条，保留各等级本来不同的发射尺寸／偏移／寿命等内层payload、P0全部守卫、P1正确NOT-AND与149f上限、P2完整40f收尾，以及原公共子体引用。三个caller各指向对应私有本体，其24／18／12f与其余字段不变。只增加三个内部Skill，不增加MEK玩家武装。
+[SouBoostProcterDashContinuationFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouBoostProcterDashContinuationFixer.java)分别深复制各等级公共本体，追加`DX_SOU_BOOST_PROCTER_LV1/2/3`。只改私有双名并删除P1第②条，保留各等级本来不同的发射尺寸／偏移／寿命等内层payload、P0全部守卫、P1正确NOT-AND与149f上限、P2完整40f收尾，以及原公共子体引用。三个caller各指向对应私有本体，其24／18／12f与其余字段不变。只增加三个内部Skill，不增加MEK玩家武装。
 
 宿主名、组号和追加区间全部通过实际common append plan解析。纯DX测试基线没有继承Tama03／Tama04宿主，合法fallback分别是Tama05／group5和Laser／group6；JINKI继承基线可使用同名Tama03／group3和Tama04／group4。源slice长度必须等于真实源技能表长度，目标必须位于`base+sourceIndex`且在对应源slice内双名唯一；不能在合并宿主里只凭`0119`等英文名选取。八条完整源记录hash、三个公共本体与两个公共子体完整重建payload均受守卫。私有三体必须同时存在、顺序正确且位于该宿主全部公共源slice之后；候选深复制及校验完成后才发布main、host与GRP计数，重复调用严格验证并保留已安装对象身份。
 
-[SouBoostProcterDashContinuationTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouBoostProcterDashContinuationTest.java)包含8项：各级caller／payload保全、native3／4下保持P1并能到10f、停冲刺／NULL／149f／40f边界、公共前缀与子体保全及可变节点隔离、动态尾部／幂等、漂移零发布、半安装拒绝、两次真实main／host／WazaGroup二进制回环。原资源只读，输出仅用仓库内受控`@TempDir`；局部条件模型不是游戏模拟器。Counter、Blade、Snow、Flare、Cool Gain五个既有fixture各只新增一次预装调用，保持原断言。
+[SouBoostProcterDashContinuationTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouBoostProcterDashContinuationTest.java)包含8项：各级caller／payload保全、native3／4下保持P1并能到10f、停冲刺／NULL／149f／40f边界、公共前缀与子体保全及可变节点隔离、动态尾部／幂等、漂移零发布、半安装拒绝、两次真实main／host／WazaGroup二进制回环。原资源只读，输出仅用仓库内受控`@TempDir`；局部条件模型不是游戏模拟器。Counter、Blade、Snow、Flare、Cool Gain五个既有fixture各只新增一次预装调用，保持原断言。
 
 所有本轮记录位于`target/bhe-combined-fixes-20261105`。**前两轮均是夹具失败，不算有效RED。**
 

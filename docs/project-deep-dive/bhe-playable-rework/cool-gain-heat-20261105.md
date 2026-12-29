@@ -37,7 +37,7 @@ BHE反编译目录`src/main/resources/ida-reverse/bhe/export-for-ai/decompile`�
 
 DX反编译目录`src/main/resources/ida-reverse/bsdx/export-for-ai/decompile`内，`610300.c:66–78`处理此槽；槽号另由汇编`0x6103DB`的actor `+0xC08`确认。其累计值与actor `+0x17BC`保存的上次贡献作差：actorType0作用自身，type1／2经root `+0x14C4`调用`621780`。`621780.c:15–29`负值路径减热并夹到0；量纲是raw。`611820.c:29/38`先调用`610300`，45行才判断slot71，49行再提交退出，因此单次0f热事件能先于本实体原0f退出处理。
 
-[SouCoolGainReturnProtocolFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java)继续使用现有私有扩展，完整family现在为动态连续尾部的body、ice、cooling三体：
+[SouCoolGainReturnProtocolFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolFixer.java)继续使用现有私有扩展，完整family现在为动态连续尾部的body、ice、cooling三体：
 
 - `DX_SOU_COOL_GAIN_BODY`保留既有充能预算、P0冰片引用、P1逐次消耗、P2零写及20f出口；仅把P1原唯一冷却发射边由公共529换到私有cooling。原0..107f发射窗口、数量1、间隔3及无限FF完整保留。
 - `DX_SOU_COOL_GAIN_ICE`保留既有parent变化／parent NULL优先回收协议，行为不变。
@@ -47,7 +47,7 @@ DX反编译目录`src/main/resources/ida-reverse/bsdx/export-for-ai/decompile`�
 
 三体须全有或全无，双名、连续顺序、各自完整payload和caller引用全部验证后才发布main列表、host列表及GRP计数；完整安装重复调用保留对象身份，后续合法私有追加不受影响。旧两体安装明确拒绝，不静默迁移成第三体；反序列化回环只接受当前完整三体family。原公共图、源raw、MEK及已有Sou修复的保全断言保留；纯DX测试基线中与Cool Gain共宿Tama05的Boost私有图也受前缀整图／字节保全，相关Boost八项另行通过。
 
-[SouCoolGainReturnProtocolTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolTest.java)现有10项真实资源测试：除原预算、冰片回收、caller帧数、原图保全、深复制隔离、动态尾部、幂等及两次二进制回环外，增加原Bomb23事件字节／writer对照、BHE原-100字段对照、原发射packet数量／频率保全、零下限和高raw热量、累计贡献不重复扣减，以及旧两体／缺cooling／错误金额或时刻／退回公共引用拒绝。Bomb供体仅用于测试证明事件语法，生产不导入Bomb技能；局部算术模型不代替实机。
+[SouCoolGainReturnProtocolTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolTest.java)现有10项真实资源测试：除原预算、冰片回收、caller帧数、原图保全、深复制隔离、动态尾部、幂等及两次二进制回环外，增加原Bomb23事件字节／writer对照、BHE原-100字段对照、原发射packet数量／频率保全、零下限和高raw热量、累计贡献不重复扣减，以及旧两体／缺cooling／错误金额或时刻／退回公共引用拒绝。Bomb供体仅用于测试证明事件语法，生产不导入Bomb技能；局部算术模型不代替实机。
 
 | 验证阶段 | Tests／Failures／Errors／Skipped | 归档结果 |
 | --- | --- | --- |

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.mek.generator.MekGenerator;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouWeaponRoster;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 
 import org.junit.jupiter.api.Test;
 

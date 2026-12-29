@@ -18,7 +18,7 @@ req784原生审计（历史路径`target/sou030-native-runtime-20261030/report.m
 
 ## 局部配对方案与保全边界
 
-[SouHumanCannonCounterFixer](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouHumanCannonCounterFixer.java)在旧Sou等级／Material定制之后执行。按继承appendPlan定位最终Tama05宿主，在原源区间内按双名找到HEATBOMB06，再在同宿主尾部追加私有DX_SOU_HUMAN_CANNON_CONTROL。索引从实际宿主长度解析，不硬写526／539，不搬到Sou主WAZ。
+[SouHumanCannonCounterFixer](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouHumanCannonCounterFixer.java)在旧Sou等级／Material定制之后执行。按继承appendPlan定位最终Tama05宿主，在原源区间内按双名找到HEATBOMB06，再在同宿主尾部追加私有DX_SOU_HUMAN_CANNON_CONTROL。索引从实际宿主长度解析，不硬写526／539，不搬到Sou主WAZ。
 
 私有P0显式清等级为0；P1..4原加1保留；P7**替换**唯一绝对零事件为0f一次相对+16，四整数(0,16,1,16)，不是绝对写16。P7无计数FF或回边，P5／P6也必须无计数事件／FF。配套三main的P0改为C>15，P1四个相等参数改16..19，原目的地及合法20的default保持：
 
@@ -46,7 +46,7 @@ req784原生审计（历史路径`target/sou030-native-runtime-20261030/report.m
 
 ## 回归与待验
 
-[SouHumanCannonCounterTest](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouHumanCannonCounterTest.java)使用真实BHE输入与DX公共接入夹具，覆盖三等级×五档实际事件字段、原前缀／Material／菜单保全、同宿主输出和二进制回环、幂等身份及零额外写拒绝；这是协议／结构验证。
+[SouHumanCannonCounterTest](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouHumanCannonCounterTest.java)使用真实BHE输入与DX公共接入夹具，覆盖三等级×五档实际事件字段、原前缀／Material／菜单保全、同宿主输出和二进制回环、幂等身份及零额外写拒绝；这是协议／结构验证。
 
 - 首轮8项实际RED（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/red-sou-human-counter/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouHumanCannonCounterTest.xml`）：8个AssertionFailure、0错误，缺私有尾行／未拒绝漂移；实现后原8项GREEN（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/counter-green-camera-red/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouHumanCannonCounterTest.xml`）。
 - 独立复核发现P5／P6仍可偷偷写16，新增第9项实际RED（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/camera-green-counter-domain-red/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouHumanCannonCounterTest.xml`）：9项中1失败、0错误。补齐原型及私有图的空计数槽guard后9项GREEN（本机 `.superpowers/sdd/2026-10-30-six-variants-and-sou-validation/green-sou-counter-camera-full/TEST-com.giga.nexas.transfer.bhe2bsdx.meka.sou.SouHumanCannonCounterTest.xml`）。

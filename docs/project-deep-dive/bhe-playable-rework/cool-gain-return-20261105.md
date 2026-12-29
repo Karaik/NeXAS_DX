@@ -34,7 +34,7 @@ REQ87的长期文本证据为`src/test/resources/bhe-runtime-evidence-20261105/s
 
 `BheInfoCollectionTermConverter`将`PARAMCOUNT1..4`都映射为单一`PARAMCOUNT`；common与followup两份`BheToBsdxWazObjectConverter.convertFreeParam`只承载active channel0，没有active0的第四通道写入降级为scalar0。因此P1错误清空已有充能，1／2状态通知也不再存在。冰片P5与P6分别保留0..37和0..169的无限循环；原NULL后备条件选的是self `[0,0]`，不能捕捉direct parent消失。这与REQ89中parent=NULL却停留P5的14个对象相符。
 
-批准方案由[SouCoolGainReturnProtocolFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolFixer.java)实现，并接入`SouCustomizer`末尾。只在既有Tama05的动态尾部追加两个深复制私有技能：
+批准方案由[SouCoolGainReturnProtocolFixer.java](../../../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolFixer.java)实现，并接入`SouCustomizer`末尾。只在既有Tama05的动态尾部追加两个深复制私有技能：
 
 1. `DX_SOU_COOL_GAIN_BODY`／`★蒼：クールゲイン：本体・回収`：完整复制公共527，四条P0发冰引用切到私有冰。仅删除P1的0f scalar0降级事件，保留P0的+7、P1的-1及原HP／计数／MEMORYOBJ出口。P1热冷却仍引用公共529；P2的scalar0及20f原出口保留。
 2. `DX_SOU_COOL_GAIN_ICE`／`★蒼：クールゲイン：氷・回収`：完整复制公共528。P5先判direct parent NULL进入原P7，随后以self的`CHANGE/PARENT_TURN`（types `[2,8,7]`、aux `[0,0]`）进入P6。P6同样先判parent NULL进入P7，随后以parent scalar<=0（types `[2,0,0,2]`、param `[0]`、aux `[2,0]`）进入P7。保留P7原15f END及其余payload、FF和suffix。
@@ -54,7 +54,7 @@ REQ87的长期文本证据为`src/test/resources/bhe-runtime-evidence-20261105/s
 
 六条源记录使用完整flag／双名／83-slot／phase／suffix字节签名守卫；三个公共目标逐一重建并比较完整payload，校验源slice位置。私有图与公共图的可变DTO、集合、Map及数组节点不得共享身份；所有候选与校验完成后才一次发布main列表、host列表和GRP计数。动态尾部、后续合法追加、精确幂等均受测；半安装、双名冲突、来源漂移及私有预算被篡改必须拒绝，不能静默修补。
 
-回归入口为[SouCoolGainReturnProtocolTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouCoolGainReturnProtocolTest.java)，8项覆盖三caller保全、充能预算、两条回收条件、完整公共／私有图、动态尾部与幂等、漂移零发布、半安装拒绝，以及main／host／WazaGroup两次真实二进制回环。输入真实资源保持只读，输出仅为仓库内受控`@TempDir`；局部条件模型明确不是实机模拟器。
+回归入口为[SouCoolGainReturnProtocolTest.java](../../../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions/SouCoolGainReturnProtocolTest.java)，8项覆盖三caller保全、充能预算、两条回收条件、完整公共／私有图、动态尾部与幂等、漂移零发布、半安装拒绝，以及main／host／WazaGroup两次真实二进制回环。输入真实资源保持只读，输出仅为仓库内受控`@TempDir`；局部条件模型明确不是实机模拟器。
 
 | 阶段 | Tests／Failures／Errors／Skipped | 证据位置（均在target/bhe-combined-fixes-20261105） |
 | --- | --- | --- |
