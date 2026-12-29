@@ -28,7 +28,7 @@ BSDX → JINKI V2 赤緒 → 月詠 → Followup 九台（含蒼）→ 透 → T
 独立 JINKI V2 的基准和普通组合版的基准分别核对。
 
 - `TestJinki2BsdxPipelineV2FinalParity` 对比新旧独立输出和解包成员。赤緒两个动作文件只允许测试中逐字节确定的强化和初始器集中线，程序按 `checkExecutable` 处理原生 CRT 和战斗语音资格差异。不得放宽断言或扩大忽略集合。
-- 组合版执行 `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled`，对照 EXE、默认与备用两种加载顺序的有效成员及现有六件版 ZIP。回归失败先检查阶段输入、路径集合和具体差异。
+- 组合版执行 `./tools/Invoke-ModPipeline.ps1 -VerifyInstalled`，对照 EXE、当前五包加载顺序的生效成员及现有六件版 ZIP。回归失败先检查阶段输入、路径集合和具体差异。
 - 此处的交付一致性和实机验收分开记录。已有哈希或成功封包只能证明对应数据范围。
 
 ## 4. 四层工作模型
@@ -123,7 +123,7 @@ JINKI 使用 BSDX 兼容解析器和 DTO。BHE 在接入前先把 MEK、WAZ、SP
 
 ### `transfer/bfe2bsdx` 与调度
 
-`TooruBuild` 和 `BfeBatchBuilder` 接管 BFE 各层资源。`src/test/java/com/giga/nexas/bhe2bsdx/byJinki` 中的 `TestModPipeline` 调度整链，`BheCheckpoint` 保存交接点，`ManagedPlayableBuild` 负责构建清单及回收。`tools/bfe_delivery` 处理候选差分、安装、回退和只读比较。
+`TooruBuild` 和 `BfeBatchBuilder` 接管 BFE 各层资源。`src/main/java/com/giga/nexas/transfer/pipeline` 中的 `ModPipeline` 调度整链，`bhe/BheCheckpoint` 保存交接点，`build/ManagedPlayableBuild` 负责发布和回收。旧的 JUnit 命令委托给主源码。`tools/bfe_delivery` 处理候选差分、安装、回退和只读比较。
 
 ## 6. 修改细则
 

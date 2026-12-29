@@ -49,7 +49,9 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 **SFW 表示** · コードを直接編集し、**F5** で検証、**Ctrl+Enter** で反映します。コメントも残す場合は **Source → Save Source** を使います。どちらの表示でも **Names** で英語名と日本語名を切り替えられます。
 
-**NIGHTMARE（ソース版）** では、原作の 100 ステージに 156 ステージを追加しました。対応する工房の **Project → Load NIGHTMARE · 101–256** から開けます。168 は BHE の「永 遠 の 悪 夢」、180・194・200 は DX の「悪夢」三部作のアレンジです。250 では PS2 版の地獄 35 のマップと楽曲を使います。最後の 56 ステージは地獄度 **∞**。先発は 4 機で、敵が退場するたびに控えの 4 機が 1 機ずつ加わります。
+**NIGHTMARE（ソース版）** では、原作の 100 ステージに 156 ステージを追加しました。対応する工房の **Project → Load NIGHTMARE · 101–256** から開けます。168 は BHE の「永 遠 の 悪 夢」、180・194・200 は DX の「悪夢」三部作のアレンジです。開幕時は敵の初期配置に合わせてカメラが動き、離れた部隊は順に映します。
+
+201～256 の地獄度はすべて **∞** です。うち 51 ステージでは先発 4 機に加え、撃破のたびに控えの 4 機が 1 機ずつ登場します。**213・217・229・230・235** は PS2 版の地獄 13・17・29・30・35 に対応します。マップと楽曲は原作のものを使い、AI は原作の行動表をもとに調整しました。未収録の敵は別の機体で代用し、213 の 5 機目は増援として登場します。
 
 [NIGHTMARE プロジェクト](src/main/resources/stage/nightmare.json) · [ステージ一覧](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE のマップと楽曲](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE サンプル](src/main/resources/stage/overdrive.json)
 
@@ -158,7 +160,7 @@ python -B tools/desktop_checks/build_image.py --out target/desktop-release
 <details>
 <summary><strong>機体移植 MOD のビルドと途中からの再開</strong></summary>
 
-[ローカル素材の準備（中国語）](tools/bfe_source/README.md)を済ませます。PowerShell からリポジトリ内の JUnit ランナーを起動するため、デスクトップ版の JAR 単体では実行できません。
+[ローカル素材の準備（中国語）](tools/bfe_source/README.md)を済ませます。PowerShell からメインの Java ソースをコンパイルし、MOD パイプラインを直接起動します。デスクトップ版は別の入口を使います。Maven のキャッシュが揃っていれば `-Offline` を指定できます。
 
 ```powershell
 ./tools/Invoke-ModPipeline.ps1
@@ -179,7 +181,7 @@ python -B tools/desktop_checks/build_image.py --out target/desktop-release
 | デスクトップ | [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) · [MainView.fxml](src/main/resources/fxml/MainView.fxml) |
 | ファイル形式 | [DTO](src/main/java/com/giga/nexas/dto/AGENT.md) · [BinService](src/main/java/com/giga/nexas/service) · [インデックスの関係](docs/protocol-notes/index.md) |
 | 移植処理 | [JINKI V2](src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE](src/main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [BFE](src/main/java/com/giga/nexas/transfer/bfe2bsdx) |
-| ビルド管理 | [PowerShell](tools/Invoke-ModPipeline.ps1) · [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) · [配布用ツール](tools/bfe_delivery) |
+| ビルド管理 | [PowerShell](tools/Invoke-ModPipeline.ps1) · [ModPipeline](src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java) · [構成と保守（中国語）](docs/mod-architecture.md) · [配布用ツール](tools/bfe_delivery) |
 
 ## 謝辞とライセンス
 

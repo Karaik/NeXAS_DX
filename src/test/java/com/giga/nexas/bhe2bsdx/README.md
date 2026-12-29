@@ -4,17 +4,19 @@
 
 ## 现行入口
 
-在仓库根目录执行 [Invoke-ModPipeline.ps1](../../../../../../../tools/Invoke-ModPipeline.ps1)。默认从 JINKI V2 开始。它调用 `Invoke-BheChecks.ps1`，通过 Maven 启动 [TestModPipeline#assemble](byJinki/TestModPipeline.java)，在同一 JVM 内按顺序完成各段。调度器位于 `src/test/java`，桌面 JAR 不包含这些测试类。
+从仓库根目录执行 [Invoke-ModPipeline.ps1](../../../../../../../tools/Invoke-ModPipeline.ps1)。默认从 JINKI V2 开始。Maven 只编译主源码，随后 [ModPipeline](../../../../../../main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java) 在同一个 JVM 内依次运行各阶段。构建不依赖测试类或 JUnit。旧命令 [TestModPipeline#assemble](byJinki/TestModPipeline.java) 仍能调用同一个生产入口。
+
+[按功能查代码与回归命令](../../../../../../../docs/mod-architecture.md) · [受管构建测试](../transfer/pipeline)
 
 | 任务 | 入口 |
 | --- | --- |
-| 判定实际起点 | [ModPipelinePlan](byJinki/ModPipelinePlan.java) 按现有回执查找最早缺少的前序批次 |
-| JINKI、月詠与 Followup | [TestBheByJinkiRunner](byJinki/TestBheByJinkiRunner.java) |
-| 角色间的续接状态 | [BheCheckpoint](byJinki/BheCheckpoint.java) 保存指定角色之前的交接点 |
-| 接入透 | [TestBfeByBheRunner](byJinki/TestBfeByBheRunner.java) |
-| Trio、Second、Eight、Neko | [TestBfeTrioRunner](byJinki/TestBfeTrioRunner.java) |
-| 清单、占用与回收 | [ManagedPlayableBuild](byJinki/ManagedPlayableBuild.java) 与 [InventoryDigests](byJinki/InventoryDigests.java) |
-| 已重绑机体局部检查 | [ActorUpdate](byJinki/ActorUpdate.java) 复核动作、装备和精灵索引 |
+| 判定实际起点 | [ModPipelinePlan](../../../../../../main/java/com/giga/nexas/transfer/pipeline/ModPipelinePlan.java) 按现有回执查找最早缺少的前序批次 |
+| JINKI、月詠与 Followup | [BheAssembly](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bhe/BheAssembly.java) · [BheChain](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bhe/BheChain.java) |
+| 角色间的续接状态 | [BheCheckpoint](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bhe/BheCheckpoint.java) 保存指定角色之前的交接点 |
+| 接入透 | [TooruStage](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bfe/TooruStage.java) |
+| Trio、Second、Eight、Neko | [BfeStages](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bfe/BfeStages.java) · [BatchHandoff](../../../../../../main/java/com/giga/nexas/transfer/pipeline/bfe/BatchHandoff.java) |
+| 清单、占用与回收 | [BuildReceipt](../../../../../../main/java/com/giga/nexas/transfer/pipeline/build/BuildReceipt.java) · [ManagedPlayableBuild](../../../../../../main/java/com/giga/nexas/transfer/pipeline/build/ManagedPlayableBuild.java) · [InventoryDigests](../../../../../../main/java/com/giga/nexas/transfer/pipeline/build/InventoryDigests.java) |
+| 已重绑机体局部检查 | [ActorUpdate](../../../../../../main/java/com/giga/nexas/transfer/pipeline/local/ActorUpdate.java) 复核动作、装备和精灵索引 |
 
 ```powershell
 ./tools/Invoke-ModPipeline.ps1 -VerifyInstalled

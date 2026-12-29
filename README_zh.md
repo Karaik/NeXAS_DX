@@ -49,7 +49,9 @@
 
 **纯文字模式** · 直接编辑脚本，按 **F5** 检查，按 **Ctrl+Enter** 应用。保留手写注释用 **Source → Save Source**。两种视图都能通过 **Names** 切换英日显示名。
 
-**NIGHTMARE · 源码版** 保留原版 100 关，追加 156 关。用配套工坊的 **Project → Load NIGHTMARE · 101–256** 打开。第 168 关重现 BHE 的六机恶梦，180、194、200 改编自 DX 的三场恶梦，第 250 关用 PS2 地狱 35 的场地和音乐。最后 56 关地狱度为 **∞**，四台首发，四台后援逐台补位。
+**NIGHTMARE · 源码版** 保留原版 100 关，追加 156 关。用配套工坊的 **Project → Load NIGHTMARE · 101–256** 打开。168 是 BHE 的六机恶梦，180、194、200 改编自 DX 的三场恶梦。开场镜头按首发敌机的位置取景，阵型跨度大时分镜展示。
+
+201～256 的地狱度均为 **∞**。其中 51 关四台首发，四台后援逐台补位。**213、217、229、230、235** 分别复刻 PS2 地狱 13、17、29、30、35，采用原地图、原曲和按原盘行动表适配的 AI。缺席机体由现有角色代演，213 的第五台改为击破后增援。
 
 [NIGHTMARE 工程](src/main/resources/stage/nightmare.json) · [逐关图鉴](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE 地图与配乐](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE 示例](src/main/resources/stage/overdrive.json)
 
@@ -158,7 +160,7 @@ python -B tools/desktop_checks/build_image.py --out target/desktop-release
 <details>
 <summary><strong>构建角色 MOD，或从已有阶段继续</strong></summary>
 
-先准备[本地素材](tools/bfe_source/README.md)。PowerShell 入口通过源码仓库内的 JUnit 调度器执行整条流水线。单独运行桌面 JAR 无法启动这条流程。
+先准备[本地素材](tools/bfe_source/README.md)。PowerShell 编译主源码后直接启动 MOD 流水线。桌面程序有独立入口。仓库已有完整的 Maven 缓存时可加 `-Offline`。
 
 ```powershell
 ./tools/Invoke-ModPipeline.ps1
@@ -179,7 +181,7 @@ python -B tools/desktop_checks/build_image.py --out target/desktop-release
 | 桌面端 | [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) · [MainView.fxml](src/main/resources/fxml/MainView.fxml) |
 | 格式读写 | [DTO](src/main/java/com/giga/nexas/dto/AGENT.md) · [BinService](src/main/java/com/giga/nexas/service) · [索引关系](docs/protocol-notes/index.md) |
 | 移植实现 | [JINKI V2](src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE](src/main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [BFE](src/main/java/com/giga/nexas/transfer/bfe2bsdx) |
-| 流程调度 | [PowerShell](tools/Invoke-ModPipeline.ps1) · [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) · [交付工具](tools/bfe_delivery) |
+| 流程调度 | [PowerShell](tools/Invoke-ModPipeline.ps1) · [ModPipeline](src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java) · [维护导航](docs/mod-architecture.md) · [交付工具](tools/bfe_delivery) |
 
 ## 致谢与许可
 

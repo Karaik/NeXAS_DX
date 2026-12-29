@@ -25,7 +25,8 @@
 | 位置 | 负责内容 |
 | --- | --- |
 | [主源码](../src/main/java/com/giga/nexas) | JavaFX 窗口、格式解析与生成、移植算法、资源重绑、菜单、封包和解压校验 |
-| [测试源码](../src/test/java/com/giga/nexas/bhe2bsdx/byJinki) | 受管构建、阶段顺序、续接点、清单及回收。完整组装由 `TestModPipeline#assemble` 启动 |
+| [MOD 维护导航](mod-architecture.md) · [主流程](../src/main/java/com/giga/nexas/transfer/pipeline) | 调度、续接、受管构建、回执与回收。生产入口为 `ModPipeline` |
+| [流水线回归](../src/test/java/com/giga/nexas/transfer/pipeline) · [旧命令适配](../src/test/java/com/giga/nexas/bhe2bsdx/byJinki) | 按模块验证构建策略，保留原来的 JUnit 定向命令 |
 | [PowerShell](../tools/Invoke-ModPipeline.ps1) | 完整组装、选择起点、局部资源导出和候选生成 |
 | [Python 工具](../tools/bfe_delivery) | 已安装版成员提取、声组检查、成品对照与六件版 ZIP |
 

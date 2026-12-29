@@ -49,7 +49,9 @@ Stage Studio opens in **light mode**. Click **Dark** or press **F7** to change t
 
 **In SFW** · Edit the script directly. **F5** checks the draft and **Ctrl+Enter** applies it. Use **Source → Save Source** to keep comments. **Names** switches labels between EN and JP in either view.
 
-**NIGHTMARE · source build** keeps the original 100 Hell stages and adds 156. Open **Project → Load NIGHTMARE · 101–256** in the matching editor. Try the six-unit BHE encounter at 168, the three DX Nightmare remixes at 180, 194 and 200, or the PS2 Hell 35 arena at 250. Stages 201–256 have the highest rating (∞). Four enemies start, four more join one at a time as the others fall.
+**NIGHTMARE · source build** keeps the original 100 Hell stages and adds 156. Open **Project → Load NIGHTMARE · 101–256** in the matching editor. Try BHE’s six-enemy formation at 168 or the DX Nightmare remixes at 180, 194 and 200. The opening camera frames the starting enemies, using several shots for widely spaced groups.
+
+All 56 stages from 201 to 256 have the **∞** rating. In 51 of them four enemies start and four reserves join one by one. **213, 217, 229, 230 and 235** adapt PS2 Hell 13, 17, 29, 30 and 35 with their original maps and music. Their AI follows the PS2 action tables, with substitutes for missing units. Stage 213 holds the fifth enemy in reserve.
 
 [NIGHTMARE project](src/main/resources/stage/nightmare.json) · [Stage list](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE maps and music](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE sample](src/main/resources/stage/overdrive.json)
 
@@ -158,7 +160,7 @@ The image is in `target/desktop-release/NeXASConverter`. Run the [packaging and 
 <details>
 <summary><strong>Build or resume the character MOD</strong></summary>
 
-Prepare the [local source data](tools/bfe_source/README.md) first. The PowerShell entry runs the JUnit pipeline from this checkout. The desktop JAR does not include that runner.
+Prepare the [local source data](tools/bfe_source/README.md) first. PowerShell compiles the main Java sources and starts the MOD pipeline directly. The desktop app uses a separate entry point. Add `-Offline` to use an existing Maven cache.
 
 ```powershell
 ./tools/Invoke-ModPipeline.ps1
@@ -179,7 +181,7 @@ Add `-VerifyInstalled` to compare a rebuild with an existing release. The comman
 | Desktop | [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) · [MainView.fxml](src/main/resources/fxml/MainView.fxml) |
 | Formats | [DTO](src/main/java/com/giga/nexas/dto/AGENT.md) · [BinService](src/main/java/com/giga/nexas/service) · [Index relationships](docs/protocol-notes/index.md) |
 | Porting | [JINKI V2](src/main/java/com/giga/nexas/transfer/jinki2bsdx/v2/structure-overview.md) · [BHE](src/main/java/com/giga/nexas/transfer/bhe2bsdx/README.md) · [BFE](src/main/java/com/giga/nexas/transfer/bfe2bsdx) |
-| Orchestration | [PowerShell](tools/Invoke-ModPipeline.ps1) · [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) · [Delivery tools](tools/bfe_delivery) |
+| Orchestration | [PowerShell](tools/Invoke-ModPipeline.ps1) · [ModPipeline](src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java) · [Architecture guide (Chinese)](docs/mod-architecture.md) · [Delivery tools](tools/bfe_delivery) |
 
 ## Acknowledgements and license
 

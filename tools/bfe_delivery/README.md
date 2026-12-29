@@ -2,11 +2,13 @@
 
 [文档索引](../../docs/README.md) · [代码与测试分工](../../src/test/java/com/giga/nexas/bhe2bsdx/README.md) · [玩家指南](../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)
 
-从源码重建需要 PowerShell、Maven、JDK 17 和本地素材。交付脚本使用 Python，本文以 PowerShell 7 与 Python 3.13 的命令为例。导出后运行单机体验收时脚本会调用 `pwsh`，PNG 检查还使用 Pillow，OGG／WAV 检查使用 FFmpeg。
+从源码重建需要 PowerShell、Maven、JDK 17 和本地素材。交付脚本使用 Python，本文以 PowerShell 7 与 Python 3.13 的命令为例。单机体验收也调用主源码的 Java 入口。PNG 检查使用 Pillow，OGG／WAV 检查使用 FFmpeg。
 
 ## 选择运行范围
 
-在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[耗时和成品对照记录](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
+[维护导航](../../docs/mod-architecture.md)列出每类修改的入口。正式构建经 [launch_mod.py](../build_support/launch_mod.py) 运行 Maven 的 `compile`，随后直接调用 [ModPipeline](../../src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java)。运行时只加载主源码和[桌面工具共用的依赖](../build_support/java_runtime.py)。旧版 JUnit 命令仍可用于定向验证。缓存齐全时，组装命令可以加 `-Offline`。
+
+在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[本次整链对照](../../docs/project-deep-dive/bhe-playable-rework/nightmare-runtime.md#本版交付与回归)和[此前的耗时优化](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
 
 | 修改范围 | 命令 |
 | --- | --- |
@@ -32,7 +34,7 @@
 
 [Stage Studio](../../docs/stage-studio.md) 从已连接的组合版导出一份完整 05。先确认配套的 EXE 与五份 PAC 都在。新版必须用同一批次的 514 项地图统计、四个付费扩张、NIGHTMARE 专用 CPU 和曲目表。只把新版 05 放到旧 EXE 旁会让地图统计越界。启动前备份整个 `GIGA/BALDRSKY_DIVEX/Save`，旧版程序不能直接读取新版写回的 514 项配置，读取失败时还可能重写配置。回退须先关游戏、保存新版进度，恢复旧文件和完整的旧 Save 目录，再启动旧程序。
 
-**NIGHTMARE 构建**使用 [nightmare.json](../../src/main/resources/stage/nightmare.json)。受管目录名沿用 `neko/overdrive`，检查内容时请看清单。156 个 `HellEXnnn.bin`、`Hell.bin`、`HellConfig.dat` 和 52 个含关卡 AI 的 MEK 共 210 份。52 台包含 20 台原有强化机、4 台 PS2 特典和 28 台 DX 原生机。普通生存使用各自的 `DEFAULT`。原版 100 行、剧情变体预览编号、脚本入口、音频循环与五张 BFE 地图会在交付前分别校验。
+**NIGHTMARE 构建**使用 [nightmare.json](../../src/main/resources/stage/nightmare.json)。受管目录名沿用 `neko/overdrive`，检查内容时请看清单。156 个 `HellEXnnn.bin`、`Hell.bin`、`HellConfig.dat` 和 52 个含关卡 AI 的 MEK 共 210 份。52 台包含 20 台原有强化机、4 台 PS2 特典和 28 台 DX 原生机。普通生存使用各自的 `DEFAULT`。PS2 五个复刻关只在对应的十台机体上追加单独的 `BFE_HELL` 行动表。原版 100 行、剧情变体预览编号、脚本入口、音频循环与五张 BFE 地图会在交付前分别校验。
 
 [旧示例 OVERDRIVE](../../src/main/resources/stage/overdrive.json) 有 52 份关卡文件和 20 个带 `HELL_EX` 的 MEK。以下 `hell.py prepare` 适用于已安装匹配资源后的关卡层更新。首次装入地图、曲目、普通生存和 EXE 扩张时要走整个组合构建。用 `$assets` 指向平铺的关卡编译输出，`$pac` 指向同批次的完整 `05ModBfe.pac`。首次引入 BHE 地图物件时提供 `--bhe-resources`，后续只改关卡可以省略。
 
@@ -169,11 +171,11 @@ $build = Join-Path $run 'build.json'
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-`inspect` 输出实测应挂载的 05 路径。127 ID 版从新构建重新生成累计包，核对已安装基础包与新编译的 EXE、角色及 156 关。按[后台测试](../bhe_background_test/README.md)同时传入 `--exe` 和 `--pac`。将 `$caseName` 设为 `target/bhe-playable-runtime` 下正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。更新玩家指南和本轮 JSON 证据后，在游戏关闭时执行以下步骤。
+`inspect` 输出实测应挂载的 05 路径。127 ID 版从新构建重新生成累计包，核对已安装基础包与新编译的 EXE、角色及 156 关。按[后台测试](../bhe_background_test/README.md)同时传入 `--exe` 和 `--pac`。将 `$caseName` 设为 `target/bhe-playable-runtime` 下正常退出的用例目录名。可重复 `--case`。所有用例都要与待安装文件逐项一致。将 `$proof` 换成本轮 JSON 记录。以下示例引用五关复刻时的记录。更新玩家指南和证据后，在游戏关闭时执行以下步骤。
 
 ```powershell
 $guide = 'docs/project-deep-dive/bhe-playable-rework/玩家指南.md'
-$proof = 'src/test/resources/bhe-runtime-evidence-nightmare/pressure.json'
+$proof = 'src/test/resources/bhe-runtime-evidence-nightmare/bfe-encounters.json'
 python -B tools/bfe_delivery/named.py generate --build $build --guide $guide --evidence $proof --case $caseName
 $candidate = Join-Path 'target/bfe-second-tmp/named-delivery' (Join-Path (Split-Path $run -Leaf) 'candidate.json')
 python -B tools/bfe_delivery/named.py verify --candidate $candidate

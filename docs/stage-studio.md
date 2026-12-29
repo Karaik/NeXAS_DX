@@ -4,7 +4,7 @@
 
 默认使用白色界面。点 **Dark** 或按 **F7** 切换明暗，按 **F8** 切换地图与纯文字界面。也可以直接打开 **NeXASStageStudio-SFW.exe**，参见[纯文字模式图解 40–49](sfw.md)。
 
-打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。选 **Project → Load NIGHTMARE · 101–256** 打开[新战役](../src/main/resources/stage/nightmare.json)，左侧选关号 **250** 可直接查看 PS2 地狱 35 的场地。两份工程共用 101 起的关号，安装时只使用最后导出的一份。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
+打开 **NeXASStageStudio.exe**，初始工程是 [OVERDRIVE](../src/main/resources/stage/overdrive.json)。选 **Project → Load NIGHTMARE · 101–256** 打开[新战役](../src/main/resources/stage/nightmare.json)，左侧选关号 **235** 可直接查看 PS2 地狱 35 的场地。两份工程共用 101 起的关号，安装时只使用最后导出的一份。每个金色指示框都有编号，按图下方的同号说明操作。点击图片可放大。
 
 [156 关图鉴](project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [PS2 地图和音乐](project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [存档升级](project-deep-dive/bhe-playable-rework/玩家指南.md#启动与旧存档)
 
@@ -172,7 +172,7 @@ when enemies <= 3 wait 90 {
 
 **Review Spawn Positions** 表示某些出生点的地形标志不为零。NIGHTMARE 原工程有 14 关会列出提示，含沿用原版第 100 关阵形的第 200 关。保留现有位置请选 **Keep Positions**。自己调整过的阵形可以点 **Cancel**，打开 **Tile Flags** 逐格查看。超出地图的坐标无法导出。
 
-例如第 168 关会显示 **Check tile flags · Enemy 6 (2)**。6 是首发列表里的憐，括号里的 2 是脚下的地形标志。保持原位置时，实机记录中憐在 `(2100, 3700)` 出场，发动了 12 次武装。本版有地形提示的 14 关在[这轮实测](project-deep-dive/bhe-playable-rework/nightmare-runtime.md#定稿版-156-关实测)中都能进场，所有首发机体均有出招记录。
+例如第 168 关会显示 **Check tile flags · Enemy 6 (2)**。6 是首发列表里的憐，括号里的 2 是脚下的地形标志。保持原位置时，实机记录中憐在 `(2100, 3700)` 出场，发动了 12 次武装。这条提示用于检查地形，地图可否实战还需结合实机结果。[上版地形实测](project-deep-dive/bhe-playable-rework/nightmare-runtime.md#上版-156-关实测) · [本版定向记录](project-deep-dive/bhe-playable-rework/nightmare-runtime.md#开场镜头和两场-dx-恶梦)
 
 关闭游戏并备份旧的 `game/05ModBfe.pac`。把 **39** 导出的文件复制到同一版本的组合包 `game` 目录，其他五件文件保持原样。重新进入「バルド地獄」，在第 100 关之后查找新增关卡。安装后若想恢复，关闭游戏再换回备份的 05。
 
@@ -197,15 +197,19 @@ when enemies <= 3 wait 90 {
 | 地狱度与 CPU | 地狱度可填 0～101，最高值在标题旁显示为 **∞**。示例按阵容、耐久和火力分别定级，CPU 等级为 10。降低地狱度标签不会直接降低攻击力，要调伤害请改 **18**。 |
 | 开场阵容 | 1～8 台。敌机位置相对于中心。玩家出生于中心下方 400，沿用选人界面的机体和装备 |
 | 地图 | 原版 70 张、BHE 114 张、BFE 5 张。地图按组合包优先级查找，原版回退到 Bmp.pac。每格 16 单位。**Tile Flags** 高亮非零格，具体效果以游戏为准。引擎可能微调出生点 |
-| 音乐 | 0～91 为 DX，92～114 为 BHE，115～124 为 BFE。第 250 关用 115「運命の皮肉」。 |
+| 音乐 | 0～91 为 DX，92～114 为 BHE，115～124 为 BFE。第 235 关用 115「運命の皮肉」。 |
 | 增援 | 每批 1～8 台，每关最多 11 台后备。全场最多 8 种敌机。按顺序等待触发，计时上限 4,500 帧 |
 | 机体参数 | 耐久参数 1～999，初始能量 0～200。玩家和敌方的能量分别设置 |
 
-24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。194、200 保留 DX 原有行为。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/tactics/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
+24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。180 加入第二台镇定剂，194 保留四台原阵，这两关均使用强化 AI。200 保留原版 AI。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/tactics/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
 
-选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
+选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX**、**BFE_HELL** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
 
-第 201～256 关使用四个单机增援波。每一波都设 **Remaining = 3**、**Delay = 0**，场上空出一个位置就补一台。把四台塞进同一波会让四台一起登场。空、ノインツェーン、クリス、ハーミット的剧情变体在游戏预览中沿用本体名称，实战和工程仍保留各自的机体编号。
+201～256 中的 51 个挑战关使用四个单机增援波。每一波都设 **Remaining = 3**、**Delay = 0**，场上空出一个位置就补一台。把四台塞进同一波会让四台一起登场。空、ノインツェーン、クリス、ハーミット的剧情变体在游戏预览中沿用本体名称，实战和工程仍保留各自的机体编号。
+
+**PS2 复刻关**　213、217、229、230、235 使用单独的 **BFE_HELL**。要保留这套 AI，请保留关号、地图、开场机体顺序和增援阵容。可以调整坐标、耐久或音乐。213 只有一台后援，另外四关没有增援。235 的近战为 147%，射击为 200%。将 **Enemy attack (%)** 改为其他值后，两项都使用新值。
+
+**开场取景**　导出时由编译器根据首发机体的世界坐标设定镜头。跨度较大时分组取景。地图编辑区的缩放只影响当前画布，实战跟随镜头保持原样。
 
 BHE 场地提供战斗雷达。五张 PS2 场地只提供选关缩略图。右上角小地图的开关和敌我标记见[玩家指南图 54–55](project-deep-dive/bhe-playable-rework/玩家指南.md#战斗小地图)。
 

@@ -8,7 +8,7 @@
 
 赤緒主动作的两个名称 `Akao.waz`、`赤緒.waz` 必须同步。V2 对比时只允许 [AkaoHitEnhancement](graft/AkaoHitEnhancement.java) 的六个命中字节，以及初始器动作 32 的一次集中线。测试撤销本轮集中线后再逐字节核对强化基线，额外的差异均应追查。不能通过放宽断言、跳过文件或修改旧流水线消除差异。
 
-组合移植由 [TestModPipeline](../../../../../../../../test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 调度，使用独立验收标准和最终命名包。工作区边界、角色顺序和输入见[组合交付](../../../../../../../../../tools/bfe_delivery/README.md)。
+组合移植由 [ModPipeline](../../pipeline/ModPipeline.java) 调度，使用独立验收标准和最终命名包。工作区边界、角色顺序和输入见[组合交付](../../../../../../../../../tools/bfe_delivery/README.md)。
 
 ## 2. 当前流水线结构
 

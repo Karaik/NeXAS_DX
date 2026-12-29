@@ -1,9 +1,9 @@
 {
-  "scope": "Local source image on a private Windows desktop. No game launched. File picker actions used isolated test paths. Ran against the installed NIGHTMARE game files after the ground entry fix.",
-  "source": "a7a83bc4967a541576c60c8c0aabb5468d5340e1",
-  "jar": "0bdb48257165b777d0e97350a939d1f5385382d8c5cfa58e03f120625e8c561c",
+  "scope": "Local desktop image on a private Windows desktop. Tested against the installed PS2 encounter update. The file picker and settings used isolated test paths. No game launched.",
+  "source": "99dbfbb4512663c1186d356696cb1914b02b5b8a",
+  "jar": "6931079b48cc20273d85b91b7486a0db59a8ea91abf4cc68d95979b5e6f17a4f",
   "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
-  "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
+  "mod05": "4b554e2130081306093482635f341615d5e4876cf092d4472b42e7cf56ea0135",
   "launchers": [
     {
       "name": "NeXASConverter.exe",
@@ -28,16 +28,16 @@
   ],
   "tests": {
     "StudioWorkflow": {
-      "summary": "WORKFLOW_OK 277 assertions, export=true",
-      "log": "389e63e909984af02a500d7442a3eb83b5f2ae695676820d29bf58d3c643cf4a"
+      "summary": "WORKFLOW_OK 289 assertions, export=true",
+      "log": "45981ecc00c35b2e3df45b121555117649a68788c3e40c41d61218aa61e6e269"
     },
     "ConverterWorkflow": {
       "summary": "CONVERTER_OK 37 assertions",
-      "log": "e81cbcd7aca5a8c8b7352f6fdea3ae670b7c75e6964e59a8f83dd082b5d67641"
+      "log": "3d4dcea62e803a641645371d4f6120f1758256137d617ea46ec14e829abf557c"
     },
     "CompactLayout": {
       "summary": "LAYOUT_OK",
-      "log": "45d9fb6f0b76820469c5808222962a8a6956a47194b0ce400db7aa3fb485ade6"
+      "log": "022b6e7c5b59db70f1ea96489beac5364dbd5299261633566fae0c4efc739d5f"
     }
   },
   "portraits": 127,
@@ -46,10 +46,11 @@
     180,
     194,
     200,
-    210,
-    216,
-    222,
-    243,
+    213,
+    217,
+    229,
+    230,
+    235,
     250,
     256
   ],
@@ -75,11 +76,24 @@
   ],
   "screenshots": {
     "nightmare-168.png": "50db87167b89ec0ba7c34a3127f5ae22f4815ab42eb69c3db667e4855eb2de92",
-    "nightmare-250.png": "f8010e7326b5d70bab16e94beb9cdb49e0f463e7c9b19b66512862479fe8b055",
+    "nightmare-180.png": "4a5ee9f7a9b5df348cc74594edc89e430af320dd14db938f7a6461facf4cdb52",
+    "nightmare-194.png": "5e3f98317e5886c06c60420c254a8cc4de9164103a32e80244d8467cf6de3af7",
+    "nightmare-213.png": "40df2b275a605ce8177ffa54654f5c1095a54f73e0a5f6d7e5aa2f79324f3832",
+    "nightmare-217.png": "b02d8981f8aa68ca0a72026bcebb7cc0878da54e7569f8d65e782b5bb4f523b9",
+    "nightmare-229.png": "60c604e6fac4f5e8937035f00af0a1067e9c8f1f957deb189c4c82b0e0cc1329",
+    "nightmare-230.png": "d74af838e012de122c1758c63a63dbc0a7c04a71a5bb4e4d6a1f36eafeead51d",
+    "nightmare-235.png": "5b1d1b821c4b059bca4a2a8ec48b0cf72d33bba09057502583b1096bf88a563e",
+    "nightmare-250.png": "716af069bbd99fca28cabb6995ec6ae0599ac09632e042aa22b8f43e2f078b9e",
+    "nightmare-export.png": "4302d50680d305e21b8d93ff91d693baf061ec80ca5b0cca2973919ffc88a551",
     "nightmare-maps.png": "99d8199310bb1f184337c1f6abc1806a47df22e2e4b58bb4fb2b3c00492ef2b3",
-    "nightmare-sfw.png": "7e07bcca9e14ceca730739d0b192d14e5e105787fae9ed79496ec9a25e6cfc09",
-    "nightmare-terrain.png": "4c6b596606151f1ed2376e695bf5f2b36cb819e1aded3c1b0722fdd513e9bfc6",
-    "nightmare-export.png": "4302d50680d305e21b8d93ff91d693baf061ec80ca5b0cca2973919ffc88a551"
+    "nightmare-sfw.png": "5176a3bc8b919a33e43d0b697d45bb4ce80f9fa55910ad22eecc448eb4887be8",
+    "nightmare-terrain.png": "4c6b596606151f1ed2376e695bf5f2b36cb819e1aded3c1b0722fdd513e9bfc6"
+  },
+  "previous": {
+    "source": "a7a83bc4967a541576c60c8c0aabb5468d5340e1",
+    "jar": "0bdb48257165b777d0e97350a939d1f5385382d8c5cfa58e03f120625e8c561c",
+    "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
+    "sha256": "a4c14acfcac6835f665ee1ca14e6ff67fe274d29a84166d70b4e68c026fa0bc9"
   },
   "beforeGroundFix": {
     "revision": "34141d86d",

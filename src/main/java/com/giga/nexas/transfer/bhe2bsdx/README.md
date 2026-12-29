@@ -4,7 +4,7 @@
 
 ## 1. 组合版从哪里开始
 
-从项目根目录执行 `./tools/Invoke-ModPipeline.ps1`。需要对照已有命名版时，加 `-VerifyInstalled`。完整流程由 [TestModPipeline](../../../../../../../test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 组织，JavaFX 和独立 JAR 负责各自的桌面功能。角色数、装备编号和操作见[玩家指南](../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+从项目根目录执行 `./tools/Invoke-ModPipeline.ps1`。需要对照已有命名版时，加 `-VerifyInstalled`。完整流程由主源码中的 [ModPipeline](../pipeline/ModPipeline.java) 组织，JavaFX 和独立 JAR 负责各自的桌面功能。角色数、装备编号和操作见[玩家指南](../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
 | 顺序 | 实现 | 交接内容 |
 | --- | --- | --- |

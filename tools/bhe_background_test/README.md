@@ -2,6 +2,17 @@
 
 后台验收需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。游戏局部静音，输入限于测试进程，读写副本和校验哈希限速。关卡、预览、生存、训练和回放共享桌面保护，不设置 GPU 上限。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
 
+## 代码入口
+
+| 要检查什么 | 入口 |
+| --- | --- |
+| 启动参数和模式 | [run.py](run.py) · [stage.py](stage.py) · [preview_batch.py](preview_batch.py) |
+| 选择素材与排列操作 | [plans](plans) |
+| 子进程和运行限制 | [host](host) · [进程隔离](../bhe_runtime_session.py) |
+| 注入脚本 | [输入和状态](driver/core) · [战斗](driver/battle) · [预览](driver/preview) · [隔离](driver/isolation) · [观察](driver/observers) |
+| 从记录计算结果 | [reports](reports) · [战役报告入口](nightmare_report.py) |
+| 无需启动游戏的测试 | [tests](tests) |
+
 ## NIGHTMARE
 
 先在[本地交付流程](../bfe_delivery/README.md)中完成 `named.py inspect`。用其确认的 EXE、累计 05 和仓库 `target` 下的独立存档。下面的测试使用普通菜单进入战斗。每个标签只能用一次，开始前请关闭游戏。准备和退出后的检查各要读取多份文件，`checking_inputs` 表示游戏已关闭，请等到输出最终结果。
@@ -14,11 +25,13 @@ $runName = Split-Path $receipt.buildRoot -Leaf
 $patch = "target/bfe-second-tmp/named-delivery/$runName/combined/05ModBfe.pac"
 $seed = 'target/NeXAS-Recommended-SET20'
 $game = @('--exe', $receipt.exe, '--pac', $patch, '--seed', $seed)
-python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "hell-$tag" --slots 50 68 80 94 100 150 156 --players 0 0 0 0 0 0 0
+python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "hell-$tag" --slots 68 113 135 --players 0 0 0
 python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --partial
 ```
 
-工程槽号加 100 得到游戏关号。示例先查旧档焦点 150、四场恶梦、PS2 地狱 35 对应的 250 和最后一关。每关由 2,000 耐久的甲待机，使用未开启付费项的独立种子。正式汇总时传入覆盖 1～156 且不重复的全部标签，去掉 `--partial`。程序核对同一批文件、真实战斗脚本、敌方 CPU 起手、失血、退场、音乐流、雷达与补员队列。退出后还会核对第 256 关在内的挑战和通关计数、地图统计以及 127 台机体的 2,667 组配装。最终输出 `target/stage-test/nightmare-runtime.json`。一次待机的结果反映开场压力，不能推算玩家通关率。
+工程槽号加 100 得到游戏关号。示例只抽测 168、213 和 235。单独检查 PS2 地狱 35 时用 `--slots 135 --players 0`。五关的槽号依次是 113、117、129、130、135。每关由 2,000 耐久的甲待机，使用未开启付费项的独立种子。
+
+平时保留 `--partial`，报告只统计这次实测的关卡。程序核对同一批文件、真实战斗脚本、敌方 CPU 起手、失血、退场、音乐流、雷达与补员队列。退出后再次核对挑战和通关计数、地图统计以及 127 台机体的 2,667 组配装。需要复核历史全量样本时才用不带 `--partial` 的模式，标签应覆盖 1～156 且不重复。一次待机的结果反映开场压力，不能推算玩家通关率。
 
 同批验收中如仅替换了游戏图标，`nightmare_report.py` 可传 `--icon-exe $receipt.exe`。此选项只识别已核验的两个 EXE 摘要。程序在内存中还原旧图标像素，再验证旧 EXE 的完整摘要，其余游戏文件必须逐一完全一致。报告为每批保留实际执行的 EXE 摘要。安装步骤仍只接受与最终文件完整匹配的用例。
 
@@ -43,10 +56,10 @@ python -B tools/bhe_background_test/leviathan_trial.py @game --label "tail-$tag"
 
 ### 实战补位与贴图诊断
 
-使用保留憐默认第一 FC 的独立配置。以下命令只向测试进程输入常规手柄按键，让玩家机尝试击破敌机。不会改耐久、能量、位置和增援计数。成功进入关卡与观察到补位是两项独立结论。只有 `nightmare_wave_refill` 事件才证明实机补位。该结果不进入待机压力统计。
+使用保留憐默认第一 FC 的独立配置。以下示例检查 213 的第五台。检查四台后援时改成 `--slots 101`。以下命令只向测试进程输入常规手柄按键，让玩家机尝试击破敌机。不会改耐久、能量、位置和增援计数。成功进入关卡与观察到补位是两项独立结论。只有 `nightmare_wave_refill` 事件才证明实机补位。该结果不进入待机压力统计。
 
 ```powershell
-python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "wave-$tag" --slots 101 150 156 --players 122 122 122 --wave-trial
+python -B tools/bhe_background_test/stage.py @game --spec $spec --row-offset 100 --label "wave-$tag" --slots 113 --players 122 --wave-trial
 python -B tools/bhe_background_test/audit_nightmare_sprites.py --pac $patch
 ```
 
