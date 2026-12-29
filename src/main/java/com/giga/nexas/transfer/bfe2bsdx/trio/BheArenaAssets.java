@@ -6,7 +6,7 @@ import com.giga.nexas.dto.bsdx.map.generator.MapDataGenerator;
 import com.giga.nexas.dto.bsdx.map.parser.MapDataParser;
 import com.giga.nexas.dto.bsdx.spm.generator.SpmGenerator;
 import com.giga.nexas.dto.bsdx.spm.parser.SpmParser;
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.StageMaps;
 
 import java.io.IOException;
 import java.nio.file.Files;

@@ -1,7 +1,9 @@
 package com.giga.nexas.stage.studio;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

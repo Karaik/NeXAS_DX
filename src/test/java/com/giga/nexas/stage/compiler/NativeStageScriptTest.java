@@ -1,8 +1,11 @@
 package com.giga.nexas.stage.compiler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageMaps;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

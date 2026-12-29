@@ -1,12 +1,13 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.CampaignProfiles;
+import com.giga.nexas.stage.campaign.NightmareStages;
 import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
-import com.giga.nexas.stage.compiler.NightmareStages;
-import com.giga.nexas.stage.compiler.DxNightmares;
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.campaign.dx.DxNightmares;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
 
 import java.io.IOException;

@@ -1,11 +1,14 @@
-package com.giga.nexas.stage.compiler;
+package com.giga.nexas.stage.model;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 一行地狱选关信息与对应的完整战斗脚本。slot 从 1 开始，level 使用原版地狱度 0～101。
  * 标题、说明按 Windows-31J 保存，分别最多 30、210 字节。说明中以 {@code @n} 换行。
- * 覆盖模式使用 1～100，追加模式从 1 连续编号并受 {@link HellStageCompiler#MAX_APPENDED_STAGES} 限制。
+ * 覆盖模式使用 1～100，追加模式从 1 连续编号并受 {@link StageFormat#APPENDED_CAPACITY} 限制。
  * centerX、centerY 为地图上的敌阵中心，玩家使用选机结果，出生在中心向下 400 的位置。
  * 支持原版 1～70 和组合版的 BHE 地图 372～507、BFE 地图 509～513、曲目 0～91（原版）和 92～124（NIGHTMARE）。playerEnergy 为玩家初始能量（0～200）。
  * enemyAttackPercent 是敌方的打击和射击攻击参数，以 100 为基准，玩家不参与。
@@ -25,6 +28,24 @@ public record HellStage(
         List<Wave> waves,
         int enemyAttackPercent
 ) {
+    /** Discard mutable editor and JSON lists before sharing or caching a stage. */
+    public HellStage snapshot() {
+        var reserves = waves.stream()
+                .map(w -> new Wave(w.remaining(), w.delay(), List.copyOf(w.enemies()))).toList();
+        return new HellStage(slot, title, description, level, mapId, centerX, centerY, bgm,
+                playerEnergy, List.copyOf(opening), reserves, enemyAttackPercent);
+    }
+
+    /** 菜单和资源装卸必须按第一次出现的顺序合并相同机型。 */
+    public Map<Integer, Integer> roster() {
+        var counts = new LinkedHashMap<Integer, Integer>();
+        opening.forEach(e -> counts.merge(e.mekaId(), 1, Integer::sum));
+        for (var wave : waves) {
+            wave.enemies().forEach(e -> counts.merge(e.mekaId(), 1, Integer::sum));
+        }
+        return Collections.unmodifiableMap(counts);
+    }
+
     /** 旧工程没有关卡级攻击调整，保持原先的出招数值。 */
     public HellStage(int slot, String title, String description, int level, int mapId,
                      int centerX, int centerY, int bgm, int playerEnergy,

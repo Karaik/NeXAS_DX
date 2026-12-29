@@ -1,6 +1,6 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Enemy;
 
 /** Original DiveX InitDeployMek offsets from the named Hell slots, in native unit order.
  * Each shape is symmetric around the player's X coordinate. Slots with allies are excluded. */

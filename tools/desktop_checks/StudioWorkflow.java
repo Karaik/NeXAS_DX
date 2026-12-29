@@ -1,6 +1,8 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
@@ -683,7 +685,7 @@ public final class StudioWorkflow {
             click(view, "+ Wave");
             view.change(draft -> {
                 draft.condition(1, 3, 90);
-                draft.enemy(1, 0, new com.giga.nexas.stage.compiler.HellStage.Enemy(119, 0, 0, 520, 0));
+                draft.enemy(1, 0, new com.giga.nexas.stage.model.HellStage.Enemy(119, 0, 0, 520, 0));
             });
             verify(view.members().get(0).mekaId() == 119, "Reinforcement edit");
             shot(view, "guide-waves");

@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
 import java.io.IOException;

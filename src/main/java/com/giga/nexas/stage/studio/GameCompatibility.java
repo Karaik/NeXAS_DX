@@ -5,13 +5,13 @@ import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.BatVoiceGrpParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.stage.compiler.NightmareStages;
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
-import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchBytesVerifier;
+import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

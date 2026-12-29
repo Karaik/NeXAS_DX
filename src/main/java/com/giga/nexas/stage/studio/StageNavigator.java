@@ -1,6 +1,8 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;

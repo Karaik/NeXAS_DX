@@ -1,9 +1,12 @@
 package com.giga.nexas.stage.compiler;
 
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 
 import java.io.IOException;
 import java.util.ArrayList;

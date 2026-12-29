@@ -2,6 +2,8 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
 import com.giga.nexas.controller.MainViewController;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -15,6 +17,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

@@ -2,8 +2,10 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
 import com.giga.nexas.UiTheme;
-import com.giga.nexas.stage.compiler.HellStage;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;

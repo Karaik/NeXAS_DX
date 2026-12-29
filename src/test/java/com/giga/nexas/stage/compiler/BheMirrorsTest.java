@@ -1,11 +1,15 @@
 package com.giga.nexas.stage.compiler;
 
-import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.Bin.Instruction;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
+import com.giga.nexas.stage.campaign.bhe.BheMirrors;
+import com.giga.nexas.stage.campaign.bhe.BheScoreChanges;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageMaps;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

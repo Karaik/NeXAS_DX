@@ -2,7 +2,8 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.EncounterScript;
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.StageMaps;
+
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;

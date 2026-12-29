@@ -1,6 +1,6 @@
 package com.giga.nexas.stage.campaign.bfe;
 
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.model.HellStage;
 
 import java.util.List;
 

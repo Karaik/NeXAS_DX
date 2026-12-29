@@ -3,8 +3,8 @@ package com.giga.nexas.stage.ai;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
-import com.giga.nexas.stage.campaign.bfe.Ps2Opponents;
-import com.giga.nexas.stage.campaign.bfe.Ps2Profile;
+import com.giga.nexas.stage.ai.bfe.Ps2Opponents;
+import com.giga.nexas.stage.ai.bfe.Ps2Profile;
 
 import java.util.List;
 

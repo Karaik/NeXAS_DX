@@ -1,8 +1,12 @@
 package com.giga.nexas.stage.compiler;
 
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageFormat;
+import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
 
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -12,11 +16,11 @@ import java.util.Set;
 
 /** 以当前 BSDX 可玩包及原版地狱模式已使用过的规模为编辑范围。 */
 final class HellStageRules {
-    static final Charset CHARSET = Charset.forName("windows-31j");
-    static final int SLOT_COUNT = 100;
-    static final int SUMMARY_SIZE = 8;
-    static final int TIMED = 99;
-    static final int PLAYER_OFFSET_Y = 400;
+    static final Charset CHARSET = StageFormat.CHARSET;
+    static final int SLOT_COUNT = StageFormat.ORIGINAL_COUNT;
+    static final int SUMMARY_SIZE = StageFormat.SUMMARY_SIZE;
+    static final int TIMED = StageFormat.TIMED;
+    static final int PLAYER_OFFSET_Y = StageFormat.PLAYER_OFFSET_Y;
     private static final int MAX_OPENING = 8;
     // Hell706 用 100～110 号预备机分两波登场，避免与场上的普通单位重号。
     private static final int MAX_RESERVES = 11;

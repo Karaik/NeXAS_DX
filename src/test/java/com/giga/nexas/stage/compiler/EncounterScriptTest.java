@@ -1,6 +1,8 @@
 package com.giga.nexas.stage.compiler;
 
-import com.giga.nexas.stage.studio.StageProject;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

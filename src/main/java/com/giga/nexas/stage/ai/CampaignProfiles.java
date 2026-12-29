@@ -2,8 +2,8 @@ package com.giga.nexas.stage.ai;
 
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.stage.ai.bfe.Ps2Opponents;
 import com.giga.nexas.stage.ai.io.MekProfileWriter;
-import com.giga.nexas.stage.campaign.bfe.Ps2Opponents;
 
 import java.io.IOException;
 import java.util.ArrayList;

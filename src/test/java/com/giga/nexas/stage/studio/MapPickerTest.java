@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.StageMaps;
+
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.Scene;
@@ -9,6 +10,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

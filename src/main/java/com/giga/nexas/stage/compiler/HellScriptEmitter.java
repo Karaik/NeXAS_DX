@@ -3,18 +3,21 @@ package com.giga.nexas.stage.compiler;
 import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
-import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.ai.CampaignProfiles;
-import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
+import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.ai.NightmareRoster;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
+import com.giga.nexas.stage.campaign.bhe.BheMirrors;
+import com.giga.nexas.stage.campaign.bhe.BheScoreChanges;
 import com.giga.nexas.stage.compiler.camera.FormationCamera;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +73,7 @@ final class HellScriptEmitter {
         splitPower = ps2 && Ps2Encounter.splitPower(stage);
         elite = campaign && NightmareStages.usesSpecialAi(stage);
         mirror = campaign && BheMirrors.matches(stage);
-        Map<Integer, Integer> roster = roster(stage);
+        Map<Integer, Integer> roster = stage.roster();
         // 资源装载与释放的 AI 号必须一致，避免镜像战或重复机体泄漏引用。
         for (int bank : new int[]{LOAD_BANK, ERASE_BANK}) {
             begin(bank);
@@ -101,16 +104,6 @@ final class HellScriptEmitter {
         bin.setProperties2(List.of());
         bin.setTable(tables);
         return mirror ? BheScoreChanges.install(stage, bin) : bin;
-    }
-
-    /** 菜单按首次出现顺序汇总所有波次，装载时每个型号只需一次。 */
-    static Map<Integer, Integer> roster(HellStage stage) {
-        Map<Integer, Integer> counts = new LinkedHashMap<>();
-        stage.opening().forEach(enemy -> counts.merge(enemy.mekaId(), 1, Integer::sum));
-        for (Wave wave : stage.waves()) {
-            wave.enemies().forEach(enemy -> counts.merge(enemy.mekaId(), 1, Integer::sum));
-        }
-        return counts;
     }
 
     private int profile(int mekaId) {

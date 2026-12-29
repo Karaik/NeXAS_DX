@@ -1,7 +1,8 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.shared;
 
-import com.giga.nexas.stage.compiler.StageMaps;
-import com.giga.nexas.stage.studio.StageProject;
+import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;

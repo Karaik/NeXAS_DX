@@ -1,11 +1,12 @@
-package com.giga.nexas.stage.campaign.bfe;
+package com.giga.nexas.stage.ai.bfe;
 
 import com.giga.nexas.dto.bfe.BfeCpu;
+
 import org.junit.jupiter.api.Test;
 
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.nio.charset.Charset;
-import java.io.BufferedInputStream;
 import java.security.MessageDigest;
 import java.util.HashSet;
 import java.util.HexFormat;

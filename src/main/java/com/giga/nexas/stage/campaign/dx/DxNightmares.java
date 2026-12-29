@@ -1,13 +1,15 @@
-package com.giga.nexas.stage.compiler;
+package com.giga.nexas.stage.campaign.dx;
 
-import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.Bin.Instruction;
+import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
+import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.stage.ai.NightmareRoster;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.camera.FormationCamera;
-import com.giga.nexas.dto.bsdx.bin.consts.Operand;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageFormat;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -105,7 +107,7 @@ public final class DxNightmares {
         } catch (NoSuchAlgorithmException e) {
             throw new IOException("Missing SHA-256 provider", e);
         }
-        var original = new BinParser().parse(bytes, source.name(), HellStageRules.CHARSET.name());
+        var original = new BinParser().parse(bytes, source.name(), StageFormat.CHARSET.name());
         var code = original.getInstructions();
         switch (stage.slot()) {
             case 80 -> {
@@ -179,7 +181,7 @@ public final class DxNightmares {
                                                         int eraseDelta, int... loadPcs) throws IOException {
         // LoadMek and EraseMek are per distinct model. SetMekAi is per deployed
         // slot, so both Tranquilizers use the same resource and each gets an AI.
-        var roster = HellScriptEmitter.roster(stage);
+        var roster = stage.roster();
         if (roster.size() != loadPcs.length) throw new IOException("Unexpected Nightmare roster");
         int index = 0;
         for (int id : roster.keySet()) {

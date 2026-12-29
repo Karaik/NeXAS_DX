@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventMove;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
-import com.giga.nexas.stage.campaign.bfe.Ps2Opponents;
+import com.giga.nexas.stage.ai.bfe.Ps2Opponents;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

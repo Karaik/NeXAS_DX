@@ -1,5 +1,7 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

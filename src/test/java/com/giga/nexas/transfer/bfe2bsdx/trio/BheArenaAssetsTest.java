@@ -4,7 +4,8 @@ import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.map.MapData;
 import com.giga.nexas.dto.bsdx.spm.parser.SpmParser;
 import com.giga.nexas.io.BinaryWriter;
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.StageMaps;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

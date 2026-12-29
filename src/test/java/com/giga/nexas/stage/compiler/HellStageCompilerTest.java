@@ -8,8 +8,10 @@ import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -159,7 +161,7 @@ class HellStageCompilerTest {
 
     @Test
     void ps2StagesSetOneProfilePerUnitAndUseTheSameSlotForBothResourceBanks() throws Exception {
-        var rows = com.giga.nexas.stage.studio.StageProject.nightmare().stages();
+        var rows = com.giga.nexas.stage.project.StageProject.nightmare().stages();
         compiler.compileAppended(STOCK, temp, rows);
         for (int slot : List.of(113, 117, 129, 130, 135)) {
             var row = rows.get(slot - 1);

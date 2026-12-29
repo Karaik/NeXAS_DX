@@ -1,7 +1,8 @@
 package com.giga.nexas.stage.compiler.camera;
 
-import com.giga.nexas.stage.compiler.HellStage;
-import com.giga.nexas.stage.studio.StageProject;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.campaign.bfe;
+package com.giga.nexas.stage.ai.bfe;
 
 import com.giga.nexas.dto.bfe.BfeCpu;
 

@@ -1,11 +1,14 @@
-package com.giga.nexas.stage.compiler;
+package com.giga.nexas.stage.campaign.dx;
 
 import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.stage.ai.NightmareRoster;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -77,7 +80,8 @@ class DxNightmaresTest {
                 for (int pc : List.of(2, 66, 177)) expected.putInt(8 + 8 * pc + 4, 25);
                 assertArrayEquals(original, Files.readAllBytes(file));
             }
-            HellScriptReader.compareCode(adjusted.getInstructions(), restored.getInstructions());
+            assertEquals(adjusted.getInstructions().stream().map(i -> List.of(i.getOpcodeNum(), i.getOperandNum())).toList(),
+                    restored.getInstructions().stream().map(i -> List.of(i.getOpcodeNum(), i.getOperandNum())).toList());
             assertEquals(source.getStringTable(), restored.getStringTable());
             assertEquals(source.getProperties(), restored.getProperties());
             assertEquals(source.getProperties2(), restored.getProperties2());

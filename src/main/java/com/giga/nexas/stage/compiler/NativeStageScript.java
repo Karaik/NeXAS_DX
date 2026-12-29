@@ -2,9 +2,10 @@ package com.giga.nexas.stage.compiler;
 
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
-import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
-import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage.Enemy;
+import com.giga.nexas.stage.model.HellStage.Wave;
+import com.giga.nexas.stage.model.HellStage;
 
 import java.io.IOException;
 import java.util.ArrayList;

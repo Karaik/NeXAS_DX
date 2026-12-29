@@ -2,6 +2,8 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
 import com.giga.nexas.controller.MainViewController;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;

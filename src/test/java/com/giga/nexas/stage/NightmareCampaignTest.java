@@ -1,13 +1,14 @@
 package com.giga.nexas.stage;
 
 import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.campaign.NightmareStages;
 import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
-import com.giga.nexas.stage.compiler.BheMirrors;
-import com.giga.nexas.stage.compiler.DxNightmares;
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.campaign.bhe.BheMirrors;
+import com.giga.nexas.stage.campaign.dx.DxNightmares;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
-import com.giga.nexas.stage.compiler.NightmareStages;
-import com.giga.nexas.stage.studio.StageProject;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

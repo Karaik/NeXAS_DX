@@ -1,11 +1,14 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
-import com.giga.nexas.stage.compiler.HellStage;
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
+
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;

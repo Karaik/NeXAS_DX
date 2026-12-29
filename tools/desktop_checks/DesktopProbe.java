@@ -4,18 +4,20 @@ import com.giga.nexas.SfwMode;
 import com.giga.nexas.controller.MainViewController;
 import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.support.DirectoryScanner;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.PixelFormat;
 import javafx.stage.Stage;
 
 import javax.imageio.ImageIO;
+
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.HashMap;

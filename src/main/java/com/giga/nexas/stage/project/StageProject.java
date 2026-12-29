@@ -1,12 +1,12 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.project;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
-import com.giga.nexas.stage.compiler.HellStage;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -21,7 +21,7 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
         this(name, stages, true);
     }
 
-    StageProject withStages(List<HellStage> rows) {
+    public StageProject withStages(List<HellStage> rows) {
         return new StageProject(name, rows, append);
     }
 
@@ -44,7 +44,7 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
             if (in == null) throw new IOException("Cannot find the OVERDRIVE sample project.");
             // Jackson hands us mutable nested lists. Freeze them before sharing the bundled example.
             var project = decode(JSON.readTree(in));
-            sample = project.withStages(project.stages().stream().map(stage -> new StageEdit(stage).freeze()).toList());
+            sample = project;
             return sample;
         }
     }
@@ -82,7 +82,8 @@ public record StageProject(String name, List<HellStage> stages, boolean append) 
                 row.put("enemyAttackPercent", 100);
             }
         }
-        return JSON.treeToValue(root, StageProject.class).checked();
+        var project = JSON.treeToValue(root, StageProject.class).checked();
+        return project.withStages(project.stages().stream().map(HellStage::snapshot).toList());
     }
 
     private static void upgradeEnemies(JsonNode enemies) {

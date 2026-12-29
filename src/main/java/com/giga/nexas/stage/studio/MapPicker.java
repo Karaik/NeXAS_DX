@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.compiler.StageMaps;
+import com.giga.nexas.stage.model.StageMaps;
+
 import javafx.concurrent.Task;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;

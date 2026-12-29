@@ -1,6 +1,8 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
+import com.giga.nexas.stage.project.StageProject;
+
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Screen;

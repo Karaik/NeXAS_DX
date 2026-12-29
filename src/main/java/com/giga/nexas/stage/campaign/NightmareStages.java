@@ -1,13 +1,17 @@
-package com.giga.nexas.stage.compiler;
+package com.giga.nexas.stage.campaign;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
+import com.giga.nexas.stage.campaign.bhe.BheMirrors;
+import com.giga.nexas.stage.campaign.dx.DxNightmares;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageFormat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashMap;
 
 /** Canonical campaign definitions are also the lossless import templates. Neither
  * a stage number alone nor an arbitrary script from a PAC selects a template. */
@@ -28,9 +32,9 @@ public final class NightmareStages {
             for (var item : rows) {
                 var stage = mapper.treeToValue(item, HellStage.class);
                 if (stage.slot() != result.size() + 1) throw new IOException("Unordered NIGHTMARE stages");
-                result.put(stage.slot(), stage);
+                result.put(stage.slot(), stage.snapshot());
             }
-            if (result.size() != HellStageCompiler.MAX_APPENDED_STAGES)
+            if (result.size() != StageFormat.APPENDED_CAPACITY)
                 throw new IOException("Incomplete NIGHTMARE project");
             for (int slot : List.of(80, 94, 100)) {
                 if (!DxNightmares.matches(result.get(slot))) throw new IOException("Changed DX template " + slot);
@@ -63,7 +67,7 @@ public final class NightmareStages {
         return template != null && template.title().equals(stage.title());
     }
 
-    static HellStage template(int slot) {
+    public static HellStage template(int slot) {
         return STAGES.get(slot);
     }
 }

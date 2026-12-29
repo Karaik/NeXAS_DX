@@ -6,6 +6,11 @@ import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.dat.generator.DatGenerator;
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.campaign.bhe.BheMirrors;
+import com.giga.nexas.stage.campaign.dx.DxNightmares;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.model.StageFormat;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -32,7 +37,7 @@ public final class HellStageCompiler {
     // 6FF190/6FF220 原生全局表到第 139 关为止。特典版的更高行号只汇总
     // 每台机体各自保存的两个 256 项向量，绝不扩写旧全局变量的相邻区域。
     public static final int LEGACY_APPENDED_STAGES = 80 + 0x3B - SLOT_COUNT;
-    public static final int MAX_APPENDED_STAGES = 256 - SLOT_COUNT;
+    public static final int MAX_APPENDED_STAGES = StageFormat.APPENDED_CAPACITY;
     private static final String MENU = "HellConfig.dat";
     private static final String DISPATCH = "Hell.bin";
     private static final int TITLE = 0;
@@ -251,7 +256,7 @@ public final class HellStageCompiler {
         // 使用剧情变体，53FBC0 会解引用空资料，旧档记住该行时甚至进不了选关。
         // 仅合并预览的同名项。LoadMek、登场和 AI 仍由原始 ID 生成。
         Map<Integer, Integer> preview = new LinkedHashMap<>();
-        HellScriptEmitter.roster(stage).forEach((id, count) -> {
+        stage.roster().forEach((id, count) -> {
             int visible = switch (id) {
                 case 10, 20, 23, 49 -> id - 1; // Sora2 / Neunzehn2 / Chris2 / Zako208a2
                 default -> id;

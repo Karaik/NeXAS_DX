@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.compiler.HellStage;
+import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.project.StageProject;
 
 import java.io.BufferedReader;
 import java.io.IOException;
