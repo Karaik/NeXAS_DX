@@ -51,7 +51,7 @@ class UpgradeTest(unittest.TestCase):
             controller.script_for_case(Path('unopened.exe'), Path('replay.dat'), plan)
 
     def test_only_the_requested_native_actions_and_no_writes(self):
-        js = Path(__file__).with_name('upgrade.js').read_text(encoding='utf-8')
+        js = (Path(__file__).parent / 'driver/battle/upgrade.js').read_text(encoding='utf-8')
         node = """
 const assert=require('node:assert/strict');
 assert.equal(upgradeMask([38,38,38,38,38]),15);

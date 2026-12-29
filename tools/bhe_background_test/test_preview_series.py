@@ -279,8 +279,8 @@ assert.deepEqual(ofType('actor_menu_ready').map(e=>[e.menuIndex,e.meka,e.request
 ''')
 
     def test_controller_reopens_actor_selection_only_after_ordinary_b_and_training(self):
-        source = Path(__file__).with_name('preview.js').read_text(encoding='utf-8')
-        native = Path(__file__).with_name('native.js').read_text(encoding='utf-8')
+        source = (Path(__file__).parent / 'driver/preview/preview.js').read_text(encoding='utf-8')
+        native = (Path(__file__).parent / 'driver/core/native.js').read_text(encoding='utf-8')
         source += native[native.index('function bgTemplatePulse'):native.index('// 7AAB80 calls')]
         source += native[native.index('function bgTemplateTick'):native.index("bgListeners.push(Interceptor.attach(bgAddr('practice')")]
         self.run_node('const plan=' + json.dumps(self.plan) + '; const source=' + json.dumps(source) + r''';

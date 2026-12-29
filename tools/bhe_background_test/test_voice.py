@@ -133,7 +133,7 @@ class VoiceTests(unittest.TestCase):
             profile_for_exe(baseline, observe_combat=True)
 
     def node(self, body):
-        path = Path(__file__).with_name('voice.js')
+        path = (Path(__file__).parent / 'driver/preview/voice.js')
         self.assertTrue(path.is_file(), 'Missing passive voice probe')
         result = subprocess.run(['node', '-e', HARNESS + body, str(path)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3500:])

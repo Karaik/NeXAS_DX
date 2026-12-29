@@ -186,7 +186,7 @@ python -B tools/bhe_background_test/run.py run --case frida-background-sou-previ
 
 启动一次即结束；不得删除launch.lock重用。正常退出由主线程PostQuitMessage走原生清理、保存私有配置；异常/超时仍由原guard终止仅自有进程并回收一致输入副本。用户旧手验case24不使用本工具启动。
 
-离线测试：`python -B -m unittest discover -s tools/bhe_background_test -p 'test_*.py'`。JavaScript语法检查可用`node --check tools/bhe_background_test/native.js`。离线检查不等于失焦实机通过；初次全程后台启动、静音与前台记录必须实际验证。
+离线测试：`python -B -m unittest discover -s tools/bhe_background_test -p 'test_*.py'`。JavaScript语法检查可用`node --check tools/bhe_background_test/driver/core/native.js`。离线检查不等于失焦实机通过；初次全程后台启动、静音与前台记录必须实际验证。
 
 2026-11-14 case31已完成一次全程后台回放：720帧、两轮各五击452，正常退出录像并exit0。113次Play预检均为−10000且113次原生成功返回；详细逐条Play日志仅记前12次。1088个前台采样点own0，不能宣称连续事件监测或所有场景永不激活。441为buffer登记次数（含别名和重用），不是441个唯一对象。21条未分类system异常保留，无访问违例。最后的安装失败重试登记顺序修正由离线反例验证，未为此重复复制完整游戏。
 

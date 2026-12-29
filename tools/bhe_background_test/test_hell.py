@@ -106,7 +106,7 @@ class HellTests(unittest.TestCase):
         return data, bytes(inputs)
 
     def node(self, body):
-        component = Path(__file__).with_name('hell.js')
+        component = (Path(__file__).parent / 'driver/battle/hell.js')
         self.assertTrue(component.is_file(), 'Missing bounded Hell scene component')
         result = subprocess.run(['node', '-e', body, str(component)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr[-3500:])
@@ -695,7 +695,7 @@ for(const change of [{actor:'0x100'},{team:2},{meka:0},{hp:0}])
         self.assertEqual(observed, [(self.path, plan)])
 
     def test_actual_native_dispatch_keeps_hell_out_of_training_and_runs_ui_after_ready(self):
-        native = Path(__file__).with_name('native.js')
+        native = (Path(__file__).parent / 'driver/core/native.js')
         script = r'''
 const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(process.argv[1],'utf8');
@@ -727,7 +727,7 @@ readyHook.onEnter.call(receiver);readyHook.onLeave.call(receiver,{toUInt32:()=>0
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
     def test_actual_hell_confirmation_requires_expected_kind_animation_yes_and_slot(self):
-        component = Path(__file__).with_name('hell.js')
+        component = (Path(__file__).parent / 'driver/battle/hell.js')
         script = r'''
 const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const table={},selected={isNull:()=>false,equals:other=>other===selected,add:()=>({readS32:()=>command})};

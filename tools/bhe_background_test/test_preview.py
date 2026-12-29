@@ -298,7 +298,7 @@ class MenuPreviewTests(unittest.TestCase):
             controller.script_for_case(TOOLS / 'unopened.exe', None, {**plan, 'variant': 1})
 
     def test_scroll_reports_the_native_filtered_list_with_order_and_empty_rows_intact(self):
-        source = TOOLS / 'bhe_background_test/native.js'
+        source = TOOLS / 'bhe_background_test/driver/core/native.js'
         script = r'''
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const source=fs.readFileSync(process.argv[1],'utf8');
@@ -326,7 +326,7 @@ assert.throws(()=>ctx.bgTemplateScrollWeapon(null,63),/absent/);
         self.assertEqual(result.returncode, 0, result.stderr[-2500:])
 
     def test_menu_holds_each_visible_weapon_until_host_ack_and_cancels_at_end(self):
-        source = TOOLS / 'bhe_background_test/preview.js'
+        source = TOOLS / 'bhe_background_test/driver/preview/preview.js'
         self.assertTrue(source.is_file(), 'Normal preview UI is missing')
         script = r'''
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');

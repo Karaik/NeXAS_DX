@@ -31,7 +31,7 @@ assert.equal(kind(victim,{slot:1,team:2}),'teammate');
 assert.equal(kind(victim,{slot:0,team:1}),'opponent');
 assert.equal(kind(victim,{slot:0,team:0}),'unattributed');
 """
-        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
 
     def test_native_set_twenty_addresses_skip_working_equipment_and_other_actors(self):
         script = r"""
@@ -46,7 +46,7 @@ assert.equal(rows[0].set20[0],103*4336+0x7C+19*208);
 assert.equal(rows[9].set20[13],112*4336+0x7C+19*208+13*4);
 assert.deepEqual(read(123,x=>x),[]);
 """
-        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
 
     def test_direction_route_reaches_every_button_on_a_partial_page(self):
         script = r"""
@@ -69,7 +69,7 @@ for(let i=0;i<94;i++) for(let to=0;to<94;to++) {
 }
 assert.throws(()=>step(94,0,94));
 """
-        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage.js"))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage.js'))], check=True)
 
     def test_cross_option_replay_requires_a_single_complete_stage_and_an_empty_private_slot(self):
         for option in ("on", "off"):
@@ -110,7 +110,7 @@ assert.throws(()=>move([36,37],36,true,false));
 assert.throws(()=>move([...order,306],306,true,false));
 assert.throws(()=>move(order,999,true,false));
 """
-        subprocess.run(["node", "-e", script, str(Path(__file__).with_name("stage_option.js"))], check=True)
+        subprocess.run(["node", "-e", script, str((Path(__file__).parent / 'driver/battle/stage_option.js'))], check=True)
 
     def test_optional_wave_trial_is_separate_from_idle_and_replay_evidence(self):
         spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
@@ -137,7 +137,7 @@ assert.equal(buttons(72,360*360,0,3000),0x800);
 assert.equal(buttons(3,240*240,10000,3000),0);
 assert.equal(buttons(24,240*240,0,3000),0x400);
 """
-        run = subprocess.run(["node", "-e", probe, str(Path(stage.__file__).with_name("wave_trial.js"))],
+        run = subprocess.run(["node", "-e", probe, str((Path(stage.__file__).parent / 'driver/battle/wave_trial.js'))],
                              text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
@@ -179,12 +179,12 @@ assert.deepEqual(r.score.requests.map(i=>i.counter),[181,200,205]);
 assert.deepEqual(r.score.playing.map(i=>i.counter),[181,203,205]);
 assert.deepEqual(r.score.populations.map(i=>i.live),[3,2,1]);
 """
-        code = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding="utf-8")
+        code = (Path(stage.__file__).parent / 'driver/battle/wave_trial.js').read_text(encoding="utf-8")
         run = subprocess.run(["node", "-"], input=code + probe, text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
     def test_first_ko_yields_the_buttons_to_the_axe_reserve_only_in_213(self):
-        controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
+        controller = (Path(stage.__file__).parent / 'driver/battle/wave_trial.js').read_text(encoding='utf-8')
         probe = """
 const assert=require('node:assert/strict');
 const state={},enemy={slot:1,team:2,hp:100};
@@ -203,7 +203,7 @@ assert.equal(waitForAxe(result,state,131,[enemy]),false);
         subprocess.run(["node", "-"], input=controller+probe, text=True, timeout=15, check=True)
 
     def test_wave_trial_controller_produces_normal_edges_for_live_combat(self):
-        controller = Path(stage.__file__).with_name('wave_trial.js').read_text(encoding='utf-8')
+        controller = (Path(stage.__file__).parent / 'driver/battle/wave_trial.js').read_text(encoding='utf-8')
         probe = """
 const assert=require('node:assert/strict');
 const nightmareMonitor=true, log=[], inputs=[];
@@ -354,7 +354,7 @@ assert.equal(env.stageSummary(r).allOpeningCpuActive,false);
 r.activity[2].cpuTicks=2;
 assert.equal(env.stageSummary(r).allOpeningCpuActive,true);
 assert.equal(env.stageSummary(r).enemyStarts,2);
-""", str(root / 'hell.js'), str(root / 'stage.js'), json.dumps(stage.stage_spec(scene(3)))],
+""", str(root / 'driver/battle/hell.js'), str(root / 'driver/battle/stage.js'), json.dumps(stage.stage_spec(scene(3)))],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 

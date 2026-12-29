@@ -97,7 +97,7 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(600, initial['frames'])
 
     def test_batch_reads_only_a_live_target_or_corroborated_ko(self):
-        src = Path(__file__).with_name("native.js").read_text(encoding="utf-8")
+        src = (Path(__file__).parent / 'driver/core/native.js').read_text(encoding="utf-8")
         helpers = src[src.index("function bgActorResult("):src.index("function bgBatchInitialized(")]
         probe = r"""
 const assert = require("node:assert/strict");

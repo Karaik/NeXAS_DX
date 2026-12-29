@@ -9,10 +9,10 @@ from bhe_replay_input_fixture import bounded_read, parse_replay, parse_hell_repl
 from bhe_runtime_observer import profile_for_exe, require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 from bhe_background_test import BFE_VOICE_GROUPS, EQUIPMENT_SLOTS, INITIALIZER_ARMS, INITIALIZER_VOICES
+from bhe_background_test.driver import bundle
 from bhe_background_test.preview import make_preview_plan
 from bhe_background_test.preview_series import checked_menu, make_series_plan
 
-SOURCE_ROOT = Path(__file__).resolve().parent
 SCHEMA = 'nexas.bhe-background-replay/v1'
 HELL_SCENARIOS = ('hell554', 'snow-pair', 'snow-group')
 ADDRESSES = {'loop': 0x6FDD00, 'command': 0x7A5320, 'load': 0x44B1F0,
@@ -466,22 +466,4 @@ def script_for_case(exe_path, replay_path, plan):
                                for item in actual['templates']]
     if hell:
         config['output_path'] = str(_hell_path(replay_path))
-    return ('(function(){\nconst backgroundPlan=' + json.dumps(config) + ';\n'
-            + (SOURCE_ROOT / 'policy.js').read_text(encoding='utf-8') + '\n'
-            + ((SOURCE_ROOT / 'preview.js').read_text(encoding='utf-8') + '\n' if preview else '')
-            + ((SOURCE_ROOT / 'opponent.js').read_text(encoding='utf-8') + '\n' if template and 'training_opponent' in plan else '')
-            + (SOURCE_ROOT / 'native.js').read_text(encoding='utf-8') + '\n'
-            + ((SOURCE_ROOT / 'initializer.js').read_text(encoding='utf-8') + '\n' if initializer_arms else '')
-            + ((SOURCE_ROOT / 'hell.js').read_text(encoding='utf-8') + '\n' if hell or stages else '')
-            + ((SOURCE_ROOT / 'upgrade.js').read_text(encoding='utf-8') + '\n' if upgrades else '')
-            + ((SOURCE_ROOT / 'stage_option.js').read_text(encoding='utf-8') + '\n'
-               if stages and 'quickExit' in plan else '')
-            + ((SOURCE_ROOT / 'stage_replay.js').read_text(encoding='utf-8') + '\n'
-               if stages and 'replay_slot' in plan else '')
-            + ((SOURCE_ROOT / 'observations' / 'opening_camera.js').read_text(encoding='utf-8') + '\n' if stages and not survival else '')
-            + ((SOURCE_ROOT / 'nightmare_waves.js').read_text(encoding='utf-8') + '\n' if stages and not survival else '')
-            + ((SOURCE_ROOT / 'wave_trial.js').read_text(encoding='utf-8') + '\n' if stages and (plan.get('waveTrial') or plan.get('scoreTrial')) else '')
-            + ((SOURCE_ROOT / ('survival.js' if survival else 'stage.js')).read_text(encoding='utf-8') + '\n'
-               if stages else '')
-            + ((SOURCE_ROOT / 'voice.js').read_text(encoding='utf-8') + '\n'
-               if hell or bfe_groups or initializer_groups else '') + '})();\n')
+    return bundle.render(config)

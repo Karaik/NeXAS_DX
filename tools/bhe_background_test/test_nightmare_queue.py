@@ -41,17 +41,22 @@ SLOTS = (100, 101, 102, 103)
 
 
 class NightmareDefinitionTest(unittest.TestCase):
-    def test_all_56_fights_use_independent_untimed_reserves(self):
+    def test_last_56_keep_the_cap_and_ps2_fights_do_not_gain_unrelated_reserves(self):
         project = json.loads((ROOT / 'src/main/resources/stage/nightmare.json').read_bytes())
         fights = [row for row in project['stages'] if row['slot'] > 100]
         self.assertEqual(list(range(101, 157)), [row['slot'] for row in fights])
+        originals = {213: (4, 1), 217: (1, 0), 229: (2, 0), 230: (2, 0), 235: (3, 0)}
         for stage in fights:
-            with self.subTest(stage=stage['slot'] + 100):
-                self.assertEqual(4, len(stage['opening']))
-                self.assertEqual([(3, 0, 1)] * 4, [
+            number = stage['slot'] + 100
+            opening, reserves = originals.get(number, (4, 4))
+            with self.subTest(stage=number):
+                self.assertEqual(opening, len(stage['opening']))
+                self.assertEqual([(3, 0, 1)] * reserves, [
                     (w['remaining'], w['delay'], len(w['enemies'])) for w in stage['waves']])
                 opponents = stage['opening'] + [w['enemies'][0] for w in stage['waves']]
-                self.assertEqual(8, len({enemy['mekaId'] for enemy in opponents}))
+                self.assertEqual(opening + reserves, len({enemy['mekaId'] for enemy in opponents}))
+                self.assertLessEqual(opening, 4)
+                self.assertEqual(101, stage['level'])
 
 
 @unittest.skipUnless(uc and IMAGE, 'Needs Unicorn and a local DiveX 1.08 game')
