@@ -146,7 +146,7 @@ when enemies <= 3 wait 90 {
 
 ## 兼容性检查
 
-打开 **Project → Game Compatibility**，核对 EXE、05、选机格、成绩上限、雷达、退场选项和语音文件。新版还核对 33 首新增曲目、地图记录容量和付费扩张。出现 **Browse only** 时可以继续读工程，导出前请换成匹配的游戏文件并重新连接。检查的是登记与文件存在性，声音效果仍以实机为准。
+打开 **Project → Game Compatibility**，核对 EXE、05、选机格、成绩上限、雷达、退场选项和语音文件。新版还核对 33 首新增曲目、地图记录容量、付费子节点、镜头插件和对应的程序版本。**Combat camera** 一行显示 **Wide · Extra wide · Air tracking** 时，这套文件支持两档拉远和空中追踪。实际开关在游戏的[機能拡張](project-deep-dive/bhe-playable-rework/玩家指南.md#战斗镜头与空中追踪)中。出现 **Browse only** 时可以继续读工程，导出前请换成匹配的游戏文件并重新连接。检查的是登记与文件存在性，声音效果仍以实机为准。
 
 ![检查面板，61 导出状态，62 机体与关卡容量，63 雷达、录像、退场选项和语音](../docimages/readme/guide/compatibility.webp)
 
@@ -203,7 +203,7 @@ when enemies <= 3 wait 90 {
 
 24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。180 加入第二台镇定剂，194 保留四台原阵，这两关均使用强化 AI。200 保留原版 AI。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/tactics/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
 
-选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX**、**BFE_HELL** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
+选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX**、**BFE_HELL** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/camera-studio.json)。SFW 视图只显示名称和编号。
 
 201～256 中的 51 个挑战关使用四个单机增援波。每一波都设 **Remaining = 3**、**Delay = 0**，场上空出一个位置就补一台。把四台塞进同一波会让四台一起登场。空、ノインツェーン、クリス、ハーミット的剧情变体在游戏预览中沿用本体名称，实战和工程仍保留各自的机体编号。
 

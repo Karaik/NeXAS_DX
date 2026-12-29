@@ -1,0 +1,1158 @@
+{
+  "scope": "NIGHTMARE battle camera and native expansion menu. Hell 101, 188, 213 and ordinary Survival 6. No ES playthrough or screen recording. The last two sessions are an independent branch from the wider save.",
+  "source": "6ef32c14a68fc0556c2622ba83f03a61d7f825b1",
+  "build": "run_20261229_175645_895_4f9a7ea2",
+  "files": {
+    "BaldrSky.exe": "aaafc2eb08cf2dc742c06b6eae99e5c17a76c16c08dc12971df8d80513ca8477",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "a34a8b55bf06dccbed4ed436e494d2da7646bb8abaf8dc96565ef219ebeefd89"
+  },
+  "projectSha256": "92e1a0d471c188c0a82267b517b5eb38791f8ffdf6658fba4b787aa160680458",
+  "overlay": {
+    "previous": 2344,
+    "current": 2348,
+    "added": [
+      "【ブースター】【追加ブースター１】.png",
+      "【ブースター】【追加ブースター２】.png",
+      "【戦闘カメラ距離】.png",
+      "【戦闘カメラ距離】【ワイド】.png",
+      "【戦闘カメラ距離】【超ワイド】.png",
+      "【空中の自機追従】.png",
+      "【耐久力ブロック】【追加耐久ゲージ１】.png",
+      "【耐久力ブロック】【追加耐久ゲージ２】.png"
+    ],
+    "removed": [
+      "【追加ブースター１】.png",
+      "【追加ブースター２】.png",
+      "【追加耐久ゲージ１】.png",
+      "【追加耐久ゲージ２】.png"
+    ],
+    "changed": [
+      "plugin.dat",
+      "pluginlist.dat",
+      "【自機の早期退場】.png"
+    ],
+    "unchanged": 2337
+  },
+  "menu": [
+    {
+      "id": 306,
+      "parent": null,
+      "after": 36,
+      "kind": 1,
+      "price": 0,
+      "name": "自機の早期退場",
+      "size": [
+        80,
+        60
+      ],
+      "artSha256": "7c5ce8000a847306a654449ca1026dc4e2a2425fac3748f5df9ac40a94f6058b"
+    },
+    {
+      "id": 307,
+      "parent": 20,
+      "after": 24,
+      "kind": 3,
+      "price": 500,
+      "name": "追加耐久ゲージ１",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "de0b0b08c86acac507ab0f4f171863711ed0074c6158416a2f7862754b7e02d2"
+    },
+    {
+      "id": 308,
+      "parent": 20,
+      "after": 307,
+      "kind": 3,
+      "price": 1000,
+      "name": "追加耐久ゲージ２",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "1344dbac4990eda8a181a96175f829a5e1c2cce4702568a713f25f06629f6b77"
+    },
+    {
+      "id": 309,
+      "parent": 12,
+      "after": 15,
+      "kind": 3,
+      "price": 500,
+      "name": "追加ブースター１",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "2cbef2102ae60abfa6506a458e524d791c181e2fe274a2d2d2c0f6f8560a13b0"
+    },
+    {
+      "id": 310,
+      "parent": 12,
+      "after": 309,
+      "kind": 3,
+      "price": 1000,
+      "name": "追加ブースター２",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "75d20fba082df30d2a5cda55ac4e6b8482d2e26bb7c59fff3e84ebdf627f661f"
+    },
+    {
+      "id": 311,
+      "parent": null,
+      "after": 45,
+      "kind": 2,
+      "price": 0,
+      "name": "戦闘カメラ距離",
+      "size": [
+        80,
+        60
+      ],
+      "artSha256": "9c9b10188c4dcacdbd68e75e562d0dbde27199e04c2e7f1140961e0c60bdeb2d"
+    },
+    {
+      "id": 312,
+      "parent": 311,
+      "after": 311,
+      "kind": 3,
+      "price": 0,
+      "name": "ワイド",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "4880f0b5b6b831499fb44470b6d20a2c59b14c1de53a946c6981abed718fda96"
+    },
+    {
+      "id": 313,
+      "parent": 311,
+      "after": 312,
+      "kind": 3,
+      "price": 0,
+      "name": "超ワイド",
+      "size": [
+        64,
+        48
+      ],
+      "artSha256": "9898c505027dcdc3a214ae3087b64d36fd7a6d27a2754ac6e6d2ebe06c20de77"
+    },
+    {
+      "id": 314,
+      "parent": null,
+      "after": 313,
+      "kind": 1,
+      "price": 0,
+      "name": "空中の自機追従",
+      "size": [
+        80,
+        60
+      ],
+      "artSha256": "50ff3dac64379b8a4918411f434f80d45b943f1d8a08bbe7aa0348e08d37b1bd"
+    }
+  ],
+  "measures": {
+    "mask": "Bits 0..3: master, wide, wider, air. All four are free and initially off. Bonus mask is separate.",
+    "settled": "Non-temporary live play, actual scale reached target and observed world width is within two units of 204800 / scale.",
+    "high": "Anchor at player X, Y minus height for sampled heights >= 100. Projected into the physical 4:3 view. Sprite occlusion is not measured.",
+    "adjusted": "Observed center differs from the native vertical limits replayed on the sampled scene. Excludes scale/viewport transitions. Movement may be sampled one tick apart.",
+    "recovered": "Of the adjusted samples, current anchor in frame although the same anchor with uncorrected center would be above or below the view. A geometric comparison, not another playthrough.",
+    "verticalReplay": "Offline native function check. For synchronized samples, use the same scale, Y, Z and vertical limits with the original 1.08 and the final function in the CPU emulator. Enable protection, then disable it and require bit-identical native center. These are not independent game launches.",
+    "highCloseups": "High samples with current axis scale above the ordinary maximum of 320. Includes transitions for visibility counts."
+  },
+  "guard": {
+    "foregroundSamples": 15698,
+    "foreground": 0,
+    "muted": 3486,
+    "cpuLimitPercent": 4,
+    "externalWrites": 0,
+    "originalInputsUnchanged": true,
+    "accessViolations": 0,
+    "systemEvents": 11,
+    "checks": "Muted playback, zero owned foreground samples, no external writes, no desktop alarm, no access violation, verified game inventory, save hand-off, and reclaimed private game files.",
+    "observedExceptions": {
+      "system / KERNELBASE.dll+0x16d6b4": 11
+    }
+  },
+  "sessions": [
+    {
+      "case": "frida-background-upgrade-cam3-final-01-purchase",
+      "manifest": "6dd9dd2459386a88216ae5b07cca3a0e56a9f5e15afa802c8b6d88d8f50422e7",
+      "state": "deeb2034b705bf1b36ef34d617153cefa4a245fc0ff0f7c112ba34cc43795ca7",
+      "seconds": 32.335,
+      "exit": 0,
+      "foregroundSamples": 1419,
+      "foreground": 0,
+      "muted": 203,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "purchase",
+      "battle": 101,
+      "parents": {
+        "307": 20,
+        "308": 20,
+        "309": 12,
+        "310": 12
+      },
+      "coins": {
+        "307": 500,
+        "308": 1000,
+        "309": 500,
+        "310": 1000
+      },
+      "hpMax": 4000,
+      "boosterMax": 6,
+      "mask": 0,
+      "events": "cf4b71a241f2aa1e899b1007028f88f6e8e8b88ba06c0ce029a2b2f051b90475",
+      "driver": "6fd926a971a8f9ae4b4455b30600ab917dc0a2acbf48bc5e3564f891564e3fe7"
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-wide",
+      "manifest": "7473994694a0fa028beb23e4a6b9d48df761aa0333c40b8671466ffc82c16019",
+      "state": "33533d6f2a8e3d0c22e6b3bf8f96a0b3e1015f8b0b88a7b3a3115240a34a5ed6",
+      "seconds": 29.267,
+      "exit": 0,
+      "foregroundSamples": 1273,
+      "foreground": 0,
+      "muted": 175,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "wide",
+      "battle": 101,
+      "before": 0,
+      "mask": 3,
+      "toggles": [
+        311,
+        312
+      ],
+      "observed": 58,
+      "ordinary": 56,
+      "active": 56,
+      "peakHeight": 185,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 240,
+            "width": 852,
+            "samples": 14
+          }
+        ],
+        "highSamples": 37,
+        "highInside": 37,
+        "alignedAir": 39,
+        "closeupAir": 2,
+        "peak": {
+          "tick": 368,
+          "height": 185,
+          "scale": 252,
+          "width": 812,
+          "native": 2807,
+          "actual": 2807,
+          "anchor": 2835,
+          "inside": true,
+          "screenY": 327.59,
+          "uncorrectedY": 327.59
+        },
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 240,
+          "samples": 56
+        }
+      ],
+      "minTarget": 240,
+      "maxTarget": 240,
+      "highCloseups": 0,
+      "highPeakScale": 317,
+      "events": "aff04b1d9cabaf283016cae49efa2cc6d97c6889b28411dccb19008f51579142",
+      "driver": "0193a6e22dacd68f7eefbf21c3cd5a81705cf575db8d67646192dd61b8aaa9bd",
+      "verticalReplay": {
+        "frames": 58,
+        "restoreIdentical": 58,
+        "high": 37,
+        "recentered": 0,
+        "example": null
+      },
+      "projectedHighRange": [
+        323.47,
+        369.35
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-wider",
+      "manifest": "005cfba9a7de9bf036bf8334b57b3402783c3d7d59e12479a372a71cf4e03578",
+      "state": "fe204049aca8265249c9dc1fc10fa27575f30383c2c5da8cc576f98947c5934f",
+      "seconds": 25.244,
+      "exit": 0,
+      "foregroundSamples": 1000,
+      "foreground": 0,
+      "muted": 131,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "wider",
+      "battle": 101,
+      "before": 3,
+      "mask": 5,
+      "toggles": [
+        313
+      ],
+      "observed": 25,
+      "ordinary": 23,
+      "active": 23,
+      "peakHeight": 59,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 200,
+            "width": 1024,
+            "samples": 9
+          }
+        ],
+        "highSamples": 0,
+        "highInside": 0,
+        "alignedAir": 7,
+        "closeupAir": 7,
+        "peak": null,
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 200,
+          "samples": 23
+        }
+      ],
+      "minTarget": 200,
+      "maxTarget": 200,
+      "highCloseups": 0,
+      "highPeakScale": null,
+      "events": "a53136723316c3cad3bd003b23ebbc5a8bfab439448f64d7daa1c5519b1fc2d8",
+      "driver": "d7a02e5257644405bb4cc2e3377cbfc7a8af1eface8755a708059c39037eefa0",
+      "verticalReplay": {
+        "frames": 25,
+        "restoreIdentical": 25,
+        "high": 0,
+        "recentered": 7,
+        "example": null
+      }
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-edge",
+      "manifest": "e4bc9482dd53a78430b8ca877d37f365704237d4c84a84720b5d733e78853350",
+      "state": "177602159932d5ce7b20e711b905af479c2a974df0a4f98b6e7f63f222710688",
+      "seconds": 44.416,
+      "exit": 0,
+      "foregroundSamples": 2334,
+      "foreground": 0,
+      "muted": 797,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "edge",
+      "battle": 213,
+      "before": 5,
+      "mask": 8,
+      "toggles": [
+        313,
+        311,
+        314
+      ],
+      "observed": 177,
+      "ordinary": 81,
+      "active": 81,
+      "peakHeight": 100,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 33
+          }
+        ],
+        "highSamples": 4,
+        "highInside": 4,
+        "alignedAir": 13,
+        "closeupAir": 12,
+        "peak": {
+          "tick": 1541,
+          "height": 100,
+          "scale": 333,
+          "width": 614,
+          "native": 230,
+          "actual": 230,
+          "anchor": 142,
+          "inside": true,
+          "screenY": 185.34,
+          "uncorrectedY": 185.34
+        },
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 79
+        },
+        {
+          "native": 304,
+          "target": 304,
+          "samples": 1
+        },
+        {
+          "native": 307,
+          "target": 307,
+          "samples": 1
+        }
+      ],
+      "minTarget": 304,
+      "maxTarget": 320,
+      "highCloseups": 4,
+      "highPeakScale": 333,
+      "input": {
+        "samples": 95,
+        "boosts": 7,
+        "actions": [
+          17,
+          28
+        ],
+        "northernmostY": 242,
+        "equipment": [
+          48,
+          72,
+          103,
+          47,
+          41,
+          94,
+          32,
+          17,
+          67,
+          28,
+          25,
+          53,
+          151,
+          133
+        ],
+        "trial": "Original approach, then A/B/C near Y=290. No forced height."
+      },
+      "events": "65c7ab149fda7dcf27b45d93de9f1f9e15ccd081253d4b3fc4a55e709af60ab7",
+      "driver": "465d29e392f8a723a98362fd1c5ac6f543bfdbaca30ebc97731a60616d276ef4",
+      "verticalReplay": {
+        "frames": 177,
+        "restoreIdentical": 177,
+        "high": 4,
+        "recentered": 0,
+        "example": null
+      },
+      "projectedHighRange": [
+        183.5,
+        185.34
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-air",
+      "manifest": "4e9623635d221ec92fb04f210a078738b7905eb09138eb3f794ccdb32d2ab3bb",
+      "state": "3159c09ace301a7f4d39a6209e0c2bbcd627af527a9e0de2f401f1663839d5fb",
+      "seconds": 42.46,
+      "exit": 0,
+      "foregroundSamples": 2160,
+      "foreground": 0,
+      "muted": 511,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "air",
+      "battle": 188,
+      "before": 8,
+      "mask": 8,
+      "toggles": [],
+      "observed": 778,
+      "ordinary": 326,
+      "active": 326,
+      "peakHeight": 958,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 190
+          }
+        ],
+        "highSamples": 690,
+        "highInside": 690,
+        "alignedAir": 726,
+        "closeupAir": 545,
+        "peak": {
+          "tick": 861,
+          "height": 958,
+          "scale": 320,
+          "width": 640,
+          "native": 1096,
+          "actual": 1096,
+          "anchor": 1130,
+          "inside": true,
+          "screenY": 342.5,
+          "uncorrectedY": 342.5
+        },
+        "adjusted": 55,
+        "highAdjusted": 1,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": {
+          "tick": 1142,
+          "height": 29,
+          "scale": 320,
+          "width": 640,
+          "native": 1872,
+          "actual": 1940,
+          "anchor": 2058,
+          "inside": true,
+          "screenY": 447.5,
+          "uncorrectedY": 532.5
+        }
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 326
+        }
+      ],
+      "minTarget": 320,
+      "maxTarget": 320,
+      "highCloseups": 529,
+      "highPeakScale": 616,
+      "events": "cdf72169f8f970f7114d226035ca03b699193ad9362e871a7e529474f9a03065",
+      "driver": "0a71dcfd0f7d0edf03589bfec8b7cb8c8718b536dfdf72a625758cd158c65454",
+      "verticalReplay": {
+        "frames": 755,
+        "restoreIdentical": 755,
+        "high": 668,
+        "recentered": 53,
+        "example": null
+      },
+      "projectedHighRange": [
+        331.25,
+        445.0
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-combined",
+      "manifest": "4f10ac9a0f8f56e71027bcaa7702be029ecbd2fd6e7ab3ddf158825d272b7886",
+      "state": "75af57dae238b67d203a9e12d5b44239a4798989e10ed2bad7e5e0061904d8db",
+      "seconds": 26.277,
+      "exit": 0,
+      "foregroundSamples": 1106,
+      "foreground": 0,
+      "muted": 185,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "combined",
+      "battle": 101,
+      "before": 8,
+      "mask": 13,
+      "toggles": [
+        311,
+        313
+      ],
+      "observed": 25,
+      "ordinary": 23,
+      "active": 23,
+      "peakHeight": 35,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 200,
+            "width": 1024,
+            "samples": 11
+          }
+        ],
+        "highSamples": 0,
+        "highInside": 0,
+        "alignedAir": 8,
+        "closeupAir": 0,
+        "peak": null,
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 200,
+          "samples": 23
+        }
+      ],
+      "minTarget": 200,
+      "maxTarget": 200,
+      "highCloseups": 0,
+      "highPeakScale": null,
+      "events": "c87aad595ddb9c4c187934798dc63abe23b1870c3542732c7b62c76fae7dd8dc",
+      "driver": "784089a106e5014219b3c1f3c86a78150d8b9f86b834dfb4659e614f0f989052",
+      "verticalReplay": {
+        "frames": 25,
+        "restoreIdentical": 25,
+        "high": 0,
+        "recentered": 0,
+        "example": null
+      }
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-survival",
+      "manifest": "7125448b2dc62bb85394522fe91ebfc8591d4d5ec5b5aff41050228bb8d96a2d",
+      "state": "35d10948790c54372c6df4f786c1f56981f52ff1842f4e4be883b48225b2b88f",
+      "seconds": 19.211,
+      "exit": 0,
+      "foregroundSamples": 847,
+      "foreground": 0,
+      "muted": 197,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "survival",
+      "battle": "Survival 6",
+      "before": 13,
+      "mask": 13,
+      "toggles": [],
+      "observed": 74,
+      "ordinary": 59,
+      "active": 14,
+      "peakHeight": 0,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 200,
+            "width": 1024,
+            "samples": 8
+          }
+        ],
+        "highSamples": 0,
+        "highInside": 0,
+        "alignedAir": 0,
+        "closeupAir": 0,
+        "peak": null,
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 200,
+          "samples": 14
+        }
+      ],
+      "minTarget": 200,
+      "maxTarget": 200,
+      "dropNative": 45,
+      "highCloseups": 0,
+      "highPeakScale": null,
+      "events": "73ebf2a52a5bf23c5dfe1eb20d8bb646e2bd19a7af0fb180dfe18090f8c5ee4b",
+      "driver": "4fc6da2afd3400b1fa8ead72f6797624a5d703bddff03f1752ebd1123c2ec75a",
+      "verticalReplay": {
+        "frames": 14,
+        "restoreIdentical": 14,
+        "high": 0,
+        "recentered": 0,
+        "example": null
+      },
+      "phases": {
+        "1": 60,
+        "2": 14
+      }
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-off",
+      "manifest": "888d323e5cd5deb68b3d54c2bdb22a032ea311bce7c8fbc72fbd2145d690600d",
+      "state": "c4288397348059ef72b6c0ce4b27b21c2b705c7a6e41fa4c072c74540fda8342",
+      "seconds": 26.296,
+      "exit": 0,
+      "foregroundSamples": 1139,
+      "foreground": 0,
+      "muted": 171,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "off",
+      "battle": 101,
+      "before": 13,
+      "mask": 0,
+      "toggles": [
+        313,
+        311,
+        314
+      ],
+      "observed": 57,
+      "ordinary": 55,
+      "active": 55,
+      "peakHeight": 185,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 15
+          }
+        ],
+        "highSamples": 36,
+        "highInside": 36,
+        "alignedAir": 38,
+        "closeupAir": 34,
+        "peak": {
+          "tick": 369,
+          "height": 185,
+          "scale": 329,
+          "width": 622,
+          "native": 2823,
+          "actual": 2823,
+          "anchor": 2836,
+          "inside": true,
+          "screenY": 316.72,
+          "uncorrectedY": 316.72
+        },
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 55
+        }
+      ],
+      "minTarget": 320,
+      "maxTarget": 320,
+      "highCloseups": 32,
+      "highPeakScale": 380,
+      "events": "9a786df96a19b49461dd7123f00e7df3fb776cd5f05e11645b33722206f6a5d6",
+      "driver": "af5ff2ebd92cf7019904bf3cef09a7ccd72dc9b95173cec36175691a63e37742",
+      "verticalReplay": {
+        "frames": 57,
+        "restoreIdentical": 57,
+        "high": 36,
+        "recentered": 0,
+        "example": null
+      },
+      "projectedHighRange": [
+        315.58,
+        383.27
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-final-01-restart",
+      "manifest": "f5935bcea5d918a73288be86883386c34afd1f1b540febf0c20c32dddd9c6634",
+      "state": "4d763e5d6fc23e1a10eeedab03ce1bfcd0b15a0211b4f44a0ed73ff0918b3b34",
+      "seconds": 22.249,
+      "exit": 0,
+      "foregroundSamples": 876,
+      "foreground": 0,
+      "muted": 132,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "restart",
+      "battle": 101,
+      "before": 0,
+      "mask": 0,
+      "toggles": [],
+      "observed": 42,
+      "ordinary": 41,
+      "active": 41,
+      "peakHeight": 111,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 10
+          }
+        ],
+        "highSamples": 19,
+        "highInside": 19,
+        "alignedAir": 28,
+        "closeupAir": 28,
+        "peak": {
+          "tick": 374,
+          "height": 111,
+          "scale": 343,
+          "width": 596,
+          "native": 3422,
+          "actual": 3422,
+          "anchor": 3477,
+          "inside": true,
+          "screenY": 373.83,
+          "uncorrectedY": 373.83
+        },
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 41
+        }
+      ],
+      "minTarget": 320,
+      "maxTarget": 320,
+      "highCloseups": 19,
+      "highPeakScale": 374,
+      "events": "0063c3a0a96d86929fdb556570cc51148cdc375d367e6f13301790c9edb337ad",
+      "driver": "8c56123994afb7e3db1f5205d70d6bb2c50b8c3888927516a48c98b6ed067471",
+      "verticalReplay": {
+        "frames": 42,
+        "restoreIdentical": 42,
+        "high": 19,
+        "recentered": 14,
+        "recenteredHigh": 5,
+        "example": null
+      },
+      "projectedHighRange": [
+        306.49,
+        513.92
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-master-01-groupOff",
+      "manifest": "60be24651fe31dbabd7611f542f14fbfe55d473e583a85059e38007ef3dce4d0",
+      "state": "dbc7f67bea47b249a26c9f25fa7aed93fd0fee9f198b741dd96b82fa1c8f9dc5",
+      "seconds": 24.256,
+      "exit": 0,
+      "foregroundSamples": 1008,
+      "foreground": 0,
+      "muted": 146,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "groupOff",
+      "battle": 101,
+      "before": 5,
+      "mask": 4,
+      "toggles": [
+        311
+      ],
+      "observed": 35,
+      "ordinary": 34,
+      "active": 34,
+      "peakHeight": 110,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 11
+          }
+        ],
+        "highSamples": 11,
+        "highInside": 11,
+        "alignedAir": 20,
+        "closeupAir": 20,
+        "peak": {
+          "tick": 380,
+          "height": 110,
+          "scale": 347,
+          "width": 590,
+          "native": 3382,
+          "actual": 3382,
+          "anchor": 3534,
+          "inside": true,
+          "screenY": 506.1,
+          "uncorrectedY": 506.1
+        },
+        "adjusted": 0,
+        "highAdjusted": 0,
+        "recovered": 0,
+        "highRecovered": 0,
+        "example": null
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 34
+        }
+      ],
+      "minTarget": 320,
+      "maxTarget": 320,
+      "highCloseups": 11,
+      "highPeakScale": 374,
+      "from": "frida-background-camera-cam3-final-01-wider",
+      "events": "da0b00817eb535a4e5f72932fbfcfa45bf2a5eb6418c1fe51dd0bba9702b0c25",
+      "driver": "10722c1431f55d489c42446876e6c16ad8465a03442febed0e52afc275294405",
+      "verticalReplay": {
+        "frames": 35,
+        "restoreIdentical": 35,
+        "high": 11,
+        "recentered": 20,
+        "recenteredHigh": 11,
+        "example": null
+      },
+      "projectedHighRange": [
+        506.1,
+        513.92
+      ]
+    },
+    {
+      "case": "frida-background-camera-cam3-master-01-edge",
+      "manifest": "c86aa6d6daf5df31c0609e39b815eadc49b713f53f06f111a82733ec90d042b2",
+      "state": "6935c38bdd74a9c19b81449b0d26c92cc23b79d33027fe8f18f2239bc729835a",
+      "seconds": 47.545,
+      "exit": 0,
+      "foregroundSamples": 2536,
+      "foreground": 0,
+      "muted": 838,
+      "exceptions": {
+        "system": 1
+      },
+      "mode": "edge",
+      "battle": 213,
+      "before": 4,
+      "mask": 8,
+      "toggles": [
+        313,
+        314
+      ],
+      "observed": 614,
+      "ordinary": 531,
+      "active": 531,
+      "peakHeight": 443,
+      "geometry": {
+        "settled": [
+          {
+            "scale": 320,
+            "width": 640,
+            "samples": 429
+          }
+        ],
+        "highSamples": 467,
+        "highInside": 467,
+        "alignedAir": 554,
+        "closeupAir": 165,
+        "peak": {
+          "tick": 480,
+          "height": 443,
+          "scale": 320,
+          "width": 640,
+          "native": 240,
+          "actual": -122,
+          "anchor": -243,
+          "inside": true,
+          "screenY": 148.75,
+          "uncorrectedY": -303.75
+        },
+        "adjusted": 444,
+        "highAdjusted": 440,
+        "recovered": 304,
+        "highRecovered": 304,
+        "example": {
+          "tick": 481,
+          "height": 443,
+          "scale": 320,
+          "width": 640,
+          "native": 240,
+          "actual": -123,
+          "anchor": -243,
+          "inside": true,
+          "screenY": 150.0,
+          "uncorrectedY": -303.75
+        }
+      },
+      "primary": [
+        {
+          "native": 320,
+          "target": 320,
+          "samples": 529
+        },
+        {
+          "native": 304,
+          "target": 304,
+          "samples": 1
+        },
+        {
+          "native": 314,
+          "target": 314,
+          "samples": 1
+        }
+      ],
+      "minTarget": 304,
+      "maxTarget": 320,
+      "highCloseups": 105,
+      "highPeakScale": 545,
+      "input": {
+        "samples": 84,
+        "boosts": 16,
+        "actions": [
+          47,
+          48,
+          53
+        ],
+        "northernmostY": 200,
+        "trial": "North boost, Search Dash A, Dash C. Read the actual weapon IDs from the player.",
+        "equipment": [
+          48,
+          72,
+          103,
+          47,
+          41,
+          94,
+          32,
+          17,
+          67,
+          28,
+          25,
+          53,
+          151,
+          133
+        ],
+        "confirmedMoves": [
+          {
+            "id": 47,
+            "title": "ブーストアッパー",
+            "highSamples": 125,
+            "recovered": 79
+          },
+          {
+            "id": 48,
+            "title": "レイジングクロウ",
+            "highSamples": 14,
+            "recovered": 0
+          },
+          {
+            "id": 53,
+            "title": "カイザーキック",
+            "highSamples": 140,
+            "recovered": 112
+          }
+        ],
+        "comparison": {
+          "tick": 481,
+          "weapon": 53,
+          "y": 200,
+          "height": 443,
+          "viewport": [
+            560,
+            -443,
+            1200,
+            197
+          ],
+          "mapY": [
+            0,
+            1440
+          ],
+          "requested": -250,
+          "scale": 320,
+          "stockCenter": 240,
+          "liveCenter": -123,
+          "emulatedCenter": -123,
+          "disabledAgain": 240
+        }
+      },
+      "from": "frida-background-camera-cam3-master-01-groupOff",
+      "events": "e26e5ebc35284980e67a1e70005daa9b92654fafe677a3ad6791251369c2c29d",
+      "driver": "6c2ad157d3796e591d9044e277212fb78e5c0cbef788b4d4ddf9364341c967e1",
+      "verticalReplay": {
+        "frames": 612,
+        "restoreIdentical": 612,
+        "high": 467,
+        "recentered": 447,
+        "recenteredHigh": 442,
+        "projectedRecoveries": 304,
+        "example": {
+          "tick": 446,
+          "scale": 320,
+          "width": 640,
+          "height": 201,
+          "y": 200,
+          "stock": 240,
+          "protected": 119,
+          "off": 240
+        }
+      },
+      "projectedHighRange": [
+        90.0,
+        300.0
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "case": "frida-background-camera-cam2-views-01-wide",
+      "reason": "System CPU guard stopped the earlier build.",
+      "exit": 3758096385
+    },
+    {
+      "case": "frida-background-camera-cam2-views-02-wider",
+      "reason": "GPU check timeout before game creation on the earlier build.",
+      "exit": null
+    }
+  ],
+  "nativeReplay": {
+    "original": "713cf605360a55a863f87bfbdea5453aaeeb2a33983ad4a005c9297e3a86e757",
+    "runtime": "6be87eb88078f534b07db1ce930e8c4263770d56453cfe3dbb20646d075b4fda",
+    "sums": {
+      "frames": 1800,
+      "restoreIdentical": 1800,
+      "high": 1242,
+      "recentered": 541,
+      "recenteredHigh": 458,
+      "projectedRecoveries": 304
+    }
+  },
+  "regression": {
+    "java": 15,
+    "python": {
+      "deliveryIncludingNative": 137,
+      "battleAndDriver": 94,
+      "resourceGuards": 18
+    },
+    "skipped": 0,
+    "tests": [
+      "QuickExitPluginTest",
+      "AppendedRosterTest",
+      "GameCompatibilityTest",
+      "ModGameIconTest",
+      "tools/bfe_delivery",
+      "battle/test_camera",
+      "battle/test_hell",
+      "battle/test_stage",
+      "battle/test_upgrade",
+      "battle/test_survival",
+      "driver/test_voice",
+      "driver/test_bundle",
+      "build_support/test_source_layout",
+      "driver/test_responsiveness"
+    ]
+  }
+}

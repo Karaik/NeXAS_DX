@@ -8,7 +8,7 @@
 
 [维护导航](../../docs/mod-architecture.md)列出每类修改的入口。正式构建经 [launch_mod.py](../build_support/launch_mod.py) 运行 Maven 的 `compile`，随后直接调用 [ModPipeline](../../src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java)。运行时只加载主源码和[桌面工具共用的依赖](../build_support/java_runtime.py)。旧版 JUnit 命令仍可用于定向验证。缓存齐全时，组装命令可以加 `-Offline`。
 
-在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[本次整链对照](../../docs/project-deep-dive/bhe-playable-rework/nightmare-runtime.md#本版交付与回归)和[此前的耗时优化](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
+在仓库根目录用 PowerShell 运行 [Invoke-ModPipeline.ps1](../Invoke-ModPipeline.ps1)。它使用本地素材库和仓库内 Maven 缓存，保留独立构建入口。以下命令只生成或检查候选结果，不替换试玩目录、存档或分享 ZIP。参见[PS2 复刻版整链对照](../../docs/project-deep-dive/bhe-playable-rework/nightmare-runtime.md#ps2-复刻版交付与回归)和[此前的耗时优化](../../docs/project-deep-dive/bhe-playable-rework/pipeline-performance-20261215.md)。
 
 | 修改范围 | 命令 |
 | --- | --- |
@@ -101,13 +101,19 @@ python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receip
 
 在已安装的命名版上运行完整流水线或从 **Tooru** 恢复，确认最新回执含同一条链的 `overdrive` 散件。使用 `named.py inspect` 输出的最终 05 和该批 EXE 做隔离验收。示例命令见下方「迁移已安装的三机版或更新已命名版」。只有同一批文件的成功记录才能发布。
 
-### 可选的早期退场
+### 战斗扩张与镜头
 
-[QuickExitPlugin](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/QuickExitPlugin.java) 在原版 `PlugIn.dat` 的 306 条记录后追加五个编号。普通 `PlugInList.dat` 把它们放在 36 号「オーバーキラー」下方。306「自機の早期退場」免费，首次默认开启。
+[BattlePlugin](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/plugins/BattlePlugin.java) 统一登记追加的九项。[BattlePlugins](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/plugins/BattlePlugins.java) 在原版 `PlugIn.dat` 的 306 条记录后追加 ID，`PlugInList.dat` 决定显示位置。306「自機の早期退場」在 36 号「オーバーキラー」下方，免费且首次默认开启。
 
-307、308「追加耐久ゲージ」各加 1,000 耐久，309、310「追加ブースター」各加 1 个推进器。两组中第 1 项为 500 コイン，第 2 项为 1,000 コイン。初始锁定且关闭，原生购买确认与扣款都使用游戏内的持久钱包，买后可以各自开关。只有普通生存和地狱的自机得到加成。
+类型 3 的子项按清单顺序寻找最近的非子项。307、308 接在耐久原生子项 24 之后，309、310 接在推进器原生子项 15 之后。原来的购买记录仍在各自的编号上。原生根项的说明图名为 `【标题】.png`，尺寸 80×60。子项用 `【父标题】【子标题】.png`，尺寸 64×48。图片直接读取本机 `src/main/resources/bsdx_game/System.pac`，可用 `bsdx.systemPac` 指定原盘文件。缺少整包时回退到 `bsdx.staticResourceRoot` 指定的已提取资源目录。
 
-五个状态用配置的预留位存储。录像保留原 306 项快照的长度。尾部 `+2728` 为 NX v1 退场标记，`+2724` 为 NX v2 的四位购买启用掩码。录像回放只读取录制时生效的开关。地图统计单独扩容，保存后需用兼容 514 项的程序。
+307、308「追加耐久ゲージ」各加 1,000 耐久，309、310「追加ブースター」各加 1 个推进器。两组中第 1 项为 500 コイン，第 2 项为 1,000 コイン。初始锁定且关闭，原生购买确认与扣款都使用游戏内的持久钱包，买后可以各自开关。只有普通生存和地狱的自机得到加成。关闭父项只停止本组加成，保留子项的购买和选择状态。
+
+九个状态用配置的预留位存储。录像保留原 306 项快照的长度。尾部 `+2728` 为 NX v1 退场标记，`+2724` 为 NX v2 的四位购买启用掩码。录像回放只读取录制时生效的开关。地图统计单独扩容，保存后需用兼容 514 项的程序。
+
+311「戦闘カメラ距離」是类型 2 的互斥组，后接 312「ワイド」、313「超ワイド」。314「空中の自機追従」是独立普通项。镜头不写入录像。仅地狱和普通生存的实时战斗读取这四个开关，菜单、ES、训练、录像和装备预览走原生逻辑。
+
+[镜头逻辑](runtime/battle_camera.asm)调整原生每帧新计算的跟随目标值，保留原有平滑过渡。普通和更远两档分别乘 3/4 和 5/8，远端下限为 176 和 160。地图的滚动图块缓冲为 84×63，每格 16，最远视野 1,280×960。空中追踪只调整垂直边界计算的返回值，保留招式的原有特写倍率。地狱和普通生存按状态机各自判定实战阶段，普通生存的飞入演出不提前拉远。更新汇编后运行 `python -B tools/bfe_delivery/runtime/test_hell_runtime.py --assemble`，再从 Neko 构建并运行[原生函数对照](runtime/test_follow_camera.py)。
 
 [运行逻辑](runtime/hell_runtime.asm)只在玩家零耐久且满足原有退场前提时请求正常的复活和战败判断。关闭后恢复原有追击规则。原版机体编号、练习、装备预览、敌方 Over Killer 和 BQ 独立列表保持原样。[开启和关闭的游戏画面](../../docimages/readme/guide/early-exit.webp)
 

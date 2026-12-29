@@ -93,6 +93,8 @@ The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR H
 
 **Hell and Survival** offer four optional coin purchases. They raise the player's maximum from 2,000 HP and four boosters to 4,000 HP and six boosters. Normal Survival adds 24 opponents and 119 maps. ES stays unchanged. All 114 BHE maps have [combat radar](docimages/readme/guide/radar.webp). The five PS2 arenas use menu thumbnails only.
 
+**Combat camera** · Under **機能拡張 → 戦闘関連**, turn on **戦闘カメラ距離** and choose **ワイド** or **超ワイド**. Use **空中の自機追従** independently to keep your unit in view during aerial combos. Turn both controls off to restore normal tracking. The four paid upgrades now appear under **耐久力ブロック** and **ブースター**. [Menu guide](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗镜头与空中追踪)
+
 **Back up your Save folder before upgrading.** Map history now has 514 entries. Going back to an older executable requires its matching backup. [Sou's 153 weapons and the ten changed slots](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
