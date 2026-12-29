@@ -1,0 +1,710 @@
+{
+  "scope": "Targeted PS2 Hell verification. Five independent idle battles from two clean sessions. Two additional wins in 213 use ordinary Ren input, the same enemy data and four paid bonuses. No full-campaign replay. The first interrupted batch is excluded. The process was muted.",
+  "files": {
+    "BaldrSky.exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "4b554e2130081306093482635f341615d5e4876cf092d4472b42e7cf56ea0135"
+  },
+  "projectSha256": "92e1a0d471c188c0a82267b517b5eb38791f8ffdf6658fba4b787aa160680458",
+  "excluded": {
+    "case": "frida-background-stage-nx8-bfe-five",
+    "manifest": "32cbd94f1a5fbf198f777bf00e0370e2182cc591823496ecfd81b9a16da5c253",
+    "status": "failed",
+    "reason": "TimeoutError('Preview missing progress within the host deadline')",
+    "exitCode": 3758096385,
+    "completed": [
+      213,
+      217,
+      229,
+      230
+    ],
+    "excluded": true
+  },
+  "coverage": {
+    "rows": 5,
+    "uniqueMaps": 5,
+    "uniqueOpeningCues": 4,
+    "bfeTracks": [
+      115,
+      120,
+      122,
+      124
+    ],
+    "bfeMaps": [
+      509,
+      510,
+      511,
+      512,
+      513
+    ],
+    "openingEnemies": 12,
+    "openingStarts": 251,
+    "fastestStart": 60,
+    "fastestDamage": 80,
+    "streams": 5,
+    "radar": 0,
+    "queued": 1,
+    "observedArrivals": 0,
+    "summonedDecoys": 0
+  },
+  "sessions": [
+    {
+      "case": "frida-background-stage-nx8-bfe-four",
+      "manifest": "2f6955ad08368ea12ab9ba76cbad3f0c3a9677db24c201b3eab2ac432e8bba75",
+      "observed": 4,
+      "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+      "history": {
+        "previousMaps": 372,
+        "savedMaps": 514,
+        "gearRows": 2667,
+        "newAttempts": 4,
+        "unchangedClears": true,
+        "hellMapRows": 4
+      },
+      "peakCommitMiB": 1096.25,
+      "maxDwmFlushMs": 6.95,
+      "muted": 3887,
+      "foreground": 0,
+      "externalWrites": 0
+    },
+    {
+      "case": "frida-background-stage-nx8-bfe-235",
+      "manifest": "6e88dda1a1e1a5d2450e9099a0b4687e816cc008716e8565e64b8b360b8bba92",
+      "observed": 1,
+      "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+      "history": {
+        "previousMaps": 372,
+        "savedMaps": 514,
+        "gearRows": 2667,
+        "newAttempts": 1,
+        "unchangedClears": true,
+        "hellMapRows": 1
+      },
+      "peakCommitMiB": 1168.38,
+      "maxDwmFlushMs": 6.86,
+      "muted": 706,
+      "foreground": 0,
+      "externalWrites": 0
+    }
+  ],
+  "columns": [
+    "stage",
+    "rank",
+    "map",
+    "bgm",
+    "openingUnits",
+    "actualHp",
+    "reserves",
+    "attackProfiles",
+    "openingStarts",
+    "firstAttack",
+    "firstDamage",
+    "lossAt240",
+    "lossAt600",
+    "survival",
+    "exitDelay",
+    "radar",
+    "stream",
+    "peakDeployed",
+    "refills",
+    "summons"
+  ],
+  "rows": [
+    [
+      213,
+      101,
+      510,
+      122,
+      [
+        3,
+        13,
+        120,
+        11
+      ],
+      [
+        1000,
+        2000,
+        3000,
+        4000
+      ],
+      [
+        14
+      ],
+      [
+        4,
+        3,
+        3,
+        5
+      ],
+      [
+        7,
+        12,
+        19,
+        9
+      ],
+      66,
+      80,
+      485,
+      1031,
+      925,
+      30,
+      false,
+      true,
+      4,
+      0,
+      []
+    ],
+    [
+      217,
+      101,
+      511,
+      120,
+      [
+        124
+      ],
+      [
+        7000
+      ],
+      [],
+      [
+        3
+      ],
+      [
+        47
+      ],
+      86,
+      102,
+      160,
+      306,
+      3758,
+      30,
+      false,
+      true,
+      1,
+      0,
+      []
+    ],
+    [
+      229,
+      101,
+      512,
+      124,
+      [
+        125,
+        122
+      ],
+      [
+        6000,
+        5000
+      ],
+      [],
+      [
+        3,
+        3
+      ],
+      [
+        31,
+        39
+      ],
+      63,
+      100,
+      380,
+      501,
+      2570,
+      30,
+      false,
+      true,
+      2,
+      0,
+      []
+    ],
+    [
+      230,
+      101,
+      513,
+      124,
+      [
+        121,
+        122
+      ],
+      [
+        5000,
+        5000
+      ],
+      [],
+      [
+        3,
+        3
+      ],
+      [
+        31,
+        28
+      ],
+      60,
+      111,
+      647,
+      812,
+      1553,
+      30,
+      false,
+      true,
+      2,
+      0,
+      []
+    ],
+    [
+      235,
+      101,
+      509,
+      115,
+      [
+        114,
+        122,
+        125
+      ],
+      [
+        5000,
+        4000,
+        5000
+      ],
+      [],
+      [
+        3,
+        3,
+        3
+      ],
+      [
+        3,
+        13,
+        12
+      ],
+      61,
+      159,
+      734,
+      1860,
+      637,
+      30,
+      false,
+      true,
+      3,
+      0,
+      []
+    ]
+  ],
+  "actors": [
+    {
+      "stage": 213,
+      "actorStarts": [
+        {
+          "id": 3,
+          "profile": 4,
+          "weaponSlots": [
+            10,
+            4,
+            2,
+            0
+          ],
+          "count": 7
+        },
+        {
+          "id": 13,
+          "profile": 3,
+          "weaponSlots": [
+            8,
+            11,
+            4
+          ],
+          "count": 12
+        },
+        {
+          "id": 120,
+          "profile": 3,
+          "weaponSlots": [
+            1,
+            0
+          ],
+          "count": 19
+        },
+        {
+          "id": 11,
+          "profile": 5,
+          "weaponSlots": [
+            3,
+            4,
+            1,
+            8
+          ],
+          "count": 9
+        }
+      ],
+      "cameraSamples": [
+        4,
+        5,
+        4,
+        4
+      ],
+      "positions": [
+        [
+          0,
+          945,
+          864
+        ],
+        [
+          3,
+          512,
+          544
+        ],
+        [
+          13,
+          1392,
+          544
+        ],
+        [
+          120,
+          1360,
+          1216
+        ],
+        [
+          11,
+          560,
+          1216
+        ]
+      ],
+      "adjustments": []
+    },
+    {
+      "stage": 217,
+      "actorStarts": [
+        {
+          "id": 124,
+          "profile": 3,
+          "weaponSlots": [
+            50,
+            53,
+            62,
+            51,
+            83,
+            34
+          ],
+          "count": 47
+        }
+      ],
+      "cameraSamples": [
+        14
+      ],
+      "positions": [
+        [
+          0,
+          945,
+          816
+        ],
+        [
+          124,
+          1328,
+          832
+        ]
+      ],
+      "adjustments": []
+    },
+    {
+      "stage": 229,
+      "actorStarts": [
+        {
+          "id": 125,
+          "profile": 3,
+          "weaponSlots": [
+            43,
+            49,
+            46,
+            35,
+            30,
+            17,
+            53,
+            45,
+            38,
+            19,
+            10,
+            4,
+            14,
+            11,
+            74
+          ],
+          "count": 31
+        },
+        {
+          "id": 122,
+          "profile": 3,
+          "weaponSlots": [
+            6,
+            4,
+            7,
+            11,
+            10,
+            0,
+            2,
+            1,
+            13,
+            15
+          ],
+          "count": 39
+        }
+      ],
+      "cameraSamples": [
+        7,
+        7
+      ],
+      "positions": [
+        [
+          0,
+          785,
+          1040
+        ],
+        [
+          125,
+          352,
+          992
+        ],
+        [
+          122,
+          1248,
+          944
+        ]
+      ],
+      "adjustments": []
+    },
+    {
+      "stage": 230,
+      "actorStarts": [
+        {
+          "id": 121,
+          "profile": 3,
+          "weaponSlots": [
+            10,
+            2,
+            9,
+            1,
+            15,
+            11,
+            0,
+            7,
+            6,
+            4
+          ],
+          "count": 31
+        },
+        {
+          "id": 122,
+          "profile": 3,
+          "weaponSlots": [
+            4,
+            10,
+            0,
+            11,
+            2,
+            6,
+            1,
+            7,
+            12
+          ],
+          "count": 28
+        }
+      ],
+      "cameraSamples": [
+        7,
+        7
+      ],
+      "positions": [
+        [
+          0,
+          1009,
+          752
+        ],
+        [
+          121,
+          480,
+          880
+        ],
+        [
+          122,
+          1488,
+          864
+        ]
+      ],
+      "adjustments": []
+    },
+    {
+      "stage": 235,
+      "actorStarts": [
+        {
+          "id": 114,
+          "profile": 3,
+          "weaponSlots": [
+            43,
+            29,
+            53
+          ],
+          "count": 3
+        },
+        {
+          "id": 122,
+          "profile": 3,
+          "weaponSlots": [
+            10,
+            4,
+            6,
+            2,
+            7
+          ],
+          "count": 13
+        },
+        {
+          "id": 125,
+          "profile": 3,
+          "weaponSlots": [
+            43,
+            35,
+            46,
+            2,
+            10,
+            4,
+            11,
+            49,
+            53
+          ],
+          "count": 12
+        }
+      ],
+      "cameraSamples": [
+        14,
+        14,
+        14
+      ],
+      "positions": [
+        [
+          0,
+          1537,
+          1216
+        ],
+        [
+          114,
+          1200,
+          928
+        ],
+        [
+          122,
+          1904,
+          928
+        ],
+        [
+          125,
+          1200,
+          1536
+        ]
+      ],
+      "adjustments": []
+    }
+  ],
+  "refills": [
+    {
+      "case": "frida-background-stage-nx8-bfe-refill",
+      "manifest": "3f01d1b4c12d69fb175891c1bb4a9933c83b4485a4156fef2bb6de948099fb0f",
+      "player": 122,
+      "startHp": 4000,
+      "endHp": 4000,
+      "inputCount": 90,
+      "frames": 1376,
+      "peakActive": 4,
+      "peakCounted": 4,
+      "slotsAfter": 0,
+      "reservesAfter": 0,
+      "refill": {
+        "slot": 100,
+        "counter": 936,
+        "tick": 761,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 14,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 4,
+        "zero": 774,
+        "exit": 934,
+        "left": 934,
+        "framesSinceLeft": 2
+      },
+      "replacement": {
+        "meka": 14,
+        "cpuTicks": 510,
+        "profile": 3,
+        "weapons": [],
+        "starts": 0,
+        "firstStart": null
+      },
+      "pausedAt": null,
+      "resumedAt": null,
+      "recordBefore": [
+        0,
+        0
+      ],
+      "recordAfter": [
+        1,
+        1
+      ],
+      "muted": 982,
+      "foreground": 0
+    },
+    {
+      "case": "frida-background-stage-nx8-bfe-axe",
+      "manifest": "2f67ea8d91c56794e10e12addfa8d62fa54a1f016e7faeda8ba642264e5c14b7",
+      "player": 122,
+      "startHp": 4000,
+      "endHp": 4000,
+      "inputCount": 68,
+      "frames": 1808,
+      "peakActive": 4,
+      "peakCounted": 4,
+      "slotsAfter": 0,
+      "reservesAfter": 0,
+      "refill": {
+        "slot": 100,
+        "counter": 1250,
+        "tick": 1075,
+        "before": 3,
+        "countedBefore": 3,
+        "meka": 14,
+        "after": 4,
+        "countedAfter": 4,
+        "removedSlot": 2,
+        "zero": 954,
+        "exit": 1249,
+        "left": 1249,
+        "framesSinceLeft": 1
+      },
+      "replacement": {
+        "meka": 14,
+        "cpuTicks": 584,
+        "profile": 3,
+        "weapons": [
+          6
+        ],
+        "starts": 1,
+        "firstStart": 1625
+      },
+      "pausedAt": 911,
+      "resumedAt": 1625,
+      "recordBefore": [
+        0,
+        0
+      ],
+      "recordAfter": [
+        1,
+        1
+      ],
+      "muted": 1324,
+      "foreground": 0
+    }
+  ]
+}
