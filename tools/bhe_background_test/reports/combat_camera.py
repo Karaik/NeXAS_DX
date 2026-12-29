@@ -6,6 +6,7 @@ import sys
 import bhe_runtime_session as session
 from bhe_background_test import survival
 from bhe_background_test.plans.camera import MASKS, checked_plan
+from bhe_background_test.reports.camera_geometry import summarize
 from bhe_background_test.stage import read, require
 
 
@@ -83,7 +84,7 @@ def observation(plan, events):
                 observed=len(rows), ordinary=len(ordinary),
                 targets=sorted({s['target'] for s in ordinary}),
                 scales=sorted({s['axes'][0] for s in ordinary}),
-                peakHeight=max(s['height'] for s in ordinary))
+                peakHeight=max(s['height'] for s in ordinary), geometry=summarize(ordinary))
 
 
 def report(case):

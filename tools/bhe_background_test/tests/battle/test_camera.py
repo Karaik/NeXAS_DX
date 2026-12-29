@@ -62,12 +62,24 @@ assert.equal(cameraNativeTarget(800),192);
         with self.assertRaises(ValueError):
             mask([38, 38, 38, 42])
 
+    def test_square_culling_box_is_not_the_screen_and_only_a_real_vertical_shift_counts(self):
+        from bhe_background_test.reports.camera_geometry import summarize
+        sample = dict(x=400, y=320, height=660, tick=150, target=256, axes=[256, 256, 0, -500],
+                      viewport=[0, -590, 800, 210], limits=[16, 1800])
+        unchanged = dict(sample, height=400, viewport=[0, -84, 800, 716], tick=149)
+        report = summarize([unchanged, sample])
+        self.assertEqual((2, 1, 1, 1), tuple(report[k] for k in ('highSamples', 'highInside', 'adjusted', 'recovered')))
+        self.assertEqual(150, report['example']['screenY'])
+        self.assertEqual(-356, report['example']['uncorrectedY'])
+        self.assertEqual([dict(scale=256, width=800, samples=2)], report['settled'])
+
     def test_reopening_must_not_repair_a_persisted_option(self):
         plan = make_plan(stage.DEFAULT_SPEC, 1, 0, 180, 'restart')
         flags = [42] * 4
         state = dict(live=flags, saved=flags, coins=200, paid=[38] * 4, earlyExit=38)
         sample = dict(type='camera_sample', tick=200, distance=-1, target=256, temporary=0,
-                      outer=4, mode=6, flags=flags, height=0, axes=[256, 256, 0, 0])
+                      outer=4, mode=6, flags=flags, height=0, axes=[256, 256, 0, 0],
+                      x=400, y=300, viewport=[0, -100, 800, 700], limits=[0, 1800])
         events = [dict(type='camera_open', mode='restart', before=state), dict(type='camera_close', after=state),
                   *[dict(sample, tick=200+i*8) for i in range(8)],
                   dict(type='background_stage_result', result=dict(row=100, firstCounter=181, lastCounter=361))]

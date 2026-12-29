@@ -72,12 +72,25 @@ def wait_for_gpu(stop, publish):
     between encodes. The normal preflight and all runtime limits still apply.
     """
     start = time.monotonic()
-    count = ready = 0
+    count = ready = retries = 0
     while True:
         if stop.exists():
             raise InterruptedError("STOP requested before GPU preflight")
-        gpu, encoder, free = _nvidia_load()
         count += 1
+        try:
+            gpu, encoder, free = _nvidia_load()
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
+            # A stalled telemetry query is not evidence that the hardware is
+            # idle. Restart the quiet window and never reuse a stale reading.
+            ready = 0
+            retries += 1
+            publish(dict(count=count, consecutive=0, probeError=type(error).__name__, retries=retries,
+                         elapsedSeconds=round(time.monotonic() - start, 2)))
+            if retries >= 3:
+                raise
+            time.sleep(5)
+            continue
+        retries = 0
         # A pause between GPU jobs can coincide with a CPU-heavy preparation
         # step. Leave headroom below the desktop alarm before creating a game.
         cpu = _system_cpu()

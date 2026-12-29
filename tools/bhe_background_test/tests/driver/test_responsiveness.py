@@ -36,6 +36,25 @@ class GpuAdmissionTests(unittest.TestCase):
         self.assertEqual((6, 3, 80), (result['count'], result['consecutive'], result['systemCpu']))
         self.assertEqual([1, 2, 1, 2, 3], [sample['consecutive'] for sample in samples])
 
+    def test_timed_out_query_never_counts_as_idle_and_restarts_the_window(self):
+        from bhe_background_test.host import responsiveness as monitor
+        quiet = (25, 1, 4150)
+        sequence = [quiet, quiet, subprocess.TimeoutExpired("probe", 10), quiet, quiet, quiet]
+        samples = []
+        with (patch.object(monitor, '_nvidia_load', side_effect=sequence),
+              patch.object(monitor, '_system_cpu', return_value=34), patch.object(time, 'sleep')):
+            result = monitor.wait_for_gpu(Path(__file__).with_name('absent-stop'), samples.append)
+        self.assertEqual((6, 3), (result['count'], result['consecutive']))
+        self.assertEqual('TimeoutExpired', samples[2]['probeError'])
+        self.assertEqual([1, 2, 0, 1, 2, 3], [sample['consecutive'] for sample in samples])
+
+    def test_repeated_probe_failure_does_not_authorize_process_creation(self):
+        from bhe_background_test.host import responsiveness as monitor
+        with (patch.object(monitor, '_nvidia_load', side_effect=subprocess.TimeoutExpired("probe", 10)) as probe,
+              patch.object(time, 'sleep'), self.assertRaises(subprocess.TimeoutExpired)):
+            monitor.wait_for_gpu(Path(__file__).with_name('absent-stop'), lambda sample: None)
+        self.assertEqual(3, probe.call_count)
+
     def test_stop_precedes_any_query(self):
         from bhe_background_test.host import responsiveness as monitor
         with patch.object(monitor, '_nvidia_load') as probe, self.assertRaises(InterruptedError):
