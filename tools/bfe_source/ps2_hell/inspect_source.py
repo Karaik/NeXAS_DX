@@ -13,7 +13,7 @@ import sys
 SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE))
 from prepare import DISC, Disc, cstring, require
-from bfe_hell_map import ARENAS, _hell_rows, _reader, terrain
+from ps2_hell.arenas import ARENAS, _hell_rows, _reader, terrain
 
 BIAS = 0xff000
 DISPATCH = 0x3b7368

@@ -14,8 +14,8 @@ from pathlib import Path
 import tempfile
 
 from prepare import DISC, ROOT, Disc, digest, json_bytes, require
-from trio_actions_io import KIT, codec_libraries, sources, tooru_config
-from neko_sprite import ROSTER
+from pilots.trio.codecs import KIT, codec_libraries, sources, tooru_config
+from pilots.neko.sprites import ROSTER
 
 CACHE = ROOT / "target/bfe-neko-input"
 MODEL = ROOT / "target/bfe-tmp/art/scale2.0x_model.json"
@@ -72,12 +72,28 @@ def source_digest(files):
     stamp.update(config.relative_to(KIT.parent).as_posix().encode("utf-8") + b"\0")
     for path in (config, *files):
         require(path.is_file(), f"Missing PS2 conversion input {path}")
-        stamp.update(path.name.encode("utf-8") + b"\0")
+        source = Path(__file__).parent
+        name = path.relative_to(source).as_posix() if path.is_relative_to(source) else path.name
+        stamp.update(name.encode("utf-8") + b"\0")
         data = path.read_bytes()
         if path.suffix in (".py", ".java"):
             data = data.replace(b"\r\n", b"\n")
         stamp.update(sha256(data).digest())
     return stamp.hexdigest()
+
+
+def conversion_sources(source):
+    """Only production dependencies participate in the final pilot cache.
+
+    A test edit must not cause another round of PS2 image and audio conversion.
+    Include both package initializers and the shared trio converter modules.
+    """
+    yield from (source / n for n in ("prepare.py", "prepare_art.py", "upscale_meka.py", "neko_bundle.py",
+                                    "pilots/__init__.py"))
+    for package in ("neko", "trio"):
+        for path in sorted((source / "pilots" / package).glob("*.py")):
+            if not path.name.startswith(("test_", "verify_")):
+                yield path
 
 
 def inputs(iso, tooru, eight, weights):
@@ -94,10 +110,9 @@ def inputs(iso, tooru, eight, weights):
         paths[name] = eight / name
     files = list(paths.values()) + [weights, ROOT / "src/main/resources/game/bsdx/spm/kou.spm",
                                    KIT / "harness/PortTool.java"]
-    for folder, patterns in [(Path(__file__).parent, ("neko_*.py", "trio_*.py", "prepare*.py", "upscale_meka.py")),
-                             (KIT, ("bfe*.py", "bfe_waz_fields.json"))]:
-        for pattern in patterns:
-            files.extend(sorted(folder.glob(pattern)))
+    files.extend(conversion_sources(Path(__file__).parent))
+    for pattern in ("bfe*.py", "bfe_waz_fields.json"):
+        files.extend(sorted(KIT.glob(pattern)))
     for folder in (tooru, eight):
         files.extend(sorted(p for p in folder.glob("*.ogg") if p.name.upper().startswith(
             ("BFE_", "BFE3_", "BFE4_", "BFE5_"))))
@@ -135,9 +150,9 @@ def pack_inputs(scratch, folder):
 
 
 def convert(iso, tooru, eight, weights, scratch):
-    import neko_actions
-    import neko_media
-    import neko_sprite
+    from pilots.neko import actions as neko_actions
+    from pilots.neko import media as neko_media
+    from pilots.neko import sprites as neko_sprite
 
     stage = scratch / "prepared"
     sprites = scratch / "sprites"

@@ -1,6 +1,18 @@
 # BALDR FORCE EXE 原始输入和格式对照
 
-在仓库根目录运行。需要 Python 3.10 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
+在仓库根目录运行。整条流水线仍用 `./tools/Invoke-ModPipeline.ps1`。准备单个批次的素材时，用 [run.py](run.py) 选择批次和步骤。输入 `python -B tools/bfe_source/run.py --help` 可以查看可用的分组。
+
+| 任务 | 代码位置 |
+| --- | --- |
+| 读盘、资源清单与透 | [prepare.py](prepare.py)、[prepare_dx.py](prepare_dx.py) |
+| 三人组、公共转换函数与编解码器桥接 | [pilots/trio](pilots/trio) |
+| 第二组三人 | [pilots/second](pilots/second) |
+| 两台利维坦、吸引判定与终结技 | [pilots/leviathan](pilots/leviathan)、[八机整合入口](leviathan_boss.py) |
+| 特典四人、动作与模型 | [pilots/neko](pilots/neko)、[缓存与整合入口](neko_bundle.py) |
+| 台词与语音资料 | [dialogue](dialogue) |
+| 地狱场地、编队与行动参数 | [ps2_hell](ps2_hell) |
+
+需要 Python 3.10 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
 
 ```powershell
 python -B tools/bfe_source/test_prepare.py
@@ -51,7 +63,7 @@ tools/Invoke-BheChecks.ps1 -Test "BfeRoundTripTest,BfeMediaTest,BfeEngineTest"
 
 ```powershell
 python -B tools/bfe_source/prepare_art.py --publish
-python -B tools/bfe_source/story_voice.py --install
+python -B tools/bfe_source/run.py dialogue voices --install
 ```
 
 选择页用 `BALD_HKK.PSS` 第 898 帧的半身图 `TOORU_STAND.png`。人物介绍随后写出相馬透的名字。剧情事件 `VISUAL_119.BMP` 中刘海遮眼的侧身图保留为备选。机体用 `MEKACG001.BMP` 中的俯冲姿势，沿轮廓分出 594×410 的透明源图。首次制作高清机体图还需要 NumPy、SciPy 和 PyTorch，使用 [waifu2x 插画模型](https://github.com/nagadomi/waifu2x/tree/master/models/upconv_7/art) 在 CPU 上放大两倍。
@@ -68,7 +80,7 @@ python -B tools/bfe_source/upscale_meka.py --publish
 | `C_Tooru.spm` | PS2 `MEKAPNL.GRP` 首格，制作两帧小机体。 |
 | `G_Tooru.spm`、`M_Tooru.spm` | 从同一半身图裁出大小眼部头像和暗色脸图，复用 DX 甲的页和裁切矩形。 |
 
-原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，4 条供第 41 组选机、初始器、锁定和增援使用，另有 4 条只在第 50 组登记。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/story_voice_report.py <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
+原盘语音筛选用脚本中的说话人、语音号和原文关联。12 条剧情候选中，4 条供第 41 组选机、初始器、锁定和增援使用，另有 4 条只在第 50 组登记。试听页在 `target/bfe-tmp/story/listen.html`。用 `python -B tools/bfe_source/run.py dialogue coverage <case>/events.jsonl` 核对运行记录。原版选机与实战登场共用第 6 行的第 0 槽，两处可出现同一句。
 
 ## 透以后的十二台机体
 
@@ -89,11 +101,11 @@ python -B tools/bfe_source/upscale_meka.py --publish
 
 Eight 调用 [leviathan_boss.py](leviathan_boss.py)，从原盘裁片生成 216 × 222 的战斗图，主体为 144 × 144。全图、碰撞框和射击原点统一按 3/4 缩放。旧 3/8 图集不用于二次放大。超过 1024 像素宽的纹理沿实际列边界拆分。基础耐久 820 / 850，常驻装甲参数为 18。普通近战、FC 直接攻击、普通弹和线状攻击分别按旧版的 1.65、1.50、1.80、1.65 倍调整。地狱模式会另设开场耐久。
 
-在此基础上，[leviathan_actions_fc.py](leviathan_actions_fc.py) 独立检查两台机的 FC 资源引用。「安らぎの歌」「輪廻」只放大专用弹体的伤害与下限，各为上一版的 10 倍。「永遠の世界」的吸引区独立于中心判定，外圈不扣血。终击使用 DX 的当前耐久比例伤害，保留无敌、脚本保护和原生受击流程。
+在此基础上，[pilots/leviathan/finishers.py](pilots/leviathan/finishers.py) 独立检查两台机的 FC 资源引用。「安らぎの歌」「輪廻」只放大专用弹体的伤害与下限，各为上一版的 10 倍。「永遠の世界」的吸引区独立于中心判定，外圈不扣血。终击使用 DX 的当前耐久比例伤害，保留无敌、脚本保护和原生受击流程。
 
 ### 地狱场地与配乐
 
-Neko 调用 [bfe_hell_map.py](bfe_hell_map.py) 从同一份 PS2 光盘读取地狱表、场景和声音。第 35 关是透、憐和雪希的原关。本包第 250 关只移植场地与配乐。另选 13、17、29、30 四张场地，原盘 35 关实际用到的十首配乐全部进入 DX 曲目表。使用原盘缩略图，无原生战斗雷达时保持空缺。[场地合层、曲号、首播与循环点、验证命令](../../docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md)
+Neko 调用 [ps2_hell/arenas.py](ps2_hell/arenas.py) 从同一份 PS2 光盘读取地狱表、场景和声音。PS2 的 13、17、29、30、35 关分别放在 213、217、229、230、235。原盘 35 关用到的十首配乐全部进入 DX 曲目表。[原盘检查器](ps2_hell/inspect_source.py)对照派发表、机体编号、耐久参数和地图出生点。复刻阵容及替代关系见[逐关图鉴](../../docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md#bfe-地图与音乐)。使用原盘缩略图，无原生战斗雷达时保持空缺。[场地合层、曲号、首播与循环点、验证命令](../../docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md)
 
 ### PS2 特典四人
 
@@ -101,7 +113,7 @@ Neko 调用 [neko_bundle.py](neko_bundle.py)，从 SLPM-65904 原盘取得四份
 
 `target/bfe-neko-input/inputs.json` 记录原盘信息、输入指纹和缓存清单。命中时仍逐项核对文件，内容有变化时保留现场并报错。缓存同时校验实际读取的八个光盘资源包、模型、脚本、工具版本、编译后的编解码器与依赖。需要重算时运行 `./tools/Invoke-ModPipeline.ps1 -From Neko -RebuildAssets`。原盘、外部转换工具和持久素材只读。临时解码目录、未压缩帧和中间 JSON 只在转换时存在。
 
-[四人专长表](neko_roles.py)按装备编号指定耗热比例、独立命中伤害与起收招。进藤强化突进，清香偏向卫星射击，ひよりん偏向连击与支援机，ファウ偏向控制后追击。调整时保留发弹、命中、循环及落地事件的时序，不把同一发公用弹的伤害按机体改写。四人的固定等级说明由转换器在生成目录中修正。累计 05 阶段再按[武装对照表](../../src/main/resources/stage/weapon-guide.tsv)补齐 BHE 与蒼的菜单说明、标明派生招并修正透的固定等级提示。
+[四人专长表](pilots/neko/roles.py)按装备编号指定耗热比例、独立命中伤害与起收招。进藤强化突进，清香偏向卫星射击，ひよりん偏向连击与支援机，ファウ偏向控制后追击。调整时保留发弹、命中、循环及落地事件的时序，不把同一发公用弹的伤害按机体改写。四人的固定等级说明由转换器在生成目录中修正。累计 05 阶段再按[武装对照表](../../src/main/resources/stage/weapon-guide.tsv)补齐 BHE 与蒼的菜单说明、标明派生招并修正透的固定等级提示。
 
 ### ゲンハ的 v2.0.0 供体
 
@@ -129,13 +141,13 @@ python -B tools/bfe_source/prepare_genha.py --check
 已有完整素材时跳过这一步。下列三个 `*_sprite.py` 不带参数时生成图集，增加 `--check` 可在仓库临时目录重建并对照。媒体与剧情短句的 `--publish` 仅新增缺失文件，`--check` 只读核对。
 
 ```powershell
-python -B tools/bfe_source/trio_sprite.py
-python -B tools/bfe_source/trio_media.py --publish
-python -B tools/bfe_source/second_sprite.py
-python -B tools/bfe_source/second_media.py --publish
-python -B tools/bfe_source/leviathan_sprite.py
-python -B tools/bfe_source/leviathan_media.py --publish
-python -B tools/bfe_source/renn_story.py --publish
+python -B tools/bfe_source/run.py trio sprites
+python -B tools/bfe_source/run.py trio media --publish
+python -B tools/bfe_source/run.py second sprites
+python -B tools/bfe_source/run.py second media --publish
+python -B tools/bfe_source/run.py leviathan sprites
+python -B tools/bfe_source/run.py leviathan media --publish
+python -B tools/bfe_source/run.py dialogue ren --publish
 ```
 
 憐的原生战斗语音表没有普通攻击喊声。DX 的 `COMBOEND` 是固定下标，预览「永遠の世界」收招后仍会查第 10 行第 3 档。三个情绪栏都要有 4 档，交替使用她自己的剧情应答 108472、109682。109196 用于锁定，108491 用于回避。说话人的锚点是 `REN01A.BIN` 第 108230 号语音中的自我介绍。原 FC 和普通招式的直接语音事件不变。
@@ -144,14 +156,14 @@ python -B tools/bfe_source/renn_story.py --publish
 
 已有本机动作和媒体输入时，直接运行 `./tools/Invoke-ModPipeline.ps1` 即可在一次 Maven 调用内完成所有角色。修改单个角色或从中间批次继续时，参见[运行范围与单资源试改](../bfe_delivery/README.md#选择运行范围)。
 
-从空 `target` 开始时，先备好上文所述的透资源与本地游戏输入。源码及依赖缓存由仓库脚本管理。下列每一批均从上一批已发布的回执读取确切路径。首次转换或修改动作时执行对应的 `*_actions.py`，它会更新该批的动作目录。增加 `--preview` 只输出到 `target`。
+从空 `target` 开始时，先备好上文所述的透资源与本地游戏输入。源码及依赖缓存由仓库脚本管理。下列每一批均从上一批已发布的回执读取确切路径。首次转换或修改动作时执行 `run.py <批次> actions`，它会更新该批的动作目录。增加 `--preview` 只输出到 `target`。
 
 ```powershell
 python -B tools/bfe_delivery/prepare_named.py --standalone
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeByBheRunner#testRunBfeByBhe'
-python -B tools/bfe_source/trio_actions.py
+python -B tools/bfe_source/run.py trio actions
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildBfeTrio'
-python -B tools/bfe_source/second_actions.py
+python -B tools/bfe_source/run.py second actions
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildSecond'
 # Eight 自动重建两台利维坦，Neko 使用前一批的实际索引。
 ./tools/Invoke-BheChecks.ps1 -Test 'TestBfeTrioRunner#testBuildEight'

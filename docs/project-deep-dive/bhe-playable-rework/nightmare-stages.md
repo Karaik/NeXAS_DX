@@ -258,4 +258,4 @@
 
 ## 资料来源
 
-[156 关工程](../../../src/main/resources/stage/nightmare.json) · [BHE 重点关配置](../../../src/main/resources/stage/bhe-mirrors.json) · [DX 三场噩梦的改动](../../../src/main/java/com/giga/nexas/stage/campaign/dx/DxNightmares.java) · [地区名称](../../../src/main/resources/stage/maps.tsv) · [BHE 曲目登记](../../../tools/bfe_delivery/nightmare_assets.py) · [PS2 地图和曲目表](../../../tools/bfe_source/bfe_hell_map.py)
+[156 关工程](../../../src/main/resources/stage/nightmare.json) · [BHE 重点关配置](../../../src/main/resources/stage/bhe-mirrors.json) · [DX 三场噩梦的改动](../../../src/main/java/com/giga/nexas/stage/campaign/dx/DxNightmares.java) · [地区名称](../../../src/main/resources/stage/maps.tsv) · [BHE 曲目登记](../../../tools/bfe_delivery/nightmare_assets.py) · [PS2 地图和曲目表](../../../tools/bfe_source/ps2_hell/arenas.py)

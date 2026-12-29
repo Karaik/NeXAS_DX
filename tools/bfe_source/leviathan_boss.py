@@ -10,15 +10,15 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from leviathan_actions import LeviathanActions, overlay, stages
-from leviathan_actions_fc import center_finish, pull_field, pull_pages, tenfold_projectiles
-from leviathan_sprite import MAIN, full_resolution, player_sprite
+from pilots.leviathan.actions import LeviathanActions, overlay, stages
+from pilots.leviathan.finishers import center_finish, pull_field, pull_pages, tenfold_projectiles
+from pilots.leviathan.sprites import MAIN, full_resolution, player_sprite
 from prepare import DISC, MEDIA, ROOT, json_bytes, require
-from second_sprite import check_events, verify_visible
-from trio_actions import references
-from trio_actions_io import Codecs, KIT, read_json
-from trio_actions_tuning import damage_list, hits
-from trio_sprite import SKILL, convert_mech, read_form, save_spm, staged_sprites
+from pilots.second.sprites import check_events, verify_visible
+from pilots.trio.actions import references
+from pilots.trio.codecs import Codecs, KIT, read_json
+from pilots.trio.tuning import damage_list, hits
+from pilots.trio.sprites import SKILL, convert_mech, read_form, save_spm, staged_sprites
 
 
 def scale(values):

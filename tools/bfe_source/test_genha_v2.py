@@ -6,7 +6,7 @@ import unittest
 
 from prepare import ROOT
 from prepare_genha import DEST, SOURCE, prepare
-from trio_actions_io import Codecs, read_json
+from pilots.trio.codecs import Codecs, read_json
 
 
 FILES = {2: "Tama02.waz", 4: "Tama04.waz", 6: "Laser.waz"}

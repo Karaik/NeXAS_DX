@@ -1,6 +1,6 @@
 # NIGHTMARE 的 BFE 地狱场地与配乐
 
-[关卡图鉴](nightmare-stages.md#bfe-地图与音乐) · [DX 关卡工程](../../../src/main/resources/stage/nightmare.json) · [光盘读取与转换](../../../tools/bfe_source/bfe_hell_map.py) · [封包检查](../../../tools/bfe_delivery/nightmare_assets.py)
+[关卡图鉴](nightmare-stages.md#bfe-地图与音乐) · [DX 关卡工程](../../../src/main/resources/stage/nightmare.json) · [光盘读取与转换](../../../tools/bfe_source/ps2_hell/arenas.py) · [封包检查](../../../tools/bfe_delivery/nightmare_assets.py)
 
 ## 第 250 关取自哪一关
 
@@ -53,7 +53,7 @@ DX 第 250 关沿用这张地图、原曲和玩家开场位置 `(1552, 1232)`。
 
 ## 离线复核
 
-在仓库根目录运行[专项测试](../../../tools/bfe_source/test_bfe_hell_map.py)。完整复核需要本地原盘、Python、Pillow、NumPy 和带 libvorbis 的 FFmpeg。光盘路径由 [prepare.py](../../../tools/bfe_source/prepare.py) 的 `DISC` 指定。
+在仓库根目录运行[专项测试](../../../tools/bfe_source/ps2_hell/test_arenas.py)。完整复核需要本地原盘、Python、Pillow、NumPy 和带 libvorbis 的 FFmpeg。光盘路径由 [prepare.py](../../../tools/bfe_source/prepare.py) 的 `DISC` 指定。
 
 ```powershell
 python -B -m unittest discover -s tools/bfe_source -p test_bfe_hell_map.py -v

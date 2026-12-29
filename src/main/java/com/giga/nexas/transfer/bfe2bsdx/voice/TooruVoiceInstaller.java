@@ -30,7 +30,7 @@ public final class TooruVoiceInstaller {
     private static final List<Integer> ATTACK = List.of(0, 1, 2, 3);
     private static final List<Integer> COUNTER = List.of(6, 7);
     private static final List<Integer> SUPER = List.of(8, 9);
-    // 20 选机、21 初始化器、22 锁定、23 增援。提取方法见 tools/bfe_source/story_voice.py。
+    // 20 选机、21 初始化器、22 锁定、23 增援。提取方法见 tools/bfe_source/run.py dialogue voices。
     private static final List<String> STORY = List.of("500008", "604020", "633004", "743018");
     private static final List<String> STORY_RESERVE = List.of("630062", "538030", "646022", "674000");
 

@@ -69,7 +69,7 @@ def verify_campaign(patch, exe):
     from nightmare_survival import check_spawn
     from hell import map_rows
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
-    from bfe_hell_map import MAPS, BGM_ROWS
+    from ps2_hell.arenas import MAPS, BGM_ROWS
     # Only the single shared Meteor Arrow atlas name changes. Do not
     # reject unrelated, historically unused SPM image references.
     source_spm = (STOCK.parent / 'spm/sora_black.spm').read_bytes()
@@ -115,7 +115,7 @@ def build(media, out):
     from nightmare_survival import check_spawn
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
     from prepare import DISC
-    from bfe_hell_map import collect, BGM_ROWS, MAPS
+    from ps2_hell.arenas import collect, BGM_ROWS, MAPS
     assets = soundtrack(media)
     ps2 = collect(DISC)
     for name in MAPS:
