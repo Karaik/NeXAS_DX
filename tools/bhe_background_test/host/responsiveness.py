@@ -59,6 +59,11 @@ def _nvidia_load():
     return gpu, encoder, available
 
 
+def _system_cpu():
+    import psutil
+    return psutil.cpu_percent(interval=0.75)
+
+
 def wait_for_gpu(stop, publish):
     """Wait before process creation during a concurrent video render.
 
@@ -73,8 +78,11 @@ def wait_for_gpu(stop, publish):
             raise InterruptedError("STOP requested before GPU preflight")
         gpu, encoder, free = _nvidia_load()
         count += 1
-        ready = ready + 1 if gpu <= 65 and encoder <= 30 and free >= 3072 else 0
-        sample = dict(gpu=gpu, encoder=encoder, freeMiB=free, count=count, consecutive=ready,
+        # A pause between GPU jobs can coincide with a CPU-heavy preparation
+        # step. Leave headroom below the desktop alarm before creating a game.
+        cpu = _system_cpu()
+        ready = ready + 1 if gpu <= 65 and encoder <= 30 and free >= 3072 and cpu <= 80 else 0
+        sample = dict(gpu=gpu, encoder=encoder, freeMiB=free, systemCpu=cpu, count=count, consecutive=ready,
                       elapsedSeconds=round(time.monotonic() - start, 2))
         if count == 1 or ready or count % 6 == 0:
             publish(sample)

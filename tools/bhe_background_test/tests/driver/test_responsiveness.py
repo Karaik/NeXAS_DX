@@ -20,10 +20,21 @@ class GpuAdmissionTests(unittest.TestCase):
         quiet = (40, 3, 4100)
         sequence = [quiet, (50, 92, 4200), quiet, (50, 2, 2000), quiet, quiet, quiet]
         samples = []
-        with patch.object(monitor, '_nvidia_load', side_effect=sequence), patch.object(time, 'sleep'):
+        with (patch.object(monitor, '_nvidia_load', side_effect=sequence),
+              patch.object(monitor, '_system_cpu', return_value=33), patch.object(time, 'sleep')):
             result = monitor.wait_for_gpu(Path(__file__).with_name('absent-stop'), samples.append)
         self.assertEqual((7, 3), (result['count'], result['consecutive']))
         self.assertEqual(result, samples[-1])
+
+    def test_cpu_load_can_outlast_the_gpu_job(self):
+        from bhe_background_test.host import responsiveness as monitor
+        samples = []
+        with (patch.object(monitor, '_nvidia_load', return_value=(8, 0, 3600)),
+              patch.object(monitor, '_system_cpu', side_effect=[60, 79, 97, 52, 63, 80]),
+              patch.object(time, 'sleep')):
+            result = monitor.wait_for_gpu(Path(__file__).with_name('absent-stop'), samples.append)
+        self.assertEqual((6, 3, 80), (result['count'], result['consecutive'], result['systemCpu']))
+        self.assertEqual([1, 2, 1, 2, 3], [sample['consecutive'] for sample in samples])
 
     def test_stop_precedes_any_query(self):
         from bhe_background_test.host import responsiveness as monitor

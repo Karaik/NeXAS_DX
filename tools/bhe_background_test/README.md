@@ -1,6 +1,6 @@
 # BSDX后台静音测试
 
-后台验收需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。游戏局部静音，输入限于测试进程，读写副本和校验哈希限速。关卡、预览、生存、训练和回放共享桌面保护，不设置 GPU 上限。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
+后台验收需要 Windows、Frida 和 `psutil`。启动前会先测桌面响应，再将挂起的测试进程放进独立 Windows 作业对象，核实 CPU 硬上限为整机的 4%，优先级低于正常。游戏局部静音，输入限于测试进程，读写副本和校验哈希限速。关卡、预览、生存、训练和回放共享桌面保护，不设置 GPU 上限。NVIDIA 主机同时在处理其他工作时，可用 `$env:NEXAS_TEST_GPU_IDLE='1'` 在启动前等待 CPU、显卡和编码器负载连续三次达标。详见[退出与输入副本清理](../../docs/project-deep-dive/bhe-playable-rework/runtime-harness.md#退出与输入副本清理)。
 
 ## 代码入口
 
