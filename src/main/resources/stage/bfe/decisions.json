@@ -1,0 +1,404 @@
+[
+  {
+    "sourceId": 0,
+    "code": "TOORU",
+    "actorId": 114,
+    "sourceSha256": "137f8a4333e194629ccb66273ceb17807fab0a17307f585e201b06419d6b248a",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 999, "near": 0, "far": 100, "chance": 999, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 0, "time": 50, "attackRate": 200, "near": 200, "far": 9999, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 45, "time": 200, "attackRate": 200, "near": 300, "far": 9999, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 200, "near": 600, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 75, "time": 50, "attackRate": 300, "near": 200, "far": 500, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 200, "attackRate": 50, "near": 0, "far": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 10, "attackRate": 100, "near": 100, "far": 200, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 5, "attackRate": 0, "near": 100, "far": 250, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 135, "time": 50, "attackRate": 0, "near": 0, "far": 400, "chance": 999, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 200, "attackRate": 100, "near": 200, "far": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 15, "attackRate": 50, "near": 150, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 135, "time": 5, "attackRate": 0, "near": 200, "far": 9999, "chance": 50, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 180, "time": 15, "attackRate": 0, "near": 0, "far": 50, "chance": 500, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [2], "near": 0, "far": 50, "low": -16, "high": 16, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [5], "near": 0, "far": 60, "low": -32, "high": 32, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [8], "near": 0, "far": 60, "low": 0, "high": 128, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [11], "near": 0, "far": 60, "low": 0, "high": 256, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [14], "near": 0, "far": 60, "low": -64, "high": 32, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [17], "near": 0, "far": 60, "low": -64, "high": 32, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [20], "near": 0, "far": 75, "low": 16, "high": 64, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [23], "near": 50, "far": 200, "low": 0, "high": 32, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [26], "near": 75, "far": 200, "low": -999, "high": -32, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [29], "near": 100, "far": 200, "low": -64, "high": 16, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [29], "near": 50, "far": 200, "low": -80, "high": -16, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [32], "near": 75, "far": 300, "low": -16, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [35], "near": 100, "far": 300, "low": 128, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [38], "near": 0, "far": 50, "low": 160, "high": 384, "chance": 350, "bonus": 0, "level": 0},
+      {"skills": [41], "near": 0, "far": 50, "low": -999, "high": -64, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [44], "near": 0, "far": 100, "low": 0, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [47], "near": 0, "far": 100, "low": 0, "high": 64, "chance": 250, "bonus": 0, "level": 0},
+      {"skills": [50], "near": 75, "far": 250, "low": -16, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [53], "near": 0, "far": 75, "low": 0, "high": 64, "chance": 250, "bonus": 0, "level": 0},
+      {"skills": [56], "near": 75, "far": 150, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [59], "near": 0, "far": 100, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [62], "near": 75, "far": 100, "low": -128, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [65], "near": 75, "far": 125, "low": 16, "high": 128, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [68], "near": 50, "far": 75, "low": 0, "high": 320, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [71], "near": 75, "far": 150, "low": -32, "high": 32, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [74], "near": 75, "far": 100, "low": -32, "high": 32, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [77], "near": 75, "far": 100, "low": 0, "high": 32, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [80], "near": 150, "far": 200, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [83], "near": 100, "far": 150, "low": -64, "high": 64, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [86], "near": 50, "far": 75, "low": 0, "high": 128, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [89], "near": 0, "far": 75, "low": -256, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [92], "near": 100, "far": 150, "low": 0, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [95], "near": 75, "far": 150, "low": -64, "high": 80, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [98], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [101], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [104], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [107], "near": 200, "far": 400, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [110], "near": 100, "far": 400, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [113], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [116], "near": 200, "far": 1000, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [119], "near": 250, "far": 1000, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [122], "near": 200, "far": 1000, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [125], "near": 150, "far": 1000, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [128], "near": 400, "far": 600, "low": -999, "high": 256, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [131], "near": 400, "far": 9999, "low": -999, "high": 256, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [134], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [137], "near": 300, "far": 500, "low": -999, "high": 128, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [140], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [140], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [143], "near": 0, "far": 60, "low": 160, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [146], "near": 0, "far": 75, "low": 160, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [149], "near": 75, "far": 300, "low": 64, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [152], "near": 300, "far": 600, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [155], "near": 200, "far": 400, "low": -32, "high": 32, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [158], "near": 200, "far": 500, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [161], "near": 200, "far": 500, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [164], "near": 0, "far": 600, "low": -999, "high": 9999, "chance": 75, "bonus": 0, "level": 0},
+      {"skills": [167], "near": 150, "far": 300, "low": -256, "high": 16, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [170], "near": 300, "far": 9999, "low": -999, "high": 256, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [173], "near": 0, "far": 9999, "low": -999, "high": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [176], "near": 150, "far": 300, "low": -32, "high": 32, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [179], "near": 300, "far": 600, "low": -32, "high": 32, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [182], "near": 100, "far": 300, "low": -128, "high": 256, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [185], "near": 100, "far": 9999, "low": 128, "high": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [188], "near": 50, "far": 100, "low": -48, "high": 32, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [192], "near": 50, "far": 75, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [193], "near": 0, "far": 60, "low": -32, "high": 16, "chance": 250, "bonus": 0, "level": 0},
+      {"skills": [194], "near": 50, "far": 150, "low": -32, "high": 32, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [195], "near": 50, "far": 75, "low": -16, "high": 48, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [196], "near": 100, "far": 200, "low": -192, "high": -64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [197], "near": 0, "far": 50, "low": 128, "high": 256, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [198], "near": 50, "far": 100, "low": -32, "high": 128, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [199], "near": 100, "far": 300, "low": -32, "high": 32, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [200], "near": 75, "far": 125, "low": 16, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [201], "near": 50, "far": 75, "low": -32, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [202], "near": 75, "far": 150, "low": 0, "high": 64, "chance": 150, "bonus": 0, "level": 0},
+      {"skills": [203], "near": 100, "far": 200, "low": -32, "high": 32, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [204], "near": 200, "far": 600, "low": -64, "high": 64, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [205], "near": 75, "far": 9999, "low": -64, "high": 64, "chance": 25, "bonus": 0, "level": 0},
+      {"skills": [206], "near": 200, "far": 400, "low": -64, "high": 64, "chance": 75, "bonus": 0, "level": 0},
+      {"skills": [207], "near": 0, "far": 50, "low": 192, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [208], "near": 0, "far": 60, "low": 160, "high": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [209], "near": 200, "far": 400, "low": -256, "high": 256, "chance": 75, "bonus": 0, "level": 0},
+      {"skills": [210], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 10, "bonus": 0, "level": 0},
+      {"skills": [211], "near": 250, "far": 500, "low": 0, "high": 64, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [212], "near": 250, "far": 500, "low": 0, "high": 64, "chance": 50, "bonus": 0, "level": 0}
+    ],
+    "counters": [
+      {"type": 2, "skill": 170, "chance": 700, "bonus": 0, "level": 0},
+      {"type": 2, "skill": 173, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 1, "skill": 11, "chance": 800, "bonus": 0, "level": 0}
+    ]
+  },
+  {
+    "sourceId": 12,
+    "code": "ZAKO_S_T12",
+    "actorId": 3,
+    "sourceSha256": "fa709d57d60cee0bb374e794b850601a42428966690c7a53b3600c4ecde6ddff",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 300, "chance": 100, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 0, "time": 50, "attackRate": 200, "near": 200, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 200, "near": 300, "far": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 100, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 180, "time": 50, "attackRate": 0, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 0, "far": 50, "low": -64, "high": 64, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 80, "low": -64, "high": 64, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 80, "far": 200, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 1},
+      {"skills": [3], "near": 60, "far": 100, "low": -64, "high": 64, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 0, "far": 75, "low": -64, "high": 64, "chance": 500, "bonus": 0, "level": 1},
+      {"skills": [5], "near": 100, "far": 400, "low": -64, "high": 64, "chance": 50, "bonus": 50, "level": 0},
+      {"skills": [7], "near": 80, "far": 600, "low": -64, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 300, "far": 9999, "low": -999, "high": 999, "chance": 20, "bonus": 20, "level": 2}
+    ],
+    "counters": [
+      {"type": 2, "skill": 5, "chance": 250, "bonus": 0, "level": 2}
+    ]
+  },
+  {
+    "sourceId": 25,
+    "code": "ZAKO_S_T30",
+    "actorId": 13,
+    "sourceSha256": "55c3b70882c2030e8d5e17a79d3177b4e1329436e5f49a93e0c62ca0aa297e44",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 100, "near": 0, "far": 99999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 45, "time": 100, "attackRate": 200, "near": 300, "far": 99999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 0, "time": 30, "attackRate": 300, "near": 0, "far": 300, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 20, "attackRate": 0, "near": 200, "far": 9999, "chance": 800, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [9], "near": 200, "far": 500, "low": -99999, "high": 99999, "chance": 800, "bonus": 0, "level": 0},
+      {"skills": [10], "near": 0, "far": 300, "low": -99999, "high": 99999, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [0, 1], "near": 0, "far": 100, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 0, "far": 60, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [3], "near": 0, "far": 100, "low": 0, "high": 128, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 0, "far": 100, "low": -64, "high": 64, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [8], "near": 0, "far": 100, "low": 0, "high": 128, "chance": 500, "bonus": 0, "level": 1},
+      {"skills": [12], "near": 150, "far": 500, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 2},
+      {"skills": [13, 13, 13, 13], "near": 150, "far": 300, "low": -64, "high": 64, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [13, 13, 13, 13], "near": 200, "far": 600, "low": -999, "high": -64, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [14], "near": 200, "far": 500, "low": -99999, "high": 99999, "chance": 900, "bonus": 0, "level": 2}
+    ],
+    "counters": [
+      {"type": 2, "skill": 14, "chance": 800, "bonus": 0, "level": 2},
+      {"type": 1, "skill": 3, "chance": 500, "bonus": 0, "level": 1}
+    ]
+  },
+  {
+    "sourceId": 29,
+    "code": "ZAKO_S_T14",
+    "actorId": 120,
+    "sourceSha256": "684145bb4bc2b849ce05523dc54254be144b84f6bee781dc1922ea473e92856c",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 99999, "chance": 500, "bonus": 50, "level": 0},
+      {"type": 1, "angle": 0, "time": 50, "attackRate": 100, "near": 200, "far": 400, "chance": 500, "bonus": 50, "level": 0},
+      {"type": 2, "angle": 0, "time": 20, "attackRate": 200, "near": 200, "far": 9999, "chance": 600, "bonus": 50, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 100, "near": 0, "far": 9999, "chance": 500, "bonus": 50, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 0, "far": 150, "low": -8, "high": 8, "chance": 500, "bonus": 50, "level": 0},
+      {"skills": [1], "near": 0, "far": 150, "low": -2, "high": 2, "chance": 500, "bonus": 50, "level": 1},
+      {"skills": [2], "near": 300, "far": 600, "low": -999, "high": 999, "chance": 100, "bonus": 50, "level": 2},
+      {"skills": [3], "near": 150, "far": 400, "low": -32, "high": 32, "chance": 200, "bonus": 50, "level": 2},
+      {"skills": [4], "near": 250, "far": 450, "low": -999, "high": 64, "chance": 300, "bonus": 50, "level": 0},
+      {"skills": [6], "near": 150, "far": 400, "low": 0, "high": 64, "chance": 100, "bonus": -50, "level": 0},
+      {"skills": [7], "near": 150, "far": 400, "low": 0, "high": 64, "chance": 50, "bonus": 50, "level": 1},
+      {"skills": [8], "near": 150, "far": 800, "low": -8, "high": 8, "chance": 100, "bonus": 50, "level": 0}
+    ],
+    "counters": [
+      {"type": 2, "skill": 2, "chance": 400, "bonus": 50, "level": 2},
+      {"type": 2, "skill": 5, "chance": 300, "bonus": 0, "level": 3}
+    ]
+  },
+  {
+    "sourceId": 34,
+    "code": "ZAKO_S_T21",
+    "actorId": 11,
+    "sourceSha256": "a71d60d56e8735b972907cc681193b058217fc5b10b32578e92587ffb512e69e",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 100, "attackRate": 10, "near": 200, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 150, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 180, "time": 50, "attackRate": 500, "near": 0, "far": 200, "chance": 700, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 0, "time": 30, "attackRate": 500, "near": 0, "far": 9999, "chance": 300, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 0, "far": 175, "low": -32, "high": 64, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 125, "low": -32, "high": 256, "chance": 600, "bonus": 0, "level": 1},
+      {"skills": [2], "near": 0, "far": 125, "low": -32, "high": 256, "chance": 400, "bonus": 0, "level": 1},
+      {"skills": [3], "near": 0, "far": 100, "low": -32, "high": 64, "chance": 200, "bonus": 0, "level": 2},
+      {"skills": [4], "near": 100, "far": 150, "low": -32, "high": 64, "chance": 200, "bonus": 0, "level": 3},
+      {"skills": [4], "near": 200, "far": 9999, "low": -64, "high": 64, "chance": 50, "bonus": 0, "level": 3},
+      {"skills": [5], "near": 200, "far": 600, "low": -64, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 75, "far": 200, "low": -64, "high": 64, "chance": 100, "bonus": 0, "level": 2}
+    ],
+    "counters": [
+      {"type": 2, "skill": 6, "chance": 300, "bonus": 0, "level": 3}
+    ]
+  },
+  {
+    "sourceId": 36,
+    "code": "ZAKO_S_T15",
+    "actorId": 14,
+    "sourceSha256": "3054ec1cdd48a6ca253b68374e8c1d53a25a913680bb9a60fee6293477a0c13b",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 900, "near": 0, "far": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 20, "attackRate": 900, "near": 0, "far": 200, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 15, "time": 100, "attackRate": 100, "near": 200, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 45, "time": 100, "attackRate": 100, "near": 200, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 95, "time": 30, "attackRate": 0, "near": 0, "far": 200, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 100, "attackRate": 50, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 0, "far": 75, "low": -32, "high": 32, "chance": 900, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 75, "low": -128, "high": 32, "chance": 700, "bonus": 0, "level": 1},
+      {"skills": [2], "near": 0, "far": 75, "low": -32, "high": 32, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [3], "near": 0, "far": 100, "low": -96, "high": 32, "chance": 700, "bonus": 0, "level": 2},
+      {"skills": [4], "near": 50, "far": 200, "low": -64, "high": 64, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [7], "near": 150, "far": 1000, "low": -64, "high": 64, "chance": 100, "bonus": 0, "level": 1}
+    ],
+    "counters": [
+      {"type": 2, "skill": 5, "chance": 600, "bonus": 50, "level": 2},
+      {"type": 2, "skill": 6, "chance": 500, "bonus": 50, "level": 3}
+    ]
+  },
+  {
+    "sourceId": 73,
+    "code": "LEVIATHAN",
+    "actorId": 121,
+    "sourceSha256": "1a685a6a5b57fe64b136dfe04ca83fa7fa25b4c439094fc1e3ead4ade44bacc4",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 100, "near": 100, "far": 600, "chance": 300, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [10], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [11], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 200, "bonus": 0, "level": 1},
+      {"skills": [0], "near": 0, "far": 100, "low": 0, "high": 320, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [7], "near": 0, "far": 100, "low": -128, "high": 128, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [0], "near": 0, "far": 150, "low": -999, "high": -180, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 150, "far": 400, "low": 0, "high": 300, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 50, "far": 300, "low": -999, "high": -256, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 200, "low": -128, "high": 128, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [3], "near": 200, "far": 400, "low": -999, "high": 999, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [5], "near": 300, "far": 1000, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 100, "bonus": 50, "level": 1},
+      {"skills": [12], "near": 0, "far": 9999, "low": -80, "high": 80, "chance": 75, "bonus": 10, "level": 1},
+      {"skills": [13], "near": 100, "far": 400, "low": -160, "high": 160, "chance": 100, "bonus": 20, "level": 0},
+      {"skills": [9], "near": 100, "far": 9999, "low": -96, "high": 96, "chance": 200, "bonus": 0, "level": 2},
+      {"skills": [15], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0}
+    ],
+    "counters": [
+      {"type": 2, "skill": 10, "chance": 400, "bonus": 0, "level": 1},
+      {"type": 2, "skill": 11, "chance": 300, "bonus": 0, "level": 1},
+      {"type": 2, "skill": 4, "chance": 300, "bonus": 0, "level": 2},
+      {"type": 2, "skill": 14, "chance": 600, "bonus": 0, "level": 1}
+    ]
+  },
+  {
+    "sourceId": 74,
+    "code": "LEVIATHAN2",
+    "actorId": 122,
+    "sourceSha256": "f0811462a5bef51e216dc84ae78cffb38b16d8eafbd2baab349ffb2bb5544732",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 0, "angle": 0, "time": 50, "attackRate": 500, "near": 0, "far": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 50, "attackRate": 100, "near": 100, "far": 600, "chance": 300, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [10], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [11], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 200, "bonus": 0, "level": 1},
+      {"skills": [10], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [11], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 0, "far": 9999, "low": -300, "high": 300, "chance": 50, "bonus": 0, "level": 1},
+      {"skills": [7], "near": 0, "far": 100, "low": -128, "high": 128, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [0], "near": 0, "far": 150, "low": -999, "high": -180, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 150, "far": 400, "low": 0, "high": 300, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 50, "far": 300, "low": -999, "high": -192, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [8], "near": 0, "far": 200, "low": -128, "high": 128, "chance": 0, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 100, "bonus": 50, "level": 0},
+      {"skills": [3], "near": 200, "far": 400, "low": -999, "high": 999, "chance": 0, "bonus": 0, "level": 0},
+      {"skills": [5], "near": 300, "far": 1000, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 0, "far": 9999, "low": -999, "high": 999, "chance": 100, "bonus": 50, "level": 1},
+      {"skills": [12], "near": 0, "far": 300, "low": -256, "high": 256, "chance": 125, "bonus": 40, "level": 1},
+      {"skills": [13], "near": 0, "far": 9999, "low": -80, "high": 80, "chance": 50, "bonus": 10, "level": 1},
+      {"skills": [14], "near": 100, "far": 400, "low": -160, "high": 160, "chance": 75, "bonus": 20, "level": 0},
+      {"skills": [9], "near": 100, "far": 9999, "low": -96, "high": 96, "chance": 200, "bonus": 0, "level": 2},
+      {"skills": [15], "near": 150, "far": 1000, "low": -96, "high": 96, "chance": 150, "bonus": 50, "level": 0}
+    ],
+    "counters": [
+      {"type": 2, "skill": 10, "chance": 200, "bonus": 0, "level": 1},
+      {"type": 2, "skill": 11, "chance": 100, "bonus": 0, "level": 1},
+      {"type": 2, "skill": 4, "chance": 100, "bonus": 0, "level": 2},
+      {"type": 2, "skill": 16, "chance": 700, "bonus": 0, "level": 1}
+    ]
+  },
+  {
+    "sourceId": 78,
+    "code": "NEKO04",
+    "actorId": 124,
+    "sourceSha256": "2b94e4f37d36b2eed26d5d3e47e05df63b8a6371305e5cc25c1a732a092fcdd2",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 500, "near": 0, "far": 9999, "chance": 10, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 90, "time": 20, "attackRate": 200, "near": 200, "far": 600, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 60, "time": 15, "attackRate": 200, "near": 300, "far": 500, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 120, "time": 15, "attackRate": 200, "near": 100, "far": 300, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 30, "time": 10, "attackRate": 200, "near": 400, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 150, "time": 10, "attackRate": 200, "near": 0, "far": 200, "chance": 400, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 10, "attackRate": 200, "near": 400, "far": 9999, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 180, "time": 10, "attackRate": 200, "near": 0, "far": 300, "chance": 300, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 100, "attackRate": 50, "near": 0, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 135, "time": 30, "attackRate": 0, "near": 0, "far": 300, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 0, "time": 60, "attackRate": 100, "near": 300, "far": 9999, "chance": 200, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 100, "far": 9999, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 200, "low": -999, "high": 999, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 0, "far": 300, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [3], "near": 150, "far": 400, "low": -999, "high": 999, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 400, "far": 1000, "low": -999, "high": 999, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [5], "near": 0, "far": 200, "low": -999, "high": 999, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [5], "near": 200, "far": 9999, "low": -999, "high": 999, "chance": 50, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 100, "far": 400, "low": -16, "high": 999, "chance": 300, "bonus": 0, "level": 0}
+    ],
+    "counters": [
+      {"type": 2, "skill": 5, "chance": 600, "bonus": 0, "level": 0},
+      {"type": 1, "skill": 1, "chance": 750, "bonus": 0, "level": 0}
+    ]
+  },
+  {
+    "sourceId": 79,
+    "code": "NEKO05",
+    "actorId": 125,
+    "sourceSha256": "3183640b6b506c38e24e5a38bc24c3643cda5b220fe667dbe22f79268ee1dd82",
+    "moves": [
+      {"type": 0, "angle": 0, "time": 10, "attackRate": 900, "near": 0, "far": 9999, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 20, "attackRate": 100, "near": 500, "far": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 0, "time": 100, "attackRate": 50, "near": 0, "far": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 135, "time": 30, "attackRate": 200, "near": 0, "far": 300, "chance": 500, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 60, "time": 25, "attackRate": 100, "near": 300, "far": 9999, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 1, "angle": 90, "time": 30, "attackRate": 100, "near": 300, "far": 400, "chance": 200, "bonus": 0, "level": 0},
+      {"type": 2, "angle": 50, "time": 3, "attackRate": 0, "near": 200, "far": 400, "chance": 100, "bonus": 0, "level": 0}
+    ],
+    "attacks": [
+      {"skills": [0], "near": 0, "far": 40, "low": 0, "high": 32, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [1], "near": 0, "far": 50, "low": 0, "high": 32, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [2], "near": 0, "far": 75, "low": 0, "high": 32, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [3], "near": 0, "far": 50, "low": 0, "high": 128, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [4], "near": 0, "far": 75, "low": -32, "high": 16, "chance": 800, "bonus": 0, "level": 0},
+      {"skills": [5, 6], "near": 100, "far": 300, "low": -16, "high": 32, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 0, "far": 150, "low": 32, "high": 128, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [6], "near": 200, "far": 700, "low": 384, "high": 9999, "chance": 700, "bonus": 0, "level": 0},
+      {"skills": [7], "near": 0, "far": 100, "low": -16, "high": 16, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [8], "near": 0, "far": 75, "low": -16, "high": 32, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [9], "near": 0, "far": 100, "low": -16, "high": 32, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [10], "near": 0, "far": 75, "low": -32, "high": 16, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [11, 5], "near": 0, "far": 100, "low": -16, "high": 16, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [12], "near": 200, "far": 600, "low": -64, "high": 64, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [13], "near": 200, "far": 600, "low": -64, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [14], "near": 75, "far": 150, "low": -64, "high": 64, "chance": 400, "bonus": 0, "level": 0},
+      {"skills": [14], "near": 150, "far": 600, "low": -64, "high": 64, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [15], "near": 200, "far": 600, "low": -64, "high": 64, "chance": 200, "bonus": 0, "level": 0},
+      {"skills": [16], "near": 50, "far": 800, "low": 96, "high": 9999, "chance": 600, "bonus": 0, "level": 0},
+      {"skills": [17], "near": 0, "far": 9999, "low": -999, "high": 9999, "chance": 100, "bonus": 0, "level": 0},
+      {"skills": [18], "near": 200, "far": 1000, "low": -999, "high": 16, "chance": 300, "bonus": 0, "level": 0},
+      {"skills": [19], "near": 0, "far": 150, "low": 0, "high": 999, "chance": 500, "bonus": 0, "level": 0},
+      {"skills": [20], "near": 150, "far": 800, "low": 96, "high": 376, "chance": 800, "bonus": 0, "level": 0}
+    ],
+    "counters": [
+      {"type": 1, "skill": 6, "chance": 900, "bonus": 0, "level": 0}
+    ]
+  }
+]

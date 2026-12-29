@@ -56,6 +56,8 @@ class MapCollectionTest(unittest.TestCase):
         self.assertEqual(set(range(115, 125)), {r["dxBgm"] for r in rows})
         self.assertEqual([(0, "相馬 透", 1), (74, "リバイアサン", 1), (79, "雪希", 1)],
                          [(e["id"], e["name"], e["count"]) for e in rows[-1]["enemies"]])
+        self.assertEqual((1537, 1216), rows[-1]["player"])
+        self.assertEqual((945, 816), rows[16]["player"])
         self.assertEqual([73, 74], [e["id"] for e in rows[29]["enemies"]])
         self.assertEqual([20], [e["count"] for e in rows[0]["enemies"]])
 

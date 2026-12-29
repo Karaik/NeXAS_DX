@@ -75,8 +75,11 @@ def _hell_rows(image, read):
             name = cstring(names[unit * 0x214:unit * 0x214 + 260])
             enemies.append(dict(id=unit, name=name, count=count))
         source = read(code + ".MAP")
+        # Hell 1A526C reads the center block, then subtracts 15 from X.
+        # The preceding 16 entries are a shuffled pool for enemy deployment.
+        center = struct.unpack_from("<ii", source, 921)
         result.append(dict(stage=index + 1, map=code, bgm=song, dxBgm=MUSIC[song], enemies=enemies,
-                           player=struct.unpack_from("<ii", source, 793), center=struct.unpack_from("<ii", source, 921)))
+                           player=(center[0] - 15, center[1]), center=center))
     require({r["bgm"] for r in result} == set(MUSIC), "Missing Hell tracks")
     require([r["id"] for r in result[-1]["enemies"]] == [0, 74, 79], "Wrong final Hell opponents")
     for number, code in ARENAS:
