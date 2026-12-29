@@ -11,6 +11,8 @@
 .long check_price
 .long pay_coin
 .long account_cost
+.long camera_distance
+.long camera_airborne
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.
@@ -136,12 +138,27 @@ init_price:
 init_next:
     loop init_price
     pop eax
-    mov ecx, 311
+    ; 311..314 are unlocked camera controls. Old saves have uninitialized
+    ; padding here. A deliberate OFF must survive returning from every menu.
+    push eax
+    mov ecx, 4
+init_camera:
+    mov eax, [esi + 1240 + ecx * 4]
+    and eax, 0x3f
+    cmp eax, 0x26
+    je init_camera_next
+    cmp eax, 0x2a
+    je init_camera_next
+    mov dword ptr [esi + 1240 + ecx * 4], 0x2a
+init_camera_next:
+    loop init_camera
+    pop eax
+    mov ecx, 315
     ret
 
 ; The normal menu writes its 306 flags back six at a time (51F6D0).
-; That loop must not run a 52nd time and touch the five spare slots.
-; Copy only the five extra options and honour the native session-only flag.
+; That loop must not run a 52nd time and touch the extra slots.
+; Copy only the nine extra options and honour the native session-only flag.
 ; The ES branch skips this site entirely.
 save_plugin:
     mov eax, [esi + 0x210]
@@ -149,7 +166,7 @@ save_plugin:
     jne save_done
     push ecx
     push edx
-    mov ecx, 5
+    mov ecx, 9
 save_one:
     mov edx, [eax + 1220 + ecx * 4]
     test edx, 0x100
@@ -243,6 +260,16 @@ mask_bit:
     inc eax
 mask_next:
     loop mask_bit
+    ; The original HP and boost parents control their new children too.
+    ; Switching off a parent must not erase a purchase or a child preference.
+    test byte ptr [0x875134], 4
+    jnz check_boost_parent
+    and al, 12
+check_boost_parent:
+    test byte ptr [0x875114], 4
+    jnz parent_mask_done
+    and al, 3
+parent_mask_done:
     pop edx
     pop ecx
     ret

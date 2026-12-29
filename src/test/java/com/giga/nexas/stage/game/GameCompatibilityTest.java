@@ -95,10 +95,10 @@ class GameCompatibilityTest {
     }
 
     @Test void replayExtensionAndConfigAreCheckedIndependently() throws Exception {
-        Path latest = Path.of("target/bfe-neko-builds/latest.json");
-        assumeTrue(Files.isRegularFile(latest) && Files.isRegularFile(GAME.resolve("05ModBfe.pac")));
+        // Match the installed PAC to its own EXE, even when a newer menu is still in staging.
+        Path image = GAME.resolve("BaldrSky.exe");
+        assumeTrue(Files.isRegularFile(image) && Files.isRegularFile(GAME.resolve("05ModBfe.pac")));
         var library = GameLibrary.open(GAME);
-        Path image = Path.of(new com.fasterxml.jackson.databind.ObjectMapper().readTree(latest.toFile()).get("exe").asText());
         var exe = Files.copy(image, temp.resolve("BaldrSky.exe"));
         var report = GameCompatibility.inspect(temp, library.mod(), library.units());
         assertTrue(report.replayOption());
@@ -132,6 +132,24 @@ class GameCompatibilityTest {
         assertEquals(114, report.radars());
         assertTrue(report.paidUpgrades());
         assertTrue(report.replaySettings().contains("v2"));
+        var menuSize = mod.read("PlugInList.dat").length;
+        if (menuSize == 8 + 311 * 4) {
+            for (int site : new int[]{0x45cb4e, 0x446638, 0x446652}) {
+                byte[] damaged = Files.readAllBytes(image);
+                damaged[site - 0x400c00] ^= 4;
+                Files.write(temp.resolve("BaldrSky.exe"), damaged);
+                var mismatch = GameCompatibility.inspect(temp, mod, units);
+                assertFalse(mismatch.exportable());
+                assertTrue(mismatch.errors().contains("Incomplete combat camera controls"));
+            }
+            if (Files.isRegularFile(GAME.resolve("BaldrSky.exe"))) {
+                var old = GameLibrary.open(GAME);
+                if (old.mod().read("PlugInList.dat").length != menuSize) {
+                    assertFalse(GameCompatibility.inspect(GAME, mod, units).exportable());
+                    assertFalse(GameCompatibility.inspect(image.getParent(), old.mod(), old.units()).exportable());
+                }
+            }
+        }
     }
 
     @Test void prior123ReleaseCanUseItsOwnStagesButNeverTheNewPac() throws Exception {

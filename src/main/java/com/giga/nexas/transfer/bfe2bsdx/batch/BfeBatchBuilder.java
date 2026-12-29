@@ -21,7 +21,7 @@ import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2;
 import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2Media;
 import com.giga.nexas.transfer.bfe2bsdx.menu.BatchMenu;
 import com.giga.nexas.transfer.bfe2bsdx.menu.MenuOutlines;
-import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
+import com.giga.nexas.transfer.bfe2bsdx.menu.plugins.BattlePlugins;
 import com.giga.nexas.transfer.bfe2bsdx.menu.WeaponGuide;
 import com.giga.nexas.transfer.bfe2bsdx.runtime.RosterExpansion;
 import com.giga.nexas.transfer.bfe2bsdx.voice.LeviathanVoice;
@@ -110,7 +110,7 @@ public final class BfeBatchBuilder {
         if (batch == BfeBatch.NEKO) {
             CampaignAssets.install(root.resolveSibling("nightmare-input"), assets);
             BlackSoraSprite.install(assets);
-            QuickExitPlugin.install(assets);
+            BattlePlugins.install(assets);
             MenuOutlines.install(baseline, assets);
             WeaponGuide.install(assets);
             HellPilotAi.installDefaults(assets);

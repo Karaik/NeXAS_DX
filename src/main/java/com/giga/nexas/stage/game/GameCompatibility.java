@@ -8,7 +8,6 @@ import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.campaign.NightmareStages;
 import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
-import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchBytesVerifier;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -16,7 +15,6 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -118,7 +116,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                     && mod.contains("S_" + key + ".png")) radars++;
         }
         if (radars != maps) warnings.add("Some BHE maps have no complete radar set");
-        boolean plugin = plugin(mod);
+        boolean plugin = PluginCompatibility.check(mod, image.upgrades(), image.camera(), errors);
         if (plugin != image.quickExit) errors.add("Early exit requires a matching executable and plug-in table");
         if (!image.paged && image.capacity != 0) warnings.add("Legacy single-page selection");
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
@@ -236,12 +234,6 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                     "SurvivalMekaMain.dat", "SurvivalMekaZako.dat")) {
                 if (!mod.contains(file)) errors.add("Missing NIGHTMARE resource " + file);
             }
-            var order = little(mod.read("PlugInList.dat"));
-            for (int i = 0; i < QuickExitPlugin.UPGRADES.size(); i++) {
-                String key = QuickExitPlugin.UPGRADES.get(i).title();
-                if (order.getInt(8 + (38 + i) * 4) != 307 + i || !mod.contains("【" + key + "】.png"))
-                    errors.add("Missing paid upgrade " + (i + 1));
-            }
         } catch (IOException | RuntimeException error) {
             errors.add("Unable to validate map statistics and installed campaign files");
         }
@@ -269,20 +261,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         }
     }
 
-    private static boolean plugin(PacIndex mod) {
-        if (!mod.contains("PlugIn.dat") || !mod.contains("PlugInList.dat") || !mod.contains(QuickExitPlugin.ICON)) return false;
-        try {
-            var order = little(mod.read("PlugInList.dat"));
-            var table = new String(mod.read("PlugIn.dat"), Charset.forName("windows-31j"));
-            return order.getInt(8 + 36 * 4) == QuickExitPlugin.OVER_KILLER
-                    && order.getInt(8 + 37 * 4) == QuickExitPlugin.ID && table.contains(QuickExitPlugin.TITLE + "\0");
-        } catch (IOException | RuntimeException ignored) {
-            return false;
-        }
-    }
-
     private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit, boolean replay,
-                         int mapRecords, boolean upgrades) {}
+                         int mapRecords, boolean upgrades, boolean camera) {}
 
     private static Image executable(Path file, List<String> errors) {
         try {
@@ -331,10 +311,14 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
                     && branch(exe, 0x52519a, 8, true, true) && branch(exe, 0x51fc79, 9, false, true)
                     && branch(exe, 0x51fcfa, 10, true, true);
             if (upgrades && records != BfeRoster.MAP_CAPACITY) errors.add("Incorrect map history capacity");
-            return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades);
+            boolean zoom = upgrades && branch(exe, 0x45cb4e, 11, false, true);
+            boolean north = upgrades && branch(exe, 0x446638, 12, true, true);
+            boolean south = upgrades && branch(exe, 0x446652, 12, true, true);
+            if (zoom != north || zoom != south) errors.add("Incomplete combat camera controls");
+            return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades, zoom);
         } catch (IOException | RuntimeException ex) {
             errors.add("Missing or unrecognized BaldrSky.exe");
-            return new Image(0, 0, 0, false, false, false, 0, false);
+            return new Image(0, 0, 0, false, false, false, 0, false, false);
         }
     }
 

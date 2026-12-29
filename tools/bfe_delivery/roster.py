@@ -20,38 +20,8 @@ COUNT = ORIGINAL + len(ACTORS)
 
 def verify_roster(read):
     stock = base.ROOT / "src/main/resources/game/bsdx"
-    # Plug-in 306 is independent of Over Killer, the ES-only slots and
-    # the number of replay fields. Never remap another player's preference.
-    original = (stock / "dat/PlugIn.dat").read_bytes()
-    plugins = read("plugin.dat")
-    order = read("pluginlist.dat")
-    old_order = (stock / "dat/PlugInList.dat").read_bytes()
-    after = 8 + 37 * 4
-    expected = struct.pack("<6i", 1, 1, 1, 1, 1, 0) + "自機の早期退場\0".encode("cp932")
-    require(plugins.startswith(original + expected) and plugins.endswith(b"\0"),
-            "Unexpected quick-exit option or shifted original plug-in IDs")
-    # Keep the older 127-ID installation readable during an upgrade. For a new
-    # purchase menu, verify all four IDs, prices, captions and native icons.
-    pos = plugins.index(0, len(original) + len(expected)) + 1
-    paid = pos < len(plugins)
-    if paid:
-        for index, title in enumerate(("追加耐久ゲージ１", "追加耐久ゲージ２", "追加ブースター１", "追加ブースター２")):
-            price = (500, 1000)[index % 2]
-            header = struct.pack("<6i", 1, 1, 0, 0, 0, price) + (title + "\0").encode("cp932")
-            require(plugins.startswith(header, pos), f"Invalid price or title for upgrade {index}")
-            pos += len(header)
-            end = plugins.index(0, pos)
-            require((str(price) + "コイン").encode("cp932") in plugins[pos:end], "Upgrade price mismatch")
-            pos = end + 1
-            icon = read(("【" + title + "】.png").casefold())
-            require(icon.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack_from(">II", icon, 16) == (80, 60),
-                    "Unexpected upgrade icon size")
-    inserted = struct.pack("<5I", *range(306, 311)) if paid else struct.pack("<I", 306)
-    require(pos == len(plugins) and order == old_order[:after] + inserted + old_order[after:],
-            "Unexpected extra plug-in or menu order")
-    icon = read("【自機の早期退場】.png")
-    require(icon[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack_from(">II", icon, 16) == (80, 60),
-            "Expected the standard quick-exit icon, not the missing thumbnail")
+    from campaign.plugins import verify_plugins
+    verify_plugins(read, stock / "dat")
     groups = read("mekagroup.grp")
     old = (stock / "grp/MekaGroup.grp").read_bytes()
     require(struct.unpack_from("<I", groups)[0] == COUNT and groups[4:len(old)] == old[4:],

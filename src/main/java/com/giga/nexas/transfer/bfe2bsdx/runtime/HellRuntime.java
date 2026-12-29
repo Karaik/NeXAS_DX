@@ -21,6 +21,7 @@ final class HellRuntime {
     private static final int HEADER = 0x2c8;
     private static final int ENTRY = 0x440;
     private static final int ADDRESS = 0xce1000 + ENTRY;
+    private static final int ENTRIES = 13;
     private static final HexFormat HEX = HexFormat.of();
 
     private HellRuntime() {}
@@ -84,6 +85,11 @@ final class HellRuntime {
         install(exe, 0x52519a, "8b9d0c020000", true, 8);
         install(exe, 0x51fc79, "8b540a142910", false, 9);
         install(exe, 0x51fcfa, "010514388700", true, 10);
+        // 接在自动跟随的目标倍率计算之后。两个返回点分别覆盖上边缘和普通／下边缘。
+        // 镜头只读取玩家坐标，实机的窗口尺寸、UI、碰撞和机体坐标都不改。
+        install(exe, 0x45cb4e, "385c24107555", false, 11);
+        install(exe, 0x446638, "8d86d4feffff", true, 12);
+        install(exe, 0x446652, "8d86d4feffff", true, 12);
         return image;
     }
 
@@ -91,7 +97,7 @@ final class HellRuntime {
         int offset = va - 0x400c00;
         int target = exe.getInt(SECTION + ENTRY + index * 4);
         byte[] expected = HEX.parseHex(original);
-        if (target < ADDRESS + 11 * Integer.BYTES || target >= 0xce1000 + exe.getInt(HEADER + 8)
+        if (target < ADDRESS + ENTRIES * Integer.BYTES || target >= 0xce1000 + exe.getInt(HEADER + 8)
                 || !Arrays.equals(exe.array(), offset, offset + expected.length, expected, 0, expected.length)) {
             throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
         }

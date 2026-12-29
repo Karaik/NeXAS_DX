@@ -14,13 +14,14 @@ SOURCE = Path(__file__).with_name("hell_runtime.asm")
 RESOURCE = SOURCE.resolve().parents[3] / "src/main/resources/exe/hell_runtime.hex"
 CODE = bytes.fromhex(RESOURCE.read_text("ascii"))
 (GATE, WINS, ATTEMPTS, COPY_PLUGINS, EXIT_TIMER, SAVE_PLUGIN, RECORD,
- BONUS, PRICE, PAY, ACCOUNT) = struct.unpack_from("<11I", CODE)
+ BONUS, PRICE, PAY, ACCOUNT, CAMERA_DISTANCE, CAMERA_AIRBORNE) = struct.unpack_from("<13I", CODE)
 
 
 def assemble():
     import keystone
     asm = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
-    source = "\n".join(line.partition(";")[0].strip() for line in SOURCE.read_text("utf-8").splitlines())
+    sources = (SOURCE, SOURCE.with_name("battle_camera.asm"))
+    source = "\n".join(line.partition(";")[0].strip() for src in sources for line in src.read_text("utf-8").splitlines())
     return bytes(asm.asm(source, addr=BASE)[0])
 
 
@@ -99,16 +100,16 @@ class TestRuntime(unittest.TestCase):
             self.put(self.stack, self.stop)
             machine.reg_write(r.UC_X86_REG_ESI, actor)
             machine.reg_write(r.UC_X86_REG_ESP, self.stack)
-            machine.emu_start(entry, self.stop, count=100)
+            machine.emu_start(entry, self.stop, count=192)
             self.assertEqual(machine.reg_read(r.UC_X86_REG_EIP), self.stop)
             return machine.reg_read(r.UC_X86_REG_EAX)
 
         for previous, expected in ((0, 0x26), (0x20, 0x26), (0x26, 0x26), (0x2a, 0x2a)):
             self.put(0x872f54, previous)
             invoke(COPY_PLUGINS, 0x872a8c)
-            self.assertEqual(machine.reg_read(r.UC_X86_REG_ECX), 311)
+            self.assertEqual(machine.reg_read(r.UC_X86_REG_ECX), 315)
             self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
-        self.put(0x872f68, 0x13572468)
+        self.put(0x872f78, 0x13572468)
         for block, active, expected in ((0x8750e4, 0x2a, 0x2a), (0x8750e4, 0x26, 0x26),
                                         (0x8750e4, 0x12a, 0x26), (0x874400, 0x2a, 0x26)):
             self.put(0x872f54, 0x26)
@@ -116,7 +117,7 @@ class TestRuntime(unittest.TestCase):
             self.put(block + 1224, active)
             self.assertEqual(invoke(SAVE_PLUGIN), 8)
             self.assertEqual(machine.mem_read(0x872f54, 4), number(expected))
-            self.assertEqual(machine.mem_read(0x872f68, 4), number(0x13572468))
+            self.assertEqual(machine.mem_read(0x872f78, 4), number(0x13572468))
         self.put(0x86cf88, 0x390000)
         for enabled, hp, expected in [(False, 0, 77), (True, 1, 77), (True, 0, 0xfffffc19)]:
             self.put(0x8755ac, 0x26 if enabled else 0x2a)
@@ -202,15 +203,15 @@ class TestRuntime(unittest.TestCase):
             self.put(self.stack, self.stop)
             machine.reg_write(r.UC_X86_REG_ESI, esi)
             machine.reg_write(r.UC_X86_REG_ESP, self.stack)
-            machine.emu_start(ip, self.stop, count=128)
+            machine.emu_start(ip, self.stop, count=192)
             self.assertEqual(machine.reg_read(r.UC_X86_REG_ESP), self.stack + 4)
         for value in (0, 0x20, 0x1a, 0x26, 0x2a):
             for i in range(4):
                 self.put(0x872f58 + 4 * i, value)
-            self.put(0x872f68, 1234)
+            self.put(0x872f78, 1234)
             call(COPY_PLUGINS, 0x872a8c)
             self.assertEqual(machine.mem_read(0x872f58, 16), number(value if value >= 0x26 else 0x1a) * 4)
-            self.assertEqual(machine.mem_read(0x872f68, 4), number(1234))
+            self.assertEqual(machine.mem_read(0x872f78, 4), number(1234))
         machine.mem_write(0x8755b0, struct.pack('<4I', 0x26, 0x2a, 0x1a, 0x126))
         self.put(0x390210, 0x873150)
         call(SAVE_PLUGIN, 0x390000)
@@ -281,6 +282,8 @@ class TestRuntime(unittest.TestCase):
             self.assertEqual(m.reg_read(r.UC_X86_REG_ECX), 0x380400)
             self.assertEqual(m.reg_read(r.UC_X86_REG_ESP), self.stack)
             return struct.unpack('<I', m.mem_read(self.stack+12, 4))[0] + (0 if field else 1000)
+        self.put(0x875134, 0x26)
+        self.put(0x875114, 0x26)
         for mask in range(16):
             for n in range(4):
                 self.put(0x8755b0+4*n, 0x26 if mask & (1 << n) else 0x1a)
@@ -302,6 +305,14 @@ class TestRuntime(unittest.TestCase):
             self.put(0x8701d0, 0)
             self.assertEqual((bonus(0), bonus(1)), (2000, 4))
         self.put(0x86cd24, 0)
+        # A parent only suppresses its own bonuses. Toggling it back must restore
+        # the same two paid children without changing the saved gear or wallet.
+        children = bytes(m.mem_read(0x8755b0, 16))
+        for hp, boost in [(False, True), (True, False), (False, False), (True, True)]:
+            self.put(0x875134, 0x26 if hp else 0x2a)
+            self.put(0x875114, 0x26 if boost else 0x2a)
+            self.assertEqual((bonus(0), bonus(1)), (4000 if hp else 2000, 6 if boost else 4))
+            self.assertEqual(children, m.mem_read(0x8755b0, 16))
         for excluded in [dict(team=2), dict(slot=1), dict(preview=1), dict(mode=2),
                          dict(outer=0), dict(outer=2), dict(outer=3)]:
             self.assertEqual((bonus(0, **excluded), bonus(1, **excluded)), (2000, 4))
