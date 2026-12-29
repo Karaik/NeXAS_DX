@@ -158,6 +158,38 @@ class HellStageCompilerTest {
     }
 
     @Test
+    void ps2StagesSetOneProfilePerUnitAndUseTheSameSlotForBothResourceBanks() throws Exception {
+        var rows = com.giga.nexas.stage.studio.StageProject.nightmare().stages();
+        compiler.compileAppended(STOCK, temp, rows);
+        for (int slot : List.of(113, 117, 129, 130, 135)) {
+            var row = rows.get(slot - 1);
+            Bin script = bin(temp.resolve("HellEX" + slot + ".bin"));
+            var loaded = calls(script, LoadMek);
+            assertEquals(loaded, calls(script, EraseMek));
+            var selected = calls(script, SetMekAi);
+            var expected = new ArrayList<>(row.opening());
+            row.waves().forEach(wave -> expected.addAll(wave.enemies()));
+            assertEquals(expected.size(), selected.size());
+            for (int i = 0; i < expected.size(); i++) {
+                int actor = expected.get(i).mekaId();
+                int index = com.giga.nexas.stage.ai.CampaignProfiles.bfeIndex(actor);
+                assertEquals(List.of(actor, 127, index, -1), loaded.get(i));
+                assertEquals(List.of(i == 4 ? 100 : i + 1, index), selected.get(i));
+            }
+            assertEquals(row, NativeStageScript.parse(row, NativeStageScript.format(row)));
+            var waves = calls(script, MidDeployPreparedMek);
+            if (slot == 113) assertEquals(List.of(List.of(3, 0, 100, -999, 0, 0)), waves);
+            else assertTrue(waves.isEmpty());
+            if (slot == 135) {
+                var buffs = calls(script, SetMekBuff);
+                assertEquals(List.of(List.of(1, 3, 47), List.of(1, 4, 100),
+                        List.of(2, 3, 47), List.of(2, 4, 100),
+                        List.of(3, 3, 47), List.of(3, 4, 100)), buffs);
+            } else assertTrue(calls(script, SetMekBuff).isEmpty());
+        }
+    }
+
+    @Test
     void deploysSelectedPlayerCpuTenAndPreparedWavesWithNativeConditions() throws Exception {
         HellStage stage = sample();
         compiler.compile(STOCK, temp, List.of(stage));

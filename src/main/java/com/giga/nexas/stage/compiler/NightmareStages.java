@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.compiler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -34,6 +35,12 @@ public final class NightmareStages {
             for (int slot : List.of(80, 94, 100)) {
                 if (!DxNightmares.matches(result.get(slot))) throw new IOException("Changed DX template " + slot);
             }
+            for (var scene : Ps2Encounter.values()) {
+                var stage = result.get(scene.slot());
+                if (!Ps2Encounter.recognises(stage) || stage.bgm() != scene.track()) {
+                    throw new IOException("Changed BFE template " + scene.slot());
+                }
+            }
             for (var mirror : BheMirrors.stages()) {
                 if (!mirror.equals(result.get(mirror.slot()))) throw new IOException("Changed BHE template " + mirror.slot());
             }
@@ -51,6 +58,7 @@ public final class NightmareStages {
      * project with the same slot number continues to use ordinary profiles. */
     public static boolean usesSpecialAi(HellStage stage) {
         var template = STAGES.get(stage.slot());
+        if (Ps2Encounter.recognises(stage)) return false;
         if (DxNightmares.matches(stage)) return stage.slot() != 100;
         return template != null && template.title().equals(stage.title());
     }

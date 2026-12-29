@@ -3,6 +3,7 @@ package com.giga.nexas.stage.compiler;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
 
 import java.io.IOException;
@@ -43,7 +44,11 @@ public final class NativeStageScript {
                 // Keep unit IDs consecutive. Edit one call per line using decimal integers.
                 // Comments are regenerated from the stage. Change the first LoadMap argument to select a map.
                 """);
-        text.append("// SetMekBuff(slot, 3/4, delta) adjusts melee/ranged attack. Use the same delta for every enemy.\n");
+        if (Ps2Encounter.splitPower(stage)) {
+            text.append("// PS2 Hell 35 uses melee +47 and ranged +100. Set both to the same new value to override.\n");
+        } else {
+            text.append("// SetMekBuff(slot, 3/4, delta) adjusts melee/ranged attack. Use the same delta for every enemy.\n");
+        }
         text.append("entry ").append(COMBAT_BANK).append('\n');
         boolean reserves = false;
         boolean queue = false;
@@ -153,7 +158,7 @@ public final class NativeStageScript {
     }
 
     private static List<Call> emitted(HellStage stage) {
-        var code = new HellScriptEmitter().emit(stage).getInstructions();
+        var code = new HellScriptEmitter().emit(stage, Ps2Encounter.recognises(stage)).getInstructions();
         List<Call> calls = new ArrayList<>();
         for (var instruction : code) {
             if (instruction.getOpcodeNum() != Opcode.CALL.code) continue;
@@ -285,7 +290,7 @@ public final class NativeStageScript {
                 Call melee = unit(SetMekBuff, spawn.arg(0));
                 Call ranged = unit(SetMekBuff, spawn.arg(0));
                 if (melee.arg(1) != HellScriptEmitter.MELEE_ATTACK || ranged.arg(1) != HellScriptEmitter.RANGED_ATTACK
-                        || melee.arg(2) != ranged.arg(2)) {
+                        || melee.arg(2) != ranged.arg(2) && !(melee.arg(2) == 47 && ranged.arg(2) == 100)) {
                     throw error(melee.line, "Use matching attack adjustments for melee (3) and ranged (4).");
                 }
                 attackPercent = 100 + melee.arg(2);

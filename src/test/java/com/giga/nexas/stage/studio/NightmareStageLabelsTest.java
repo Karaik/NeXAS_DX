@@ -19,6 +19,9 @@ class NightmareStageLabelsTest {
     @Test void aiLabelsFollowTheActualSpecialProfileAndOriginalBranches() {
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(68), true, 19));
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(150), true, 124));
+        assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(slot(117), true, 124));
+        assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(slot(113), true, 14));
+        assertEquals("Default AI", StageInspector.cpuLabel(slot(117), false, 124));
         assertEquals("Default AI", StageInspector.cpuLabel(slot(150), false, 124));
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(80), true, 0));
         for (int id : List.of(8, 24, 18, 19)) {
@@ -79,9 +82,9 @@ class NightmareStageLabelsTest {
         assertTrue(NameMode.EN.briefing(slot(80)).contains("Two Tranquilizers"));
         assertTrue(NameMode.EN.briefing(slot(94)).contains("Makoto, Shizuka"));
         assertTrue(NameMode.EN.briefing(slot(100)).contains("Yukie"));
-        assertEquals("Taiji Crossfire", NameMode.EN.title(slot(110)));
-        assertEquals("The Depths of Hell", NameMode.EN.title(slot(150)));
-        assertTrue(NameMode.EN.briefing(slot(150)).contains("Tooru and Ren"));
+        assertEquals("Five at the Taiji Arena", NameMode.EN.title(slot(113)));
+        assertEquals("The Depths of Hell", NameMode.EN.title(slot(135)));
+        assertTrue(NameMode.EN.briefing(slot(135)).contains("Tooru and Ren"));
         assertEquals("Endless Dawn", NameMode.EN.title(slot(156)));
     }
 

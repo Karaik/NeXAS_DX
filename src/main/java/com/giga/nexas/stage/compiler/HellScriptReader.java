@@ -60,7 +60,11 @@ final class HellScriptReader {
                     case SetMekEnergy -> energy.put(args[0], args[1]);
                     // The full instruction comparison below also checks that every enemy
                     // has the matching pair of modifiers and that slot zero is untouched.
-                    case SetMekBuff -> attackPercent = 100 + args[2];
+                    case SetMekBuff -> {
+                        // BFE 35 has a distinct ranged multiplier. The comparison
+                        // below still checks both actual deltas for every unit.
+                        if (args[1] == HellScriptEmitter.MELEE_ATTACK) attackPercent = 100 + args[2];
+                    }
                     case CreateMekWithoutDeploy -> reserves.put(args[0], args[2]);
                     case MidDeployPreparedMek -> queue.add(args);
                     default -> throw new IOException("Unknown stage parameter " + field);

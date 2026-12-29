@@ -1,7 +1,7 @@
 package com.giga.nexas.stage.studio;
 
-import com.giga.nexas.stage.ai.HellPilotAi;
-import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.ai.CampaignProfiles;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.compiler.NightmareStages;
 import com.giga.nexas.stage.compiler.DxNightmares;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
@@ -32,17 +32,12 @@ public final class StageExporter {
         if (!stages.equals(compiler.readBackAppended(stock, output, ids))) {
             throw new IOException("Campaign readback differs from the project");
         }
-        for (int id : HellPilotAi.mekaIds()) {
-            String name = HellPilotAi.fileName(id);
-            byte[] updated = HellPilotAi.patch(id, Files.readAllBytes(actors.resolve(name)));
+        boolean bfe = stages.stream().anyMatch(Ps2Encounter::recognises);
+        boolean nightmare = bfe || stages.stream().anyMatch(NightmareStages::usesSpecialAi);
+        for (int id : CampaignProfiles.actors(nightmare)) {
+            String name = CampaignProfiles.fileName(id);
+            byte[] updated = CampaignProfiles.patch(id, Files.readAllBytes(actors.resolve(name)), bfe);
             Files.write(output.resolve(name), updated, java.nio.file.StandardOpenOption.CREATE_NEW);
-        }
-        if (stages.stream().anyMatch(NightmareStages::usesSpecialAi)) {
-            for (int id : NightmareRoster.extraIds()) {
-                String name = NightmareRoster.fileName(id);
-                Files.write(output.resolve(name), NightmareRoster.patch(id, Files.readAllBytes(actors.resolve(name))),
-                        java.nio.file.StandardOpenOption.CREATE_NEW);
-            }
         }
     }
 
@@ -58,7 +53,8 @@ public final class StageExporter {
         int lastStage = 100 + (append ? rows.size() : 0);
         game.requireExport(lastStage);
         validateMapBounds(game, rows);
-        boolean nightmare = append && rows.stream().anyMatch(NightmareStages::usesSpecialAi);
+        boolean bfe = append && rows.stream().anyMatch(Ps2Encounter::recognises);
+        boolean nightmare = bfe || append && rows.stream().anyMatch(NightmareStages::usesSpecialAi);
         if ((nightmare || rows.stream().anyMatch(s -> s.bgm() >= NightmareStages.FIRST_BHE_TRACK))
                 && (!game.mod().contains("BGM.dat") || !game.mod().contains("NXBHE30.ogg"))) {
             throw new IOException("Connect the matching NIGHTMARE game for the extended AI and soundtrack.");
@@ -89,15 +85,9 @@ public final class StageExporter {
             for (String name : game.mod().names()) {
                 if (name.toLowerCase(Locale.ROOT).matches("hellex[0-9]{3}\\.bin")) retired.add(name);
             }
-            for (int id : HellPilotAi.mekaIds()) {
-                String name = HellPilotAi.fileName(id);
-                changes.put(name, HellPilotAi.patch(id, game.mod().read(name)));
-            }
-            if (nightmare) {
-                for (int id : NightmareRoster.extraIds()) {
-                    String name = NightmareRoster.fileName(id);
-                    changes.put(name, NightmareRoster.patch(id, game.mod().read(name)));
-                }
+            for (int id : CampaignProfiles.actors(nightmare)) {
+                String name = CampaignProfiles.fileName(id);
+                changes.put(name, CampaignProfiles.patch(id, game.mod().read(name), bfe));
             }
             var archive = work.resolve("05ModBfe.pac");
             PacOverlay.write(game.mod(), archive, changes, retired);

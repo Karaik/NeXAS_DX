@@ -2364,27 +2364,27 @@
     },
     {
       "slot": 110,
-      "title": "太極の十字砲火",
-      "description": "拳と火砲の闘技場。透たちを退けてもリバイアサンが待つ。",
+      "title": "格闘家の円卓",
+      "description": "殴り合いの輪から一歩外れ、追撃の隙を突け。",
       "level": 101,
-      "mapId": 510,
-      "centerX": 960,
-      "centerY": 664,
-      "bgm": 122,
+      "mapId": 416,
+      "centerX": 3216,
+      "centerY": 2992,
+      "bgm": 104,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 118, "x": -185, "y": 185, "health": 937, "energy": 0 },
-        { "mekaId": 115, "x": 185, "y": 185, "health": 937, "energy": 0 },
-        { "mekaId": 116, "x": -200, "y": 535, "health": 952, "energy": 0 },
-        { "mekaId": 114, "x": 200, "y": 535, "health": 922, "energy": 0 }
+        { "mekaId": 116, "x": -320, "y": 95, "health": 952, "energy": 0 },
+        { "mekaId": 0, "x": 320, "y": 95, "health": 922, "energy": 0 },
+        { "mekaId": 109, "x": -135, "y": 210, "health": 937, "energy": 0 },
+        { "mekaId": 103, "x": 135, "y": 210, "health": 937, "energy": 0 }
       ],
       "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 119, "x": 0, "y": 0, "health": 952, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 120, "x": 0, "y": 0, "health": 922, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 121, "x": 0, "y": 0, "health": 937, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 122, "x": 0, "y": 0, "health": 952, "energy": 0}] }
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 1, "x": 0, "y": 0, "health": 937, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 5, "x": 0, "y": 0, "health": 952, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 25, "x": 0, "y": 0, "health": 937, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 113, "x": 0, "y": 0, "health": 952, "energy": 0}] }
       ],
-      "enemyAttackPercent": 134
+      "enemyAttackPercent": 137
     },
     {
       "slot": 111,
@@ -2436,27 +2436,24 @@
     },
     {
       "slot": 113,
-      "title": "格闘家の円卓",
-      "description": "殴り合いの輪から一歩外れ、追撃の隙を突け。",
+      "title": "太極の五人衆",
+      "description": "剣と盾、投げ刃、空中斬り、鞭。@n一機倒すと、斧を持つ最後の刺客が現れる。",
       "level": 101,
-      "mapId": 416,
-      "centerX": 3216,
-      "centerY": 2992,
-      "bgm": 104,
+      "mapId": 510,
+      "centerX": 945,
+      "centerY": 464,
+      "bgm": 122,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 116, "x": -320, "y": 95, "health": 952, "energy": 0 },
-        { "mekaId": 0, "x": 320, "y": 95, "health": 922, "energy": 0 },
-        { "mekaId": 109, "x": -135, "y": 210, "health": 937, "energy": 0 },
-        { "mekaId": 103, "x": 135, "y": 210, "health": 937, "energy": 0 }
+        { "mekaId": 3, "x": -433, "y": 80, "health": 100, "energy": 0 },
+        { "mekaId": 13, "x": 447, "y": 80, "health": 200, "energy": 0 },
+        { "mekaId": 120, "x": 415, "y": 752, "health": 300, "energy": 0 },
+        { "mekaId": 11, "x": -385, "y": 752, "health": 400, "energy": 0 }
       ],
       "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 1, "x": 0, "y": 0, "health": 937, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 5, "x": 0, "y": 0, "health": 952, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 25, "x": 0, "y": 0, "health": 937, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 113, "x": 0, "y": 0, "health": 952, "energy": 0}] }
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 14, "x": 0, "y": 0, "health": 308, "energy": 0}] }
       ],
-      "enemyAttackPercent": 137
+      "enemyAttackPercent": 100
     },
     {
       "slot": 114,
@@ -2508,30 +2505,6 @@
     },
     {
       "slot": 116,
-      "title": "四人の訪問者",
-      "description": "二組の越境者が揃った。どちらの世界にも逃げ場はない。",
-      "level": 101,
-      "mapId": 511,
-      "centerX": 960,
-      "centerY": 616,
-      "bgm": 120,
-      "playerEnergy": 0,
-      "opening": [
-        { "mekaId": 123, "x": -245, "y": 330, "health": 922, "energy": 0 },
-        { "mekaId": 124, "x": 245, "y": 330, "health": 937, "energy": 0 },
-        { "mekaId": 125, "x": -100, "y": 35, "health": 952, "energy": 0 },
-        { "mekaId": 126, "x": 100, "y": 35, "health": 922, "energy": 0 }
-      ],
-      "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 22, "x": 0, "y": 0, "health": 937, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 24, "x": 0, "y": 0, "health": 922, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 25, "x": 0, "y": 0, "health": 937, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 26, "x": 0, "y": 0, "health": 952, "energy": 0}] }
-      ],
-      "enemyAttackPercent": 140
-    },
-    {
-      "slot": 117,
       "title": "訓練という名の罠",
       "description": "甲華学園の再試験。次の教官は撃破と同時に現れる。",
       "level": 101,
@@ -2553,6 +2526,22 @@
         { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 113, "x": 0, "y": 0, "health": 964, "energy": 0}] }
       ],
       "enemyAttackPercent": 141
+    },
+    {
+      "slot": 117,
+      "title": "清香と一騎打ち",
+      "description": "清香との一騎打ち。@n距離を取られる前にビームの射線を外せ。",
+      "level": 101,
+      "mapId": 511,
+      "centerX": 945,
+      "centerY": 416,
+      "bgm": 120,
+      "playerEnergy": 0,
+      "opening": [
+        { "mekaId": 124, "x": 383, "y": 416, "health": 700, "energy": 0 }
+      ],
+      "waves": [],
+      "enemyAttackPercent": 100
     },
     {
       "slot": 118,
@@ -2652,27 +2641,27 @@
     },
     {
       "slot": 122,
-      "title": "水底の花",
-      "description": "シールド越しに糸が走る。黒い花の中心を避けろ。",
+      "title": "偽りの休息",
+      "description": "サナトリウムに味方はいない。重い前衛を突破しろ。",
       "level": 101,
-      "mapId": 512,
-      "centerX": 800,
-      "centerY": 840,
-      "bgm": 124,
+      "mapId": 467,
+      "centerX": 1120,
+      "centerY": 1792,
+      "bgm": 94,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 120, "x": -185, "y": 175, "health": 934, "energy": 0 },
-        { "mekaId": 119, "x": 185, "y": 175, "health": 964, "energy": 0 },
-        { "mekaId": 122, "x": -140, "y": -75, "health": 964, "energy": 0 },
-        { "mekaId": 117, "x": 140, "y": -75, "health": 934, "energy": 0 }
+        { "mekaId": 14, "x": -185, "y": 175, "health": 976, "energy": 0 },
+        { "mekaId": 21, "x": 185, "y": 175, "health": 946, "energy": 0 },
+        { "mekaId": 7, "x": -140, "y": -75, "health": 961, "energy": 0 },
+        { "mekaId": 110, "x": 140, "y": -75, "health": 976, "energy": 0 }
       ],
       "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 121, "x": 0, "y": 0, "health": 949, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 124, "x": 0, "y": 0, "health": 949, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 108, "x": 0, "y": 0, "health": 934, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 110, "x": 0, "y": 0, "health": 964, "energy": 0}] }
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 117, "x": 0, "y": 0, "health": 946, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 91, "x": 0, "y": 0, "health": 961, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 126, "x": 0, "y": 0, "health": 946, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 120, "x": 0, "y": 0, "health": 946, "energy": 0}] }
       ],
-      "enemyAttackPercent": 146
+      "enemyAttackPercent": 153
     },
     {
       "slot": 123,
@@ -2820,51 +2809,37 @@
     },
     {
       "slot": 129,
-      "title": "偽りの休息",
-      "description": "サナトリウムに味方はいない。重い前衛を突破しろ。",
+      "title": "二人の遊び相手",
+      "description": "憐とひよりの二人が相手だ。@n左右から挟まれないように気をつけろ。",
       "level": 101,
-      "mapId": 467,
-      "centerX": 1120,
-      "centerY": 1792,
-      "bgm": 94,
+      "mapId": 512,
+      "centerX": 785,
+      "centerY": 640,
+      "bgm": 124,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 14, "x": -185, "y": 175, "health": 976, "energy": 0 },
-        { "mekaId": 21, "x": 185, "y": 175, "health": 946, "energy": 0 },
-        { "mekaId": 7, "x": -140, "y": -75, "health": 961, "energy": 0 },
-        { "mekaId": 110, "x": 140, "y": -75, "health": 976, "energy": 0 }
+        { "mekaId": 125, "x": -433, "y": 352, "health": 600, "energy": 0 },
+        { "mekaId": 122, "x": 463, "y": 304, "health": 500, "energy": 0 }
       ],
-      "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 117, "x": 0, "y": 0, "health": 946, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 91, "x": 0, "y": 0, "health": 961, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 126, "x": 0, "y": 0, "health": 946, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 120, "x": 0, "y": 0, "health": 946, "energy": 0}] }
-      ],
-      "enemyAttackPercent": 153
+      "waves": [],
+      "enemyAttackPercent": 100
     },
     {
       "slot": 130,
-      "title": "白銀の檻",
-      "description": "遠くの一機と近くの一機を同時に見張れ。",
+      "title": "二機のリバイアサン",
+      "description": "玲佳と憐、二機のリバイアサンが待ち構える。@n引き寄せと砲撃の重なる場所を避けろ。",
       "level": 101,
-      "mapId": 484,
-      "centerX": 960,
-      "centerY": 1840,
-      "bgm": 107,
+      "mapId": 513,
+      "centerX": 1009,
+      "centerY": 352,
+      "bgm": 124,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 108, "x": -245, "y": 330, "health": 946, "energy": 0 },
-        { "mekaId": 8, "x": 245, "y": 330, "health": 976, "energy": 0 },
-        { "mekaId": 117, "x": -100, "y": 35, "health": 946, "energy": 0 },
-        { "mekaId": 123, "x": 100, "y": 35, "health": 946, "energy": 0 }
+        { "mekaId": 121, "x": -529, "y": 528, "health": 500, "energy": 0 },
+        { "mekaId": 122, "x": 479, "y": 512, "health": 500, "energy": 0 }
       ],
-      "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 19, "x": 0, "y": 0, "health": 961, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 18, "x": 0, "y": 0, "health": 946, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 112, "x": 0, "y": 0, "health": 961, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 111, "x": 0, "y": 0, "health": 946, "energy": 0}] }
-      ],
-      "enemyAttackPercent": 154
+      "waves": [],
+      "enemyAttackPercent": 100
     },
     {
       "slot": 131,
@@ -2964,27 +2939,21 @@
     },
     {
       "slot": 135,
-      "title": "羅針盤のない航海",
-      "description": "直線砲を避け、衛星の照準から抜け出せ。",
+      "title": "地獄の最深部",
+      "description": "透、憐、ひよりが円環の奥で待ち受ける。@n三方向からの攻撃をくぐり抜けろ。",
       "level": 101,
-      "mapId": 496,
-      "centerX": 1520,
-      "centerY": 3000,
-      "bgm": 101,
+      "mapId": 509,
+      "centerX": 1537,
+      "centerY": 816,
+      "bgm": 115,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 121, "x": -325, "y": 340, "health": 973, "energy": 0 },
-        { "mekaId": 18, "x": 325, "y": 340, "health": 958, "energy": 0 },
-        { "mekaId": 114, "x": -105, "y": 105, "health": 958, "energy": 0 },
-        { "mekaId": 124, "x": 105, "y": 105, "health": 973, "energy": 0 }
+        { "mekaId": 114, "x": -337, "y": 112, "health": 500, "energy": 0 },
+        { "mekaId": 122, "x": 367, "y": 112, "health": 400, "energy": 0 },
+        { "mekaId": 125, "x": -337, "y": 720, "health": 500, "energy": 0 }
       ],
-      "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 112, "x": 0, "y": 0, "health": 973, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 122, "x": 0, "y": 0, "health": 988, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 19, "x": 0, "y": 0, "health": 973, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 117, "x": 0, "y": 0, "health": 958, "energy": 0}] }
-      ],
-      "enemyAttackPercent": 159
+      "waves": [],
+      "enemyAttackPercent": 147
     },
     {
       "slot": 136,
@@ -3156,27 +3125,27 @@
     },
     {
       "slot": 143,
-      "title": "対消滅",
-      "description": "二つの時代から最終兵器が集結。照射と吸引が交差する。",
+      "title": "白銀の檻",
+      "description": "遠くの一機と近くの一機を同時に見張れ。",
       "level": 101,
-      "mapId": 513,
-      "centerX": 1024,
-      "centerY": 552,
-      "bgm": 124,
+      "mapId": 484,
+      "centerX": 960,
+      "centerY": 1840,
+      "bgm": 107,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 121, "x": -171, "y": 190, "health": 985, "energy": 0 },
-        { "mekaId": 122, "x": 171, "y": 190, "health": 999, "energy": 0 },
-        { "mekaId": 19, "x": -335, "y": 92, "health": 985, "energy": 0 },
-        { "mekaId": 18, "x": 335, "y": 92, "health": 970, "energy": 0 }
+        { "mekaId": 108, "x": -245, "y": 330, "health": 946, "energy": 0 },
+        { "mekaId": 8, "x": 245, "y": 330, "health": 976, "energy": 0 },
+        { "mekaId": 117, "x": -100, "y": 35, "health": 946, "energy": 0 },
+        { "mekaId": 123, "x": 100, "y": 35, "health": 946, "energy": 0 }
       ],
       "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 114, "x": 0, "y": 0, "health": 970, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 113, "x": 0, "y": 0, "health": 999, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 115, "x": 0, "y": 0, "health": 985, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 108, "x": 0, "y": 0, "health": 970, "energy": 0}] }
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 19, "x": 0, "y": 0, "health": 961, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 18, "x": 0, "y": 0, "health": 946, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 112, "x": 0, "y": 0, "health": 961, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 111, "x": 0, "y": 0, "health": 946, "energy": 0}] }
       ],
-      "enemyAttackPercent": 167
+      "enemyAttackPercent": 154
     },
     {
       "slot": 144,
@@ -3324,27 +3293,27 @@
     },
     {
       "slot": 150,
-      "title": "地獄の最深部",
-      "description": "透と憐が円環の中央で待つ。外殻が開く前に距離を取れ。",
+      "title": "羅針盤のない航海",
+      "description": "直線砲を避け、衛星の照準から抜け出せ。",
       "level": 101,
-      "mapId": 509,
-      "centerX": 1552,
-      "centerY": 832,
-      "bgm": 115,
+      "mapId": 496,
+      "centerX": 1520,
+      "centerY": 3000,
+      "bgm": 101,
       "playerEnergy": 0,
       "opening": [
-        { "mekaId": 114, "x": -185, "y": 175, "health": 997, "energy": 0 },
-        { "mekaId": 122, "x": 185, "y": 175, "health": 982, "energy": 0 },
-        { "mekaId": 118, "x": -140, "y": -75, "health": 999, "energy": 0 },
-        { "mekaId": 124, "x": 140, "y": -75, "health": 997, "energy": 0 }
+        { "mekaId": 121, "x": -325, "y": 340, "health": 973, "energy": 0 },
+        { "mekaId": 18, "x": 325, "y": 340, "health": 958, "energy": 0 },
+        { "mekaId": 114, "x": -105, "y": 105, "health": 958, "energy": 0 },
+        { "mekaId": 124, "x": 105, "y": 105, "health": 973, "energy": 0 }
       ],
       "waves": [
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 117, "x": 0, "y": 0, "health": 982, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 119, "x": 0, "y": 0, "health": 999, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 120, "x": 0, "y": 0, "health": 982, "energy": 0}] },
-        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 115, "x": 0, "y": 0, "health": 999, "energy": 0}] }
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 112, "x": 0, "y": 0, "health": 973, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 122, "x": 0, "y": 0, "health": 988, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 19, "x": 0, "y": 0, "health": 973, "energy": 0}] },
+        { "remaining": 3, "delay": 0, "enemies": [{"mekaId": 117, "x": 0, "y": 0, "health": 958, "energy": 0}] }
       ],
-      "enemyAttackPercent": 174
+      "enemyAttackPercent": 159
     },
     {
       "slot": 151,

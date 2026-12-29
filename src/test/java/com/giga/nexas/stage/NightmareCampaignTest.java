@@ -1,6 +1,7 @@
 package com.giga.nexas.stage;
 
 import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.compiler.BheMirrors;
 import com.giga.nexas.stage.compiler.DxNightmares;
 import com.giga.nexas.stage.compiler.HellStage;
@@ -79,13 +80,15 @@ class NightmareCampaignTest {
     }
 
     @Test
-    void fourAtATimeWithEightDistinctPilotsAndNoOpeningRepeat() throws Exception {
+    void challengesKeepEightDistinctPilotsAndAllFiveMirrorsKeepTheirOwnRosters() throws Exception {
         var maps = new HashSet<Integer>();
         var starts = new HashSet<Set<Integer>>();
         var roster = new HashSet<Integer>();
         for (var row : StageProject.nightmare().stages()) {
             assertTrue(NightmareStages.matches(row));
-            assertEquals(row.slot() != 100, NightmareStages.usesSpecialAi(row));
+            boolean bfe = Set.of(113, 117, 129, 130, 135).contains(row.slot());
+            assertEquals(bfe, Ps2Encounter.recognises(row));
+            assertEquals(!bfe && row.slot() != 100, NightmareStages.usesSpecialAi(row));
             var enemies = new java.util.ArrayList<>(row.opening());
             row.waves().forEach(wave -> enemies.addAll(wave.enemies()));
             for (var enemy : enemies) {
@@ -96,6 +99,11 @@ class NightmareCampaignTest {
             assertTrue(maps.add(row.mapId()));
             assertTrue(starts.add(Set.copyOf(ids(row))));
             assertEquals(101, row.level());
+            if (bfe) {
+                assertTrue(row.opening().size() <= 4);
+                assertEquals(row.slot() == 113 ? 1 : 0, row.waves().size());
+                continue;
+            }
             assertEquals(4, row.opening().size());
             assertEquals(4, row.waves().size());
             assertTrue(row.enemyAttackPercent() >= 125);
@@ -112,6 +120,7 @@ class NightmareCampaignTest {
             }
         }
         assertEquals(56, maps.size());
+        assertEquals(56, starts.size());
         for (int id = 103; id <= 126; id++) assertTrue(roster.contains(id));
     }
 }

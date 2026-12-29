@@ -4,6 +4,8 @@ import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.ai.CampaignProfiles;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
@@ -49,6 +51,8 @@ final class HellScriptEmitter {
     private int marker;
     private boolean elite;
     private boolean mirror;
+    private boolean ps2;
+    private boolean splitPower;
 
     Bin emit(HellStage stage) {
         return emit(stage, false);
@@ -62,6 +66,8 @@ final class HellScriptEmitter {
 
     // Only the importer can request the original fixed close-up for a byte-for-byte match.
     Bin emit(HellStage stage, boolean campaign, boolean frameEnemies) {
+        ps2 = campaign && Ps2Encounter.recognises(stage);
+        splitPower = ps2 && Ps2Encounter.splitPower(stage);
         elite = campaign && NightmareStages.usesSpecialAi(stage);
         mirror = campaign && BheMirrors.matches(stage);
         Map<Integer, Integer> roster = roster(stage);
@@ -108,6 +114,7 @@ final class HellScriptEmitter {
     }
 
     private int profile(int mekaId) {
+        if (ps2) return CampaignProfiles.bfeIndex(mekaId);
         if (elite) return NightmareRoster.profile(mekaId);
         return HellPilotAi.allIds().contains(mekaId) ? HellPilotAi.profileIndex(mekaId) : -1;
     }
@@ -154,7 +161,7 @@ final class HellScriptEmitter {
         call(SetMekEnergy, slot, enemy.energy());
         if (attackPercent != 100) {
             call(SetMekBuff, slot, MELEE_ATTACK, attackPercent - 100);
-            call(SetMekBuff, slot, RANGED_ATTACK, attackPercent - 100);
+            call(SetMekBuff, slot, RANGED_ATTACK, splitPower ? 100 : attackPercent - 100);
         }
     }
 

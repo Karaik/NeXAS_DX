@@ -105,6 +105,7 @@ def build(output: Path, offline: bool) -> None:
         files = set(jar.namelist())
         if not (NATIVE | {"fxml/MainView.fxml", "fxml/HellView.fxml", "stage/overdrive.json",
                           "stage/maps.tsv", "stage/bhe-mirrors.json", "stage/nightmare.json",
+                          "stage/bfe/decisions.json", "stage/bfe/weapons.tsv",
                           "stage/nightmare-en.tsv", "stage/sou-weapon-usage.tsv", "stage/weapon-guide.tsv",
                           "research/bin立即数.csv"}).issubset(files):
             raise ValueError("Desktop image is missing required resources")

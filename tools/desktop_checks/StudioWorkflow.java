@@ -565,7 +565,7 @@ public final class StudioWorkflow {
             for (int id = 0; id < 127; ++id) verify(view.portrait(id) != null, "Missing unit icon " + id);
             verify(view.project().stages().equals(StageProject.nightmare().stages()), "Wrong NIGHTMARE sample");
         });
-        for (int number : List.of(168, 180, 194, 200, 210, 216, 222, 243, 250, 256)) {
+        for (int number : List.of(168, 180, 194, 200, 213, 217, 229, 230, 235, 250, 256)) {
             step("select NIGHTMARE " + number, () -> {
                 var list = (ListView<?>) view.lookup("#stage-list");
                 list.getSelectionModel().select(number - 101);
@@ -578,8 +578,20 @@ public final class StudioWorkflow {
                 if (view.stage().level() == 101) verify(view.lookupAll(".label").stream()
                         .anyMatch(node -> node instanceof Label l && "Hell  ∞".equals(l.getText())),
                         "Missing highest difficulty label " + number);
-                if (number == 168 || number == 250) shot(view, "nightmare-" + number);
-                if (number != 250) return;
+                if (number == 180 || number == 194) {
+                    var units = view.stage().opening();
+                    verify(units.size() == (number == 180 ? 5 : 4), "Wrong DX Nightmare opening count");
+                    verify(units.stream().filter(e -> e.mekaId() == 18).count() == (number == 180 ? 2 : 1),
+                            "Wrong Tranquilizer count");
+                }
+                if (List.of(213, 217, 229, 230, 235).contains(number)) {
+                    verify(StageInspector.cpuLabel(view.stage(), true, view.stage().opening().get(0).mekaId())
+                            .startsWith("BFE_HELL"), "PS2 encounter uses the wrong tactics");
+                }
+                if (List.of(168, 180, 194, 213, 217, 229, 230, 235, 250).contains(number)) {
+                    shot(view, "nightmare-" + number);
+                }
+                if (number != 235) return;
                 verify(view.stage().mapId() == 509 && view.stage().bgm() == 115, "Incorrect PS2 Hell 35");
                 prompts.add(new Prompt("Choose Map", 800, pane -> {
                     var filter = (ComboBox<?>) pane.lookup("#map-source");

@@ -123,7 +123,9 @@ class HellPilotAiTest {
                 assertEquals(130 + id - 123, mek.getMekBasicInfo().getWazFileSequence(), name);
             } else {
                 byte[] overlay = Files.readAllBytes(root.getParent().resolve("overdrive").resolve(name));
-                assertArrayEquals(overlay, HellPilotAi.patch(id, data), name);
+                boolean ps2 = parser.parse(overlay, name, CHARSET).getMekAiInfoList().stream()
+                        .anyMatch(p -> CampaignProfiles.BFE_PROFILE.equals(p.getAiTypeEnglish()));
+                assertArrayEquals(overlay, CampaignProfiles.patch(id, data, ps2), name);
                 assertArrayEquals(overlay, HellPilotAi.patchDefault(id, overlay), name);
                 var extra = parser.parse(overlay, name, CHARSET).getMekAiInfoList().get(HellPilotAi.profileIndex(id));
                 checkConditions(extra, name);

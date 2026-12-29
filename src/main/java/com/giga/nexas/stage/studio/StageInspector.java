@@ -2,6 +2,7 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.ai.NightmareRoster;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.compiler.DxNightmares;
 import com.giga.nexas.stage.compiler.NightmareStages;
 import com.giga.nexas.stage.compiler.HellStage;
@@ -101,6 +102,9 @@ final class StageInspector extends VBox {
                         number("Center Y", row.centerY(), v -> editor.field(e -> e.centerY = v))),
                 note(editor.sfw() ? "The player starts 400 units below the center. Edit the center to move the formation."
                         : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
+        if (editor.append() && Ps2Encounter.splitPower(row)) {
+            add(note("PS2 Hell 35 uses 147% melee and 200% ranged power. Change Enemy attack to override both."));
+        }
         var choose = button("Choose Map", "Browse maps", editor::chooseMap);
         choose.setMaxWidth(Double.MAX_VALUE);
         var reset = button("Reset Formation Position", "Keep the offsets and find a clear starting position",
@@ -209,6 +213,7 @@ final class StageInspector extends VBox {
     }
 
     static String cpuLabel(HellStage stage, boolean appended, int id) {
+        if (appended && Ps2Encounter.recognises(stage)) return "BFE_HELL  ·  PS2 AI";
         if (appended && DxNightmares.matches(stage) && stage.slot() == 100) {
             return id == 8 ? "LIGHT  ·  Original AI" : "Default AI";
         }
