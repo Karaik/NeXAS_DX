@@ -88,16 +88,25 @@ def observation(plan, events):
         applied = state if s.get('phase', phase) == phase else 0
         require(s['target'] == expected_scale(s['distance'], applied), f"Incorrect camera target at {s['tick']}")
     shots = [s for s in rows if s.get('phase', phase) == phase]
+    geometry = summarize(shots)
+    if mode in ('default', 'off', 'restart', 'groupOff'):
+        # The target alone cannot prove restoration. A stuck renderer could keep
+        # the previous zoom while the setting and desired zoom already say OFF.
+        require(geometry['settled'], 'No settled native viewport after switching off')
     return dict(mode=mode, before=before, mask=state, toggles=changes,
                 battle='Survival 6' if mode == 'survival' else plan['stages'][0]['row'] + 1,
                 observed=len(rows), ordinary=len(ordinary), active=len(takeover),
                 targets=sorted({s['target'] for s in takeover}),
                 scales=sorted({s['axes'][0] for s in ordinary}),
-                peakHeight=max(s['height'] for s in shots), geometry=summarize(shots))
+                peakHeight=max(s['height'] for s in shots), geometry=geometry)
 
 
 def report(case):
     state = read(case / 'state.json')
+    manifest = session.check_no_links(case / 'manifest.json')
+    require(state.get('manifest_sha256') == session.file_record(manifest)['sha256']
+            and read(manifest)['game_files'] == state.get('game_files') == state.get('game_files_after'),
+            'Camera case files do not match the recorded game')
     plan = checked_plan(read(case / 'background-plan.json'))
     events = []
     with session.check_no_links(case / 'events.jsonl').open(encoding='utf-8') as stream:

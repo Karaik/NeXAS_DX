@@ -97,6 +97,26 @@ assert.equal(airButtons(27,283,4000),0x100);
         self.assertEqual(-356, report['example']['uncorrectedY'])
         self.assertEqual([dict(scale=256, width=800, samples=2)], report['settled'])
 
+    def test_short_maps_reproduce_the_two_native_returns_and_view_edges(self):
+        from bhe_background_test.reports.camera_geometry import frame
+        # The map is 400 units tall and the camera spans 600 units vertically.
+        item = dict(x=0, y=100, height=0, tick=185, axes=[256, 256, 0, -1],
+                    viewport=[0, -300, 800, 500], limits=[0, 400])
+        self.assertEqual(300, frame(item)['native'])
+        self.assertEqual(100, frame(dict(item, axes=[256, 256, 0, 0]))['native'])
+        self.assertTrue(frame(item)['inside'])
+        self.assertFalse(frame(dict(item, x=800))['inside'])
+
+    def test_move_closeups_are_never_evidence_of_a_settled_distance(self):
+        from bhe_background_test.reports.camera_geometry import summarize
+        item = dict(x=320, y=300, height=158, tick=200, target=320, temporary=3,
+                    axes=[320, 320, 0, 0], viewport=[0, -60, 640, 580], limits=[0, 1200])
+        view = summarize([item])
+        self.assertFalse(view['settled'])
+        self.assertEqual(1, view['highInside'])
+        self.assertEqual(1, view['highAdjusted'])
+        self.assertEqual(0, view['highRecovered'])
+
     def test_reopening_must_not_repair_a_persisted_option(self):
         plan = make_plan(stage.DEFAULT_SPEC, 1, 0, 180, 'restart')
         flags = [42] * 4
@@ -108,6 +128,11 @@ assert.equal(airButtons(27,283,4000),0x100);
                   *[dict(sample, tick=200+i*8) for i in range(8)],
                   dict(type='background_stage_result', result=dict(row=100, firstCounter=181, lastCounter=361))]
         self.assertEqual(0, observation(plan, events)['mask'])
+        # The menu and the target are native, but the view still spans 1280.
+        stuck = [dict(e, axes=[160, 160, 0, 0], viewport=[0, -340, 1280, 940])
+                 if e['type'] == 'camera_sample' else e for e in events]
+        with self.assertRaisesRegex(ValueError, 'settled native viewport'):
+            observation(plan, stuck)
         intro = [dict(e, phase=1) if e['type'] == 'camera_sample' else e for e in events]
         with self.assertRaisesRegex(ValueError, 'live battle camera'):
             observation(plan, intro)
