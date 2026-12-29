@@ -39,7 +39,7 @@ public class TrioMekTest {
         for (int i = 0; i < 3; i++) {
             String name = List.of("Genha", "Yagisawa", "Bachelor").get(i);
             JsonNode actor = actions.required("characters").required(name.toLowerCase(Locale.ROOT));
-            Mek mek = TrioMek.build(baseline, name, actor, 122 + i, 152 + i, 42 + i);
+            Mek mek = BatchMek.build(baseline, name, actor, 122 + i, 152 + i, 42 + i);
             int count = List.of(24, 32, 29).get(i);
             assertEquals(count + 1, mek.getMekWeaponInfoMap().size());
             assertEquals(122 + i, mek.getMekBasicInfo().getWazFileSequence());

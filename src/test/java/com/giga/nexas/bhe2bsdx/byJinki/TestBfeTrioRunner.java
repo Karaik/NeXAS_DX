@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.transfer.bfe2bsdx.BfeBatch;
-import com.giga.nexas.transfer.bfe2bsdx.batch.TrioBuild;
+import com.giga.nexas.transfer.bfe2bsdx.batch.BfeBatchBuilder;
 import com.giga.nexas.transfer.bfe2bsdx.tooru.SouBaseline;
 
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ public class TestBfeTrioRunner {
     }
 
     /** 准备独立的 PS2 特典输入。只读上游交接点，所有缓存、临时文件与产物都在 target 内。 */
-    private static TrioBuild.Result buildNeko(Path root, Path baseline, Path exe, Path output) throws Exception {
+    private static BfeBatchBuilder.Result buildNeko(Path root, Path baseline, Path exe, Path output) throws Exception {
         var tooru = SouBaseline.receipt();
         SouBaseline.fromReceipt(tooru);
         var full = new ObjectMapper().readTree(tooru.toFile());
@@ -54,7 +54,7 @@ public class TestBfeTrioRunner {
         Path bhe = Path.of(System.getProperty("bhe.staticResourceRoot", media.resolveSibling("bhe_resources").toString()));
         prepare(root, new ProcessBuilder("python", "-B", "tools/bfe_delivery/nightmare_assets.py",
                 "--resources", bhe.toString(), "--out", campaign.toString()));
-        return TrioBuild.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(),
+        return BfeBatchBuilder.buildNeko(baseline, exe, root.resolve("target/bfe-neko-input").toRealPath(),
                 output, assets);
     }
 
@@ -105,8 +105,8 @@ public class TestBfeTrioRunner {
                 var media = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"));
                 Path destination = build.runRoot().resolve(kind);
                 var result = switch (batch) {
-                    case TRIO -> TrioBuild.build(baseline, source, media, destination);
-                    case SECOND -> TrioBuild.buildSecond(baseline, source, media, destination);
+                    case TRIO -> BfeBatchBuilder.build(baseline, source, media, destination);
+                    case SECOND -> BfeBatchBuilder.buildSecond(baseline, source, media, destination);
                     case NEKO -> buildNeko(root, baseline, source, destination);
                     case EIGHT -> {
                         // 透和赤緒的散件来自同一条链的全量包，不能误用另一套安装目录。
@@ -124,7 +124,7 @@ public class TestBfeTrioRunner {
                         Path boss = build.runRoot().resolve("boss");
                         prepare(root, new ProcessBuilder("python", "-B", "tools/bfe_source/leviathan_boss.py",
                                 "--output", boss.toString(), "--media", media.toString()));
-                        yield TrioBuild.buildEight(baseline, source, media, destination, assets,
+                        yield BfeBatchBuilder.buildEight(baseline, source, media, destination, assets,
                                 Path.of("src/main/resources/game/bfe/ps2"), boss);
                     }
                 };

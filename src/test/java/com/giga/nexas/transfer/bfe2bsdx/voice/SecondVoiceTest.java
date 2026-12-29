@@ -6,7 +6,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVoice;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.batch.TrioMek;
+import com.giga.nexas.transfer.bfe2bsdx.batch.BatchMek;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,7 +48,7 @@ class SecondVoiceTest {
             int group = 45 + i;
             String name = List.of("Quwon", "Ayane", "Tukina").get(i);
             var spec = catalog.required(name.toLowerCase(Locale.ROOT));
-            var mek = TrioMek.build(base, name, spec, 125 + i, 156 + i, group);
+            var mek = BatchMek.build(base, name, spec, 125 + i, 156 + i, group);
             var waz = read(ACTIONS.resolve(name + ".waz"), Waz.class);
             SecondVoice.install(table, mek, waz, name, MEDIA, output);
             var voices = table.getVoiceList().get(group).getVoices();

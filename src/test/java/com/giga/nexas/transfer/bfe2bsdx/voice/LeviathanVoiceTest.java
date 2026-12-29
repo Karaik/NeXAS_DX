@@ -6,7 +6,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVoice;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.batch.TrioMek;
+import com.giga.nexas.transfer.bfe2bsdx.batch.BatchMek;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -49,7 +49,7 @@ class LeviathanVoiceTest {
             String name = i == 0 ? "Leviathan" : "Leviathan2";
             String speaker = i == 0 ? "Reika" : "Renn";
             var spec = catalog.required(name.toLowerCase(Locale.ROOT));
-            var mek = TrioMek.build(base, name, spec, 128 + i, 159 + i, group);
+            var mek = BatchMek.build(base, name, spec, 128 + i, 159 + i, group);
             var waz = read(actions.resolve(name + ".waz"), Waz.class);
             LeviathanVoice.install(table, mek, waz, name, media, output);
             var bank = table.getVoiceList().get(group);

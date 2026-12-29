@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /** Rebuild a player MEK from the SLPM-65904 move catalog against an assembled Tooru stage. */
-public final class TrioMek {
+public final class BatchMek {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final int effectGroup;
     private final int spriteCount;
@@ -86,7 +86,7 @@ public final class TrioMek {
         };
     }
 
-    private TrioMek(int spriteId, BfeBatch batch) {
+    private BatchMek(int spriteId, BfeBatch batch) {
         self = spriteId;
         effectGroup = batch == BfeBatch.NEKO ? batch.finalSpriteCount() - 1 : 155;
         spriteCount = batch.finalSpriteCount();
@@ -124,7 +124,7 @@ public final class TrioMek {
             case NEKO -> source.resolve("sprites/EFFECT/NekoEft.spm");
             default -> baseline.resolve("TrioEft.spm");
         };
-        var builder = new TrioMek(spriteId, batch);
+        var builder = new BatchMek(spriteId, batch);
         if (batch == BfeBatch.NEKO) {
             // The PS2 equipment also emits native hit sparks, ground effects
             // and line chains. Resolve their exact 03 indices, without copying

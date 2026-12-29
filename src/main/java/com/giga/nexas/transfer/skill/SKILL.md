@@ -123,7 +123,7 @@ JINKI 使用 BSDX 兼容解析器和 DTO。BHE 在接入前先把 MEK、WAZ、SP
 
 ### `transfer/bfe2bsdx` 与调度
 
-`TooruBuild` 和 `TrioBuild` 接管 BFE 各层资源。`src/test/java/com/giga/nexas/bhe2bsdx/byJinki` 中的 `TestModPipeline` 调度整链，`BheCheckpoint` 保存交接点，`ManagedPlayableBuild` 负责构建清单及回收。`tools/bfe_delivery` 处理候选差分、安装、回退和只读比较。
+`TooruBuild` 和 `BfeBatchBuilder` 接管 BFE 各层资源。`src/test/java/com/giga/nexas/bhe2bsdx/byJinki` 中的 `TestModPipeline` 调度整链，`BheCheckpoint` 保存交接点，`ManagedPlayableBuild` 负责构建清单及回收。`tools/bfe_delivery` 处理候选差分、安装、回退和只读比较。
 
 ## 6. 修改细则
 

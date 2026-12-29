@@ -21,7 +21,7 @@ import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2;
 import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2Media;
 import com.giga.nexas.transfer.bfe2bsdx.menu.MenuOutlines;
 import com.giga.nexas.transfer.bfe2bsdx.menu.QuickExitPlugin;
-import com.giga.nexas.transfer.bfe2bsdx.menu.TrioMenu;
+import com.giga.nexas.transfer.bfe2bsdx.menu.BatchMenu;
 import com.giga.nexas.transfer.bfe2bsdx.menu.WeaponGuide;
 import com.giga.nexas.transfer.bfe2bsdx.runtime.RosterExpansion;
 import com.giga.nexas.transfer.bfe2bsdx.voice.LeviathanVoice;
@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Append the next ordered player batch to a verified predecessor without reusing DX IDs. */
-public final class TrioBuild {
+public final class BfeBatchBuilder {
     public record Result(Path exe, Path assets, Path pac) {}
     private static final String ENCODING = "windows-31j";
     private final BsdxBinService io = new BsdxBinService();
@@ -53,7 +53,7 @@ public final class TrioBuild {
     private final Path baseline, resources, trio, assets;
     private final BfeBatch batch;
 
-    private TrioBuild(Path baseline, Path resources, Path assets, BfeBatch batch, Path prepared) {
+    private BfeBatchBuilder(Path baseline, Path resources, Path assets, BfeBatch batch, Path prepared) {
         this.baseline = baseline;
         this.resources = resources;
         this.batch = batch;
@@ -94,7 +94,7 @@ public final class TrioBuild {
         byte[] source = Files.readAllBytes(sourceExe);
         int before = batch.players().get(0).id();
         Files.write(exe, RosterExpansion.expand(source, before, before + batch.players().size()));
-        var stage = new TrioBuild(baseline, resources, assets, batch, prepared);
+        var stage = new BfeBatchBuilder(baseline, resources, assets, batch, prepared);
         stage.assemble(tooru);
         if (batch != BfeBatch.EIGHT) stage.padMaterials(baseline, tooru);
         if (batch != BfeBatch.TRIO) {
@@ -168,10 +168,10 @@ public final class TrioBuild {
         int[] ids = players.stream().mapToInt(Player::id).toArray();
         Path media = trio.resolve("media");
         switch (batch) {
-            case TRIO -> TrioMenu.install(baseline, assets, media, ids);
-            case SECOND -> TrioMenu.installSecond(baseline, assets, media, ids);
-            case EIGHT -> TrioMenu.installLeviathans(baseline, assets, media, ids);
-            case NEKO -> TrioMenu.installNeko(baseline, assets, media, ids);
+            case TRIO -> BatchMenu.install(baseline, assets, media, ids);
+            case SECOND -> BatchMenu.installSecond(baseline, assets, media, ids);
+            case EIGHT -> BatchMenu.installLeviathans(baseline, assets, media, ids);
+            case NEKO -> BatchMenu.installNeko(baseline, assets, media, ids);
         }
     }
 
@@ -195,7 +195,7 @@ public final class TrioBuild {
         var waza = groups.getWazaGroupGrp().getWazaList();
         var voices = groups.getBatVoiceGrp();
         int sprite = groups.getSpriteGroupGrp().getSpriteList().size();
-        Mek mek = TrioMek.build(baseline, trio.getParent(), name, actor, waza.size(), sprite,
+        Mek mek = BatchMek.build(baseline, trio.getParent(), name, actor, waza.size(), sprite,
                 voices.getVoiceList().size(), tooru);
         Waz waz = read(trio.resolve("actions"), name + ".waz", Waz.class);
         switch (batch) {

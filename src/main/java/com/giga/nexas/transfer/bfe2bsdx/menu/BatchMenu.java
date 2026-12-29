@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Insert new players after the previous visible group and before the original opponent records. */
-public final class TrioMenu {
+public final class BatchMenu {
     private static final String ENCODING = "windows-31j";
     private static final String SELECT = "SelectMekaMenu.dat", PILOT = "MekaPilot.dat";
     private static final String GRID = "SelectMekaMenuMeka.spm", PORTRAITS = "MekaPilot.spm";
@@ -43,7 +43,7 @@ public final class TrioMenu {
             new Slot("Shindou", "やかま進藤"), new Slot("Kiyoka", "清香"),
             new Slot("Hiyori", "まじかるひよりん"), new Slot("Fau", "ファウ"));
 
-    private TrioMenu() {}
+    private BatchMenu() {}
 
     public static void installNeko(Path baseline, Path output, Path media, int[] ids) throws IOException {
         install(baseline, output, media, ids, NEKO, "Genha");

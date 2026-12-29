@@ -7,7 +7,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.menu.TrioMenu;
+import com.giga.nexas.transfer.bfe2bsdx.menu.BatchMenu;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TrioVoice;
 import com.giga.nexas.transfer.bfe2bsdx.voice.VoiceAssertions;
 
@@ -49,7 +49,7 @@ public class TrioMediaTest {
         var pilots = read(base, "MekaPilot.dat", Dat.class);
         var grid = read(base, "SelectMekaMenuMeka.spm", Spm.class);
         var portraits = read(base, "MekaPilot.spm", Spm.class);
-        TrioMenu.install(base, output, MEDIA, IDS);
+        BatchMenu.install(base, output, MEDIA, IDS);
         var menu = read(output, "SelectMekaMenu.dat", Dat.class);
         var people = read(output, "MekaPilot.dat", Dat.class);
         var newGrid = read(output, "SelectMekaMenuMeka.spm", Spm.class);
@@ -96,7 +96,7 @@ public class TrioMediaTest {
     void refuseConflictingMenuBeforeWriting() throws IOException {
         Path file = output.resolve("MekaPilot.spm");
         Files.writeString(file, "existing");
-        assertThrows(IOException.class, () -> TrioMenu.install(baseline(), output, MEDIA, IDS));
+        assertThrows(IOException.class, () -> BatchMenu.install(baseline(), output, MEDIA, IDS));
         assertEquals("existing", Files.readString(file));
         assertTrue(Files.notExists(output.resolve("C_Genha.spm")));
     }
@@ -110,7 +110,7 @@ public class TrioMediaTest {
             String name = NAMES.get(i);
             int group = 42 + i;
             var spec = catalog.required(name.toLowerCase(Locale.ROOT));
-            Mek mek = TrioMek.build(base, name, spec, 122 + i, 152 + i, group);
+            Mek mek = BatchMek.build(base, name, spec, 122 + i, 152 + i, group);
             var waz = read(actions, name + ".waz", Waz.class);
             TrioVoice.install(table, mek, waz, name, MEDIA, output);
             assertFalse(Files.exists(output.resolve(name + ".mek")));
