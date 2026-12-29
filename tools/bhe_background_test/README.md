@@ -46,7 +46,7 @@ python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --p
 
 ### 距离和空中追踪
 
-使用同一份旧版配置副本进行多次正常启动。一次只运行一个游戏进程。相邻用例复用已校验的私有游戏文件，后一个进程读取前一个进程实际写出的存档。每个标签仅使用一次。两关地狱和普通生存第 6 层即可分别检查地面、挑空和模式范围。
+使用同一份旧版配置副本进行多次正常启动。一次只运行一个游戏进程。相邻用例复用已校验的私有游戏文件，后一个进程读取前一个进程实际写出的存档。每个标签仅使用一次。选择少量地狱关卡和普通生存第 6 层，分别检查地面、挑空和模式范围。
 
 ```powershell
 python -B tools/bhe_background_test/camera.py @game --label "camera-$tag" --modes wide wider air combined survival off restart --slot 1 --air-slot 88 --frames 180 --air-frames 1390
@@ -58,9 +58,12 @@ python -B tools/bhe_background_test/camera.py @game --label "camera-$tag" --mode
 | `wide`、`wider` | 原生菜单打开距离分组，直接切换两个互斥子项 |
 | `groupOff` | 保留超远子项，关闭父项后仍应恢复原生距离 |
 | `air` | 只开空中追踪。记录实际高度、原生目标、镜头范围和玩家位置 |
+| `edge` | 固定甲和 213 关，在隔离进程中使用方向、推进器和三种普通攻击键尝试接近场地上沿，记录实际出生、动作和高度 |
 | `combined` | 超远和空中追踪同时生效 |
 | `survival` | 使用上次保存的选项进入普通生存第 6 层，要求副本已解锁该层 |
 | `off` | 用菜单逐项关闭并核对 311～314 的持久状态 |
+
+指定 `--buy-first` 会先用独立存档的 3,000 コイン买齐四个原生子项。只适用于四项均未购买且已打开原版父项的副本。检查北侧边缘时，把 `edge` 放在需要的模式序列中，`--air-frames` 控制它和 `air` 的采样长度。只有 `edge` 会产生战斗输入，其他镜头模式保持待机。该模式与难度统计分开。
 
 [菜单驱动](driver/battle/camera_menu.js)只发送测试进程内按键。[镜头观察](driver/observers/combat_camera.js)读出原生跟随的目标值和场景数据。[报告](reports/combat_camera.py)核对设置、存档、进程退出和每次普通跟随的倍率。发生挑空、实际触发跟随修正、画面无遮挡是三项不同的结论。只有读取到对应证据才记录。使用 `--report` 和原标签、相同的 `--modes` 顺序可复核已有记录。
 

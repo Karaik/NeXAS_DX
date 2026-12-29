@@ -1,7 +1,7 @@
 'use strict';
 // A camera trial sends only native direction / confirm / cancel pulses.
 // The four flags remain owned by the ordinary Plug-In screen.
-const cameraGoals={wide:3,wider:5,combined:13,air:8,off:0,restart:0,default:0,groupOff:4};
+const cameraGoals={wide:3,wider:5,combined:13,air:8,edge:8,off:0,restart:0,default:0,groupOff:4};
 function cameraMask(flags) {
   if(flags.length!==4||!flags.every(v=>Number.isInteger(v)&&[0x26,0x2a].includes(v&63)))
     throw new Error('Uninitialized camera controls');

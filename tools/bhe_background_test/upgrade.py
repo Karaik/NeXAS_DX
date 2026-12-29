@@ -161,6 +161,10 @@ def report(case):
             and [e for e in events if e.get('type') == 'background_complete'] == [bg],
             f"Unsafe or incomplete upgrade test: {state.get('failure')} {state.get('background_error')}")
     result = validate(plan, events)
+    from bhe_runtime_observer import CAMERA_EXE_SHA256
+    if not result['denied'] and state['game_files']['BaldrSky.exe']['sha256'] == CAMERA_EXE_SHA256:
+        parents = [e['id'] for e in events if e['type'] == 'upgrade_parent']
+        require(parents == result['changes'], 'Each paid menu action needs its corresponding real parent')
     if not result['denied']:
         item = plan['stages'][0]
         starts = [e for e in events if e.get('type') == 'background_stage_initial']

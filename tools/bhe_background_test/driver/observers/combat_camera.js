@@ -17,10 +17,12 @@ function bgCameraObserve() {
       const distance=cam.add(296).readS32(),native=cameraNativeTarget(distance);
       const target=this.context.esi.toInt32(),temporary=cam.add(292).readS32();
       const height=actor.add(0xa8).readS32(),tick=bgU32(0x870ca0);
+      const manager=bgPointer(0x86ce14);
       if(++bgCameraPoll%8!==1&&height<100) return;
       const read=(obj,at)=>obj.add(at).readS32();
       bgEmit('camera_sample',{tick,distance,native,target,temporary,outer:bgU32(0x86cd5c),mode:bgU32(0x86cd58),
-        player:actor.toString(),owner:cam.add(256).readPointer().toString(),
+        phase:manager.isNull()?-1:read(manager,256),player:actor.toString(),
+        owner:cam.add(256).readPointer().toString(),
         x:read(actor,160),y:read(actor,164),height,action:read(actor,0x18dc),hp:read(actor,0x161c),
         axes:[read(scene,716),read(scene,744),read(scene,1016),read(scene,1044)],
         viewport:[268,272,276,280].map(at=>read(cam,at)),

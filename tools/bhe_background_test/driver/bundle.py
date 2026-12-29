@@ -24,6 +24,8 @@ def components(config):
             if not survival:
                 yield 'battle/camera_menu.js'
             yield 'observers/combat_camera.js'
+            if config['camera'] == 'edge':
+                yield 'battle/air_trial.js'
         if 'upgrades' in config:
             yield 'battle/upgrade.js'
         if 'quickExit' in config:

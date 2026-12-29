@@ -30,10 +30,15 @@ def summarize(samples):
     settled = Counter((item['scale'], item['width']) for item, raw in zip(frames, samples, strict=True)
                       if item['scale'] == raw['target'] and abs(item['width'] - 204800 / item['scale']) <= 2)
     airborne = [s for s in frames if s['height'] >= 100]
-    corrections = [s for s in airborne if s['native'] != s['actual']]
+    # The scene can already carry next tick's target while this tick's visible
+    # rectangle still uses the previous scale. Such frames prove visibility,
+    # but must not be attributed to the air switch.
+    aligned = [s for s in frames if s['height'] > 0 and abs(204800 / s['scale'] - s['width']) <= 2]
+    corrections = [s for s in aligned if s['native'] != s['actual']]
     recovered = [s for s in corrections if s['inside'] and not 0 <= s['uncorrectedY'] < 600]
     return dict(settled=[dict(scale=k[0], width=k[1], samples=count) for k, count in settled.most_common()],
                 highSamples=len(airborne), highInside=sum(s['inside'] for s in airborne),
+                alignedAir=len(aligned), closeupAir=sum(s['scale'] > 320 for s in aligned),
                 peak=max(airborne, key=lambda s: s['height'], default=None), adjusted=len(corrections),
                 recovered=len(recovered), example=max(recovered or corrections,
                     key=lambda s: abs(s['actual'] - s['native']), default=None))

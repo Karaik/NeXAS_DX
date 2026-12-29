@@ -2,7 +2,7 @@
 from bhe_background_test import stage, survival
 
 MASKS = {"default": 0, "wide": 3, "wider": 5, "groupOff": 4,
-         "combined": 13, "air": 8, "off": 0, "restart": 0}
+         "combined": 13, "air": 8, "edge": 8, "off": 0, "restart": 0}
 
 
 def make_plan(path, slot, player, frames, mode):
@@ -26,4 +26,8 @@ def checked_plan(plan):
                       "Use one bounded encounter and no other trial mode")
         item = expected["stages"][0]
         stage.require(item["row"] == item["slot"] + 99 and item["player"] is not None, "Missing Hell selection")
+        if mode == 'edge':
+            stage.require(item['slot'] == 113 and item['mapId'] == 510 and item['player'] == 0
+                          and [e['mekaId'] for e in item['opening']] == [3, 13, 120, 11],
+                          'The north-edge input trial uses Kou in PS2 Hell 13 only')
     return dict(expected, camera=mode)

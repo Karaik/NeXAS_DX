@@ -73,18 +73,27 @@ def observation(plan, events):
         require(len(results) == 1 and results[0]['row'] == plan['stages'][0]['row']
                 and results[0]['lastCounter'] - results[0]['firstCounter'] >= plan['frames'],
                 'Incomplete battle observation')
+    if mode == 'edge':
+        inputs = [e for e in events if e['type'] == 'air_trial_input']
+        require(any(e['edge'] == 0x801 for e in inputs) and any(e['active'] >= 0 for e in inputs),
+                'A real boost and attack are required for an edge trial')
     ordinary = [s for s in rows if s['temporary'] <= 0]
     require(len(ordinary) >= 6, 'Insufficient ordinary camera samples')
     pair = (1, 3) if mode == 'survival' else (4, 6)
+    phase = 2 if mode == 'survival' else 0
+    takeover = [s for s in ordinary if s.get('phase', phase) == phase]
+    require(len(takeover) >= 6, 'Did not reach the live battle camera')
     for s in ordinary:
         require(mask(s['flags']) == state and (s['outer'], s['mode']) == pair, 'Wrong battle mode or options')
-        require(s['target'] == expected_scale(s['distance'], state), f"Incorrect camera target at {s['tick']}")
+        applied = state if s.get('phase', phase) == phase else 0
+        require(s['target'] == expected_scale(s['distance'], applied), f"Incorrect camera target at {s['tick']}")
+    shots = [s for s in rows if s.get('phase', phase) == phase]
     return dict(mode=mode, before=before, mask=state, toggles=changes,
                 battle='Survival 6' if mode == 'survival' else plan['stages'][0]['row'] + 1,
-                observed=len(rows), ordinary=len(ordinary),
-                targets=sorted({s['target'] for s in ordinary}),
+                observed=len(rows), ordinary=len(ordinary), active=len(takeover),
+                targets=sorted({s['target'] for s in takeover}),
                 scales=sorted({s['axes'][0] for s in ordinary}),
-                peakHeight=max(s['height'] for s in ordinary), geometry=summarize(ordinary))
+                peakHeight=max(s['height'] for s in shots), geometry=summarize(shots))
 
 
 def report(case):
@@ -95,7 +104,7 @@ def report(case):
         for line in stream:
             event = json.loads(line).get('message', {}).get('payload', {})
             name = event.get('type', '')
-            if name.startswith(('camera_', 'survival_')) or name in ('exception','background_stage_result','background_complete'):
+            if name.startswith(('camera_', 'survival_', 'air_trial_')) or name in ('exception','background_stage_result','background_complete'):
                 events.append(event)
     bg = state.get('background') or {}
     budget = state.get('resource_budget') or {}

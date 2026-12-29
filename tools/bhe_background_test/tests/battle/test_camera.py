@@ -15,7 +15,10 @@ from bhe_background_test.reports.combat_camera import mask, expected_scale, obse
 class CameraTest(unittest.TestCase):
     def test_only_one_known_battle_with_private_inputs(self):
         for mode in MASKS:
-            plan = make_plan(stage.DEFAULT_SPEC, 1, 0, 180, mode)
+            if mode == 'edge':
+                plan = make_plan(stage.DEFAULT_SPEC.with_name("nightmare.json"), 113, 0, 900, mode)
+            else:
+                plan = make_plan(stage.DEFAULT_SPEC, 1, 0, 180, mode)
             self.assertEqual(plan, checked_plan(plan))
             for bad in (dict(mute=False), dict(camera="unknown"), dict(frames=0), dict(no_activate=False),
                         dict(quickExit='on'), dict(upgrades=True), dict(waveTrial=True)):
@@ -51,6 +54,27 @@ assert.equal(cameraNativeTarget(800),192);
         run = subprocess.run(['node', '-'], input=source + probe + test, text=True, capture_output=True, timeout=10)
         self.assertEqual(0, run.returncode, run.stderr)
 
+    def test_ordinary_input_for_the_north_edge_is_specific_to_the_arena_and_pilot(self):
+        spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
+        for slot, meka in [(1, 0), (113, 113), (117, 0)]:
+            with self.assertRaises(ValueError):
+                make_plan(spec, slot, meka, 900, 'edge')
+        source = (TOOLS / 'bhe_background_test/driver/battle/air_trial.js').read_text(encoding='utf-8')
+        self.assertEqual(2, source.count('.writeU32('))
+        self.assertIn("bgGlobal(0x876f78).writeU32(edge)", source)
+        self.assertIn("bgGlobal(0x876f74).writeU32(held)", source)
+        test = """
+const assert=require('node:assert/strict');
+assert.equal(airButtons(1,800,4000),0);
+assert.equal(airButtons(4,800,0),0);
+assert.equal(airButtons(5,800,4000),0x801);
+assert.equal(airButtons(54,245,4000),0x100);
+assert.equal(airButtons(108,501,4000),0x100);
+assert.equal(airButtons(27,283,4000),0x100);
+"""
+        run = subprocess.run(['node', '-'], input=source + test, text=True, capture_output=True, timeout=10)
+        self.assertEqual(0, run.returncode, run.stderr)
+
     def test_target_scaling_and_mutual_exclusion(self):
         for distance in (-1, 0, 300, 640, 760, 1500):
             native = expected_scale(distance, 0)
@@ -84,6 +108,9 @@ assert.equal(cameraNativeTarget(800),192);
                   *[dict(sample, tick=200+i*8) for i in range(8)],
                   dict(type='background_stage_result', result=dict(row=100, firstCounter=181, lastCounter=361))]
         self.assertEqual(0, observation(plan, events)['mask'])
+        intro = [dict(e, phase=1) if e['type'] == 'camera_sample' else e for e in events]
+        with self.assertRaisesRegex(ValueError, 'live battle camera'):
+            observation(plan, intro)
         for index, key, value in [(0, 'before', dict(state, saved=[38, 38, 42, 42])),
                                   (1, 'after', dict(state, coins=100)), (3, 'target', 160), (5, 'outer', 3)]:
             other = json.loads(json.dumps(events))
