@@ -2,7 +2,7 @@
 
 python -B tools/bhe_background_test/audit_nightmare_sprites.py [--pac <combined/05ModBfe.pac>]
 
-This optional, read-only diagnostic follows positive HELL_EX attack entries,
+This optional, read-only diagnostic follows positive HELL_EX and BFE_HELL actions,
 including nested effects and skill changes. Missing image names are evidence
 for investigation, never a build gate. Runtime-selected poses and map parts
 are outside this audit. Legacy installations report IDs without HELL_EX.
@@ -21,7 +21,7 @@ PROJECT = ROOT / 'src/main/resources/stage/nightmare.json'
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / 'tools/bfe_delivery'))
 from pac import Archive, ENTRY, decode_directory, require
-from hell import EVENT
+from campaign.profiles import EVENT
 
 LAYERS = ('Bmp', 'Dat', 'System', 'Face', 'Stand', 'Thumbnail', 'Visual', 'Update',
           'Update2', 'Config', '01ModBhe', '02ModBhe', '03ModBfe')
@@ -116,7 +116,7 @@ def meka(raw):
             r.pos += EVENT.size
             if event[0] == 2:
                 index = r.number()
-                if profile == 'HELL_EX' and event[3] > 0:
+                if profile in ('HELL_EX', 'BFE_HELL') and (event[3] > 0 or event[4] > 0):
                     active.add(index)
             else:
                 r.pos += 48

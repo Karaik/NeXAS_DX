@@ -2,14 +2,20 @@
 // A separate audit for NIGHTMARE 201..256. Never count prepared CUnits in
 // 86CE20: 5E1CF0 walks the deployed CMeka chain at 86CE58 instead.
 function isNightmareWaves(p) {
-  return !!p&&p.row>=200&&p.row<256&&p.slot===p.row-99&&p.script==='HellEX'+p.slot&&
-    p.opening?.length===4&&p.waves?.length===4&&p.waves.every(w=>
-      w.remaining===3&&w.delay===0&&w.enemies?.length===1);
+  if(!p||p.row<200||p.row>=256||p.slot!==p.row-99||p.script!=='HellEX'+p.slot) return false;
+  const count=p.opening?.length,waves=p.waves?.length;
+  // Five PS2 formations have fewer than eight enemies. Hell 13 reserves
+  // its fifth pilot; the duel and the three boss fights have no queue.
+  const source={113:[510,4,1],117:[511,1,0],129:[512,2,0],130:[513,2,0],135:[509,3,0]}[p.slot];
+  const mirror=source&&p.mapId===source[0]&&count===source[1]&&waves===source[2];
+  return (mirror||count===4&&waves===4)&&p.waves.every(w=>
+    w.remaining===3&&w.delay===0&&w.enemies?.length===1);
 }
 
 class NightmareWaves {
   constructor(plan,counter,actors,emit=()=>{}) {
     this.emit=emit;
+    this.reserveCount=plan.waves.length;
     this.expected=new Map();
     plan.opening.forEach((unit,i)=>this.expected.set(i+1,unit.mekaId));
     plan.waves.forEach((wave,i)=>this.expected.set(100+i,wave.enemies[0].mekaId));
@@ -17,10 +23,10 @@ class NightmareWaves {
     this.removed=[];
     this.problems=new Set();
     this.report={stage:plan.row+1,frames:0,firstCounter:counter,lastCounter:null,largestFrameGap:0,
-      queueTicks:0,eligibleTicks:0,pausedTicks:0,peakActive:0,peakCounted:0,remaining:0,pending:4,
+      queueTicks:0,eligibleTicks:0,pausedTicks:0,peakActive:0,peakCounted:0,remaining:0,pending:this.reserveCount,
       units:[],refills:[],violations:[]};
     this.sync(counter,actors);
-    if(this.live.size!==4) this.flag('opening_count',counter);
+    if(this.live.size!==plan.opening.length) this.flag('opening_count',counter);
   }
 
   flag(kind,counter,detail={}) {
@@ -127,7 +133,7 @@ class NightmareWaves {
       r.refills.push(item);
       this.emit('nightmare_wave_refill',{stage:r.stage,...item});
     }
-    r.pending=Math.max(0,4-r.refills.length);
+    r.pending=Math.max(0,this.reserveCount-r.refills.length);
     this.arriving=null;
   }
 

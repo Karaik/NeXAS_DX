@@ -31,6 +31,28 @@ for(const changed of [{slot:100,row:199},{slot:157,row:256},{script:'HellEX115'}
     {waves:plan.waves.map(w=>({...w,remaining:99}))}]) assert.ok(!isNightmareWaves({...plan,...changed}));
 """)
 
+    def test_ps2_solo_and_single_replacement_are_monitored_without_phantom_reserves(self):
+        self.node("""
+for(const [slot,mapId,count,waves] of [[113,510,4,1],[117,511,1,0],[129,512,2,0],[130,513,2,0],[135,509,3,0]]) {
+  const b={...plan,slot,row:slot+99,script:'HellEX'+slot,mapId,opening:plan.opening.slice(0,count),
+    waves:plan.waves.slice(0,waves)};
+  assert.ok(isNightmareWaves(b));
+  assert.ok(!isNightmareWaves({...b,mapId:0}));
+  const watch=new NightmareWaves(b,100,opening.slice(0,count));
+  assert.equal(watch.report.pending,waves);
+  watch.tick(101,false);watch.endTick(101);
+  if(waves) {
+    watch.sync(102,opening.slice(1));watch.tick(102,false);
+    watch.before(102,row(100));watch.sync(102,[...opening.slice(1),actor(100,5)]);
+    watch.after(102,100);watch.endTick(102);
+  }
+  const done=watch.finish();
+  assert.equal(done.pending,0);
+  assert.equal(done.peakActive,count);
+  assert.deepEqual(done.violations,[]);
+}
+""")
+
     def test_single_zero_exit_refill_and_reused_actor_pointer(self):
         self.node("""
 const w=monitor(),next=[...opening.slice(1),actor(100,1)];

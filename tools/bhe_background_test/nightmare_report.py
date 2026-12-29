@@ -27,6 +27,17 @@ COLUMNS = ['stage', 'rank', 'map', 'bgm', 'openingUnits', 'actualHp', 'reserves'
            'openingStarts', 'firstAttack', 'firstDamage', 'lossAt240', 'lossAt600', 'survival',
            'exitDelay', 'radar', 'stream', 'peakDeployed', 'refills', 'summons']
 
+# Measured DX profile slots, independent of the Java emitter. The PS2 table
+# follows HELL_EX, not LIGHT or DEFAULT. Verify row order as well as actor IDs.
+DX_PROFILES = {180: [2, 1, 3, 2, 3], 194: [2, 1, 3, 2], 200: [0, 0, 1, 0]}
+PS2_OPENINGS = {
+    213: (510, 122, [3, 13, 120, 11], [4, 3, 3, 5], [14]),
+    217: (511, 120, [124], [3], []),
+    229: (512, 124, [125, 122], [3, 3], []),
+    230: (513, 124, [121, 122], [3, 3], []),
+    235: (509, 115, [114, 122, 125], [3, 3, 3], []),
+}
+
 
 def group(rows):
     require(rows, 'Empty comparison set')
@@ -75,16 +86,24 @@ def check_fight(spec, plan, result, music, damage):
             f'Native queue differs at {number}')
     profiles = [key[a['slot']]['profile'] for a in initial]
     starts = [key[a['slot']]['starts'] for a in initial]
-    if number not in (194, 200):
+    if number in DX_PROFILES:
+        require(profiles == DX_PROFILES[number], f'Unexpected DX Nightmare AI at {number}')
+    elif number not in PS2_OPENINGS:
         require(all(p > 0 for p in profiles), f'Original profile in elite stage {number}')
     waves = result.get('nightmareWaves')
     if number > 200:
-        require(spec['level'] == 101 and count == len(reserve) == 4 and len(set(opening + reserve)) == 8,
-                f'Unexpected extreme formation {number}')
-        require(waves and not waves['violations'] and waves['peakActive'] == 4
-                and waves['peakCounted'] <= 4 and waves['queueTicks'] > 0 and waves['frames'] > 0,
+        require(spec['level'] == 101 and waves and not waves['violations'] and waves['peakActive'] == count
+                and waves['peakCounted'] <= 4 and (not reserve or waves['queueTicks'] > 0) and waves['frames'] > 0,
                 f'Wave check failed at {number}: {waves}')
-        require(all(actual['hp'] == expected['health'] * 10 >= 9000
+        if number in PS2_OPENINGS:
+            require((spec['mapId'], spec['bgm'], opening, profiles, reserve) == PS2_OPENINGS[number],
+                    f'Wrong PS2 map, cue, formation or profile at {number}')
+            require(not radar and len(waves['refills']) <= len(reserve), f'Unexpected radar or refill at {number}')
+        else:
+            require(count == len(reserve) == 4 and len(set(opening + reserve)) == 8,
+                    f'Unexpected extreme formation {number}')
+        minimum = 1 if number in PS2_OPENINGS else 9000
+        require(all(actual['hp'] == expected['health'] * 10 >= minimum
                     for actual, expected in zip(initial, spec['opening'], strict=True)), f'Enemy HP mismatch at {number}')
 
     def loss(frame):

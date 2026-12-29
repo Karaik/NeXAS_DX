@@ -15,7 +15,7 @@ class NightmareReportTest(unittest.TestCase):
         self.item = plan['stages'][0]
         self.spec = report.read(report.PROJECT)['stages'][149]
         self.music = [('empty', '', 0, 0)] * 125
-        self.music[115] = ('NXBFHELL', 'test', 123, 100)
+        self.music[self.spec['bgm']] = ('STAGE', 'test', 123, 100)
         initial = [dict(slot=0, meka=0, actor='p', hp=2000, team=1)]
         actions = []
         for slot, e in enumerate(self.spec['opening'], 1):
@@ -23,8 +23,8 @@ class NightmareReportTest(unittest.TestCase):
             actions.append(dict(slot=slot, actor=str(slot), meka=e['mekaId'], cpuTicks=100, profile=2,
                                 attackChoices=1, starts=1, firstStart=241))
         self.result = dict(
-            slot=150, row=249, rank=101, map=509, reason='returned_to_menu',
-            menu=dict(row=249, count=256, title=self.spec['title'], rank=101, map=509),
+            slot=150, row=249, rank=101, map=self.spec['mapId'], reason='returned_to_menu',
+            menu=dict(row=249, count=256, title=self.spec['title'], rank=101, map=self.spec['mapId']),
             playerMeka=0, player='p', playerHp=0, initial=initial, activity=actions, enemyStarts=4,
             loads=[dict(entry=e, loaded=True, script='HellEX150.bin') for e in (1000, 1002)],
             firstCounter=181, lastCounter=615, endCounter=640, firstDamageCounter=270,
@@ -33,7 +33,8 @@ class NightmareReportTest(unittest.TestCase):
             reserves=[dict(slot=100+i, meka=w['enemies'][0]['mekaId']) for i,w in enumerate(self.spec['waves'])],
             queue=[dict(slot=i, remaining=3, delay=0, accepted=True) for i in range(100, 104)],
             nightmareWaves=dict(violations=[], peakActive=4, peakCounted=4, frames=434, queueTicks=300, refills=[]),
-            music=dict(cue=115, playerCue=115, length=125, file='NXBFHELL', stream=True, loop=123))
+            radar=dict(visible=True), music=dict(cue=self.spec['bgm'], playerCue=self.spec['bgm'],
+                                                 length=125, file='STAGE', stream=True, loop=123))
 
     def test_icon_coverage_rejects_any_non_icon_byte_or_unexpected_preimage(self):
         path = report.ROOT / 'target/bfe-neko-builds/latest.json'
@@ -77,12 +78,32 @@ class NightmareReportTest(unittest.TestCase):
             with self.subTest(pos=pos), self.assertRaises(ValueError):
                 report.check_history(old, bad, [256], [513])
 
-    def test_loss_before_and_after_death_and_no_synthetic_radar_or_arrivals(self):
+    def test_loss_before_and_after_death_and_no_synthetic_arrivals(self):
         row = dict(zip(report.COLUMNS, report.check_fight(self.spec, self.item, self.result, self.music, []), strict=True))
         self.assertEqual((row['stage'], row['survival'], row['exitDelay']), (250, 400, 30))
         self.assertEqual((row['lossAt240'], row['lossAt600']), (800, 2000))
         self.assertEqual((row['firstAttack'], row['firstDamage']), (60, 89))
-        self.assertEqual((row['refills'], row['radar'], row['stream']), (0, False, True))
+        self.assertEqual((row['refills'], row['radar'], row['stream']), (0, True, True))
+
+    def test_kiyoka_duel_requires_the_ps2_profile_and_no_additional_enemies(self):
+        spec = report.read(report.PROJECT)['stages'][116]
+        plan = report.load_plan(report.PROJECT, [117], 0, [0], 100)['stages'][0]
+        self.music[120] = ('NXBF22', 'test', 123, 100)
+        data = deepcopy(self.result)
+        data.update(slot=117, row=216, map=511, radar=dict(visible=False), reserves=[], queue=[])
+        data['menu'].update(row=216, map=511, title=spec['title'])
+        data['music'].update(cue=120, playerCue=120, file='NXBF22')
+        for load in data['loads']:
+            load['script'] = 'HellEX117.bin'
+        data['initial'] = data['initial'][:2]
+        data['initial'][1].update(meka=124, hp=7000)
+        data['activity'] = data['activity'][:1]
+        data['activity'][0].update(meka=124, profile=3)
+        data['nightmareWaves'].update(peakActive=1, peakCounted=1, queueTicks=0)
+        report.check_fight(spec, plan, data, self.music, [])
+        data['activity'][0]['profile'] = 2
+        with self.assertRaisesRegex(ValueError, 'PS2'):
+            report.check_fight(spec, plan, data, self.music, [])
 
     def test_stock_decoy_is_not_a_reserve_and_cannot_bypass_the_last_56_cap(self):
         data, plan = deepcopy(self.result), deepcopy(self.item)
@@ -105,8 +126,8 @@ class NightmareReportTest(unittest.TestCase):
                             (('activity', 0, 'firstStart'), 240), (('beforeControl',), [{}]),
                             (('music', 'stream'), False), (('music', 'cue'), 0),
                             (('nightmareWaves', 'peakActive'), 5), (('nightmareWaves', 'violations'), [{}]),
-                            (('queue', 0, 'delay'), 1), (('reserves', 2, 'meka'), 19),
-                            (('initial', 2, 'hp'), 9100), (('observedHp',), {})]:
+                            (('queue', 0, 'delay'), 1), (('reserves', 2, 'meka'), self.result['reserves'][2]['meka'] + 1),
+                            (('initial', 2, 'hp'), self.result['initial'][2]['hp'] - 1), (('observedHp',), {})]:
             bad = deepcopy(self.result)
             obj = bad
             for key in path[:-1]:
