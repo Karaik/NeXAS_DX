@@ -68,8 +68,10 @@ def verify_campaign(patch, exe):
     """Check the final overlay itself, including raw storage for streamed audio."""
     from campaign.survival import check_spawn
     from campaign.maps import map_rows
+    from campaign.plugins import verify_camera_runtime, verify_plugins
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
     from ps2_hell.arenas import MAPS, BGM_ROWS
+    verify_camera_runtime(exe, verify_plugins(patch.read, STOCK))
     # Only the single shared Meteor Arrow atlas name changes. Do not
     # reject unrelated, historically unused SPM image references.
     source_spm = (STOCK.parent / 'spm/sora_black.spm').read_bytes()
