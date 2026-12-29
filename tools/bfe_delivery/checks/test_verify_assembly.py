@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 import publish as base
-from test_trio import archive
+from .archives import archive
 from verify_assembly import compare_layers
 
 

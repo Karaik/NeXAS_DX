@@ -8,9 +8,9 @@ import bhe_init as init
 import mod_zip
 import named
 import publish as base
-import test_named
+from .named_install import NamedInstall
 from pac import Archive
-from test_trio import archive
+from .archives import archive
 
 
 class InitializerTest(unittest.TestCase):
@@ -83,9 +83,7 @@ class InitializerTest(unittest.TestCase):
         self.assertEqual(self.initial, self.fixture.inventory())
 
     def setUp(self):
-        fixture = self.fixture = test_named.NamedDeliveryTest()
-        self.addCleanup(fixture.doCleanups)
-        fixture.setUp()
+        fixture = self.fixture = NamedInstall(self)
         self.root, self.game = fixture.release, fixture.game
         self.work = fixture.root / "bhe-init-build"
         self.enterContext(patch.object(named, "INIT", self.work))

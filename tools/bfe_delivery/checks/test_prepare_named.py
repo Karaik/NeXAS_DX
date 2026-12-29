@@ -13,7 +13,8 @@ from pac import Archive
 import prepare_named as prep
 import publish as base
 import second
-import test_trio
+from .archives import archive
+from .trio_install import TrioInstall
 import trio
 
 
@@ -27,7 +28,7 @@ class StandaloneConfigTest(unittest.TestCase):
         self.output = self.folder / named.CONFIG
         self.members = {f"Data{i:02}.dat": str(i).encode() * 50 for i in range(66)}
         self.members["System.dat"] = b"start\0" + named.OLD_NAMES + b"end\0"
-        self.source.write_bytes(test_trio.archive(self.members))
+        self.source.write_bytes(archive(self.members))
         self.enterContext(patch.multiple(prep, ORIGINAL_CONFIG=self.source, STANDALONE=self.folder,
                                          CONFIG_HASH=base.record(self.source)["sha256"], WORK=root / "private"))
         self.enterContext(patch.object(base, "RELEASE", root / "no-installation"))
@@ -59,7 +60,7 @@ class StandaloneConfigTest(unittest.TestCase):
 
     def test_old_table_and_damaged_target_are_preserved(self):
         self.folder.mkdir(parents=True)
-        for data in (self.source.read_bytes(), b"broken", test_trio.archive({**self.members, "Data00.dat": b"bad"})):
+        for data in (self.source.read_bytes(), b"broken", archive({**self.members, "Data00.dat": b"bad"})):
             self.output.write_bytes(data)
             for check in (True, False):
                 with self.subTest(check=check, length=len(data)), self.assertRaises(ValueError):
@@ -89,9 +90,7 @@ class PrepareNamedTest(unittest.TestCase):
     def setUp(self):
         # All files, including the mock installer's rollback tree, stay in config-tools.
         self.enterContext(patch.object(trio, "TARGET", prep.checked(prep.WORK)))
-        first = test_trio.TrioDeliveryTest()
-        self.addCleanup(first.doCleanups)
-        first.setUp()
+        first = TrioInstall(self)
         self.release, self.game = first.release, first.game
         self.inventory = first.inventory
         self.stage = first.root / "named"
@@ -100,7 +99,7 @@ class PrepareNamedTest(unittest.TestCase):
         self.members = {f"Data{i:02}.dat": str(i).encode() * 50 for i in range(66)}
         self.members["System.dat"] = b"prefix\0" + named.OLD_NAMES + b"suffix\0"
         self.config = self.game / named.CONFIG
-        self.config.write_bytes(test_trio.archive(self.members))
+        self.config.write_bytes(archive(self.members))
         self.enterContext(patch.object(prep, "CONFIG_HASH", base.record(self.config)["sha256"]))
         for name in named.ORIGINAL:
             (self.game / name).write_bytes(name.encode())
@@ -142,7 +141,7 @@ class PrepareNamedTest(unittest.TestCase):
         before = self.inventory()
         self.stage.mkdir()
         config = {**self.members, "System.dat": b"prefix\0" + named.NEW_NAMES + b"suffix\0"}
-        (self.stage / named.CONFIG).write_bytes(test_trio.archive(config))
+        (self.stage / named.CONFIG).write_bytes(archive(config))
         os.link(self.game / base.DELTA, self.stage / named.RENAMES[base.DELTA])
         prep.prepare()
         self.assertTrue((self.stage / named.RENAMES[base.DELTA]).samefile(self.game / base.DELTA))
@@ -190,7 +189,7 @@ class PrepareNamedTest(unittest.TestCase):
         for members in (dict(self.members, **{"System.dat": named.OLD_NAMES * 2}),
                         {"System.dat": named.OLD_NAMES}):
             path = self.release.parent / "invalid.pac"
-            path.write_bytes(test_trio.archive(members))
+            path.write_bytes(archive(members))
             with self.assertRaisesRegex(ValueError, "package table|member set"):
                 prep.pack_config(path)
         self.assertEqual([], list(prep.WORK.iterdir()))

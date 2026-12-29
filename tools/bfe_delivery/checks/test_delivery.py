@@ -21,7 +21,7 @@ class DeliveryTest(unittest.TestCase):
         if not (trial / "Update5.pac").is_file():
             # A normal checkout has no retired Update5 trial. Exercise the same
             # PAC/loose comparison with a minimal independent mode-4 fixture.
-            from test_trio import archive
+            from .archives import archive
             trial = self.root / "trial"
             (trial / "assets").mkdir(parents=True)
             entries = {"Tooru.mek": b"pilot", "BatVoice.grp": b"voices"}

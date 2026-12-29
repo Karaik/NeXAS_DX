@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import publish as base
 import second
-import test_trio
+from .archives import archive
+from .trio_install import TrioInstall
 import trio
 
 
@@ -16,14 +17,12 @@ class SecondDeliveryTest(unittest.TestCase):
     def setUp(self):
         # Use the first-stage installer in a private fixture.
         self.enterContext(patch.object(trio, "TARGET", base.TARGET / "bfe-second-tmp/delivery-tests"))
-        first = self.first = test_trio.TrioDeliveryTest()
-        self.addCleanup(first.doCleanups)
-        first.setUp()
+        first = self.first = TrioInstall(self)
         self.release, self.game = first.release, first.game
         self.inventory = first.inventory
         first.members["original.png"] = b"original image"
         (first.assets / "original.png").write_bytes(first.members["original.png"])
-        first.primary.write_bytes(test_trio.archive(first.members))
+        first.primary.write_bytes(archive(first.members))
         first.seal_build()
         self.original = self.inventory()
         self.trio_candidate = first.generate()
@@ -48,7 +47,7 @@ class SecondDeliveryTest(unittest.TestCase):
     def seal(self, **fields):
         for name, blob in self.members.items():
             (self.assets / name).write_bytes(blob)
-        self.main.write_bytes(test_trio.archive(self.members))
+        self.main.write_bytes(archive(self.members))
         self.receipt(**fields)
         for name, package in (("main2", self.main), ("repeat2", self.main)):
             case = base.RUNTIME / name

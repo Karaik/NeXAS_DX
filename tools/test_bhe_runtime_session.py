@@ -1083,7 +1083,7 @@ console.log('ok');
     def named_config(table):
         # Reuse the delivery tests' synthetic mode-4 PAC writer, without a game install.
         with patch.object(sys, "path", [str(Path(__file__).parent / "bfe_delivery"), *sys.path]):
-            from test_trio import archive
+            from checks.archives import archive
         return archive({"System.dat": b"prefix\0" + table + b"suffix\0"})
 
     def named_pacs(self, alternate=False):

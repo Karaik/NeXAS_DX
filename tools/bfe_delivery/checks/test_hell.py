@@ -15,8 +15,8 @@ import mod_zip
 import named
 import publish as base
 from pac import Archive
-from test_named import RESERVE, voice_table
-from test_trio import archive
+from .archives import RESERVE, voice_table
+from .archives import archive
 import verify_assembly
 from voice_groups import read_groups
 
