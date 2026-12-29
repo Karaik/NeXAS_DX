@@ -1,4 +1,4 @@
-"""Run with python -B tools/bfe_delivery/test_selector.py.
+"""Run with python -B tools/bfe_delivery/runtime/test_selector.py.
 
 The game and production builds do not need an assembler. To regenerate the
 textual Java resource after editing selector.asm, pass --assemble (Keystone
@@ -10,7 +10,7 @@ import sys
 import unittest
 
 SOURCE = Path(__file__).with_name("selector.asm")
-RESOURCE = SOURCE.resolve().parents[2] / "src/main/resources/exe/selector.hex"
+RESOURCE = SOURCE.resolve().parents[3] / "src/main/resources/exe/selector.hex"
 BASE = 0xce1000
 PROGRAM = bytes.fromhex(RESOURCE.read_text("ascii"))
 ENTRIES = struct.unpack_from("<10I", PROGRAM)

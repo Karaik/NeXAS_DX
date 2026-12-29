@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import sys
 
-from nightmare_survival import MEMBERS, compile_tables
+from campaign.survival import MEMBERS, compile_tables
 from pac import require
 from prepare_named import checked
 from publish import ROOT
@@ -66,8 +66,8 @@ def soundtrack(media):
 
 def verify_campaign(patch, exe):
     """Check the final overlay itself, including raw storage for streamed audio."""
-    from nightmare_survival import check_spawn
-    from hell import map_rows
+    from campaign.survival import check_spawn
+    from campaign.maps import map_rows
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
     from ps2_hell.arenas import MAPS, BGM_ROWS
     # Only the single shared Meteor Arrow atlas name changes. Do not
@@ -112,7 +112,7 @@ def build(media, out):
     out = checked(out)
     require(not out.exists() and out.is_relative_to(ROOT / 'target/bfe-neko-builds'),
             'Choose a new assets directory in a managed Neko run')
-    from nightmare_survival import check_spawn
+    from campaign.survival import check_spawn
     sys.path.insert(0, str(ROOT / 'tools/bfe_source'))
     from prepare import DISC
     from ps2_hell.arenas import collect, BGM_ROWS, MAPS

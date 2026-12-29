@@ -13,7 +13,7 @@ import java.util.HexFormat;
 /**
  * 选人页一屏仍为原版 10 × 7 格。菜单实例自己持有每名角色的图标、解锁条件和选中状态。
  * 仅对已验证的 DiveX 32 位布局增加一个只读代码节。后续批次校验并复用同一段代码。
- * 对应源码、入口表和输入回归在 tools/bfe_delivery/selector.asm、test_selector.py。
+ * 对应源码、入口表和输入回归在 tools/bfe_delivery/runtime/selector.asm、test_selector.py。
  */
 public final class RosterGrid {
     private static final int FIRST = 697;

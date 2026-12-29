@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import bhe_init
 import hell
+from campaign.maps import radar_hashes
 import mod_zip
 import named
 import publish as base
@@ -377,7 +378,7 @@ class HellDeliveryTest(unittest.TestCase):
         def check(entries):
             path.write_bytes(archive(entries))
             with ExitStack() as stack:
-                return hell.radar_hashes(Archive(path, stack), resource)
+                return radar_hashes(Archive(path, stack), resource)
 
         self.assertEqual(files.keys(), check(files).keys())
         for name in files:

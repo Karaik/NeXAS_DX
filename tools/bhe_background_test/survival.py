@@ -71,7 +71,7 @@ def preflight(seed, pac):
     # equipment migration tool. Its prefix starts with a length DWORD.
     sys.path.insert(0, str(TOOLS / 'bfe_delivery'))
     import migrate_roster
-    import nightmare_survival
+    from campaign import survival as nightmare_survival
     from pac import Archive
 
     require(seed.is_relative_to(session.PROJECT_ROOT / 'target') and (seed / 'Config.dat').is_file(),

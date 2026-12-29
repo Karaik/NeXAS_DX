@@ -4,11 +4,14 @@ import struct
 import unittest
 import sys
 
-from test_selector import uc, number
+if __package__:
+    from .test_selector import uc, number
+else:
+    from test_selector import uc, number
 
 BASE = 0xce1440
 SOURCE = Path(__file__).with_name("hell_runtime.asm")
-RESOURCE = SOURCE.resolve().parents[2] / "src/main/resources/exe/hell_runtime.hex"
+RESOURCE = SOURCE.resolve().parents[3] / "src/main/resources/exe/hell_runtime.hex"
 CODE = bytes.fromhex(RESOURCE.read_text("ascii"))
 (GATE, WINS, ATTEMPTS, COPY_PLUGINS, EXIT_TIMER, SAVE_PLUGIN, RECORD,
  BONUS, PRICE, PAY, ACCOUNT) = struct.unpack_from("<11I", CODE)

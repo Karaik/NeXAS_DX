@@ -4,8 +4,9 @@ from pathlib import Path
 import struct
 import unittest
 
-import hell
-import nightmare_maps as gates
+import publish as base
+from campaign import arenas, maps
+from campaign import gates
 from pac import Archive
 
 
@@ -47,12 +48,12 @@ class NightmareMapsTest(unittest.TestCase):
         old = groups()
         new = gates.bind_roadark(old)
         self.assertEqual(new, gates.bind_roadark(new))
-        spans = lambda data: {i: span for i, *_, span in hell.map_rows(data, body=True)}
+        spans = lambda data: {i: span for i, *_, span in maps.map_rows(data, body=True)}
         lo, hi = spans(old)[506]
         native, end = spans(old)[35]
         self.assertEqual(old[:lo] + old[native:end] + old[hi:], new)
         self.assertTrue(new.startswith(gates.DX_ITEM, lo))
-        self.assertEqual(len([*hell.map_rows(new)]), 3)
+        self.assertEqual(len([*maps.map_rows(new)]), 3)
         for bad in (groups(native=104), groups(imported=147), old[:-4]):
             with self.assertRaises(ValueError):
                 gates.bind_roadark(bad)
@@ -61,11 +62,11 @@ class NightmareMapsTest(unittest.TestCase):
         name = "bhe_設置物.spm"
         source = arena("../../00：オブジェクト素材/03：設置物/" + name)
         first = type("First", (), {"members": {name}})
-        self.assertFalse(hell.map_resources(source, first)[3])
-        foreground, sprite, _, data = hell.map_resources(source, first, lotus=True)
+        self.assertFalse(maps.map_resources(source, first)[3])
+        foreground, sprite, _, data = maps.map_resources(source, first, lotus=True)
         self.assertEqual((foreground, sprite, bytes(data)), ("fg.png", name, arena(name)))
         with self.assertRaises(ValueError):
-            hell.map_resources(arena("../other/" + name), first, lotus=True)
+            maps.map_resources(arena("../other/" + name), first, lotus=True)
 
     def test_old_arenas_pass_but_any_incomplete_gate_pair_fails(self):
         source = type("Empty", (), {"members": {}})
@@ -83,7 +84,7 @@ class NightmareMapsTest(unittest.TestCase):
             gates.verify_gate_pack(Overlay(source, files))
 
     def test_local_game_matches_bhe_media_without_changing_original_arenas(self):
-        game = hell.base.RELEASE / "game"
+        game = base.RELEASE / "game"
         media = Path("D:/BDY/NeXAS_Resources/bhe_resources")
         if not (game / "05ModBfe.pac").is_file() or not (media / "r_mapb06_hellgate02.spm").is_file():
             self.skipTest("Requires local full 127-unit layer and user BHE resources")
@@ -93,8 +94,8 @@ class NightmareMapsTest(unittest.TestCase):
             legacy = not gates.verify_gate_pack(active)
             self.assertEqual(len(changes), 9 if legacy else 0)
             combined = Overlay(active, changes)
-            before, hashes = hell.arena_media(active, require_radars=True)
-            after, updated = hell.arena_media(combined, media, require_radars=True)
+            before, hashes = arenas.arena_media(active, require_radars=True)
+            after, updated = arenas.arena_media(combined, media, require_radars=True)
             self.assertEqual(after["radarCount"], 114)
             self.assertEqual(after["maps"][-2:], [506, 507])
             self.assertEqual(len(updated) - len(hashes), 8 if legacy else 0)
@@ -102,7 +103,7 @@ class NightmareMapsTest(unittest.TestCase):
             self.assertEqual(before["sprites"] | {"bhe_設置物.spm": []}, after["sprites"])
             for index, stem in gates.GATES.items():
                 self.assertEqual(after["scrollSlots"][stem.casefold() + ".map"], [1])
-                self.assertEqual(len(hell.radar_hashes(combined, stem.casefold())), 3)
+                self.assertEqual(len(maps.radar_hashes(combined, stem.casefold())), 3)
 
 
 if __name__ == "__main__":

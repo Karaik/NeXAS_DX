@@ -17,7 +17,7 @@ MAIN = 'SurvivalMekaMain.dat'
 ZAKO = 'SurvivalMekaZako.dat'
 MAPS = 'SurvivalMap.dat'
 MEMBERS = (MAIN, ZAKO, MAPS)
-RESOURCES = Path(__file__).resolve().parents[2] / 'src/main/resources'
+RESOURCES = Path(__file__).resolve().parents[3] / 'src/main/resources'
 GATES = {506, 507}
 
 # 601AE0 filters the fifth column, then 601EB0 checks cost + CPU level.
@@ -164,7 +164,7 @@ def _check_roster(read):
 
 def collect(game: Path, *, include_gates=None) -> dict[str, bytes]:
     """Read the effective mounted inputs. A joint build may add both gate assets in the same 05."""
-    from hell import map_rows, radar_hashes
+    from campaign.maps import map_rows, radar_hashes
 
     game = checked(Path(game))
     with ExitStack() as stack:

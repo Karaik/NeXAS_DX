@@ -6,10 +6,10 @@ import unittest
 from pac import Archive
 from contextlib import ExitStack
 
-import nightmare_survival as survival
+from campaign import survival
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 GAME = ROOT / 'target/bhe-user-playable/game'
 STOCK = ROOT / 'src/main/resources/game/bsdx/dat'
 

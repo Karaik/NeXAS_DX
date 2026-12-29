@@ -61,7 +61,7 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 
 [地图与音乐装配](nightmare_assets.py)读取本机 BHE 资源目录和用户提供的 PS2 原盘。保留 DX 的 92 行 `BGM.dat`，追加 BHE 23 首和 BFE 地狱 10 首。OGG 必须以原始成员写入 PAC。验证程序检查文件存在、Vorbis 头、结束页和循环点。第 167 关另有两次按敌机剩余数切曲。
 
-[普通生存](nightmare_survival.py)只改 `SurvivalMekaMain.dat`、`SurvivalMekaZako.dat` 和 `SurvivalMap.dat`。373 行原轮换穿插 119 个新增场地，5 层一换。第 6 层首次出现赤緒与 BHE 地图，第 26 层可进入 PS2 地狱 35 的场地。两台利维坦进入高成本敌机池。ES 的地图、敌机和商店表保持原样。
+[普通生存](campaign/survival.py)只改 `SurvivalMekaMain.dat`、`SurvivalMekaZako.dat` 和 `SurvivalMap.dat`。373 行原轮换穿插 119 个新增场地，5 层一换。第 6 层首次出现赤緒与 BHE 地图，第 26 层可进入 PS2 地狱 35 的场地。两台利维坦进入高成本敌机池。ES 的地图、敌机和商店表保持原样。
 
 在 `named.py inspect` 完成后，对实际候选运行以下两项检查。前者验证旧档停在第 150 行时的预览访问，后者将 17 关的部署、物件与修正值同 BHE 原脚本比对。
 
@@ -107,13 +107,13 @@ python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receip
 
 五个状态用配置的预留位存储。录像保留原 306 项快照的长度。尾部 `+2728` 为 NX v1 退场标记，`+2724` 为 NX v2 的四位购买启用掩码。录像回放只读取录制时生效的开关。地图统计单独扩容，保存后需用兼容 514 项的程序。
 
-[运行逻辑](hell_runtime.asm)只在玩家零耐久且满足原有退场前提时请求正常的复活和战败判断。关闭后恢复原有追击规则。原版机体编号、练习、装备预览、敌方 Over Killer 和 BQ 独立列表保持原样。[开启和关闭的游戏画面](../../docimages/readme/guide/early-exit.webp)
+[运行逻辑](runtime/hell_runtime.asm)只在玩家零耐久且满足原有退场前提时请求正常的复活和战败判断。关闭后恢复原有追击规则。原版机体编号、练习、装备预览、敌方 Over Killer 和 BQ 独立列表保持原样。[开启和关闭的游戏画面](../../docimages/readme/guide/early-exit.webp)
 
 ### 程序图标和扩张逻辑
 
 最终 Neko 步骤只对新生成的 MOD 程序调用 [ModGameIcon](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/runtime/ModGameIcon.java)。读取现有 [项目图标](../../src/main/resources/icon.ico) 的 32×32 帧，用原来的 DIB 和透明掩码布局写入 `RT_ICON` 1。原程序的 `LoadIconA` 和窗口类仍使用 `RT_GROUP_ICON` 150。无需另发 ICO，不会改动源 EXE。资源目录、版本、代码和预留数据区域均不因图标改动而改变。
 
-选机分页、成绩尾部、退场与付费状态处理使用 [RosterGrid](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/RosterGrid.java) 和 [HellRuntime](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/runtime/HellRuntime.java) 共同写入的 `.roster` 节。其文件偏移为 `0x492600`，紧接在 `0x472600` 起的 128 KiB 预留数据区域后面。耐久和推进器的购买及生效条件见 [hell_runtime.asm](hell_runtime.asm)。
+选机分页、成绩尾部、退场与付费状态处理使用 [RosterGrid](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/RosterGrid.java) 和 [HellRuntime](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/runtime/HellRuntime.java) 共同写入的 `.roster` 节。其文件偏移为 `0x492600`，紧接在 `0x472600` 起的 128 KiB 预留数据区域后面。耐久和推进器的购买及生效条件见 [hell_runtime.asm](runtime/hell_runtime.asm)。
 
 ### 旧配装迁移
 
