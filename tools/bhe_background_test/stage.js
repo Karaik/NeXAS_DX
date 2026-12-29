@@ -582,6 +582,8 @@ function bgStageInput() {
   }
   if(!['hell_wait_battle','stage_battle'].includes(bgStats.stage)) return;
   try {
+    if(bgStats.stage==='hell_wait_battle'&&typeof bgOpeningSample==='function')
+      bgOpeningSample(bgStagePlan(),bgStageResult);
     if(!bgHellBattleReady()) return;
     const r=bgStageResult,p=bgStagePlan(),counter=bgU32(0x870CA0),map=bgPointer(0x86CE00);
     if(r.lastCounter===counter) return;

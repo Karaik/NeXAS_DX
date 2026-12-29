@@ -478,6 +478,7 @@ def script_for_case(exe_path, replay_path, plan):
                if stages and 'quickExit' in plan else '')
             + ((SOURCE_ROOT / 'stage_replay.js').read_text(encoding='utf-8') + '\n'
                if stages and 'replay_slot' in plan else '')
+            + ((SOURCE_ROOT / 'observations' / 'opening_camera.js').read_text(encoding='utf-8') + '\n' if stages and not survival else '')
             + ((SOURCE_ROOT / 'nightmare_waves.js').read_text(encoding='utf-8') + '\n' if stages and not survival else '')
             + ((SOURCE_ROOT / 'wave_trial.js').read_text(encoding='utf-8') + '\n' if stages and (plan.get('waveTrial') or plan.get('scoreTrial')) else '')
             + ((SOURCE_ROOT / ('survival.js' if survival else 'stage.js')).read_text(encoding='utf-8') + '\n'
