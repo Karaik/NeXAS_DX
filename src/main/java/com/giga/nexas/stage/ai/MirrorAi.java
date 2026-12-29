@@ -2,6 +2,7 @@ package com.giga.nexas.stage.ai;
 
 import cn.hutool.core.bean.BeanUtil;
 import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.stage.ai.io.MekProfileWriter;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventMove;
@@ -97,7 +98,7 @@ public final class MirrorAi {
         extra.setCpuEventList(tactics(pilot, mek));
         profiles.add(extra);
         mek.setMekAiInfoList(profiles);
-        return HellPilotAi.writeProfile(original, mek, legacy, slot);
+        return MekProfileWriter.writeLast(original, mek, legacy, slot);
     }
 
     private static List<CCpuEvent> tactics(Pilot pilot, Mek mek) throws IOException {

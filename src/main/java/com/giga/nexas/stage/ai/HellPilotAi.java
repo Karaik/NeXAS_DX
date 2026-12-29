@@ -3,19 +3,15 @@ package com.giga.nexas.stage.ai;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
-import com.giga.nexas.io.BinaryWriter;
+import com.giga.nexas.stage.ai.io.MekProfileWriter;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -125,24 +121,7 @@ public final class HellPilotAi {
         var mek = new MekParser().parse(original, fileName(mekaId), CHARSET);
         var legacy = mek.getMekAiInfoList();
         int slot = apply(mekaId, mek);
-        return writeProfile(original, mek, legacy, slot);
-    }
-
-    /** Both imported and stock opponents keep their earlier AI tables at the same indices. */
-    static byte[] writeProfile(byte[] original, Mek mek, List<Mek.MekAiInfo> legacy, int slot) throws IOException {
-        var head = mek.getMekHead();
-        byte[] appended = encode(mek.getMekAiInfoList().get(slot));
-        int replaced = legacy.size() > slot ? encode(legacy.get(slot)).length : 0;
-        int delta = appended.length - replaced;
-        int start = head.getSequence5() - replaced;
-        var output = ByteBuffer.allocate(Math.addExact(original.length, delta)).order(ByteOrder.LITTLE_ENDIAN);
-        output.put(original, 0, start);
-        output.put(appended);
-        output.put(original, head.getSequence5(), original.length - head.getSequence5());
-        output.putInt(4 * Integer.BYTES, head.getSequence5() + delta);
-        output.putInt(5 * Integer.BYTES, head.getSequence6() + delta);
-        output.putInt(head.getSequence4(), mek.getMekAiInfoList().size());
-        return output.array();
+        return MekProfileWriter.writeLast(original, mek, legacy, slot);
     }
 
     /** 新加入机体的 0 号 CPU。原版机体和其它模式专用的 PARTNER、WARP 等表保持原样。 */
@@ -159,39 +138,12 @@ public final class HellPilotAi {
      * the later profiles and both material and voice blocks verbatim. */
     public static byte[] patchDefault(int id, byte[] original) throws IOException {
         var mek = new MekParser().parse(original, fileName(id), CHARSET);
-        var head = mek.getMekHead();
         if (mek.getMekAiInfoList().isEmpty()) throw new IOException("Missing default slot " + fileName(id));
         var first = mek.getMekAiInfoList().get(0);
-        if (!"DEFAULT".equals(first.getAiTypeEnglish())) {
-            throw new IOException("Refusing to overwrite an unrelated CPU table in " + fileName(id));
-        }
-        byte[] old = encode(first);
-        int start = head.getSequence4() + Integer.BYTES, end = start + old.length;
-        if (end > head.getSequence5() || !Arrays.equals(original, start, end, old, 0, old.length)) {
-            throw new IOException("Default CPU readback differs in " + fileName(id));
-        }
-        first.setCpuEventList(HellPilotTactics.build(pilot(id), mek, false));
-        byte[] replacement = encode(first);
-        int delta = replacement.length - old.length;
-        var updated = ByteBuffer.allocate(Math.addExact(original.length, delta)).order(ByteOrder.LITTLE_ENDIAN);
-        updated.put(original, 0, start).put(replacement).put(original, end, original.length - end);
-        updated.putInt(4 * Integer.BYTES, head.getSequence5() + delta);
-        updated.putInt(5 * Integer.BYTES, head.getSequence6() + delta);
-        return updated.array();
-    }
-
-    private static byte[] encode(Mek.MekAiInfo table) throws IOException {
-        var bytes = new ByteArrayOutputStream();
-        try (var writer = new BinaryWriter(bytes, CHARSET)) {
-            writer.writeNullTerminatedString(table.getAiTypeJapanese());
-            writer.setCharset("UTF-8");
-            writer.writeNullTerminatedString(table.getAiTypeEnglish());
-            writer.writeInt(table.getCpuEventList().size());
-            for (var event : table.getCpuEventList()) {
-                writer.writeShort(event.getType());
-                event.writeInfo(writer);
-            }
-        }
-        return bytes.toByteArray();
+        var replacement = new Mek.MekAiInfo();
+        replacement.setAiTypeEnglish("DEFAULT");
+        replacement.setAiTypeJapanese(first.getAiTypeJapanese());
+        replacement.setCpuEventList(HellPilotTactics.build(pilot(id), mek, false));
+        return MekProfileWriter.replaceDefault(original, mek, replacement);
     }
 }

@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.ai;
 
 import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.stage.ai.io.MekProfileWriter;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
@@ -55,7 +56,7 @@ public final class NightmareAi {
         extra.setCpuEventList(tactics(id, mek));
         profiles.add(extra);
         mek.setMekAiInfoList(profiles);
-        return HellPilotAi.writeProfile(original, mek, legacy, slot);
+        return MekProfileWriter.writeLast(original, mek, legacy, slot);
     }
 
     private static List<CCpuEvent> tactics(int id, Mek mek) {
