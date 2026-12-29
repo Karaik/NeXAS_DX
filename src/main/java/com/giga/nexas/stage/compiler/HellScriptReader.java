@@ -98,7 +98,17 @@ final class HellScriptReader {
             throw new IOException(String.join("，", errors));
         }
         // 未在项目中单独存储的部分也必须匹配，例如 AI、胜负条件、资源释放、尾表。
-        compareScript(script, new HellScriptEmitter().emit(result, appended));
+        try {
+            compareScript(script, new HellScriptEmitter().emit(result, appended));
+        } catch (IOException mismatch) {
+            // Accept the previously shipped fixed intro only if every instruction
+            // matches. Edits to unrelated calls must still be rejected.
+            try {
+                compareScript(script, new HellScriptEmitter().emit(result, appended, false));
+            } catch (IOException notLegacy) {
+                throw mismatch;
+            }
+        }
         return result;
     }
 

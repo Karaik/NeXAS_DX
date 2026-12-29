@@ -67,7 +67,7 @@ class DxNightmaresTest {
         for (int slot : SLOTS) {
             var source = script(BASE.resolve("bin").resolve(names.get(SLOTS.indexOf(slot))));
             var stage = DxNightmares.stage(slot);
-            var adjusted = DxNightmares.emit(BASE, stage);
+            var adjusted = DxNightmares.emit(BASE, stage, false);
             Path file = temp.resolve("mirror" + slot + ".bin");
             new BinGenerator().generate(file.toString(), adjusted, ENCODING);
             var restored = script(file);
@@ -110,6 +110,28 @@ class DxNightmaresTest {
     }
 
     @Test
+    void appendedCameraChangesOnlyTheEnemyShotAndKeepsTheReturnToPlayer() throws Exception {
+        for (int slot : SLOTS) {
+            var stage = DxNightmares.stage(slot);
+            var baseline = DxNightmares.emit(BASE, stage, false);
+            var compiled = DxNightmares.emit(BASE, stage);
+            var scrolls = calls(compiled, Scroll);
+            var zooms = calls(compiled, Zoom);
+            var shots = com.giga.nexas.stage.compiler.camera.FormationCamera.plan(stage);
+            assertEquals(1, shots.size());
+            var shot = shots.get(0);
+            assertEquals(List.of(0, shot.left(), shot.top(), 0, 0), scrolls.get(2));
+            assertEquals(List.of(0, shot.percent(), shot.percent(), 400, 300, 0), zooms.get(2));
+            assertEquals(List.of(100, shot.endPercent(), shot.endPercent(), 400, 300, 0), zooms.get(3));
+            assertEquals(calls(baseline, Scroll).get(3), scrolls.get(3));
+            assertEquals(calls(baseline, Zoom).get(4), zooms.get(4));
+            for (var type : List.of(InitDeployMek, SetMekBuff, SetMekAi, SetCondition, BGMPlay, Wait)) {
+                assertEquals(calls(baseline, type), calls(compiled, type));
+            }
+        }
+    }
+
+    @Test
     void stage180ReusesOneResourceForBothTranquilizers() throws Exception {
         var stage = DxNightmares.stage(80);
         var source = script(BASE.resolve("bin/Hell352：悪夢.bin"));
@@ -136,7 +158,7 @@ class DxNightmaresTest {
     void stage194ChangesOnlyProfilesIncludingMakotosLight() throws Exception {
         var stage = DxNightmares.stage(94);
         var source = script(BASE.resolve("bin/Hell712：悪夢_02.bin"));
-        var mirror = DxNightmares.emit(BASE, stage);
+        var mirror = DxNightmares.emit(BASE, stage, false);
         assertEquals(List.of(8, 24, 18, 19), stage.opening().stream().map(Enemy::mekaId).toList());
         assertProfiles(mirror, stage);
         assertEquals(List.of(8, 127, 1, -1), calls(source, LoadMek).get(0));
@@ -178,7 +200,7 @@ class DxNightmaresTest {
     @Test
     void stage200OnlyChangesTheThreeKouOperandsToYukie() throws Exception {
         var old = script(BASE.resolve("bin/Hell801：悪夢_03.bin")).getInstructions();
-        var mirror = DxNightmares.emit(BASE, DxNightmares.stage(100));
+        var mirror = DxNightmares.emit(BASE, DxNightmares.stage(100), false);
         assertEquals(old.size(), mirror.getInstructions().size());
         for (int pc = 0; pc < old.size(); pc++) {
             var actual = mirror.getInstructions().get(pc);

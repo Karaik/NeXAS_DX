@@ -7,6 +7,7 @@ import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
 import com.giga.nexas.stage.compiler.HellStage.Wave;
+import com.giga.nexas.stage.compiler.camera.FormationCamera;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -56,6 +57,11 @@ final class HellScriptEmitter {
     /** The normal editor still formats its editable subset. Preserve the native
      * per-unit settings only for exact, unmodified scenes on the appended route. */
     Bin emit(HellStage stage, boolean campaign) {
+        return emit(stage, campaign, true);
+    }
+
+    // Only the importer can request the original fixed close-up for a byte-for-byte match.
+    Bin emit(HellStage stage, boolean campaign, boolean frameEnemies) {
         elite = campaign && NightmareStages.usesSpecialAi(stage);
         mirror = campaign && BheMirrors.matches(stage);
         Map<Integer, Integer> roster = roster(stage);
@@ -77,7 +83,7 @@ final class HellScriptEmitter {
         // 原版 0x29F：第 0 组为歼灭全部敌军，第 50 组为玩家被击破。
         call(SetCondition, 0, 0, 6, UNSPECIFIED, UNSPECIFIED, 50);
         call(SetCondition, 50, 0, 5, PLAYER, UNSPECIFIED, 50);
-        showOpening(stage);
+        showOpening(stage, frameEnemies);
         end();
 
         Bin bin = new Bin();
@@ -172,7 +178,7 @@ final class HellScriptEmitter {
         call(TriggerAllyAction);
     }
 
-    private void showOpening(HellStage stage) {
+    private void showOpening(HellStage stage, boolean frameEnemies) {
         // 游戏会按地形修正出生高度，因此第一帧镜头使用引擎实际坐标。
         focusPlayer();
         call(SetRenderColorFilter, 0);
@@ -194,19 +200,22 @@ final class HellScriptEmitter {
         call(Wait, 10, 0);
         int left = stage.centerX() - CAMERA_X;
         int top = stage.centerY() - CAMERA_Y;
-        call(Scroll, 30, left, top - 200, 0, 0);
+        var shots = frameEnemies ? FormationCamera.plan(stage) : List.<FormationCamera.Shot>of();
+        // 地面出生的关卡不用等落地。第一镜直接对准敌军，避免过场从空地划过。
+        if (shots.isEmpty()) call(Scroll, 30, left, top - 200, 0, 0);
+        else if (height(stage, 1) > 0) {
+            var first = shots.get(0);
+            call(Scroll, 30, first.left(), first.top() - 100, 0, 0);
+        }
         boolean enemyLanding = height(stage, 1) > 0;
         if (enemyLanding) call(DeleteAllySlot3, 1);
         call(BGMPlay, stage.bgm(), 100, 0, 100, 0);
         if (enemyLanding) call(SEPlay, 0, 100, 0, 100, 0);
-        call(Scroll, 10, left, top, 0, 0);
-        call(SetScreenEffectB, 0, 1000, 1000, 0);
-        call(Zoom, 0, 300, 300, CAMERA_X, CAMERA_Y, 0);
-        call(Zoom, 100, 280, 280, CAMERA_X, CAMERA_Y, 0);
-        call(Shake, 50, 1, 24, 1, 0);
-        call(BlurZoom, 0, 5, 10, 0);
-        call(BlurZoom, 100, 0, 0, 0);
-        call(Wait, 100, 0);
+        if (shots.isEmpty()) {
+            legacyIntroduction(left, top);
+        } else {
+            introduceEnemies(shots);
+        }
         if (mirror && stage.slot() == 51) {
             for (int enemy = 1; enemy <= stage.opening().size(); enemy++) {
                 call(SetMekAfterimageParamJ, enemy, 30);
@@ -219,6 +228,34 @@ final class HellScriptEmitter {
         call(Zoom, 40, 100, 100, CAMERA_X, CAMERA_Y, 0);
         call(Wait, 60, 0);
         call(SetScreenEffectB, 0, 0, 0, 0);
+    }
+
+    private void introduceEnemies(List<FormationCamera.Shot> shots) {
+        int hold = FormationCamera.hold(shots.size());
+        for (int i = 0; i < shots.size(); i++) {
+            var shot = shots.get(i);
+            // 远距离换组用切镜，不把演出时间花在两组之间的空地图上。
+            call(Scroll, 0, shot.left(), shot.top(), 0, 0);
+            if (i == 0) call(SetScreenEffectB, 0, 1000, 1000, 0);
+            call(Zoom, 0, shot.percent(), shot.percent(), CAMERA_X, CAMERA_Y, 0);
+            if (shots.size() == 1) {
+                int end = shot.endPercent();
+                call(Zoom, hold, end, end, CAMERA_X, CAMERA_Y, 0);
+                call(Shake, 20, 1, 6, 1, 0);
+            }
+            call(Wait, hold, 0);
+        }
+    }
+
+    private void legacyIntroduction(int left, int top) {
+        call(Scroll, 10, left, top, 0, 0);
+        call(SetScreenEffectB, 0, 1000, 1000, 0);
+        call(Zoom, 0, 300, 300, CAMERA_X, CAMERA_Y, 0);
+        call(Zoom, 100, 280, 280, CAMERA_X, CAMERA_Y, 0);
+        call(Shake, 50, 1, 24, 1, 0);
+        call(BlurZoom, 0, 5, 10, 0);
+        call(BlurZoom, 100, 0, 0, 0);
+        call(Wait, 100, 0);
     }
 
     private void focusPlayer() {

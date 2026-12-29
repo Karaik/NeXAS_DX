@@ -6,6 +6,8 @@ import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.stage.ai.NightmareRoster;
 import com.giga.nexas.stage.compiler.HellStage.Enemy;
+import com.giga.nexas.stage.compiler.camera.FormationCamera;
+import com.giga.nexas.dto.bsdx.bin.consts.Operand;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -87,6 +89,10 @@ public final class DxNightmares {
     }
 
     public static Bin emit(Path bsdxRoot, HellStage stage) throws IOException {
+        return emit(bsdxRoot, stage, true);
+    }
+
+    static Bin emit(Path bsdxRoot, HellStage stage, boolean frameEnemies) throws IOException {
         if (!matches(stage)) throw new IOException("The Nightmare definition has been edited.");
         var source = source(stage.slot());
         var path = bsdxRoot.resolve("bin").resolve(source.name());
@@ -121,6 +127,7 @@ public final class DxNightmares {
             }
             default -> throw new IOException("Unknown Nightmare slot");
         }
+        if (frameEnemies) frameOpening(code, stage);
         int marker = 0;
         for (int pc = 0; pc < code.size(); pc++) {
             var ins = code.get(pc);
@@ -131,6 +138,41 @@ public final class DxNightmares {
             if (ins.getOpcodeNum() != CALL.code) ins.setNativeFunction(null);
         }
         return original;
+    }
+
+    private static void frameOpening(List<Instruction> code, HellStage stage) throws IOException {
+        var shots = FormationCamera.plan(stage);
+        if (shots.size() != 1) throw new IOException("Unexpected spread in the original DX formation");
+        var shot = shots.get(0);
+        // The three pinned scripts share the same arithmetic for the enemy
+        // close-up after the music starts: x - 400, y - 35 - 300. Only change
+        // these literals, the zoom pair and the landing shake. The surrounding
+        // player shots and every native call stay at their original positions.
+        boolean intro = false;
+        int scrolls = 0, zooms = 0;
+        for (int pc = 0; pc < code.size(); pc++) {
+            var op = code.get(pc);
+            if (op.getOpcodeNum() != CALL.code) continue;
+            int id = op.getOperandNum() & 0xffff;
+            if (id == Operand.ShowOpenCombat.code) break;
+            if (id == Operand.BGMPlay.code) intro = true;
+            if (!intro) continue;
+            if (id == Operand.Scroll.code) {
+                replace(code, pc - 24, 10, 0);
+                replace(code, pc - 19, 400, stage.centerX() - shot.left());
+                replace(code, pc - 12, 35, stage.centerY() - shot.centerY());
+                scrolls++;
+            } else if (id == Operand.Zoom.code) {
+                int old = zooms == 0 ? 300 : 280;
+                int value = zooms == 0 ? shot.percent() : shot.endPercent();
+                replace(code, pc - 10, old, value);
+                replace(code, pc - 8, old, value);
+                zooms++;
+            } else if (id == Operand.Shake.code) {
+                replace(code, pc - 6, 24, 6);
+            }
+        }
+        if (scrolls != 1 || zooms != 2) throw new IOException("Unexpected DX camera sequence");
     }
 
     private static List<Instruction> aggressiveProfiles(List<Instruction> code, HellStage stage,
