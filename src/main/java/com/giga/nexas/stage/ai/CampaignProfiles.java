@@ -4,6 +4,7 @@ import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.stage.ai.bfe.Ps2Opponents;
 import com.giga.nexas.stage.ai.io.MekProfileWriter;
+import com.giga.nexas.stage.ai.tactics.Ps2EnemyTactics;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -51,7 +52,7 @@ public final class CampaignProfiles {
         var originalStyle = new Mek.MekAiInfo();
         originalStyle.setAiTypeJapanese("ＢＦＥ地獄");
         originalStyle.setAiTypeEnglish(BFE_PROFILE);
-        originalStyle.setCpuEventList(new BfeTactics(id, mek).translate());
+        originalStyle.setCpuEventList(new Ps2EnemyTactics(id, mek).translate());
         var tables = new ArrayList<>(previous);
         tables.add(originalStyle);
         mek.setMekAiInfoList(tables);

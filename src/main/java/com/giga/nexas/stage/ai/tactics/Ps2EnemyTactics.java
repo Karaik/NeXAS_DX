@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.ai;
+package com.giga.nexas.stage.ai.tactics;
 
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent;
@@ -9,7 +9,7 @@ import com.giga.nexas.stage.ai.bfe.Ps2Profile;
 import java.util.List;
 
 /** Translate the PS2 enemy decision records into native DX CPU events. */
-final class BfeTactics {
+public final class Ps2EnemyTactics {
     private static final int ANY = -999;
     private static final int SOURCE_LEVEL = 3;
     private static final int CONTACT = 0x03;
@@ -19,12 +19,12 @@ final class BfeTactics {
     private final Ps2Opponents.Opponent opponent;
     private final HellCpuEvents cpu;
 
-    BfeTactics(int actorId, Mek mek) {
+    public Ps2EnemyTactics(int actorId, Mek mek) {
         opponent = Ps2Opponents.forActor(actorId);
         cpu = new HellCpuEvents(mek);
     }
 
-    List<CCpuEvent> translate() {
+    public List<CCpuEvent> translate() {
         var profile = opponent.profile();
         for (var move : profile.moves()) motion(move);
         for (var attack : profile.attacks()) attack(attack);

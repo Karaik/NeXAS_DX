@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.ai;
+package com.giga.nexas.stage.ai.tactics;
 
 import com.giga.nexas.dto.bsdx.BsdxInfoCollection;
 import com.giga.nexas.dto.bsdx.mek.Mek;
@@ -39,6 +39,22 @@ final class HellCpuEvents {
 
     HellCpuEvents(Mek mek) {
         this.mek = mek;
+    }
+
+    boolean hasVisibleWeapon(String sequence) {
+        return mek.getMekWeaponInfoMap().values().stream().anyMatch(weapon -> weapon != null
+                && sequence.equals(weapon.getWeaponSequence()) && (weapon.getWeaponIdentifier() & 2) == 0);
+    }
+
+    /** Apply only after the stage-specific base rates. Never called by DEFAULT or BFE_HELL. */
+    static List<CCpuEvent> elite(List<CCpuEvent> events) {
+        for (var event : events) {
+            if (event instanceof CCpuEventAttack) {
+                event.setActivationProbability(Math.min(10_000, event.getActivationProbability() * 8));
+            }
+            event.setActivationProbabilityWhenCounter(Math.min(10_000, event.getActivationProbabilityWhenCounter() * 4));
+        }
+        return events;
     }
 
     /**

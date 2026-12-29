@@ -15,6 +15,8 @@ import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.dto.bsdx.waz.parser.WazParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.io.BinaryWriter;
+import com.giga.nexas.stage.ai.tactics.ImportedPilot;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -101,14 +103,14 @@ class MirrorAiTest {
     @Test
     void ps2CampaignUsesTheExistingPerCharacterTacticsAndKeepsBothStockTables() throws Exception {
         var assets = latestAssets();
-        for (var pilot : List.of(HellPilotAi.Pilot.SHINDOU, HellPilotAi.Pilot.KIYOKA,
-                                 HellPilotAi.Pilot.HIYORI, HellPilotAi.Pilot.FAU)) {
-            int id = pilot.id;
+        for (var pilot : List.of(ImportedPilot.SHINDOU, ImportedPilot.KIYOKA,
+                                 ImportedPilot.HIYORI, ImportedPilot.FAU)) {
+            int id = pilot.id();
             assertTrue(MirrorAi.supports(id));
             assertEquals(2, MirrorAi.profileIndex(id));
             String file = MirrorAi.fileName(id);
             byte[] data = Files.readAllBytes(assets.resolve(file));
-            var source = HellPilotTactics.build(pilot, parse(id, data), true);
+            var source = pilot.events(parse(id, data), true);
             check(id, data, source, assets.resolve(file.replace(".mek", ".waz")));
         }
     }

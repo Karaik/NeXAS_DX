@@ -1,15 +1,15 @@
 package com.giga.nexas.stage.ai;
 
-import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.stage.ai.io.MekProfileWriter;
+import com.giga.nexas.stage.ai.tactics.ImportedPilot;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -24,33 +24,18 @@ public final class HellPilotAi {
     private static final String PROFILE = "HELL_EX";
     private static final String CHARSET = "windows-31j";
 
-    // 文件名来自发布版 MekaGroup。保留 DEFAULT、PARTNER、WARP、NONE 等旧表的顺序。
-    enum Pilot {
-        TOORU(BfeRoster.TOORU, 2), AKAO(103, 1), TSUKUYOMI(104, 2), YURI(105, 2), FREJA(106, 1),
-        NAGI(107, 2), MISAKI(108, 3), NAOTO(109, 2), KATOU(110, 2), WILHELM(111, 2),
-        MOTOKI(112, 2), SOU(113, 3), GENHA(BfeRoster.GENHA, 2), YAGISAWA(BfeRoster.YAGISAWA, 2), BACHELOR(BfeRoster.BACHELOR, 2),
-        QUWON(BfeRoster.QUWON, 2), AYANE(BfeRoster.AYANE, 2), TUKINA(BfeRoster.TUKINA, 2), LEVIATHAN(BfeRoster.LEVIATHAN, 2), LEVIATHAN2(BfeRoster.LEVIATHAN2, 2),
-        // The four bonus actors use DEFAULT in both stage and ordinary play.
-        SHINDOU(BfeRoster.SHINDOU, 0), KIYOKA(BfeRoster.KIYOKA, 0),
-        HIYORI(BfeRoster.HIYORI, 0), FAU(BfeRoster.FAU, 0);
-
-        final int id;
-        final int index;
-
-        Pilot(int id, int index) {
-            this.id = id;
-            this.index = index;
-        }
-    }
-
-    private static final Map<Integer, Pilot> PILOTS;
+    private static final Map<Integer, ImportedPilot> PILOTS;
     private static final Set<Integer> EXTRA_PROFILES;
     static {
-        var pilots = new LinkedHashMap<Integer, Pilot>();
-        for (Pilot pilot : Pilot.values()) pilots.put(pilot.id, pilot);
+        var pilots = new LinkedHashMap<Integer, ImportedPilot>();
+        for (ImportedPilot pilot : ImportedPilot.values()) {
+            if (pilots.put(pilot.id(), pilot) != null) {
+                throw new IllegalStateException("Duplicate imported pilot " + pilot.id());
+            }
+        }
         PILOTS = Collections.unmodifiableMap(pilots);
         var extra = new java.util.LinkedHashSet<Integer>();
-        for (Pilot pilot : pilots.values()) if (pilot.index > 0) extra.add(pilot.id);
+        for (ImportedPilot pilot : pilots.values()) if (pilot.profileIndex() > 0) extra.add(pilot.id());
         EXTRA_PROFILES = Collections.unmodifiableSet(extra);
     }
 
@@ -75,10 +60,10 @@ public final class HellPilotAi {
     }
 
     public static int profileIndex(int mekaId) {
-        return pilot(mekaId).index;
+        return pilot(mekaId).profileIndex();
     }
 
-    private static Pilot pilot(int id) {
+    private static ImportedPilot pilot(int id) {
         var pilot = PILOTS.get(id);
         if (pilot == null) throw new IllegalArgumentException("No Hell AI profile for unit ID " + id);
         return pilot;
@@ -86,31 +71,22 @@ public final class HellPilotAi {
 
     /** 向已加载的 MEK 添加专用表。重复运行只更新自己的末表，不改装备及其它 AI。 */
     public static int apply(int mekaId, Mek mek) {
-        Pilot pilot = pilot(mekaId);
+        ImportedPilot pilot = pilot(mekaId);
         if (!supports(mekaId)) throw new IllegalArgumentException("Unit uses DEFAULT only: " + mekaId);
         var tables = new ArrayList<>(mek.getMekAiInfoList());
-        if (tables.size() == pilot.index + 1 && PROFILE.equals(tables.get(pilot.index).getAiTypeEnglish())) {
-            tables.remove(pilot.index);
+        if (tables.size() == pilot.profileIndex() + 1 && PROFILE.equals(tables.get(pilot.profileIndex()).getAiTypeEnglish())) {
+            tables.remove(pilot.profileIndex());
         }
-        if (tables.size() != pilot.index || tables.stream().anyMatch(t -> PROFILE.equals(t.getAiTypeEnglish()))) {
-            throw new IllegalArgumentException(fileName(mekaId) + " · AI table does not match the required profile slot " + pilot.index);
+        if (tables.size() != pilot.profileIndex() || tables.stream().anyMatch(t -> PROFILE.equals(t.getAiTypeEnglish()))) {
+            throw new IllegalArgumentException(fileName(mekaId) + " · AI table does not match the required profile slot " + pilot.profileIndex());
         }
         var profile = new Mek.MekAiInfo();
         profile.setAiTypeJapanese("地獄");
         profile.setAiTypeEnglish(PROFILE);
-        var events = HellPilotTactics.build(pilot, mek, true);
-        // Keep ordinary Survival at its own DEFAULT rates. Only HELL_EX gets
-        // repeated pursuit and aggressive reactions after the opening grace.
-        for (var event : events) {
-            if (event instanceof com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack) {
-                event.setActivationProbability(Math.min(10_000, event.getActivationProbability() * 8));
-            }
-            event.setActivationProbabilityWhenCounter(Math.min(10_000, event.getActivationProbabilityWhenCounter() * 4));
-        }
-        profile.setCpuEventList(events);
+        profile.setCpuEventList(pilot.elite(mek));
         tables.add(profile);
         mek.setMekAiInfoList(tables);
-        return pilot.index;
+        return pilot.profileIndex();
     }
 
     /**
@@ -143,7 +119,7 @@ public final class HellPilotAi {
         var replacement = new Mek.MekAiInfo();
         replacement.setAiTypeEnglish("DEFAULT");
         replacement.setAiTypeJapanese(first.getAiTypeJapanese());
-        replacement.setCpuEventList(HellPilotTactics.build(pilot(id), mek, false));
+        replacement.setCpuEventList(pilot(id).events(mek, false));
         return MekProfileWriter.replaceDefault(original, mek, replacement);
     }
 }

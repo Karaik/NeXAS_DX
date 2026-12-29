@@ -201,7 +201,7 @@ when enemies <= 3 wait 90 {
 | 增援 | 每批 1～8 台，每关最多 11 台后备。全场最多 8 种敌机。按顺序等待触发，计时上限 4,500 帧 |
 | 机体参数 | 耐久参数 1～999，初始能量 0～200。玩家和敌方的能量分别设置 |
 
-24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。194、200 保留 DX 原有行为。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
+24 台追加机体都有能自主移动和攻击的 `DEFAULT`。NIGHTMARE 中强化 AI 和普通生存的常规 AI 分开使用。194、200 保留 DX 原有行为。地狱开场开放操作后，追加关的敌机可以移动，首秒不主动攻击。详见[原生行动配置](../src/main/java/com/giga/nexas/stage/ai/tactics/HellCpuEvents.java)和[关卡专用 AI](../src/main/java/com/giga/nexas/stage/ai/NightmareRoster.java)。
 
 选中一台机体，右侧的 **CPU 10** 表示 CPU 等级。旁边的 **Default AI**、**HELL_EX** 或 **LIGHT** 表示实际使用的行动模式。机体图标从 `C_*.spm` 读取第一帧的位置。原版与新增机体共 127 个编号都已在[独立桌面验证](../src/test/resources/bhe-runtime-evidence-nightmare/studio.json)。SFW 视图只显示名称和编号。
 

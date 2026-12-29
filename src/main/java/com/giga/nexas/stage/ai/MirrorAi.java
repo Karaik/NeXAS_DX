@@ -1,13 +1,14 @@
 package com.giga.nexas.stage.ai;
 
-import cn.hutool.core.bean.BeanUtil;
 import com.giga.nexas.dto.bsdx.mek.Mek;
-import com.giga.nexas.stage.ai.io.MekProfileWriter;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEvent;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventMove;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.stage.ai.io.MekProfileWriter;
+import com.giga.nexas.stage.ai.tactics.ImportedPilot;
 
+import cn.hutool.core.bean.BeanUtil;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,14 +22,14 @@ public final class MirrorAi {
     private static final String PROFILE = "HELL_EX";
 
     private record Pilot(String file, String name, int waz, int sprite, List<String> stock,
-                         HellPilotAi.Pilot guest) {}
+                         ImportedPilot guest) {}
 
     private static Pilot stock(String basename, String name, int waz, int sprite, String... profiles) {
         return new Pilot(basename + ".mek", name, waz, sprite, List.of(profiles), null);
     }
 
-    private static Pilot guest(HellPilotAi.Pilot pilot, int waz, int sprite) {
-        return new Pilot(HellPilotAi.fileName(pilot.id), pilot.name(), waz, sprite,
+    private static Pilot guest(ImportedPilot pilot, int waz, int sprite) {
+        return new Pilot(HellPilotAi.fileName(pilot.id()), pilot.name(), waz, sprite,
                 List.of("DEFAULT", "TAKKLE_ONLY"), pilot);
     }
 
@@ -59,10 +60,10 @@ public final class MirrorAi {
             entry(50, stock("zako127a", "MIRAGE", 81, 90, "DEFAULT")),
             entry(54, stock("zako203a", "URCHIN", 86, 95, "0001")),
             entry(91, stock("zako015b", "HANOMAG TWO", 103, 52, "DEFAULT")),
-            entry(123, guest(HellPilotAi.Pilot.SHINDOU, 130, 161)),
-            entry(124, guest(HellPilotAi.Pilot.KIYOKA, 131, 162)),
-            entry(125, guest(HellPilotAi.Pilot.HIYORI, 132, 163)),
-            entry(126, guest(HellPilotAi.Pilot.FAU, 133, 164)));
+            entry(123, guest(ImportedPilot.SHINDOU, 130, 161)),
+            entry(124, guest(ImportedPilot.KIYOKA, 131, 162)),
+            entry(125, guest(ImportedPilot.HIYORI, 132, 163)),
+            entry(126, guest(ImportedPilot.FAU, 133, 164)));
 
     private MirrorAi() {}
 
@@ -105,7 +106,7 @@ public final class MirrorAi {
         // PS2 四人已有按招式名解析的 campaign 战术。原版按原生事件复用各自距离、
         // 高度、反应目标、热量、FC 门槛与移动路线，不能按同类武器号跨角色借招。
         boolean guest = pilot.guest() != null;
-        var source = guest ? HellPilotTactics.build(pilot.guest(), mek, true)
+        var source = guest ? pilot.guest().events(mek, true)
                 : mek.getMekAiInfoList().get(0).getCpuEventList();
         var events = new ArrayList<CCpuEvent>();
         boolean canOpen = false;
