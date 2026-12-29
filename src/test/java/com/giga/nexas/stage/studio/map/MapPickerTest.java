@@ -1,6 +1,9 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
 
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.stage.studio.StageStudioApplication;
+import com.giga.nexas.stage.studio.names.NameMode;
 
 import javafx.application.Platform;
 import javafx.event.ActionEvent;

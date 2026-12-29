@@ -3,13 +3,13 @@ package com.giga.nexas.stage.studio;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
-import javafx.scene.input.KeyCode;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** Read world coordinates from the same model as the canvas. Wave positions belong to the game. */
 final class DeploymentTable extends VBox {

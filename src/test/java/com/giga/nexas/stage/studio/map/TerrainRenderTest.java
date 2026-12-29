@@ -1,11 +1,15 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
+
+import com.giga.nexas.stage.game.GameLibrary;
 
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
+
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InterruptedIOException;

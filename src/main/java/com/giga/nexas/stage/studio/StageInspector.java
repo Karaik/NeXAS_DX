@@ -7,6 +7,8 @@ import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.campaign.dx.DxNightmares;
 import com.giga.nexas.stage.model.HellStage.Enemy;
 import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.studio.names.PilotCatalog;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -20,7 +22,7 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.UnaryOperator;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** 按当前选择只显示一组字段。开场机和引擎分配的增援采用不同的编辑表单。 */
 final class StageInspector extends VBox {

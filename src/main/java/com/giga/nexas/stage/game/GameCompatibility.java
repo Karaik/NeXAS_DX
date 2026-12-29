@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;

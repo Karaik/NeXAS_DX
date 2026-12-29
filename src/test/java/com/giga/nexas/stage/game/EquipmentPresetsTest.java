@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

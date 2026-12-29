@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.IntFunction;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 final class PresetPicker extends VBox {
     private final ComboBox<String> number = new ComboBox<>();

@@ -1,7 +1,12 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
+import com.giga.nexas.stage.archive.StageExporter;
+import com.giga.nexas.stage.game.EquipmentPresets;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.map.DeploymentCanvas;
+import com.giga.nexas.stage.studio.names.NameMode;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -161,13 +166,7 @@ public final class StudioWorkflow {
     }
 
     private static boolean floorReady(StudioView editor) {
-        try {
-            var current = StudioView.class.getDeclaredField("canvas");
-            var floor = DeploymentCanvas.class.getDeclaredField("floor");
-            current.setAccessible(true);
-            floor.setAccessible(true);
-            return current.get(editor) != null && floor.get(current.get(editor)) != null;
-        } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+        return editor.floorReady();
     }
 
     private static ButtonBase button(Parent root, String text) {
@@ -313,40 +312,38 @@ public final class StudioWorkflow {
     private void deployment() throws Exception {
         step("fit, zoom, flags, pan, drag, snap and double click", () -> {
             var canvas = (Canvas) view.lookupAll("*").stream().filter(Canvas.class::isInstance).findFirst().orElseThrow();
-            var transform = DeploymentCanvas.class.getDeclaredField("view");
-            transform.setAccessible(true);
-            var camera = (ViewTransform) transform.get(canvas.getParent());
+            var camera = (DeploymentCanvas) canvas.getParent();
             click(view, "Fit Map");
-            var scale = camera.scale;
+            var scale = camera.zoomLevel();
             click(view, "＋");
-            verify(camera.scale > scale, "Zoom in");
+            verify(camera.zoomLevel() > scale, "Zoom in");
             click(view, "−");
-            verify(Math.abs(camera.scale - scale) < 1e-5, "Zoom out");
+            verify(Math.abs(camera.zoomLevel() - scale) < 1e-5, "Zoom out");
             click(view, "Grid");
             click(view, "Tile Flags");
             shot(view, "flags");
             click(view, "Tile Flags");
             click(view, "Grid");
-            var cx = camera.x;
+            var cx = camera.centerX();
             drag(canvas, 36, 36, 44, 32, false);
-            verify(camera.x != cx, "Camera pan");
+            verify(camera.centerX() != cx, "Camera pan");
             click(view, "Fit Units");
             var before = view.stage();
             var enemy = before.opening().get(0);
-            drag(canvas, camera.px(before.centerX() + enemy.x()), camera.py(before.centerY() + enemy.y()),
+            drag(canvas, camera.pixelX(before.centerX() + enemy.x()), camera.pixelY(before.centerY() + enemy.y()),
                     -50, 20, true);
             var moved = view.stage().opening().get(0);
             verify(!enemy.equals(moved) && (before.centerX() + moved.x()) % 16 == 0
                     && (before.centerY() + moved.y()) % 16 == 0, "Drag did not snap");
             click(view, "↶");
             verify(before.equals(view.stage()), "Undo snap");
-            drag(canvas, camera.px(before.centerX()), camera.py(before.centerY() + 400), 16, -24, false);
+            drag(canvas, camera.pixelX(before.centerX()), camera.pixelY(before.centerY() + 400), 16, -24, false);
             verify(before.centerX() != view.stage().centerX() && before.opening().equals(view.stage().opening()),
                     "Player drag changed offsets");
             click(view, "↶");
             click(view, "Enemies");
-            mouse(canvas, MouseEvent.MOUSE_CLICKED, camera.px(before.centerX() + 240),
-                    camera.py(before.centerY() + 130), false, 2);
+            mouse(canvas, MouseEvent.MOUSE_CLICKED, camera.pixelX(before.centerX() + 240),
+                    camera.pixelY(before.centerY() + 130), false, 2);
             verify(view.members().size() == 5 && view.unit() == 4, "Double click");
             click(view, "Remove");
             verify(before.equals(view.stage()), "Remove");

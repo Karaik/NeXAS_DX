@@ -1,5 +1,6 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.model.HellStage;
 
 import javafx.geometry.Insets;
@@ -19,7 +20,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.giga.nexas.stage.studio.ScriptDraft.Language;
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** One draft and validation path for the visual editor dialog and the SFW workspace. */
 final class ScriptEditor extends BorderPane {

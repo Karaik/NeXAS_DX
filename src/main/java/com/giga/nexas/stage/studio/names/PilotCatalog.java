@@ -1,13 +1,15 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.names;
 
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /** 选机顺序与 MekaGroup 序号不同。常用的新增机体优先，原版机体名从当前游戏读取。 */
-final class PilotCatalog {
+public final class PilotCatalog {
     private record Names(String english, String japanese) {}
     private static final Map<Integer, Names> PILOTS = new LinkedHashMap<>();
     static {
@@ -39,11 +41,11 @@ final class PilotCatalog {
 
     private PilotCatalog() {}
 
-    static String label(GameLibrary game, int id) {
+    public static String label(GameLibrary game, int id) {
         return label(game, id, NameMode.EN);
     }
 
-    static String label(GameLibrary game, int id, NameMode mode) {
+    public static String label(GameLibrary game, int id, NameMode mode) {
         Names name = PILOTS.get(id);
         if (name != null) return mode == NameMode.JP ? name.japanese() : name.english();
         if (mode == NameMode.JP && game != null) return game.japaneseUnit(id);
@@ -51,7 +53,7 @@ final class PilotCatalog {
         return "Unit " + id;
     }
 
-    static List<Integer> ids(GameLibrary game) {
+    public static List<Integer> ids(GameLibrary game) {
         var ids = new ArrayList<>(PILOTS.keySet());
         if (game != null) {
             ids.removeIf(id -> id >= game.units().size());

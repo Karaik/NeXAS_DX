@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
 
 /** 地图坐标与画布像素之间的等比变换。缩放时鼠标指向的世界坐标保持不变。 */
 final class ViewTransform {

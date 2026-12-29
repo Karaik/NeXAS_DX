@@ -1,4 +1,6 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
+
+import com.giga.nexas.stage.game.GameLibrary;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
@@ -6,6 +8,7 @@ import javafx.scene.image.WritableImage;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

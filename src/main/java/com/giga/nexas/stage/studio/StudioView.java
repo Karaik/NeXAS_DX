@@ -2,42 +2,44 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
 import com.giga.nexas.UiTheme;
+import com.giga.nexas.stage.game.FormationPlacement;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage.Enemy;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.map.DeploymentCanvas;
+import com.giga.nexas.stage.studio.map.PortraitCache;
+import com.giga.nexas.stage.studio.map.TerrainLoader;
+import com.giga.nexas.stage.studio.names.NameMode;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** 新建、保存和预览均基于同一份关卡模型，不依赖旧的脚本编辑器和 FXML 控件。 */
 final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Stage window;
     private final StudioFiles files;
     private final StudioPaths paths;
-    private final Map<Integer, Image> portraits = new HashMap<>();
+    private final PortraitCache portraits = new PortraitCache();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "stage-assets");
         t.setDaemon(true);
@@ -50,7 +52,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private final Label sceneTitle = label("", "scene-title");
     private final Label slotLabel = label("", "mono", "stage-no");
     private final Label rank = label("", "rank");
-    private final Button mapButton = button("", "Browse available DiveX and BHE maps", this::chooseMap, "map-button");
+    private final Button mapButton = button("", "Browse DiveX, BHE and BFE maps", this::chooseMap, "map-button");
     private final Button connect;
     private final Button export;
     private final Button undo = button("↶", "Undo  Ctrl+Z", () -> history(false), "arrow");
@@ -69,14 +71,12 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     private DeploymentCanvas canvas;
     private ScriptEditor script;
     private DeploymentTable table;
-    private Future<?> mapLoad;
+    private final TerrainLoader terrainLoader = new TerrainLoader(worker);
     private boolean editing;
     private final StageInspector inspector;
     private ProjectHistory history;
     private GameLibrary library;
     private int rowIndex, wave, unit;
-    private volatile long loadId;
-    private int currentMap = -1;
     private NameMode names = NameMode.EN;
     private boolean busy;
 
@@ -240,8 +240,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         mode.updateIcon(window);
         branding.getChildren().clear();
         pointer.setText("");
-        cancelMapLoad();
-        currentMap = -1;
+        terrainLoader.cancel();
         if (textOnly) {
             portraits.clear();
             canvas = null;
@@ -345,7 +344,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     void attach(Path game) {
         submit("Loading game resources…", () -> GameLibrary.open(game), data -> {
             library = data;
-            currentMap = -1;
+            terrainLoader.cancel();
             portraits.clear();
             connect.setText("●  Connected");
             if (!connect.getStyleClass().contains("online")) style(connect, "online");
@@ -357,51 +356,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     Image portrait(int id) {
-        if (sfw() || library == null) return null;
-        if (!portraits.containsKey(id)) {
-            Image pose = null;
-            try {
-                var frame = library.portraitFrame(id);
-                if (frame != null) {
-                    var sheet = image(frame.png());
-                    if (sheet.getPixelReader() != null && frame.width() > 0 && frame.height() > 0
-                            && frame.left() >= 0 && frame.top() >= 0
-                            && frame.width() <= sheet.getWidth() - frame.left()
-                            && frame.height() <= sheet.getHeight() - frame.top()) {
-                        pose = new WritableImage(sheet.getPixelReader(), frame.left(), frame.top(), frame.width(), frame.height());
-                    }
-                }
-            } catch (IOException | RuntimeException ignored) { /* Fall back to the loose two-pose image. */ }
-            if (pose == null) {
-                try { pose = firstPose(image(library.portrait(id))); }
-                catch (IOException ignored) { /* The canvas still shows the slot number. */ }
-            }
-            portraits.put(id, pose);
-        }
-        return portraits.get(id);
+        return sfw() || library == null ? null : portraits.get(library, id);
     }
 
-    // 没有可读的 C_ SPM 时兼容旧版横排双帧 PNG。
-    static Image firstPose(Image sheet) {
-        if (sheet == null || sheet.getPixelReader() == null) return null;
-        int width = (int) sheet.getWidth() / 2, height = (int) sheet.getHeight();
-        var pixels = sheet.getPixelReader();
-        int left = width, top = height, right = -1, bottom = -1;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                if ((pixels.getArgb(x, y) >>> 24) < 8) continue;
-                left = Math.min(left, x);
-                right = Math.max(right, x);
-                top = Math.min(top, y);
-                bottom = Math.max(bottom, y);
-            }
-        }
-        return right < left ? null : new WritableImage(pixels, left, top, right - left + 1, bottom - top + 1);
-    }
-
-    private static Image image(byte[] bytes) {
-        return bytes == null ? null : new Image(new ByteArrayInputStream(bytes));
-    }
+    boolean floorReady() { return canvas != null && canvas.hasArtwork(); }
 
     private String mapName(int id) {
         return names.map(id);
@@ -568,39 +526,12 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         } else {
             canvas.show(stage(), library, wave == 0 ? unit : -2, fit);
         }
-        int nextMap = stage().mapId();
-        if (library != null && currentMap != nextMap) {
-            currentMap = nextMap;
-            cancelMapLoad();
-            long generation = loadId;
-            GameLibrary data = library;
-            mapLoad = worker.submit(() -> {
-                if (generation != loadId) return;
-                try {
-                    var arena = data.map(nextMap);
-                    var terrain = data.terrain(arena);
-                    if (generation != loadId) return;
-                    // SFW needs tile flags for placement, never a texture or preview.
-                    var image = textOnly ? null : TerrainImage.render(data, arena, terrain);
-                    Platform.runLater(() -> {
-                        if (generation == loadId) {
-                            if (!textOnly) canvas.artwork(terrain, image);
-                            checkPlacement();
-                        }
-                    });
-                } catch (Exception ex) {
-                    Platform.runLater(() -> {
-                        if (generation == loadId) message("Could not load map · " + errorText(ex), true);
-                    });
-                }
-            });
+        if (library != null) {
+            terrainLoader.request(library, stage().mapId(), textOnly, (terrain, image) -> {
+                if (!textOnly) canvas.artwork(terrain, image);
+                checkPlacement();
+            }, ex -> message("Could not load map · " + errorText(ex), true));
         }
-    }
-
-    private void cancelMapLoad() {
-        loadId++;
-        if (mapLoad != null) mapLoad.cancel(true);
-        mapLoad = null;
     }
 
     private void editScript() {
@@ -745,7 +676,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     void close() {
         uninstall.run();
         mode.editing(false);
-        cancelMapLoad();
+        terrainLoader.cancel();
+        portraits.clear();
         worker.shutdownNow();
     }
 }

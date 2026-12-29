@@ -17,7 +17,7 @@ import java.util.Locale;
 
 /** 独立的原生关卡编辑器，也可以从转换器启动。 */
 public final class StageStudioApplication extends Application {
-    static String stylesheet() {
+    public static String stylesheet() {
         return StageStudioApplication.class.getResource("/stage/studio.css").toExternalForm();
     }
 

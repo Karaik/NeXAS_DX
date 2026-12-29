@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.grp.groupmap.MapGroupGrp;
 import com.giga.nexas.dto.bsdx.grp.groupmap.MekaGroupGrp;
@@ -109,7 +109,7 @@ public final class GameLibrary {
         return fallback.contains(name) ? fallback : null;
     }
 
-    String japaneseUnit(int id) {
+    public String japaneseUnit(int id) {
         if (id < 0 || id >= units.size()) return "Unit " + id;
         return jpUnits.computeIfAbsent(id, key -> {
             String name = units.get(key);
@@ -126,7 +126,7 @@ public final class GameLibrary {
 
     public GameCompatibility compatibility() { return compatibility; }
 
-    void requireExport(int lastStage) throws IOException {
+    public void requireExport(int lastStage) throws IOException {
         for (var layer : visuals) layer.verifySource();
         system.verifySource();
         bmp.verifySource();
@@ -180,11 +180,11 @@ public final class GameLibrary {
         return layer == null ? null : layer.read(name);
     }
 
-    record PortraitFrame(byte[] png, int left, int top, int width, int height) {}
+    public record PortraitFrame(byte[] png, int left, int top, int width, int height) {}
 
     /** The first native pose can be above the second one or packed beside it.
      * Read only this small bank on demand. A missing optional icon stays optional. */
-    PortraitFrame portraitFrame(int id) throws IOException {
+    public PortraitFrame portraitFrame(int id) throws IOException {
         String bank = portraitKey(id) + ".spm";
         var layer = source(bank, system);
         if (layer == null) return null;
@@ -203,7 +203,7 @@ public final class GameLibrary {
                 r.getRight() - r.getLeft(), r.getBottom() - r.getTop());
     }
 
-    synchronized Terrain cachedTerrain(int map) { return terrain.get(map); }
+    public synchronized Terrain cachedTerrain(int map) { return terrain.get(map); }
 
     private synchronized Terrain cache(int map, Terrain value) {
         var existing = terrain.get(map);

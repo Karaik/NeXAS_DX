@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.model.HellStage;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -13,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** Keep the same focus targets while an enemy or the wave timing is edited. */
 final class WaveTimeline extends ScrollPane {

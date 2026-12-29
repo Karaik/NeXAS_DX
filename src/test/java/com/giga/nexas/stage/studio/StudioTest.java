@@ -1,6 +1,9 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.stage.archive.StageExporter;
+import com.giga.nexas.stage.archive.StageImporter;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -127,21 +130,6 @@ class StudioTest {
         assertEquals(122, upgraded.waves().get(0).enemies().get(0).mekaId());
         project.save(path);
         assertEquals(project, StageProject.read(path), "new 10 and 35 remain original DX units");
-    }
-
-    @Test
-    void zoomKeepsThePointerAnchoredAndPanUsesPixels() {
-        var camera = new ViewTransform();
-        camera.width = 745;
-        camera.height = 504;
-        camera.fit(1744, 1900, 900, 785);
-        double x = camera.wx(355), y = camera.wy(172);
-        camera.zoomAt(355, 172, 2.45);
-        assertEquals(x, camera.wx(355), 1e-8);
-        assertEquals(y, camera.wy(172), 1e-8);
-        double before = camera.px(1200);
-        camera.pan(101, -75);
-        assertEquals(before + 101, camera.px(1200), 1e-8);
     }
 
     @Test

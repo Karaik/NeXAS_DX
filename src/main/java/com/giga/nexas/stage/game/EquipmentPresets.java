@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 
@@ -20,7 +20,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 
 /** 1.08 Config.dat, 452F30 / 454982. Only edit a factory preset in an independent copy. */
-final class EquipmentPresets {
+public final class EquipmentPresets {
     private static final int LIMIT = 8 * 1024 * 1024;
     private static final int COUNT = 127, STRIDE = 0x1080 + 4 + 2 * 512, STATS = 0x4438;
     private static final int WIDTH = 14, ROW_BYTES = WIDTH * 4;
@@ -68,7 +68,7 @@ final class EquipmentPresets {
         }
     }
 
-    static EquipmentPresets read(Path source) throws IOException {
+    public static EquipmentPresets read(Path source) throws IOException {
         return new EquipmentPresets(source, readBounded(source));
     }
 
@@ -103,7 +103,7 @@ final class EquipmentPresets {
         if (!valid) throw new IOException(message);
     }
 
-    static Map<Integer, List<Integer>> recommendations(GameLibrary library) throws IOException {
+    public static Map<Integer, List<Integer>> recommendations(GameLibrary library) throws IOException {
         var table = little(library.mod().read("WeaponEquip.dat"));
         require(library.units().size() == COUNT && table.limit() == 60 + ROW_BYTES * COUNT
                 && table.getInt() == WIDTH, "Expected the 127-unit equipment table.");
@@ -136,7 +136,7 @@ final class EquipmentPresets {
         return begin + actor * STRIDE + 0x7c + (set - 1) * 0xd0;
     }
 
-    boolean available(int actor, int set) {
+    public boolean available(int actor, int set) {
         if (actor < 103 || actor > 112 || set < 1 || set > 20) return false;
         int start = address(actor, set);
         String label = "装備セット" + (char)('０' + set / 10) + (char)('０' + set % 10);
@@ -150,7 +150,7 @@ final class EquipmentPresets {
                 && values.subList(1, WIDTH).stream().allMatch(id -> id == -1);
     }
 
-    Path writeCopy(Path folder, int set, Map<Integer, List<Integer>> selected) throws IOException {
+    public Path writeCopy(Path folder, int set, Map<Integer, List<Integer>> selected) throws IOException {
         require(!selected.isEmpty(), "Choose at least one unit.");
         var data = little(settings.array().clone());
         for (var entry : selected.entrySet()) {

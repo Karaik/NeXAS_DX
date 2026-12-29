@@ -3,6 +3,8 @@ package com.giga.nexas.stage.studio;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.names.NameMode;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

@@ -1,9 +1,10 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.grp.groupmap.MekaGroupGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.MekaGroupGrpParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

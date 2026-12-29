@@ -1,5 +1,6 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
 
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 
 import javafx.geometry.VPos;
@@ -17,8 +18,8 @@ import javafx.scene.text.TextAlignment;
 import java.util.function.IntFunction;
 
 /** 始终使用开场的真实世界坐标。援军走引擎分配，不在图中虚构坐标。 */
-final class DeploymentCanvas extends Region {
-    interface Actions {
+public final class DeploymentCanvas extends Region {
+    public interface Actions {
         String unitName(int id);
         void select(int index);
         void move(int index, int x, int y);
@@ -46,7 +47,7 @@ final class DeploymentCanvas extends Region {
     private double mouseX, mouseY, shiftX, shiftY;
     private int targetX, targetY;
 
-    DeploymentCanvas(Actions actions, IntFunction<Image> portrait) {
+    public DeploymentCanvas(Actions actions, IntFunction<Image> portrait) {
         this.actions = actions;
         this.portrait = portrait;
         setMinSize(245, 180);
@@ -112,7 +113,7 @@ final class DeploymentCanvas extends Region {
         actions.status("X  " + x + "     Y  " + y + flag);
     }
 
-    void show(HellStage row, GameLibrary game, int focus, boolean refit) {
+    public void show(HellStage row, GameLibrary game, int focus, boolean refit) {
         boolean reset = stage == null || row.mapId() != stage.mapId() || library != game;
         // Level, music, wave timing and script text have no effect on a formation's pixels.
         boolean changed = reset || selected != focus || row.centerX() != stage.centerX()
@@ -128,19 +129,25 @@ final class DeploymentCanvas extends Region {
         else if (changed) paint();
     }
 
-    void refreshNames() { paint(); }
+    public boolean hasArtwork() { return floor != null; }
+    public double zoomLevel() { return view.scale; }
+    public double centerX() { return view.x; }
+    public double pixelX(double worldX) { return view.px(worldX); }
+    public double pixelY(double worldY) { return view.py(worldY); }
 
-    void artwork(GameLibrary.Terrain map, Image image) {
+    public void refreshNames() { paint(); }
+
+    public void artwork(GameLibrary.Terrain map, Image image) {
         terrain = map;
         floor = image;
         paint();
     }
 
-    void toggleGrid() { grid = !grid; paint(); }
-    void toggleFlags() { flags = !flags; paint(); }
-    void zoom(double factor) { view.zoomAt(view.width / 2, view.height / 2, factor); paint(); }
+    public void toggleGrid() { grid = !grid; paint(); }
+    public void toggleFlags() { flags = !flags; paint(); }
+    public void zoom(double factor) { view.zoomAt(view.width / 2, view.height / 2, factor); paint(); }
 
-    void fit(boolean full) {
+    public void fit(boolean full) {
         if (view.width <= 1 || view.height <= 1 || stage == null) {
             needsFit = true;
             return;
@@ -189,7 +196,7 @@ final class DeploymentCanvas extends Region {
         return found;
     }
 
-    void setDark(boolean dark) {
+    public void setDark(boolean dark) {
         this.dark = dark;
         paint();
     }

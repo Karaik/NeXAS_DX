@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.game;
 
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /** Move the whole opening together. A nonzero terrain flag is a hint, not a collision verdict. */
-final class FormationPlacement {
+public final class FormationPlacement {
     private FormationPlacement() {}
-    record Point(int x, int y) {}
+    public record Point(int x, int y) {}
 
     private static final class Recommended {
         private static final Map<Integer, Point> POINTS = load();
@@ -31,7 +31,7 @@ final class FormationPlacement {
         }
     }
 
-    static String warning(GameLibrary.Terrain t, HellStage stage) {
+    public static String warning(GameLibrary.Terrain t, HellStage stage) {
         var warnings = new ArrayList<String>();
         if (stage.centerX() <= 0 || stage.centerY() <= 0) warnings.add("Formation center must be positive");
         check(warnings, t, "Player", stage.centerX(), (long) stage.centerY() + 400);
@@ -55,7 +55,7 @@ final class FormationPlacement {
         else if (flag != 0) warnings.add(label + " (" + flag + ")");
     }
 
-    static Point suggest(int map, GameLibrary.Terrain t, List<HellStage.Enemy> units) {
+    public static Point suggest(int map, GameLibrary.Terrain t, List<HellStage.Enemy> units) {
         int[] dx = new int[units.size() + 1], dy = new int[dx.length];
         dy[0] = 400;
         for (int i = 1; i < dx.length; i++) {

@@ -1,6 +1,8 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.map;
 
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.stage.studio.names.NameMode;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Pos;
@@ -24,11 +26,11 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** Virtualized rows. Searching only changes the index. SFW never starts a thumbnail worker. */
-final class MapPicker extends VBox implements AutoCloseable {
-    @FunctionalInterface interface Preview { byte[] read(GameLibrary.Arena arena) throws IOException; }
+public final class MapPicker extends VBox implements AutoCloseable {
+    @FunctionalInterface public interface Preview { byte[] read(GameLibrary.Arena arena) throws IOException; }
     private record Choice(GameLibrary.Arena map, String origin, String caption, String key) {}
 
     private final TextField search = new TextField();
@@ -42,7 +44,7 @@ final class MapPicker extends VBox implements AutoCloseable {
     private final LinkedHashMap<Integer, Image> cache = new LinkedHashMap<>(32, .75f, true);
     private final ThreadPoolExecutor loader;
 
-    MapPicker(List<GameLibrary.Arena> maps, int current, NameMode names, boolean textOnly,
+    public MapPicker(List<GameLibrary.Arena> maps, int current, NameMode names, boolean textOnly,
               Preview preview, Consumer<GameLibrary.Arena> select) {
         super(12);
         this.current = current;

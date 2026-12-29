@@ -1,6 +1,7 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.archive;
 
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 

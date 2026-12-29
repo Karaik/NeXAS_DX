@@ -152,10 +152,6 @@ public final class DesktopProbe {
             liveHeap("ready_heap_mib");
             long start = System.nanoTime();
             view.attach(game);
-            var canvas = StudioView.class.getDeclaredField("canvas");
-            var floor = DeploymentCanvas.class.getDeclaredField("floor");
-            canvas.setAccessible(true);
-            floor.setAccessible(true);
             new AnimationTimer() {
                 boolean connected;
                 @Override public void handle(long now) {
@@ -166,7 +162,7 @@ public final class DesktopProbe {
                             elapsed("connect_ms", start);
                             connected = true;
                         }
-                        if (connected && floor.get(canvas.get(view)) != null) {
+                        if (connected && view.floorReady()) {
                             stop();
                             layout(view);
                             elapsed("connect_with_floor_ms", start);

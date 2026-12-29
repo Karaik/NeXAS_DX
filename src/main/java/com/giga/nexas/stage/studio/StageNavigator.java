@@ -2,6 +2,8 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.names.NameMode;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -18,7 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** List indices after filtering are unrelated to either project order or game slots. */
 final class StageNavigator {

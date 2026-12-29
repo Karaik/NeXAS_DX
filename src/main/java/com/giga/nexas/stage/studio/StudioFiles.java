@@ -1,7 +1,13 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.stage.archive.StageExporter;
+import com.giga.nexas.stage.archive.StageImporter;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.game.EquipmentPresets;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.map.MapPicker;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -17,7 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** 编辑时只改变工程。发布动作显式导出到新目录，不覆盖已安装的游戏。 */
 final class StudioFiles {

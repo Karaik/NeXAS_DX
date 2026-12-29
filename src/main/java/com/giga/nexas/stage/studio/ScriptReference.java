@@ -3,6 +3,7 @@ package com.giga.nexas.stage.studio;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.EncounterScript;
 import com.giga.nexas.stage.model.StageMaps;
+import com.giga.nexas.stage.studio.names.NameMode;
 
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
@@ -17,7 +18,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 import static com.giga.nexas.stage.studio.ScriptDraft.Language;
-import static com.giga.nexas.stage.studio.StudioControls.*;
+import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** A text-only reference shared by the docked panel and the SFW reference window. */
 final class ScriptReference extends VBox {

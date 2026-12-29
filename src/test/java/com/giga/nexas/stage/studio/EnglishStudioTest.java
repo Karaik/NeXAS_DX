@@ -1,7 +1,11 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.names.NameMode;
+import com.giga.nexas.stage.studio.names.PilotCatalog;
+import com.giga.nexas.stage.studio.names.StageLabels;
 
 import org.junit.jupiter.api.Test;
 

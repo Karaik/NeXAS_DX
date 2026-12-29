@@ -1,6 +1,9 @@
 package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
+import com.giga.nexas.stage.archive.StageExporter;
+import com.giga.nexas.stage.game.FormationPlacement;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.stage.project.StageProject;

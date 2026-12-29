@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.names;
 
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /** English presentation only. The compiler always receives the project's original game strings. */
-final class StageLabels {
+public final class StageLabels {
     private static final int NIGHTMARE_SLOTS = 156;
 
     private StageLabels() {}
@@ -178,13 +178,13 @@ final class StageLabels {
         return row.title().equals(stage.title()) || row.briefing().equals(stage.description()) ? row : null;
     }
 
-    static String title(HellStage stage) {
+    public static String title(HellStage stage) {
         var row = nightmare(stage);
         if (row == null) return Overdrive.TITLES.getOrDefault(stage.title(), stage.title());
         return row.title().equals(stage.title()) ? row.english().title() : stage.title();
     }
 
-    static String briefing(HellStage stage) {
+    public static String briefing(HellStage stage) {
         var row = nightmare(stage);
         if (row == null) return Overdrive.BRIEFINGS.getOrDefault(stage.description(), stage.description());
         // A stock hint may mention specific attackers, terrain and reinforcements.
@@ -201,7 +201,7 @@ final class StageLabels {
         return row.lineup().contentEquals(lineup) ? row.english().briefing() : stage.description();
     }
 
-    static String count(int amount, String noun) {
+    public static String count(int amount, String noun) {
         return amount + " " + noun + (amount == 1 ? "" : "s");
     }
 }

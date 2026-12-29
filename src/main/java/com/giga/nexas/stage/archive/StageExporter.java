@@ -1,10 +1,12 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.archive;
 
 import com.giga.nexas.stage.ai.CampaignProfiles;
 import com.giga.nexas.stage.campaign.NightmareStages;
 import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.campaign.dx.DxNightmares;
 import com.giga.nexas.stage.compiler.HellStageCompiler;
+import com.giga.nexas.stage.game.FormationPlacement;
+import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
@@ -116,7 +118,7 @@ public final class StageExporter {
         return base;
     }
 
-    static List<String> validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
+    public static List<String> validateMapBounds(GameLibrary game, List<HellStage> rows) throws IOException {
         var warnings = new java.util.ArrayList<String>();
         for (var stage : rows) {
             var units = java.util.stream.Stream.concat(stage.opening().stream(),
