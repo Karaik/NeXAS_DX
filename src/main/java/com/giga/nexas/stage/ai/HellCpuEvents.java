@@ -101,7 +101,7 @@ final class HellCpuEvents {
         react(event, reaction, 8500);
     }
 
-    private CCpuEventMove move(int type, int angle, int min, int max, int chance, int frames) {
+    CCpuEventMove move(int type, int angle, int min, int max, int chance, int frames) {
         var event = new CCpuEventMove();
         common(event, MOVE, min, max, chance);
         event.setInt18(frames);
@@ -175,7 +175,7 @@ final class HellCpuEvents {
         height(event, -100, 150);
     }
 
-    private static void react(CCpuEvent event, int mask, int chance) {
+    static void react(CCpuEvent event, int mask, int chance) {
         event.setShort4((short) mask);
         event.setActivationProbabilityWhenCounter(chance);
     }
@@ -193,6 +193,10 @@ final class HellCpuEvents {
             row = entry.getKey();
         }
         if (row == null) throw new IllegalArgumentException(mek.getFileName() + " · Missing AI action " + name);
+        return attackByRow(row, min, max, chance, path);
+    }
+
+    private CCpuEventAttack attackByRow(int row, int min, int max, int chance, int path) {
         var event = new CCpuEventAttack();
         common(event, ATTACK, min, max, chance);
         // 660D70 分别检测接近路线和弹道。追击、对空、反击和 FC 可同时包含两种攻击。
@@ -209,9 +213,27 @@ final class HellCpuEvents {
     }
 
     // DX 6614B0 先比较 +40/+44 的相对高度，后比较 +48/+52 的角差，旧 DTO 的这两组名称相反。
-    private static void height(CCpuEvent event, int min, int max) {
+    static void height(CCpuEvent event, int min, int max) {
         event.setActivationAngleRangeMin(min);
         event.setActivationAngleRangeMax(max);
+    }
+
+    /** 已按原盘 CPU 设定概率的事件，不再叠加普通关或高压关的倍率。 */
+    List<CCpuEvent> nativeRates() {
+        return List.copyOf(events);
+    }
+
+    /** The PS2 binding is explicit so same-name equipment cannot select a different row. */
+    CCpuEventAttack boundAttack(int slot, String expected, int min, int max, int chance) {
+        var weapon = mek.getMekWeaponInfoMap().get(slot);
+        if (weapon == null || !expected.equals(weapon.getWeaponName()) || weapon.getWazSequence() < 0
+                || (weapon.getWeaponIdentifier() & 2) != 0 || expected.startsWith("SCRIPT:")
+                || (weapon.getWeaponCategory() != REGULAR && weapon.getWeaponCategory() != FC)) {
+            throw new IllegalArgumentException(mek.getFileName() + " · Invalid BFE weapon " + slot + " " + expected);
+        }
+        var result = attackByRow(slot, min, max, chance, BY_ACTION);
+        if (weapon.getWeaponCategory() == FC) result.setInt25(CAN_FINISH);
+        return result;
     }
 
     private void common(CCpuEvent e, int type, int min, int max, int chance) {
