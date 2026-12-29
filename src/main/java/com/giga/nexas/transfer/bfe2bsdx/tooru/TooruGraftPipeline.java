@@ -24,7 +24,7 @@ import java.util.Objects;
 /** Joins the DX-ready Tooru release with the flat post-Sou build and PS2 voice sources. */
 public final class TooruGraftPipeline {
     public static final int MEKA_ID = BfeRoster.TOORU;
-    public static final int DONOR_ID = 10; // 供体包使用 Sora2 的位置，仅从此处读取透。
+    public static final int DONOR_ID = BfeRoster.TOORU_SOURCE_ROW;
     private static final String ENCODING = "windows-31j";
     private static final Path VANILLA = Path.of("src/main/resources/game/bsdx");
     private final BsdxBinService io = new BsdxBinService();

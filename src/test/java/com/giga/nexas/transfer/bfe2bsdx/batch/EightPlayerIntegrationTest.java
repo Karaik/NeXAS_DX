@@ -210,8 +210,15 @@ class EightPlayerIntegrationTest {
             var map = maps.get(i);
             assertEquals(before.getExistFlag(), map.getExistFlag());
             if (map.getExistFlag() == 0) continue;
-            // Some inherited BHE maps already carry 208 sprite arrays. They
-            // retain the extra lanes when the global group count reaches 161.
+            assertEquals(before.getGroupName(), map.getGroupName());
+            assertEquals(before.getGroupResourceName(), map.getGroupResourceName());
+            if (i == 506) {
+                // Hell Gate 02 retains the BHE geometry but runs the DX ROADARK apparatus.
+                // Compare all three preload tables against native map 35, not the unbound BHE row.
+                assertRoadarkBinding(before, map, maps.get(35));
+                continue;
+            }
+            // Other inherited BHE maps keep their original arrays, including any 208-lane hosts.
             assertEquals(Math.max(161, before.getArray1().size()), map.getArray1().size(), map.getGroupName());
             assertEquals(before.getArray1(), map.getArray1().subList(0, before.getArray1().size()));
             var oldSounds = before.getArray2();
@@ -272,6 +279,22 @@ class EightPlayerIntegrationTest {
         }
     }
 
+    private static void assertRoadarkBinding(MapGroupGrp.MapGroup before, MapGroupGrp.MapGroup gate,
+                                             MapGroupGrp.MapGroup nativeMap) {
+        assertEquals("bhe_mapB06_HellGate02", gate.getGroupResourceName());
+        assertEquals("mapRoadARK_L01", nativeMap.getGroupResourceName());
+        assertEquals(1, before.getItems().size());
+        var old = before.getItems().get(0);
+        assertEquals(List.of(0, 0, 8, 148), List.of(old.getInt1(), old.getInt2(), old.getInt3(), old.getInt4()));
+        assertEquals(1, gate.getItems().size());
+        var item = gate.getItems().get(0);
+        assertEquals(List.of(43, 8, 107, 1), List.of(item.getInt1(), item.getInt2(), item.getInt3(), item.getInt4()));
+        assertEquals(nativeMap.getItems(), gate.getItems());
+        assertEquals(nativeMap.getArray1(), gate.getArray1());
+        assertEquals(nativeMap.getArray2(), gate.getArray2());
+        assertEquals(nativeMap.getArray3(), gate.getArray3());
+    }
+
     @Test
     void selectedBheArenasResolveFlatSlotsAndSpriteImages() throws Exception {
         Path images = Path.of(System.getProperty("bhe.staticResourceRoot", MEDIA.resolveSibling("bhe_resources").toString()));
@@ -286,10 +309,17 @@ class EightPlayerIntegrationTest {
             if (group.getExistFlag() == 0) continue;
             String name = group.getGroupResourceName();
             if (!name.startsWith("bhe_") || !Files.isRegularFile(tooru.resolve("T_" + name + ".bmp"))) continue;
-            if (List.of(group.getArray1(), group.getArray2(), group.getArray3()).stream()
+            // HellGate02 uses the verified ROADARK preload and still needs its slot paths flattened.
+            if (!name.equals("bhe_mapB06_HellGate02") && List.of(group.getArray1(), group.getArray2(), group.getArray3()).stream()
                     .anyMatch(lanes -> lanes.stream().anyMatch(lane -> !lane.getValues().isEmpty()))) continue;
             String file = name + ".map";
             var map = read(tooru, file, MapData.class);
+            if (name.equals("bhe_mapB06_HellGate03")) {
+                assertEquals("../../00：オブジェクト素材/03：設置物/bhe_設置物.spm", map.getSpriteMap().replace('\\', '/'));
+                map.setSpriteMap("bhe_設置物.spm");
+                assertTrue(Files.isRegularFile(tooru.resolve(map.getSpriteMap())));
+                overrides.add(file);
+            }
             if (List.of(map.getForegroundImage(), map.getSpriteMap()).stream().anyMatch(ref ->
                     !ref.isEmpty() && (ref.contains("/") || ref.contains("\\") || !Files.isRegularFile(tooru.resolve(ref))))) {
                 continue;
@@ -307,7 +337,7 @@ class EightPlayerIntegrationTest {
             }
             if (overrides.contains(file)) assertEquals(map, read(out, file, MapData.class), file);
         }
-        assertFalse(overrides.isEmpty());
+        assertTrue(overrides.containsAll(Set.of("bhe_mapB06_HellGate02.map", "bhe_mapB06_HellGate03.map")));
         try (var files = Files.list(out)) {
             Set<String> actual = new HashSet<>();
             files.map(file -> file.getFileName().toString())

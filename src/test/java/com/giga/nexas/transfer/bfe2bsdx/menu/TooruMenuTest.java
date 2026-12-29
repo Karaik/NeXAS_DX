@@ -1,9 +1,8 @@
-package com.giga.nexas.bfe2bsdx.menu;
+package com.giga.nexas.transfer.bfe2bsdx.menu;
 
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.menu.TooruMenu;
 import com.giga.nexas.util.PacUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

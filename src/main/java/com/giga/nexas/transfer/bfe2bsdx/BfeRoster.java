@@ -2,6 +2,8 @@ package com.giga.nexas.transfer.bfe2bsdx;
 
 /** DX 编号按构建顺序永久分配。原版 0..102、赤緒 103、BHE 104..113 均不改号。 */
 public final class BfeRoster {
+    /** 供体包在 Sora2 行存放透，读取时才用这个编号。目标游戏保留原行。 */
+    public static final int TOORU_SOURCE_ROW = 10;
     public static final int TOORU = 114;
     public static final int GENHA = 115;
     public static final int YAGISAWA = 116;

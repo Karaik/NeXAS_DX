@@ -3,7 +3,7 @@ package com.giga.nexas.transfer.bfe2bsdx.menu;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
 import com.giga.nexas.service.BsdxBinService;
-import com.giga.nexas.transfer.bfe2bsdx.tooru.TooruGraftPipeline;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Append the donor artwork to the expanded DX roster without changing any existing player. */
 public final class TooruMenu {
-    private static final int DONOR = TooruGraftPipeline.DONOR_ID;
+    private static final int DONOR = BfeRoster.TOORU_SOURCE_ROW;
     private static final String ENCODING = "windows-31j";
     private static final List<String> PORTRAITS = List.of("TOORU_STAND.png", "TOORU_MEKA.png");
     private static final String PILOT = "相馬　透";
