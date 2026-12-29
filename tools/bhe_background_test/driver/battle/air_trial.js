@@ -3,15 +3,26 @@
 // writes are ordinary controller pulses in this isolated test process.
 function airButtons(elapsed, y, health) {
   if(elapsed<4||health<=0) return 0;
-  if(y>290&&elapsed%162<108) {
-    // Approach the edge in short boosts, allowing the button to reset.
-    return elapsed%34<23?0x801:0x01;
+  const north=0x01, a=0x100, c=0x400, dash=0x800;
+  const tick=(elapsed-4)%156;
+  // With the ordinary 320 zoom, the top band ends 120 world units from
+  // the north edge. Keep moving past it instead of firing at mid-range.
+  if(tick<82) {
+    if(y<=88) return 0;
+    return tick%30<25?(north|dash):north;
   }
-  // Alternate A, B and C after releasing the movement input. Press the
-  // direction and boost again if the actual attacks carry the pilot away.
-  const part=elapsed%54;
-  if(part%9>=3) return 0;
-  return [0x100,0x200,0x400,0x100,0x400,0x200][Math.trunc(part/9)];
+  if(tick<86) return 0;
+  if(tick<101) {
+    // Alternate search dash + A and north dash + C. Kou's test loadout
+    // has Boost Upper and Kaiser Kick there. Read actual moves back below.
+    const search=Math.trunc((elapsed-4)/156)%2===0;
+    const direction=search?0:north;
+    const attack=tick>=90?(search?a:c):0;
+    return direction|dash|attack;
+  }
+  if(tick>=117&&tick<121) return a;
+  if(tick>=136&&tick<140) return c;
+  return 0;
 }
 if(typeof module!=='undefined') module.exports={airButtons};
 

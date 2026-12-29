@@ -68,9 +68,15 @@ const assert=require('node:assert/strict');
 assert.equal(airButtons(1,800,4000),0);
 assert.equal(airButtons(4,800,0),0);
 assert.equal(airButtons(5,800,4000),0x801);
-assert.equal(airButtons(54,245,4000),0x100);
-assert.equal(airButtons(108,501,4000),0x100);
-assert.equal(airButtons(27,283,4000),0x100);
+assert.equal(airButtons(54,245,4000),0x801);
+assert.equal(airButtons(62,280,4000),0x01);
+assert.equal(airButtons(71,88,4000),0);
+assert.equal(airButtons(86,228,4000),0);
+assert.equal(airButtons(90,86,4000),0x800);
+assert.equal(airButtons(94,86,4000),0x900);
+assert.equal(airButtons(246,86,4000),0x801);
+assert.equal(airButtons(250,86,4000),0xc01);
+for(let f=0;f<=3600;f++) assert.equal(airButtons(f,300,0),0);
 """
         run = subprocess.run(['node', '-'], input=source + test, text=True, capture_output=True, timeout=10)
         self.assertEqual(0, run.returncode, run.stderr)
