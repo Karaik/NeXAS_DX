@@ -2,6 +2,7 @@ package com.giga.nexas.stage.studio;
 
 import com.giga.nexas.SfwMode;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.script.ScriptEditor;
 
 import javafx.application.Platform;
 import javafx.event.ActionEvent;

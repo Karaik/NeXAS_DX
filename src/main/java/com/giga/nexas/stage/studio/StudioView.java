@@ -12,6 +12,8 @@ import com.giga.nexas.stage.studio.map.PortraitCache;
 import com.giga.nexas.stage.studio.map.TerrainLoader;
 import com.giga.nexas.stage.studio.names.NameMode;
 import com.giga.nexas.stage.studio.names.StageLabels;
+import com.giga.nexas.stage.studio.script.ScriptEditor;
+import com.giga.nexas.stage.studio.script.ScriptWorkspace;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -22,8 +24,11 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.*;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -35,7 +40,7 @@ import java.util.function.Consumer;
 import static com.giga.nexas.stage.studio.controls.StudioControls.*;
 
 /** 新建、保存和预览均基于同一份关卡模型，不依赖旧的脚本编辑器和 FXML 控件。 */
-final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
+final class StudioView extends BorderPane implements DeploymentCanvas.Actions, ScriptWorkspace {
     private final Stage window;
     private final StudioFiles files;
     private final StudioPaths paths;
@@ -164,7 +169,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         return row(4, caption, english, japanese);
     }
 
-    NameMode names() { return names; }
+    @Override public NameMode names() { return names; }
 
     private void names(NameMode value) {
         if (value == names) return;
@@ -232,7 +237,10 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
 
     StudioPaths paths() { return paths; }
 
-    UiTheme theme() { return mode.theme(); }
+    @Override public Window scriptOwner() { return getScene().getWindow(); }
+    @Override public File openScript(FileChooser chooser, Window owner) { return paths.open(chooser, owner); }
+    @Override public File saveScript(FileChooser chooser, Window owner) { return paths.save(chooser, owner); }
+    @Override public UiTheme theme() { return mode.theme(); }
 
     boolean sfw() { return mode.active(); }
 
@@ -273,7 +281,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
     }
 
     // A draft is private until Apply. Prevent navigation, field edits and stale exports in the meantime.
-    void editing(boolean pending) {
+    @Override public void editing(boolean pending) {
         if (editing == pending) return;
         editing = pending;
         mode.editing(pending);
@@ -311,8 +319,8 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         e.consume();
     }
 
-    GameLibrary library() { return library; }
-    HellStage stage() { return history.current().stages().get(rowIndex); }
+    @Override public GameLibrary library() { return library; }
+    @Override public HellStage stage() { return history.current().stages().get(rowIndex); }
     int unit() { return unit; }
     int wave() { return wave; }
     List<Enemy> members() { return wave == 0 ? stage().opening() : stage().waves().get(wave - 1).enemies(); }
@@ -540,7 +548,7 @@ final class StudioView extends BorderPane implements DeploymentCanvas.Actions {
         else new ScriptEditor(this).open();
     }
 
-    void applyScript(HellStage result) {
+    @Override public void applyScript(HellStage result) {
         requestFocus();
         history.replace(rowIndex, result);
         wave = unit = 0;

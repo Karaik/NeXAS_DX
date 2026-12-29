@@ -15,6 +15,10 @@ import javafx.scene.layout.VBox;
 public final class StudioControls {
     private StudioControls() {}
 
+    public static String stylesheet() {
+        return StudioControls.class.getResource("/stage/studio.css").toExternalForm();
+    }
+
     public static <T extends Node> T style(T node, String... classes) {
         node.getStyleClass().addAll(classes);
         return node;

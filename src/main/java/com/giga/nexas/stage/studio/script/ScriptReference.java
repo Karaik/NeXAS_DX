@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.script;
 
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.compiler.EncounterScript;
@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import static com.giga.nexas.stage.studio.ScriptDraft.Language;
 import static com.giga.nexas.stage.studio.controls.StudioControls.*;
+import static com.giga.nexas.stage.studio.script.ScriptDraft.Language;
 
 /** A text-only reference shared by the docked panel and the SFW reference window. */
 final class ScriptReference extends VBox {
@@ -36,7 +36,7 @@ final class ScriptReference extends VBox {
     private final ListView<Entry> results = new ListView<>();
     private final Label instruction = note("");
     private final ScrollPane help = scroll(null);
-    private final StudioView editor;
+    private final ScriptWorkspace editor;
     private final Consumer<String> insert;
     private final List<Entry> pilots = new ArrayList<>();
     private final List<Entry> mapsById = new ArrayList<>();
@@ -44,7 +44,7 @@ final class ScriptReference extends VBox {
     private Page page = Page.GUIDE;
     private VBox highGuide, lowGuide;
 
-    ScriptReference(StudioView editor, Consumer<String> insert) {
+    ScriptReference(ScriptWorkspace editor, Consumer<String> insert) {
         super(12);
         this.editor = editor;
         this.insert = insert;
@@ -127,7 +127,7 @@ final class ScriptReference extends VBox {
                 String alias = EncounterScript.alias(id);
                 String key = id + " " + alias + " " + NameMode.EN.unit(editor.library(), id)
                         + " " + NameMode.JP.unit(editor.library(), id);
-                pilots.add(new Entry(Integer.toString(id), alias, editor.unitName(id), key.toLowerCase(Locale.ROOT)));
+                pilots.add(new Entry(Integer.toString(id), alias, editor.names().unit(editor.library(), id), key.toLowerCase(Locale.ROOT)));
             }
         }
         if (page == Page.MAPS && mapsById.isEmpty()) {

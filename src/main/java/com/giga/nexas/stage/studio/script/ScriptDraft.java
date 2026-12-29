@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.script;
 
 import com.giga.nexas.stage.compiler.EncounterScript;
 import com.giga.nexas.stage.compiler.NativeStageScript;

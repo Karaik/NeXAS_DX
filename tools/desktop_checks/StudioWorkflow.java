@@ -7,6 +7,7 @@ import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.stage.studio.map.DeploymentCanvas;
 import com.giga.nexas.stage.studio.names.NameMode;
 import com.giga.nexas.stage.studio.names.StageLabels;
+import com.giga.nexas.stage.studio.script.ScriptEditor;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;

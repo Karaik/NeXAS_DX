@@ -5,6 +5,7 @@ import com.giga.nexas.controller.MainViewController;
 import com.giga.nexas.controller.model.EngineType;
 import com.giga.nexas.controller.support.DirectoryScanner;
 import com.giga.nexas.stage.project.StageProject;
+import com.giga.nexas.stage.studio.script.ScriptEditor;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;

@@ -1,4 +1,4 @@
-package com.giga.nexas.stage.studio;
+package com.giga.nexas.stage.studio.script;
 
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.model.HellStage;
@@ -19,14 +19,14 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import static com.giga.nexas.stage.studio.ScriptDraft.Language;
 import static com.giga.nexas.stage.studio.controls.StudioControls.*;
+import static com.giga.nexas.stage.studio.script.ScriptDraft.Language;
 
 /** One draft and validation path for the visual editor dialog and the SFW workspace. */
-final class ScriptEditor extends BorderPane {
+public final class ScriptEditor extends BorderPane {
     private static final Pattern LINE = Pattern.compile("^Line (\\d+)");
     private final Stage dialog;
-    private final StudioView editor;
+    private final ScriptWorkspace editor;
     private HellStage original;
     private ScriptDraft draft;
     private final TextArea source = new TextArea();
@@ -38,11 +38,11 @@ final class ScriptEditor extends BorderPane {
             () -> switchTo(Language.LOW), "tab-choice");
     private ScriptReference reference;
 
-    ScriptEditor(StudioView editor) {
+    public ScriptEditor(ScriptWorkspace editor) {
         this(editor, false);
     }
 
-    ScriptEditor(StudioView editor, boolean inline) {
+    public ScriptEditor(ScriptWorkspace editor, boolean inline) {
         this.editor = editor;
         dialog = inline ? null : new Stage();
         original = editor.stage();
@@ -80,7 +80,7 @@ final class ScriptEditor extends BorderPane {
 
     private void setupDialog() {
         editor.theme().follow(this);
-        dialog.initOwner(editor.getScene().getWindow());
+        dialog.initOwner(editor.scriptOwner());
         dialog.initModality(Modality.WINDOW_MODAL);
         String title = editor.names().title(original);
         dialog.setTitle(title + " — Stage Script");
@@ -121,7 +121,7 @@ final class ScriptEditor extends BorderPane {
         help.initOwner(getScene().getWindow());
         help.setTitle(draft.language().label + " Script Reference");
         var pane = help.getDialogPane();
-        pane.getStylesheets().add(StageStudioApplication.stylesheet());
+        pane.getStylesheets().add(stylesheet());
         pane.getStyleClass().add("studio-dialog");
         editor.theme().follow(pane);
         pane.getButtonTypes().add(ButtonType.CLOSE);
@@ -136,19 +136,19 @@ final class ScriptEditor extends BorderPane {
         help.showAndWait();
     }
 
-    void focusSource() { source.requestFocus(); }
+    public void focusSource() { source.requestFocus(); }
 
-    void sync(HellStage stage) {
+    public void sync(HellStage stage) {
         if (original.equals(stage)) return;
         original = stage;
         draft = new ScriptDraft(stage, draft.language());
         render();
     }
 
-    void open() {
+    public void open() {
         var screen = Screen.getPrimary().getVisualBounds();
         var scene = new Scene(this, Math.min(1140, screen.getWidth() * .92), Math.min(805, screen.getHeight() * .90));
-        scene.getStylesheets().add(StageStudioApplication.stylesheet());
+        scene.getStylesheets().add(stylesheet());
         dialog.setMinWidth(840);
         dialog.setMinHeight(535);
         dialog.setScene(scene);
@@ -254,12 +254,12 @@ final class ScriptEditor extends BorderPane {
         if (dialog != null) dialog.hide();
     }
 
-    boolean allowDiscard() {
+    public boolean allowDiscard() {
         if (!draft.hasEdits(source.getText())) return true;
         var discard = new ButtonType("Discard", ButtonBar.ButtonData.YES);
         var stay = new ButtonType("Keep Editing", ButtonBar.ButtonData.CANCEL_CLOSE);
         var alert = new Alert(Alert.AlertType.NONE, "Discard the script edits you have not applied?", discard, stay);
-        alert.getDialogPane().getStylesheets().add(StageStudioApplication.stylesheet());
+        alert.getDialogPane().getStylesheets().add(stylesheet());
         alert.getDialogPane().getStyleClass().add("studio-dialog");
         editor.theme().follow(alert.getDialogPane());
         alert.initOwner(getScene().getWindow());
@@ -282,7 +282,7 @@ final class ScriptEditor extends BorderPane {
     }
 
     private void openSource() {
-        var file = editor.paths().open(chooser(), getScene().getWindow());
+        var file = editor.openScript(chooser(), getScene().getWindow());
         if (file == null || !allowDiscard()) return;
         try {
             if (file.length() > 1024 * 1024) throw new IOException("Source exceeds 1 MB.");
@@ -297,7 +297,7 @@ final class ScriptEditor extends BorderPane {
     private void saveSource() {
         var chooser = chooser();
         chooser.setInitialFileName("Stage-%03d-%s.txt".formatted(original.slot(), draft.language().label));
-        var file = editor.paths().save(chooser, getScene().getWindow());
+        var file = editor.saveScript(chooser, getScene().getWindow());
         if (file == null) return;
         try {
             Files.writeString(file.toPath(), source.getText().replace("\r\n", "\n").replace("\n", "\r\n"));
