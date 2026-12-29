@@ -9,8 +9,8 @@
 ## 入口与职责
 
 - 桌面端从 [MainApplication](src/main/java/com/giga/nexas/MainApplication.java) 启动，提供 Workspace 和按需载入的 Hell Script。各引擎分支、GUI 可见格式和服务层差异见[桌面说明](docs/workspace.md)。
-- 关卡工坊从 [StageStudioApplication](src/main/java/com/giga/nexas/stage/studio/StageStudioApplication.java) 独立启动。工程、原生关卡和专用 AI 分别在 `stage/studio`、`stage/compiler`、`stage/ai`。用法见[Stage Studio](docs/stage-studio.md)。
-- 组合移植用 [Invoke-ModPipeline.ps1](tools/Invoke-ModPipeline.ps1)。主代码提供转换和封包，测试源码中的 [TestModPipeline](src/test/java/com/giga/nexas/bhe2bsdx/byJinki/TestModPipeline.java) 负责组装。阶段状态、验收和交付见[构建说明](tools/bfe_delivery/README.md)。
+- 关卡工坊从 [StageStudioApplication](src/main/java/com/giga/nexas/stage/studio/StageStudioApplication.java) 独立启动。工程和撤销在 `stage/project`，JavaFX 在 `stage/studio`，原生脚本和战术在 `stage/compiler`、`stage/ai`。用法见[Stage Studio](docs/stage-studio.md)。
+- 组合移植用 [Invoke-ModPipeline.ps1](tools/Invoke-ModPipeline.ps1)。[ModPipeline](src/main/java/com/giga/nexas/transfer/pipeline/ModPipeline.java) 在主源码内执行组装。职责和验收见[维护导航](docs/mod-architecture.md)及[构建说明](tools/bfe_delivery/README.md)。
 - 直接在 `develop` 提交。仅在用户明确要求 push 时推送。不要把本机游戏、临时构建、截图副本或未授权的已有修改带入提交。
 - [文档索引](docs/README.md)区分现行入口、格式笔记、实测证据和旧实验。按日期记录的路径、哈希和未完成项对应那次运行。
 
@@ -31,7 +31,7 @@
 | `transfer/jinki2bsdx/v2` | 赤緒基线、索引重绑、菜单与 EXE 适配 |
 | `transfer/bhe2bsdx/meka` | 月詠、Followup、角色定制、素材继承和校验 |
 | `transfer/bfe2bsdx` | 透和后续四批十二台机体的资源装配，含双页选机和早期退场 |
-| `src/test/java/com/giga/nexas/bhe2bsdx/byJinki` | 跨角色次序、续接点、清单、回收、局部变更校验 |
+| `src/main/java/com/giga/nexas/transfer/pipeline` | 跨角色次序、续接点、清单、回收、局部变更校验 |
 | `tools/bfe_delivery`、`tools/bfe_source`、`tools/bhe_background_test` | 单份 05 候选、输入准备与后台实机测试 |
 | [协议笔记](docs/protocol-notes/index.md) | 组号、组内编号、素材容量和缺图语义 |
 | `src/main/resources/game/<engine>` | 格式样本。BFE 和外部媒体需要按本地素材指南准备 |
