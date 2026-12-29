@@ -3,8 +3,9 @@ package com.giga.nexas.bhe2bsdx.byJinki;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.project.StageProject;
-import com.giga.nexas.transfer.bfe2bsdx.SouBaseline;
-import com.giga.nexas.transfer.bfe2bsdx.trio.TrioBuild;
+import com.giga.nexas.transfer.bfe2bsdx.BfeBatch;
+import com.giga.nexas.transfer.bfe2bsdx.batch.TrioBuild;
+import com.giga.nexas.transfer.bfe2bsdx.tooru.SouBaseline;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,22 +18,22 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TestBfeTrioRunner {
     @Test
     void testBuildBfeTrio() throws Exception {
-        buildBatch(TrioBuild.Batch.TRIO);
+        buildBatch(BfeBatch.TRIO);
     }
 
     @Test
     void testBuildSecond() throws Exception {
-        buildBatch(TrioBuild.Batch.SECOND);
+        buildBatch(BfeBatch.SECOND);
     }
 
     @Test
     void testBuildEight() throws Exception {
-        buildBatch(TrioBuild.Batch.EIGHT);
+        buildBatch(BfeBatch.EIGHT);
     }
 
     @Test
     void testBuildNeko() throws Exception {
-        buildBatch(TrioBuild.Batch.NEKO);
+        buildBatch(BfeBatch.NEKO);
     }
 
     /** 准备独立的 PS2 特典输入。只读上游交接点，所有缓存、临时文件与产物都在 target 内。 */
@@ -72,7 +73,7 @@ public class TestBfeTrioRunner {
         assertEquals(0, python.waitFor(), "MOD input preparation failed: " + command.command().get(2));
     }
 
-    private void buildBatch(TrioBuild.Batch batch) throws Exception {
+    private void buildBatch(BfeBatch batch) throws Exception {
         var root = Path.of("").toRealPath();
         String kind = batch.name().toLowerCase(java.util.Locale.ROOT);
         String prior = switch (batch) {
@@ -85,7 +86,7 @@ public class TestBfeTrioRunner {
         try (var build = ManagedPlayableBuild.start(root, "target/bfe-" + kind + "-builds", System.err::println)) {
             try {
                 Path input = root.resolve("target").resolve(parent).resolve("latest.json");
-                if (batch == TrioBuild.Batch.TRIO) SouBaseline.fromReceipt(input);
+                if (batch == BfeBatch.TRIO) SouBaseline.fromReceipt(input);
                 var json = new ObjectMapper();
                 var previous = json.readTree(input.toFile());
                 assertEquals(prior, previous.required("packageKind").asText());
@@ -127,7 +128,7 @@ public class TestBfeTrioRunner {
                                 Path.of("src/main/resources/game/bfe/ps2"), boss);
                     }
                 };
-                if (batch == TrioBuild.Batch.NEKO) {
+                if (batch == BfeBatch.NEKO) {
                     StageExporter.writeCampaign(root.resolve("src/main/resources/game/bsdx"), result.assets(),
                             StageProject.nightmare(), destination.resolve("overdrive"));
                 }

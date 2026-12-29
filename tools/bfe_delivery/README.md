@@ -51,7 +51,7 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 
 ### BHE 地图读取
 
-[BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/trio/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。选择器提供 114 张 BHE 地图，包含 506 和 507 两张地狱之门。506 的四处安防装置使用 DX 内已有的对应物件。地图文件中的外部路径需重绑到实际挂载的资源名。
+[BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/campaign/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。选择器提供 114 张 BHE 地图，包含 506 和 507 两张地狱之门。506 的四处安防装置使用 DX 内已有的对应物件。地图文件中的外部路径需重绑到实际挂载的资源名。
 
 原生读取 PNG 时不支持再次套用 PAC 外层 zlib。即使离线解压结果一致，运行时也可能拿不到贴图。增量封包和地图交付会检查这些 PNG 的存储方式。普通 SPM 中未被本次地图使用的历史缺图记录继续按原规则处理。
 
@@ -111,9 +111,9 @@ python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receip
 
 ### 程序图标和扩张逻辑
 
-最终 Neko 步骤只对新生成的 MOD 程序调用 [ModGameIcon](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/ModGameIcon.java)。读取现有 [项目图标](../../src/main/resources/icon.ico) 的 32×32 帧，用原来的 DIB 和透明掩码布局写入 `RT_ICON` 1。原程序的 `LoadIconA` 和窗口类仍使用 `RT_GROUP_ICON` 150。无需另发 ICO，不会改动源 EXE。资源目录、版本、代码和预留数据区域均不因图标改动而改变。
+最终 Neko 步骤只对新生成的 MOD 程序调用 [ModGameIcon](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/runtime/ModGameIcon.java)。读取现有 [项目图标](../../src/main/resources/icon.ico) 的 32×32 帧，用原来的 DIB 和透明掩码布局写入 `RT_ICON` 1。原程序的 `LoadIconA` 和窗口类仍使用 `RT_GROUP_ICON` 150。无需另发 ICO，不会改动源 EXE。资源目录、版本、代码和预留数据区域均不因图标改动而改变。
 
-选机分页、成绩尾部、退场与付费状态处理使用 [RosterGrid](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/RosterGrid.java) 和 [HellRuntime](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/HellRuntime.java) 共同写入的 `.roster` 节。其文件偏移为 `0x492600`，紧接在 `0x472600` 起的 128 KiB 预留数据区域后面。耐久和推进器的购买及生效条件见 [hell_runtime.asm](hell_runtime.asm)。
+选机分页、成绩尾部、退场与付费状态处理使用 [RosterGrid](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/RosterGrid.java) 和 [HellRuntime](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/runtime/HellRuntime.java) 共同写入的 `.roster` 节。其文件偏移为 `0x492600`，紧接在 `0x472600` 起的 128 KiB 预留数据区域后面。耐久和推进器的购买及生效条件见 [hell_runtime.asm](hell_runtime.asm)。
 
 ### 旧配装迁移
 

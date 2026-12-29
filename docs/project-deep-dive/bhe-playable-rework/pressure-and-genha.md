@@ -4,7 +4,7 @@
 
 玩家全程没有输入攻击。首次检查 50 关的稀疏生命值记录时，敌人掉血只出现在ゲンハ登场的 10 关。再单独跟踪第 110 关的实际伤害结算，发现敌方受到 32 次正伤害，合计 3,956。来源是阵营 0 的中立爆炸，其中 31 次来自 Bomb 195「きのこ雲（地上・空中）」，另一次来自 Bomb 172「爆風：ヴォルフ」。中立物件可以同时打到阵营 1 和阵营 2。
 
-[原供体](https://github.com/johalon/BsdxMechMods/releases/tag/v2.0.0)中，同一组号下的动作 115 等是视觉特效。原先 [GenhaV2](../../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/trio/GenhaV2.java) 迁移了发射事件中的引用，漏掉了命中事件第 16 子槽里的特效。旧编号落入本地已有的 DX 火箭和空动作。修复保留了原有攻击对象位和招式参数。
+[原供体](https://github.com/johalon/BsdxMechMods/releases/tag/v2.0.0)中，同一组号下的动作 115 等是视觉特效。原先 [GenhaV2](../../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/genha/GenhaV2.java) 迁移了发射事件中的引用，漏掉了命中事件第 16 子槽里的特效。旧编号落入本地已有的 DX 火箭和空动作。修复保留了原有攻击对象位和招式参数。
 
 | 位置 | 需重新绑定的命中特效 |
 | --- | ---: |
@@ -14,7 +14,7 @@
 
 原 87 条中，52 条会错用火箭，35 条会调用空动作。修复前后两个 05 包的 2,173 个成员逐一解包对照，只有上表 3 个文件发生变化。源动作与目标的 220 条引用重新核对。24 台机体和 8 个公共动作组共 4,682 个命中特效，91 个直接目标递归可达 124 个动作，有效且不带命中判定。检查只针对命中特效，不改变历史上允许的可选图片缺失。
 
-**复测结果**　只重复第 103、110、113、118、126、130、135、141、145、149 关。固定甲待机，逐次记录扣血时的机体、实际攻击物件、所有者和阵营。共观测 2,223 次正伤害，均为敌方攻击玩家，敌方无误伤。未出现记录缺口。[扣血事件汇总](../../../src/test/resources/bhe-runtime-evidence-nx1/genha-hit-effects.json) · [命中特效回归](../../../src/test/java/com/giga/nexas/transfer/bfe2bsdx/trio/HitEffectIntegrityTest.java)
+**复测结果**　只重复第 103、110、113、118、126、130、135、141、145、149 关。固定甲待机，逐次记录扣血时的机体、实际攻击物件、所有者和阵营。共观测 2,223 次正伤害，均为敌方攻击玩家，敌方无误伤。未出现记录缺口。[扣血事件汇总](../../../src/test/resources/bhe-runtime-evidence-nx1/genha-hit-effects.json) · [命中特效回归](../../../src/test/java/com/giga/nexas/transfer/bfe2bsdx/batch/HitEffectIntegrityTest.java)
 
 ## 最终版的 50 关回归
 

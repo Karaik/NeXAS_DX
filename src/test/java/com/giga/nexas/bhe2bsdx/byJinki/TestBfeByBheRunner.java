@@ -1,7 +1,8 @@
 package com.giga.nexas.bhe2bsdx.byJinki;
 
-import com.giga.nexas.transfer.bfe2bsdx.SouBaseline;
-import com.giga.nexas.transfer.bfe2bsdx.TooruBuild;
+import com.giga.nexas.transfer.bfe2bsdx.tooru.SouBaseline;
+import com.giga.nexas.transfer.bfe2bsdx.tooru.TooruBuild;
+
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;

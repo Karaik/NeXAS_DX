@@ -11,7 +11,7 @@
 | 1 | [JINKI V2](../jinki2bsdx/v2/structure-overview.md) | 赤緒的索引、基线和修补后的 EXE |
 | 2 | [月詠](meka/tsukuyomi/TsukuyomiGraftPipeline.java) | 第一台 BHE 机体、公共资源和菜单 |
 | 3 | [Followup](meka/followup/FollowupGraftPipeline.java) | ユーリ至礎，再接蒼。依次继承组号、公共动作、语音、菜单和配装 |
-| 4 | [透](../bfe2bsdx/TooruBuild.java) 和 [BFE 三批](../bfe2bsdx/trio/TrioBuild.java) | 透、三人、三人、最后两人及累计差分 |
+| 4 | [透](../bfe2bsdx/tooru/TooruBuild.java) 和 [BFE 三批](../bfe2bsdx/batch/TrioBuild.java) | 透、三人、三人、最后两人及累计差分 |
 
 受管批次内的 [BheAssetWorkspace](meka/shared/BheAssetWorkspace.java) 只复制一次起始资源，后续角色使用同一份可写资源。运行独立角色入口时仍有独立目录。原始 WAZ／SPM 的解析缓存只在本次构建有效，内容改变时重新解析。静态输出和菜单处理后保留分阶段校验。详见[索引与素材预载](../../../../../../../../docs/protocol-notes/index.md)。
 
