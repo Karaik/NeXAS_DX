@@ -1,4 +1,4 @@
-package com.giga.nexas.bhe2bsdx.byJinki;
+package com.giga.nexas.transfer.pipeline.build;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,9 +38,9 @@ import static java.nio.file.StandardOpenOption.CREATE_NEW;
 import static java.nio.file.StandardOpenOption.READ;
 import static java.nio.file.StandardOpenOption.WRITE;
 
-/** Test-runner output policy; the transfer pipeline itself remains unchanged. */
-final class ManagedPlayableBuild implements AutoCloseable {
-    static final String MARKER_NAME = ".bhe-playable-owned.json";
+/** 受管构建的独占锁、输出清单与回收事务。发布回执之前不得回收旧批次。 */
+public final class ManagedPlayableBuild implements AutoCloseable {
+    public static final String MARKER_NAME = ".bhe-playable-owned.json";
     static final String USAGE_LOCK_NAME = ".artifact-use.lock";
     private static final String SCHEMA = "nexas.bhe-playable-managed/v1";
     private static final String INVENTORY = ".bhe-playable-files.json";
@@ -135,7 +135,31 @@ final class ManagedPlayableBuild implements AutoCloseable {
         }
     }
 
-    Path runRoot() { return run; }
+    @FunctionalInterface
+    public interface Task {
+        void run(ManagedPlayableBuild build) throws Exception;
+    }
+
+    /** 所有批次从这里取锁，记录原始异常并释放资源。回收异常附在原异常上。 */
+    public static void execute(Path project, String directory, Task task) throws Exception {
+        Path temporary = Path.of(System.getProperty("java.io.tmpdir", "")).toAbsolutePath().normalize();
+        if (!temporary.startsWith(project.resolve("target")) || !Files.isDirectory(temporary)
+                || !temporary.toRealPath().equals(temporary)) {
+            throw new IOException("JVM 临时目录必须是仓库 target 内的真实目录，请使用 tools/Invoke-ModPipeline.ps1");
+        }
+        try (var build = start(project, directory, System.err::println)) {
+            try {
+                task.run(build);
+                if (!build.committed) throw new IOException("Build returned without publishing a receipt");
+            } catch (Exception | Error failure) {
+                try { build.failed(failure); }
+                catch (Exception cleanup) { failure.addSuppressed(cleanup); }
+                throw failure;
+            }
+        }
+    }
+
+    public Path runRoot() { return run; }
 
     private void createRun() throws IOException {
         String id = UUID.randomUUID().toString();
@@ -552,7 +576,7 @@ final class ManagedPlayableBuild implements AutoCloseable {
         } catch (RuntimeException bad) { throw new IOException("Invalid path", bad); }
     }
 
-    static void noAliases(Path path) throws IOException {
+    public static void noAliases(Path path) throws IOException {
         Path normalized = path.toAbsolutePath().normalize();
         Path current = normalized.getRoot();
         for (Path part : normalized) {
@@ -600,11 +624,11 @@ final class ManagedPlayableBuild implements AutoCloseable {
         }
     }
 
-    static String sha256(Path file) throws IOException {
+    public static String sha256(Path file) throws IOException {
         return sha256(file, new byte[1024 * 1024]);
     }
 
-    static String sha256(Path file, byte[] block) throws IOException {
+    public static String sha256(Path file, byte[] block) throws IOException {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {

@@ -8,6 +8,8 @@ param(
     [switch]$VerifyInstalled,
     [Parameter(ParameterSetName = 'Assembly')]
     [switch]$RebuildAssets,
+    [Parameter(ParameterSetName = 'Assembly')]
+    [switch]$Offline,
     [Parameter(ParameterSetName = 'Actor', Mandatory = $true)]
     [string]$Actor,
     [Parameter(ParameterSetName = 'Asset', Mandatory = $true)]
@@ -30,7 +32,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Local update failed.' }
         return
     }
-    & "$PSScriptRoot/Invoke-BheChecks.ps1" -Test 'TestModPipeline#assemble' -ModFrom $From -RebuildAssets:$RebuildAssets
+    $options = @()
+    if ($RebuildAssets) { $options += '--rebuild-assets' }
+    if ($Offline) { $options += '--offline' }
+    & python -B tools/build_support/launch_mod.py assemble $From @options
+    if ($LASTEXITCODE -ne 0) { throw "MOD assembly failed with exit code $LASTEXITCODE" }
     if ($VerifyInstalled) {
         & python -B tools/bfe_delivery/verify_assembly.py
         if ($LASTEXITCODE -ne 0) { throw 'Installed release differs from the candidate.' }

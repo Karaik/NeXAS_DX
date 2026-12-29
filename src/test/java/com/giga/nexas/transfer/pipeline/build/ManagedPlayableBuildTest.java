@@ -1,7 +1,8 @@
-package com.giga.nexas.bhe2bsdx.byJinki;
+package com.giga.nexas.transfer.pipeline.build;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

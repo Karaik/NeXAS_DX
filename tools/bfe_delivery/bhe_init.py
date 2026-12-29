@@ -198,10 +198,8 @@ def prepare_local(scope):
 
 
 def check_actor(scope):
-    env = dict(os.environ, NEXAS_LOCAL_ACTOR=scope)
-    subprocess.run(["pwsh", "-NoProfile", "-File", str(base.ROOT / "tools/Invoke-BheChecks.ps1"),
-                    "-Test", "ActorUpdateTest#validateEdit"], env=env, cwd=base.ROOT,
-                   stdout=sys.stderr, check=True)
+    subprocess.run([sys.executable, "-B", str(base.ROOT / "tools/build_support/launch_mod.py"),
+                    "validate-actor", scope], cwd=base.ROOT, stdout=sys.stderr, check=True)
 
 
 def validate_media(name, original, edited):

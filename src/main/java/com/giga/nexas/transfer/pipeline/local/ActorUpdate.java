@@ -1,4 +1,4 @@
-package com.giga.nexas.bhe2bsdx.byJinki;
+package com.giga.nexas.transfer.pipeline.local;
 
 import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.spm.Spm;
@@ -11,10 +11,10 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /** 只接受已重绑的单机体变更。影响其他文件引用的表结构由完整流水线更新。 */
-final class ActorUpdate {
+public final class ActorUpdate {
     private ActorUpdate() {}
 
-    static void validate(String actor) throws IOException {
+    public static void validate(String actor) throws IOException {
         if (!actor.matches("[a-z0-9]+")) throw new IllegalArgumentException(actor);
         Path root = Path.of("target/bhe-init-build/local").resolve(actor).toAbsolutePath();
         var service = new BsdxBinService();

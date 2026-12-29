@@ -1,4 +1,4 @@
-package com.giga.nexas.bhe2bsdx.byJinki;
+package com.giga.nexas.transfer.pipeline.bhe;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
@@ -6,17 +6,19 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.spm.Spm;
+import com.giga.nexas.transfer.bhe2bsdx.meka.BheActor;
 import com.giga.nexas.transfer.bhe2bsdx.meka.bhecommon.projectile.model.BheCommonProjectileAppendPlan;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.AssetDeliveryValidationContext;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.*;
+import com.giga.nexas.transfer.pipeline.build.ManagedPlayableBuild;
 
 import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -76,17 +78,15 @@ final class BheCheckpoint {
         MessageDigest digest;
         try { digest = MessageDigest.getInstance("SHA-256"); }
         catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
-        var later = ModPipelinePlan.BHE.subList(ModPipelinePlan.BHE.indexOf(actor), ModPipelinePlan.BHE.size());
+        var later = BheActor.ORDER.subList(BheActor.ORDER.indexOf(actor), BheActor.ORDER.size());
         var buffer = new byte[64 * 1024];
         for (var root : new Path[]{jinki, Path.of("target/classes/com/giga/nexas"),
-                Path.of("target/test-classes/com/giga/nexas/bhe2bsdx/byJinki"),
                 Path.of("src/main/resources/game/bhe"), Path.of("src/main/resources/game/bsdx")}) {
             try (var files = Files.walk(root)) {
                 for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
                     Path relative = root.relativize(file);
                     // 调整当前角色或其后继的类和原始资源时，前序角色的交接点仍然有效。
-                    if (later.contains(relative.getParent() == null ? "" :
-                            relative.getParent().getFileName().toString().toUpperCase(Locale.ROOT))) continue;
+                    if (belongsToLaterActor(relative, later)) continue;
                     digest.update(relative.toString().getBytes(StandardCharsets.UTF_8));
                     digest.update((byte) 0);
                     digest.update(ManagedPlayableBuild.sha256(file, buffer).getBytes(StandardCharsets.US_ASCII));
@@ -94,6 +94,16 @@ final class BheCheckpoint {
             }
         }
         return HexFormat.of().formatHex(digest.digest());
+    }
+
+    // 角色可以继续拆分子包，例如 sou/targeting。只依据已知角色目录判断，避免忽略同名文件。
+    static boolean belongsToLaterActor(Path relative, java.util.List<String> later) {
+        Path parent = relative.getParent();
+        if (parent == null) return false;
+        for (Path component : parent) {
+            if (later.contains(component.toString().toUpperCase(Locale.ROOT))) return true;
+        }
+        return false;
     }
 
     static void save(Path path, String actor, String inputs, TsukuyomiGraftResult previous) throws IOException {

@@ -9,11 +9,15 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from build_support.java_runtime import runtime_jars
+
 # Explicit allowlist. A development repository also contains game resources, local saves and tests.
 INPUTS = (
     "pom.xml", "LICENSE", "tools/New-DesktopImage.ps1", "src/main/java",
@@ -52,24 +56,6 @@ def extract(destination: Path, commit: str) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("xb") as stream:
                 stream.write(archive.read(item))
-
-
-def runtime_jars(source: Path, repo: Path):
-    # No test-scoped POI libraries, compiler plugins, or Lombok. JavaFX comes from the full JDK.
-    settings = ET.parse(source / "pom.xml").find("{*}properties")
-    groups = [
-        ("cn.hutool", "hutool", ["hutool-core", "hutool-json"]),
-        ("org.slf4j", "slf4j", ["slf4j-api"]),
-        ("ch.qos.logback", "logback", ["logback-core", "logback-classic"]),
-        ("com.fasterxml.jackson.core", "jackson", ["jackson-annotations", "jackson-core", "jackson-databind"]),
-    ]
-    for group, key, artifacts in groups:
-        version = settings.findtext("{*}" + key + ".version")
-        for artifact in artifacts:
-            jar = repo / group.replace(".", "/") / artifact / version / f"{artifact}-{version}.jar"
-            if not jar.is_file() or not jar.resolve().is_relative_to(repo):
-                raise FileNotFoundError(jar)
-            yield jar
 
 
 def build(output: Path, offline: bool) -> None:

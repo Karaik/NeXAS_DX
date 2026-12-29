@@ -1,4 +1,7 @@
-package com.giga.nexas.bhe2bsdx.byJinki;
+package com.giga.nexas.transfer.pipeline;
+
+import com.giga.nexas.transfer.bfe2bsdx.BfeBatch;
+import com.giga.nexas.transfer.bhe2bsdx.meka.BheActor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -6,9 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 final class ModPipelinePlan {
-    static final List<String> BHE = List.of("TSUKUYOMI", "YURI", "FREJA", "NAGI", "MISAKI",
-            "NAOTO", "KATOU", "WILHELM", "MOTOKI", "SOU");
-    private static final List<String> BATCHES = List.of("TRIO", "SECOND", "EIGHT", "NEKO");
+    private static final List<String> BATCHES = java.util.Arrays.stream(BfeBatch.values()).map(Enum::name).toList();
 
     private ModPipelinePlan() {}
 
@@ -29,7 +30,7 @@ final class ModPipelinePlan {
         String first = name.toUpperCase(Locale.ROOT);
         int index = BATCHES.indexOf(first);
         if (index >= 0) return BATCHES.subList(index, BATCHES.size());
-        if (first.equals("JINKI") || first.equals("TOORU") || BHE.contains(first))
+        if (first.equals("JINKI") || first.equals("TOORU") || BheActor.ORDER.contains(first))
             return List.of(first, "TRIO", "SECOND", "EIGHT", "NEKO");
         throw new IllegalArgumentException("Unknown stage: " + name);
     }
