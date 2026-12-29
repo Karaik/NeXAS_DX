@@ -1,17 +1,22 @@
 package com.giga.nexas.stage.studio;
 
+import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.stage.ai.CampaignProfiles;
 import com.giga.nexas.stage.archive.StageExporter;
 import com.giga.nexas.stage.archive.StageImporter;
 import com.giga.nexas.stage.game.GameLibrary;
 import com.giga.nexas.stage.model.HellStage;
 import com.giga.nexas.stage.project.StageProject;
 import com.giga.nexas.stage.project.edit.StageEdit;
+import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -48,6 +53,41 @@ class StudioTest {
         assertEquals(122, upgraded.waves().get(0).enemies().get(0).mekaId());
         project.save(path);
         assertEquals(project, StageProject.read(path), "new 10 and 35 remain original DX units");
+    }
+
+    private static void verifyTooruProfile(byte[] installed, byte[] exported) throws IOException {
+        var parser = new MekParser();
+        var original = parser.parse(installed, "Tooru.mek", "windows-31j");
+        var result = parser.parse(exported, "Tooru.mek", "windows-31j");
+        var sourceTables = original.getMekAiInfoList();
+        var tables = result.getMekAiInfoList();
+        assertEquals("HELL_EX", tables.get(tables.size() - 1).getAiTypeEnglish());
+
+        if (!"BFE_HELL".equals(sourceTables.get(sourceTables.size() - 1).getAiTypeEnglish())) {
+            // Previous installations only add or refresh the ordinary Hell profile.
+            assertTrue(exported.length >= installed.length);
+            return;
+        }
+
+        // OVERDRIVE does not use Tooru's optional PS2 profile. Only this trailing
+        // table, its count and the two following section offsets may change.
+        assertEquals(sourceTables.size() - 1, tables.size());
+        var before = original.getMekHead();
+        var after = result.getMekHead();
+        int removed = installed.length - exported.length;
+        assertTrue(removed > 0);
+        assertEquals(before.getSequence4(), after.getSequence4());
+        assertEquals(before.getSequence5() - removed, after.getSequence5());
+        assertEquals(before.getSequence6() - removed, after.getSequence6());
+        var expected = java.util.Arrays.copyOf(installed, exported.length);
+        System.arraycopy(installed, before.getSequence5(), expected, after.getSequence5(),
+                installed.length - before.getSequence5());
+        var header = ByteBuffer.wrap(expected).order(ByteOrder.LITTLE_ENDIAN);
+        header.putInt(16, after.getSequence5());
+        header.putInt(20, after.getSequence6());
+        header.putInt(before.getSequence4(), tables.size());
+        assertArrayEquals(expected, exported);
+        assertArrayEquals(installed, CampaignProfiles.patch(BfeRoster.TOORU, exported, true));
     }
 
     @Test
@@ -135,7 +175,7 @@ class StudioTest {
         }
         assertTrue(result.contains("BatVoice.grp"));
         assertArrayEquals(library.mod().read("BatVoice.grp"), result.read("batvoice.grp"));
-        assertTrue(result.read("tooru.mek").length >= library.mod().read("Tooru.mek").length);
+        verifyTooruProfile(library.mod().read("Tooru.mek"), result.read("tooru.mek"));
         assertThrows(IOException.class, () -> StageExporter.export(library, example, out, false));
         assertThrows(IOException.class, () -> StageExporter.export(library, example, game, false));
         var appended = StageExporter.export(library, example, temp.resolve("追加"), true);
