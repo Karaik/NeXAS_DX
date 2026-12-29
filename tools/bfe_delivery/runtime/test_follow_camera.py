@@ -51,7 +51,7 @@ class NativeFollowTest(unittest.TestCase):
         self.put(m, self.CAMERA + 256, self.PLAYER)
         self.put(m, 0x86cf88, self.PLAYER)
         self.put(m, self.PLAYER + 0x161c, 2000)
-        self.put(m, 0x86ce14, 1)
+        self.put(m, 0x86ce14, 0x310000)
         self.put(m, 0x86cf70, self.MAP)
         self.put(m, self.MAP + 3084, 0, 16, 2000, 1800)
         self.put(m, 0x86cd58, 6, 4)
@@ -107,6 +107,7 @@ class NativeFollowTest(unittest.TestCase):
         new = self.scene(self.built)
         for mode, outer in ((6, 4), (3, 1)):
             self.put(new, 0x86cd58, mode, outer)
+            self.put(new, 0x310100, 2 if outer == 1 else 0)
             initial = 256
             for active, expected in ((3, 192), (5, 160), (3, 192), (1, 256), (5, 160), (4, 256), (0, 256)):
                 self.switch(new, active)
@@ -116,7 +117,7 @@ class NativeFollowTest(unittest.TestCase):
 
     def test_high_airborne_player_is_inside_the_actual_view_then_original_limits_return(self):
         new = self.scene(self.built)
-        for scale in (160, 192, 256, 320):
+        for scale in (160, 192, 256, 320, 398, 640, 682, 1024):
             half = 76800 // scale
             for desired, y, z in ((-200, 320, 660), (100, 1340, 1147), (1650, 1750, 640), (1800, 1450, 1200)):
                 self.switch(new, 0)

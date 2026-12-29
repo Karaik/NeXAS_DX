@@ -23,6 +23,7 @@ class BattleCameraTest(unittest.TestCase):
         self.machine.mem_write(BASE, CODE)
         self.reg = uc.x86_const
         self.put(0x86cf7c, self.CAMERA)
+        self.put(0x86ce14, 0x360000)
         self.put(0x86cf88, self.PLAYER)
         self.put(self.CAMERA + 256, self.PLAYER)
         self.put(self.PLAYER + 0x161c, 2000)
@@ -63,6 +64,7 @@ class BattleCameraTest(unittest.TestCase):
     def test_exact_native_return_after_switching_and_clearing_both_options(self):
         for mode, outer in ((6, 4), (3, 1)):
             self.put(0x86cd58, mode, outer)
+            self.put(0x360100, 2 if outer == 1 else 0)
             for original in range(192, 321):
                 self.put(0x8755c0, self.ON, self.ON, self.OFF)
                 self.assertEqual(max(176, original * 3 // 4), self.scale(original))
@@ -85,7 +87,7 @@ class BattleCameraTest(unittest.TestCase):
             self.assertEqual(256, self.scale())
             self.assertEqual(400, self.center(400, 900, 600))
         self.put(0x86cd58, 6, 4)
-        for address, disabled in ((0x86cd23, 1), (0x86cd24, 1), (0x870c9c, 0), (0x870c9d, 1),
+        for address, disabled in ((0x86ce14, 0), (0x360100, 1), (0x86cd23, 1), (0x86cd24, 1), (0x870c9c, 0), (0x870c9d, 1),
                                   (0x86cf88, 0), (0x86cf7c, 0), (self.PLAYER + 0x161c, 0)):
             before = self.values(address)[0]
             self.put(address, disabled)
@@ -95,6 +97,16 @@ class BattleCameraTest(unittest.TestCase):
         self.assertEqual(256, self.scale(immediate=True))
         self.put(self.CAMERA + 0x124, 512)
         self.assertEqual(384, self.scale(384))
+
+    def test_survival_only_activates_after_drop_in_and_before_result(self):
+        self.put(0x86cd58, 3, 1)
+        for phase in (0, 1, 3, 4):
+            self.put(0x360100, phase)
+            self.assertEqual(256, self.scale())
+            self.assertEqual(300, self.center(300, 500, 300, 80))
+        self.put(0x360100, 2)
+        self.assertEqual(160, self.scale())
+        self.assertEqual(-160, self.center(300, 500, 300, 80))
 
     def test_air_guard_handles_the_top_clamp_without_changing_position_or_zoom(self):
         self.put(0x8755c0, self.OFF, self.OFF, self.OFF, self.ON)
@@ -111,6 +123,19 @@ class BattleCameraTest(unittest.TestCase):
         self.put(0x8755c0, self.ON, self.ON, self.OFF)
         self.assertEqual(192, self.scale())
         self.assertEqual(300, self.center(300, 600, 200))
+
+    def test_air_guard_survives_combo_closeups_without_overriding_the_move_zoom(self):
+        # At 320 the native auto-camera stops zooming in. Actual hit reactions in
+        # Hell 188 reached 682. The dedicated distance preset leaves these shots alone.
+        self.put(self.CAMERA + 0x124, 512)
+        for scale in (321, 398, 512, 640, 682, 1024):
+            half = 76800 // scale
+            self.assertEqual(scale, self.scale(scale))
+            self.put(0x8755cc, self.ON)
+            corrected = self.center(half + 16, 660, 320, half)
+            self.assertLessEqual(abs(-340 - corrected), half // 2)
+            self.put(0x8755cc, self.OFF)
+            self.assertEqual(half + 16, self.center(half + 16, 660, 320, half))
 
     def test_old_saves_default_to_off_and_new_choices_survive_the_second_load(self):
         for initial in (0x20, 0, 0x1a, 0xffffffff):

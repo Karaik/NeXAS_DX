@@ -13,9 +13,14 @@ camera_battle:
     jne camera_inactive
     cmp byte ptr [0x870c9d], 0
     jne camera_inactive
+    mov edx, [0x86ce14]
+    test edx, edx
+    jz camera_inactive
     cmp dword ptr [0x86cd5c], 4
     jne camera_survival
     cmp dword ptr [0x86cd58], 6
+    jne camera_inactive
+    cmp dword ptr [edx + 0x100], 0
     jne camera_inactive
     cmp byte ptr [0x870c9c], 1
     jne camera_inactive
@@ -24,6 +29,10 @@ camera_survival:
     cmp dword ptr [0x86cd5c], 1
     jne camera_inactive
     cmp dword ptr [0x86cd58], 3
+    jne camera_inactive
+    ; Survival begins recording before its drop-in. CSurvival::phase 1
+    ; owns that shot, then 601080 returns phase 2 for player control.
+    cmp dword ptr [edx + 0x100], 2
     jne camera_inactive
 camera_follow:
     mov edx, [0x86cf88]
@@ -82,7 +91,9 @@ camera_instant:
 camera_airborne:
     test byte ptr [0x8755cc], 4
     jz camera_y_native
-    cmp eax, 240
+    ; Keep the self framing active during temporary combo close-ups too.
+    ; At the native maximum 1024 the half-height is 76800/1024 = 75.
+    cmp eax, 75
     jb camera_y_native
     cmp eax, 480
     ja camera_y_native
