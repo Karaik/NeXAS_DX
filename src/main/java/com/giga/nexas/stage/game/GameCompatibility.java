@@ -23,7 +23,7 @@ import java.util.List;
 /** Diagnose the selected installation without launching it. Never infer EXE capabilities from a PAC count. */
 public record GameCompatibility(int capacity, int units, int players, int stageLimit, boolean paged,
                                 boolean quickExit, boolean replayOption, int voiceGroups, int foundClips, int registeredClips,
-                                int radars, int radarMaps, int mapRecords, boolean paidUpgrades,
+                                int radars, int radarMaps, int mapRecords, boolean paidUpgrades, boolean combatCamera,
                                 List<String> errors, List<String> warnings) {
     private static final int GRID = 0x492600, SECTION = 0x2c8, TEXT_DELTA = 0x400c00;
     private static final int LEGACY = BfeRoster.SHINDOU;
@@ -122,7 +122,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
         return new GameCompatibility(image.capacity, count, players, image.stageLimit, image.paged, plugin && image.quickExit,
                 plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps,
-                image.mapRecords(), plugin && image.upgrades(), errors, warnings);
+                image.mapRecords(), plugin && image.upgrades(), plugin && image.camera(), errors, warnings);
     }
 
     static boolean isHellGate(int id) { return id == 506 || id == 507; }
@@ -315,7 +315,9 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             boolean north = upgrades && branch(exe, 0x446638, 12, true, true);
             boolean south = upgrades && branch(exe, 0x446652, 12, true, true);
             if (zoom != north || zoom != south) errors.add("Incomplete combat camera controls");
-            return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades, zoom);
+            // The dialog reports support only for a complete distance and vertical tracking implementation.
+            return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades,
+                    zoom && north && south);
         } catch (IOException | RuntimeException ex) {
             errors.add("Missing or unrecognized BaldrSky.exe");
             return new Image(0, 0, 0, false, false, false, 0, false, false);

@@ -286,6 +286,11 @@ public final class StudioWorkflow {
             key(view, KeyCode.F7, false, false);
             verify(!mode.theme().dark(), "Light");
             prompts.add(new Prompt("Game Compatibility", 100, pane -> {
+                String camera = view.library().compatibility().combatCamera()
+                        ? "Wide · Extra wide · Air tracking" : "Unavailable";
+                var labels = pane.lookupAll(".label").stream().filter(Label.class::isInstance)
+                        .map(Label.class::cast).map(Label::getText).toList();
+                verify(labels.contains("Combat camera") && labels.contains(camera), "Missing camera capability");
                 shot(pane, "compatibility");
                 confirm(pane, "OK");
             }));

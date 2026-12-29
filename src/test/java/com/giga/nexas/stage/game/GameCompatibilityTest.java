@@ -32,6 +32,7 @@ class GameCompatibilityTest {
         assertTrue(report.foundClips() < report.registeredClips(), "A lone 05 lacks the BHE and Tooru banks");
         assertFalse(report.replayOption());
         assertFalse(report.paidUpgrades());
+        assertFalse(report.combatCamera());
         assertEquals("Legacy", report.replaySettings());
     }
 
@@ -44,6 +45,7 @@ class GameCompatibilityTest {
         assertEquals(94, report.players());
         assertEquals(256, report.stageLimit());
         assertTrue(report.quickExit());
+        assertEquals(library.mod().contains("【空中の自機追従】.png"), report.combatCamera());
         assertEquals(1029, report.registeredClips());
         assertEquals(report.registeredClips(), report.foundClips());
         if (library.mod().contains("NXBFHELL.ogg")) {
@@ -133,13 +135,15 @@ class GameCompatibilityTest {
         assertTrue(report.paidUpgrades());
         assertTrue(report.replaySettings().contains("v2"));
         var menuSize = mod.read("PlugInList.dat").length;
-        if (menuSize == 8 + 311 * 4) {
+        assertEquals(menuSize == 8 + 311 * 4, report.combatCamera());
+        if (report.combatCamera()) {
             for (int site : new int[]{0x45cb4e, 0x446638, 0x446652}) {
                 byte[] damaged = Files.readAllBytes(image);
                 damaged[site - 0x400c00] ^= 4;
                 Files.write(temp.resolve("BaldrSky.exe"), damaged);
                 var mismatch = GameCompatibility.inspect(temp, mod, units);
                 assertFalse(mismatch.exportable());
+                assertFalse(mismatch.combatCamera());
                 assertTrue(mismatch.errors().contains("Incomplete combat camera controls"));
             }
             if (Files.isRegularFile(GAME.resolve("BaldrSky.exe"))) {

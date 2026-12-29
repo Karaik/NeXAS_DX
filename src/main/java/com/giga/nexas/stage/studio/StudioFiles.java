@@ -291,6 +291,8 @@ final class StudioFiles {
                 ? state.mapRecords() + " records per mode" : "Unknown"));
         details.addRow(9, label("Paid upgrades", "subtle"), new Label(state.paidUpgrades()
                 ? "HP × 2 · Boost × 2" : "Unavailable"));
+        details.addRow(10, label("Combat camera", "subtle"), new Label(state.combatCamera()
+                ? "Wide · Extra wide · Air tracking" : "Unavailable"));
         summary.getChildren().add(details);
         for (String message : state.errors()) summary.getChildren().add(style(note(message), "error"));
         for (String message : state.warnings()) summary.getChildren().add(note(message));
