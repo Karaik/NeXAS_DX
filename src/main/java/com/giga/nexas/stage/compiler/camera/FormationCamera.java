@@ -28,9 +28,16 @@ public final class FormationCamera {
         public int centerY() { return top + HALF_HEIGHT; }
     }
 
-    /** VM time is in hundredths of a second. Keep a single shot for a full second. */
-    public static int hold(int count) {
-        return Math.max(40, 100 / count);
+    /**
+     * Wait 的单位为百分之一秒。常规入场在计数 181 开放操作，AI 在 241 放行。
+     * 分镜共享原来的 100 厘秒。全员地面出生没有等待落地的 70 帧，
+     * 可额外使用 110 厘秒（66 帧）。以 5 厘秒为单位避免逐镜取整累积。
+     */
+    public static int hold(int count, boolean groundStart) {
+        if (count < 1 || count > 8) throw new IllegalArgumentException("Expected 1..8 shots");
+        if (count == 1) return 100;
+        int budget = groundStart ? 210 : 100;
+        return Math.min(60, budget / (count * 5) * 5);
     }
 
     private record Point(int x, int y) {}

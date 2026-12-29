@@ -214,7 +214,8 @@ final class HellScriptEmitter {
         if (shots.isEmpty()) {
             legacyIntroduction(left, top);
         } else {
-            introduceEnemies(shots);
+            int hold = FormationCamera.hold(shots.size(), height(stage, PLAYER) == 0 && !enemyLanding);
+            introduceEnemies(shots, hold);
         }
         if (mirror && stage.slot() == 51) {
             for (int enemy = 1; enemy <= stage.opening().size(); enemy++) {
@@ -230,8 +231,7 @@ final class HellScriptEmitter {
         call(SetScreenEffectB, 0, 0, 0, 0);
     }
 
-    private void introduceEnemies(List<FormationCamera.Shot> shots) {
-        int hold = FormationCamera.hold(shots.size());
+    private void introduceEnemies(List<FormationCamera.Shot> shots, int hold) {
         for (int i = 0; i < shots.size(); i++) {
             var shot = shots.get(i);
             // 远距离换组用切镜，不把演出时间花在两组之间的空地图上。

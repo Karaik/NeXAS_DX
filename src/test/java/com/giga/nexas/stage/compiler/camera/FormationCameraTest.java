@@ -44,8 +44,21 @@ class FormationCameraTest {
         var siege = FormationCamera.plan(rows.get(35));
         assertEquals(6, siege.size());
         assertTrue(siege.stream().allMatch(s -> s.percent() >= 100));
-        assertEquals(100, FormationCamera.hold(1));
-        assertEquals(40, FormationCamera.hold(siege.size()));
+        assertEquals(100, FormationCamera.hold(1, false));
+        assertEquals(35, FormationCamera.hold(siege.size(), true));
+    }
+
+    @Test
+    void cutsKeepAtLeastSixtyFramesBetweenPlayerControlAndTheEarliestCpuAttack() {
+        for (boolean ground : List.of(false, true)) {
+            for (int count = 1; count <= 8; count++) {
+                int hold = FormationCamera.hold(count, ground);
+                assertTrue(hold > 0);
+                assertEquals(0, hold % 5);
+                int control = (ground ? 51 : 121) + count * hold * 3 / 5;
+                assertTrue(241 - control >= 60, "shots " + count + ", ground " + ground);
+            }
+        }
     }
 
     @Test
