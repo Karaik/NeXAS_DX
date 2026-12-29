@@ -648,7 +648,7 @@ function bgStageFinish(reason) {
     const w=result.nightmareWaves;
     const scored=backgroundPlan.scoreTrial&&result.score?.populations.some(p=>p.present<3);
     // The disabled result overlay also appears after partial kills on a loss.
-    const cleared=result.playerHp>0&&w&&w.refills.length===4&&w.remaining===0;
+    const cleared=result.playerHp>0&&w&&w.refills.length===result.reserves.length&&w.remaining===0;
     bgHellState.victory=scored||cleared
       ? {slot:result.slot,after:Date.now()+2500,pulses:0} : null;
   }

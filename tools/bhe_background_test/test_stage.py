@@ -141,6 +141,18 @@ assert.equal(buttons(24,240*240,0,3000),0x400);
                              text=True, capture_output=True, timeout=15)
         self.assertEqual(0, run.returncode, run.stderr)
 
+    def test_single_replacement_trial_is_limited_to_ps2_hell_13(self):
+        spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
+        battle = stage.load_plan(spec, [113], 0, [122], 100)
+        stage.checked_plan(dict(battle, waveTrial=True))
+        for slot in (117, 129, 130, 135):
+            other = stage.load_plan(spec, [slot], 0, [122], 100)
+            with self.assertRaises(ValueError):
+                stage.checked_plan(dict(other, waveTrial=True))
+        battle['stages'][0]['waves'][0]['enemies'][0]['mekaId'] = 1
+        with self.assertRaises(ValueError):
+            stage.checked_plan(dict(battle, waveTrial=True))
+
     def test_score_trial_records_engine_requests_separately_from_open_streams(self):
         spec = stage.DEFAULT_SPEC.with_name("nightmare.json")
         idle = stage.load_plan(spec, [67], 0, [122], 100)

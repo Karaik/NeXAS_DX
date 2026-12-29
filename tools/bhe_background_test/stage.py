@@ -83,9 +83,13 @@ def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial
     if wave_trial:
         require(wave_trial is True and not frames and quick_exit is None and exit_replay is None
                 and all(101 <= i['slot'] <= 156 and i['row'] == i['slot'] + 99 and i['player'] == 122
-                        and i['level'] == 101 and len(i['opening']) == 4 and len(i['waves']) == 4
+                        and i['level'] == 101 and len(i['opening']) == 4
+                        and (len(i['waves']) == 4 or (
+                            i['slot'] == 113 and i['mapId'] == 510 and len(i['waves']) == 1
+                            and [e['mekaId'] for e in i['opening']] == [3, 13, 120, 11]
+                            and [e['mekaId'] for e in i['waves'][0]['enemies']] == [14]))
                         and all(w['remaining'] == 3 and not w['delay'] and len(w['enemies']) == 1 for w in i['waves'])
-                        for i in items), 'A wave trial requires Ren and the four-reserve NIGHTMARE pattern')
+                        for i in items), 'A wave trial needs Ren and a four-reserve fight or the PS2 Hell 13 formation')
         plan['waveTrial'] = True
     if score_trial:
         require(score_trial is True and not wave_trial and not frames and quick_exit is None and exit_replay is None
@@ -154,6 +158,8 @@ def report(case):
         complete = complete and all(
             (r.get('waveTrial') or {}).get('attempts', 0) > 0 and r['waveTrial']['activations']
             and r['nightmareWaves']['peakActive'] == 4 and not r['nightmareWaves']['violations']
+            and (r['slot'] != 113 or len(r['reserves']) != 1 or
+                 [i['meka'] for i in r['nightmareWaves']['refills']] == [14])
             for r in results)
     if plan.get('scoreTrial'):
         complete = complete and len(results) == 1 and results[0]['waveTrial']['attempts'] > 0 and bool(
@@ -212,7 +218,7 @@ def main():
                         help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
     parser.add_argument('--exit-replay', type=int, help='Save this one battle to an empty private slot and replay with the opposite preference')
     parser.add_argument('--score-trial', action='store_true', help='Test stage 167 music changes with ordinary Ren inputs')
-    parser.add_argument('--wave-trial', action='store_true', help='Opt in to ordinary Ren inputs to test reinforcements')
+    parser.add_argument('--wave-trial', action='store_true', help='Use Ren inputs to check PS2 Hell 13 or the four-reserve fights')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
     temporary = session.check_no_links(WORK / 'tmp')
