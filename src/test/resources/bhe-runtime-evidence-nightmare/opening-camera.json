@@ -1,0 +1,791 @@
+{
+  "scope": "Selected intro samples only. Camera positions and world anchors come from the live game, not rendered pixel inspection. The square culling span is projected onto the 4:3 viewport. No player input during fights. Full-length cases use unmodified HP.",
+  "before": {
+    "case": "frida-background-stage-nx7-camera-before",
+    "manifest": "a34197b5db01aedcc96986fbd8b43327e4e44f3ea9a3b6725370ec28d1f28175",
+    "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+    "mod05": "2cc0f887ff5c62c760656be8433ac47a9d5ecc38ed3dd69a3723dc037e25f81e",
+    "stages": [
+      {
+        "stage": 168,
+        "units": [
+          121,
+          108,
+          113,
+          107,
+          19,
+          122
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            1800,
+            3300
+          ],
+          "width": 276,
+          "slots": []
+        },
+        "distinct": 0,
+        "simultaneous": 0,
+        "perSlot": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 60,
+        "firstDamage": 76,
+        "actorHp": [
+          9000,
+          9100,
+          6500,
+          5200,
+          9100,
+          9500
+        ],
+        "profiles": [
+          2,
+          3,
+          3,
+          2,
+          2,
+          2
+        ],
+        "starts": [
+          34,
+          12,
+          18,
+          21,
+          15,
+          30
+        ],
+        "map": 506,
+        "cue": 110
+      },
+      {
+        "stage": 101,
+        "units": [
+          4,
+          103,
+          104,
+          54
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            2100,
+            2550
+          ],
+          "width": 276,
+          "slots": []
+        },
+        "distinct": 2,
+        "simultaneous": 2,
+        "perSlot": [
+          0,
+          0,
+          5,
+          5
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              3,
+              4
+            ],
+            "samples": 1
+          },
+          {
+            "visibleSlots": [],
+            "samples": 9
+          },
+          {
+            "visibleSlots": [
+              3,
+              4
+            ],
+            "samples": 4
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 62,
+        "firstDamage": 87,
+        "actorHp": [
+          3630,
+          4330,
+          3630,
+          3630
+        ],
+        "profiles": [
+          2,
+          1,
+          2,
+          1
+        ],
+        "starts": [
+          4,
+          16,
+          17,
+          9
+        ],
+        "map": 423,
+        "cue": 95
+      },
+      {
+        "stage": 136,
+        "units": [
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            1700,
+            5600
+          ],
+          "width": 276,
+          "slots": []
+        },
+        "distinct": 0,
+        "simultaneous": 0,
+        "perSlot": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 111,
+        "firstAttack": 139,
+        "firstDamage": 231,
+        "actorHp": [
+          2600,
+          2600,
+          2600,
+          2600,
+          2600,
+          2600
+        ],
+        "profiles": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "starts": [
+          9,
+          9,
+          12,
+          10,
+          11,
+          11
+        ],
+        "map": 421,
+        "cue": 102
+      }
+    ]
+  },
+  "firstPass": {
+    "case": "frida-background-stage-nx7-camera-after",
+    "manifest": "c12ccc96f48a7c15247064c627f4e7486972cdb7c4a098646b28a1f305c4be6d",
+    "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+    "mod05": "92c4dc25e3b2abb40a8634f352eca046085efc5964b150e536205b8f3c846489",
+    "stages": [
+      {
+        "stage": 168,
+        "units": [
+          121,
+          108,
+          113,
+          107,
+          19,
+          122
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            1800,
+            3568
+          ],
+          "width": 812,
+          "slots": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        "distinct": 6,
+        "simultaneous": 6,
+        "perSlot": [
+          14,
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 61,
+        "firstDamage": 73,
+        "actorHp": [
+          9000,
+          9100,
+          6500,
+          5200,
+          9100,
+          9500
+        ],
+        "profiles": [
+          2,
+          3,
+          3,
+          2,
+          2,
+          2
+        ],
+        "starts": [
+          16,
+          10,
+          8,
+          12,
+          5,
+          13
+        ],
+        "map": 506,
+        "cue": 110
+      },
+      {
+        "stage": 101,
+        "units": [
+          4,
+          103,
+          104,
+          54
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            2100,
+            2495
+          ],
+          "width": 530,
+          "slots": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "distinct": 4,
+        "simultaneous": 4,
+        "perSlot": [
+          14,
+          14,
+          14,
+          14
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 61,
+        "firstDamage": 85,
+        "actorHp": [
+          3630,
+          4330,
+          3630,
+          3630
+        ],
+        "profiles": [
+          2,
+          1,
+          2,
+          1
+        ],
+        "starts": [
+          6,
+          19,
+          26,
+          9
+        ],
+        "map": 423,
+        "cue": 95
+      },
+      {
+        "stage": 136,
+        "units": [
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "samples": 35,
+        "midpoint": {
+          "center": [
+            500,
+            7068
+          ],
+          "width": 484,
+          "slots": [
+            4
+          ]
+        },
+        "distinct": 6,
+        "simultaneous": 1,
+        "perSlot": [
+          5,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1
+            ],
+            "samples": 5
+          },
+          {
+            "visibleSlots": [
+              2
+            ],
+            "samples": 6
+          },
+          {
+            "visibleSlots": [
+              3
+            ],
+            "samples": 6
+          },
+          {
+            "visibleSlots": [
+              4
+            ],
+            "samples": 6
+          },
+          {
+            "visibleSlots": [
+              5
+            ],
+            "samples": 6
+          },
+          {
+            "visibleSlots": [
+              6
+            ],
+            "samples": 6
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 195,
+        "firstAttack": 52,
+        "firstDamage": 268,
+        "actorHp": [
+          2600,
+          2600,
+          2600,
+          2600,
+          2600,
+          2600
+        ],
+        "profiles": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "starts": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          10
+        ],
+        "map": 421,
+        "cue": 102
+      },
+      {
+        "stage": 247,
+        "units": [
+          115,
+          118,
+          19,
+          108
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            1800,
+            1786
+          ],
+          "width": 1050,
+          "slots": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "distinct": 4,
+        "simultaneous": 4,
+        "perSlot": [
+          14,
+          14,
+          14,
+          14
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 60,
+        "firstDamage": 64,
+        "actorHp": [
+          9850,
+          9850,
+          9850,
+          9700
+        ],
+        "profiles": [
+          2,
+          2,
+          2,
+          3
+        ],
+        "starts": [
+          5,
+          9,
+          2,
+          6
+        ],
+        "map": 454,
+        "cue": 123
+      },
+      {
+        "stage": 180,
+        "units": [
+          0,
+          26,
+          18,
+          19,
+          18
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            2208,
+            2302
+          ],
+          "width": 498,
+          "slots": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "distinct": 5,
+        "simultaneous": 5,
+        "perSlot": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 60,
+        "firstDamage": 71,
+        "actorHp": [
+          6000,
+          7000,
+          7200,
+          8200,
+          7200
+        ],
+        "profiles": [
+          2,
+          1,
+          3,
+          2,
+          3
+        ],
+        "starts": [
+          6,
+          6,
+          4,
+          3,
+          5
+        ],
+        "map": 70,
+        "cue": 82
+      },
+      {
+        "stage": 194,
+        "units": [
+          8,
+          24,
+          18,
+          19
+        ],
+        "samples": 14,
+        "midpoint": {
+          "center": [
+            1510,
+            2068
+          ],
+          "width": 492,
+          "slots": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "distinct": 4,
+        "simultaneous": 4,
+        "perSlot": [
+          14,
+          14,
+          14,
+          14
+        ],
+        "sequence": [
+          {
+            "visibleSlots": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "samples": 14
+          }
+        ],
+        "returnScale": 256,
+        "playerControl": 181,
+        "firstAttack": 60,
+        "firstDamage": 86,
+        "actorHp": [
+          6500,
+          7000,
+          9000,
+          7500
+        ],
+        "profiles": [
+          2,
+          1,
+          3,
+          2
+        ],
+        "starts": [
+          24,
+          22,
+          19,
+          12
+        ],
+        "map": 48,
+        "cue": 82
+      }
+    ]
+  },
+  "firstPassException": "Stage 136 showed all six actors but the first attack came only 52 ticks after player control. This timing did not ship.",
+  "timingCorrection": {
+    "changedMembers": [
+      "hellex036.bin"
+    ],
+    "actorsUnchanged": true,
+    "holdCentiseconds": [
+      40,
+      35
+    ],
+    "case": {
+      "case": "frida-background-stage-nx7-camera-136",
+      "manifest": "cd9981b589377f9562af7a64c7370c3bcc48e077725f3769f76d3348ace982c5",
+      "exe": "305409027d48d521f9f4cbf9c473b8609a104e64ea7b37a810560726da5ad8c0",
+      "mod05": "e4400c242d5392923b08e8d0e028de325cc83c05e179cbf3eb105cacf3d55f99",
+      "stages": [
+        {
+          "stage": 136,
+          "units": [
+            50,
+            50,
+            50,
+            50,
+            50,
+            50
+          ],
+          "samples": 30,
+          "midpoint": {
+            "center": [
+              500,
+              7068
+            ],
+            "width": 484,
+            "slots": [
+              4
+            ]
+          },
+          "distinct": 6,
+          "simultaneous": 1,
+          "perSlot": [
+            4,
+            6,
+            5,
+            5,
+            5,
+            5
+          ],
+          "sequence": [
+            {
+              "visibleSlots": [
+                1
+              ],
+              "samples": 4
+            },
+            {
+              "visibleSlots": [
+                2
+              ],
+              "samples": 6
+            },
+            {
+              "visibleSlots": [
+                3
+              ],
+              "samples": 5
+            },
+            {
+              "visibleSlots": [
+                4
+              ],
+              "samples": 5
+            },
+            {
+              "visibleSlots": [
+                5
+              ],
+              "samples": 5
+            },
+            {
+              "visibleSlots": [
+                6
+              ],
+              "samples": 5
+            }
+          ],
+          "returnScale": 256,
+          "playerControl": 177,
+          "firstAttack": 79,
+          "firstDamage": 204,
+          "actorHp": [
+            2600,
+            2600,
+            2600,
+            2600,
+            2600,
+            2600
+          ],
+          "profiles": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "starts": [
+            11,
+            12,
+            9,
+            9,
+            14,
+            11
+          ],
+          "map": 421,
+          "cue": 102
+        }
+      ]
+    }
+  }
+}
