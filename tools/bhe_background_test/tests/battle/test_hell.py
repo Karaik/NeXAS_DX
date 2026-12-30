@@ -27,7 +27,7 @@ const source=fs.readFileSync(process.argv[1],'utf8');
 function scene(counter=211) {
   const pointer=value=>({isNull:()=>value===0,toString:()=>value===0?'0x0':'0x'+value.toString(16)});
   const original=pointer(0x336c0cb0),nil=pointer(0),npc=pointer(0x336c1000);
-  const equipment=[-1,-1,-1,-1,-1,-1,-1,-1,-1,133,0,2,-1,-1];
+  const equipment=[-1,-1,-1,-1,-1,-1,-1,-1,-1,111,0,2,-1,-1];
   const env={counter,current:original,hp:0,ready:true,record:1,outerMode:4,mode:6,replayMode:1,play:0,
     stageRow:6,stageRank:16,map:39,meka:113,equipment:[...equipment],writes:[],events:[],failures:[],
     actorReads:[],listReads:0,quits:[]};
@@ -77,7 +77,7 @@ class HellTests(unittest.TestCase):
         self.save = Path(self.directory.name) / 'docs/GIGA/BALDRSKY_DIVEX/Save'
         self.save.mkdir(parents=True)
         self.path = self.save / 'HellReplay003.dat'
-        self.equipment = [-1] * 9 + [133, 0, 2, -1, -1]
+        self.equipment = [-1] * 9 + [111, 0, 2, -1, -1]
 
     def plan(self, slot=3):
         make = getattr(controller, 'make_hell_plan', None)
@@ -140,7 +140,7 @@ class HellTests(unittest.TestCase):
         self.assertEqual(self.plan(), self.scenario_plan('hell554'))
         pair = self.scenario_plan('snow-pair')
         self.assertEqual((pair['stage_row'], pair['stage_rank'], pair['map'], pair['stage_unlock_id']), (2, 8, 57, -1))
-        self.assertEqual(pair['equipment_ids'], [-1] * 9 + [135, 136, 137, -1, -1])
+        self.assertEqual(pair['equipment_ids'], [-1] * 9 + [112, 113, 110, -1, -1])
         self.assertEqual([(a['slot'], a['team'], a['meka']) for a in pair['expected_actors']],
                          [(0, 1, 113), (1, 2, 2), (2, 2, 3)])
         group = self.scenario_plan('snow-group')
@@ -157,16 +157,16 @@ class HellTests(unittest.TestCase):
         original, _ = self.synthetic_record(stage=2, equipment=plan['equipment_ids'])
         result = self.validate(self.path, plan)
         self.assertEqual(result['stage_row'], 2)
-        self.assertEqual(result['equipment_ids'][9], 135)
+        self.assertEqual(result['equipment_ids'][9], 112)
         self.assertEqual(self.path.read_bytes(), original)
         for drift in ({'stage_row': 6}, {'equipment_ids': self.equipment}, {'scenario': 'snow-group'}):
             with self.subTest(drift=drift), self.assertRaises(ValueError):
                 self.validate(self.path, {**plan, **drift})
 
     def test_same_pair_scene_accepts_explicit_dash_a_loadout_and_reads_it_back(self):
-        equipment = [-1] * 9 + [134, 63, 1, -1, -1]
+        equipment = [-1] * 9 + [124, 54, 1, -1, -1]
         plan = controller.make_hell_plan(self.save, scenario='snow-pair', equipment_ids=equipment)
-        self.assertEqual(plan['attack_weapon'], 134)
+        self.assertEqual(plan['attack_weapon'], 124)
         self.assertEqual((plan['stage_row'], plan['map'], plan['expected_actors']),
                          (2, 57, self.scenario_plan('snow-pair')['expected_actors']))
         exe = Path(self.directory.name) / 'game/not-launched.exe'
@@ -179,18 +179,18 @@ class HellTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 friendlies._hell_contract(3, scenario, equipment_ids=equipment)
         with self.assertRaises(ValueError):
-            friendlies._checked_hell_plan({**plan, 'attack_weapon': 135})
+            friendlies._checked_hell_plan({**plan, 'attack_weapon': 112})
         with self.assertRaises(ValueError):
             friendlies._hell_contract(3, 'snow-pair', equipment_ids=[-1] * 9 + [-1, 63, 1, -1, -1])
         actual = {'inputPlan': {'attempts': [{'sent': True}, {'sent': True}]},
-                  'observedWeaponActivations': [{'counter': 211, 'active': 134}, {'counter': 661, 'active': 134}]}
+                  'observedWeaponActivations': [{'counter': 211, 'active': 124}, {'counter': 661, 'active': 124}]}
         report = controller.summarize_hell_scenario(plan, actual)
         self.assertTrue(report['conditions_met'])
-        self.assertEqual(report['requested_weapon'], 134)
+        self.assertEqual(report['requested_weapon'], 124)
         self.assertEqual(report['observed_weapon_activations'], actual['observedWeaponActivations'])
         self.assertNotIn('observed_135_activations', report)
         self.assertFalse(controller.summarize_hell_scenario(plan, {
-            **actual, 'observedWeaponActivations': [{'active': 135}, {'active': 135}]
+            **actual, 'observedWeaponActivations': [{'active': 112}, {'active': 112}]
         })['conditions_met'])
 
     def test_tooru_pair_uses_his_saved_gear_and_original_two_enemies(self):
@@ -291,7 +291,7 @@ const enemies=[{actor:'0x200',team:2,hp:1200,xRaw:-50,yRaw:0,zRaw:0},
 const s=new S(100,'snow-pair'),starts=[];let busyUntil=-1;
 for(let counter=100;counter<1700;counter++) {
  enemies[0].xRaw=-50+counter%20;
- own.active=counter<busyUntil?135:-1;
+ own.active=counter<busyUntil?112:-1;
  const actors=[own,...enemies],before=JSON.stringify(actors),value=s.forCounter(counter,actors,own.actor);
  a.equal(JSON.stringify(actors),before,'normal input selection must not edit any actor');
  a.deepEqual(s.forCounter(counter,actors,own.actor),value,'duplicate native counter reuses the exact edge');
@@ -310,13 +310,13 @@ a.ok(summary.attempts.every(x=>x.targets.length>=2&&x.outsideCount>=1));
 
 ''')
 
-    def test_flare_pair_throws_from_the_normal_spawn_before_enemy_approach(self):
+    def test_fixed_lock_pair_takes_aim_before_enemy_approach(self):
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule}=require(process.argv[1]);
 const own={actor:'sou',slot:0,team:1,hp:2000,xRaw:1100,yRaw:1250,zRaw:0,active:-1,control:0,state:0};
 const enemies=[{actor:'a',slot:1,team:2,hp:1200,xRaw:1050,yRaw:850,zRaw:0},
  {actor:'b',slot:2,team:2,hp:2000,xRaw:1150,yRaw:850,zRaw:0}];
-const input=new HellInputSchedule(181,'snow-pair',134),actors=[own,...enemies];
+const input=new HellInputSchedule(181,'snow-pair',124),actors=[own,...enemies];
 const held=[],edges=[];
 for(let counter=181;counter<=240;counter++) {
  const now=input.forCounter(counter,actors,own.actor);
@@ -327,7 +327,7 @@ for(let counter=181;counter<=240;counter++) {
 a.deepEqual(held,[[185,256],[186,256],[187,256],[188,256]]);
 a.deepEqual(edges,[[185,256]]);
 const [attempt]=input.summary().attempts;
-a.equal(attempt.sent,true);a.equal(attempt.requestedWeapon,134);
+a.equal(attempt.sent,true);a.equal(attempt.requestedWeapon,124);
 a.deepEqual(attempt.targets.map(t=>t.actor).sort(),['a','b']);
 a.ok(attempt.targets.every(t=>t.distance>300));
 ''')
@@ -358,7 +358,7 @@ const enemy={actor:'e',slot:1,meka:63,team:2,hp:200,xRaw:100,yRaw:0,zRaw:0};
 const s=new S(0,'snow-group'),requests=[];let busyUntil=-1,accepted=0;
 for(let counter=0;counter<1500;counter++) {
  own.control=counter<700||recovery==='control'&&requests.length&&counter>=requests[0]+4&&counter<requests[0]+8?27:0;
- own.active=counter<busyUntil?135:-1;
+ own.active=counter<busyUntil?112:-1;
  own.state=recovery==='state'&&requests.length&&counter>=requests[0]+8?2:3;
  enemy.xRaw=100+counter%20;
  const actors=[own,enemy],before=JSON.stringify(actors),v=s.forCounter(counter,actors,own.actor);
@@ -374,7 +374,7 @@ for(let counter=0;counter<1500;counter++) {
 a.equal(requests.length,3,'the first rejected input must not consume an observed cast');
 a.equal(requests[1]-requests[0],8,'retry when the native state changes or control becomes available');
 a.ok(requests[2]-requests[1]>=420);
-const summary=s.summary();a.equal(summary.observed135Counters.length,2);
+const summary=s.summary();a.equal(summary.observedAttackCounters.length,2);
 a.ok(summary.attempts.filter(x=>x.sent).every(x=>x.targets.length===1&&x.outsideCount===0&&x.movementWitness));
 }
 ''')
@@ -410,7 +410,7 @@ const near=s([own,enemy('only',100)],'p',1);a.equal(near.ready,true);a.equal(nea
         self.node(r'''
 const a=require('node:assert/strict'),{HellInputSchedule:S}=require(process.argv[1]);
 for(const busy of [false,true]) {
- const own={actor:'0x100',team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:busy?135:-1,control:0};
+ const own={actor:'0x100',team:1,hp:2000,xRaw:0,yRaw:0,zRaw:0,active:busy?112:-1,control:0};
  const enemies=busy?[{actor:'0x200',team:2,hp:100,xRaw:30,yRaw:0,zRaw:0},
    {actor:'0x300',team:2,hp:100,xRaw:-30,yRaw:0,zRaw:0}]:[];
  const s=new S(0,'snow-pair');
@@ -426,11 +426,11 @@ for(const busy of [false,true]) {
         requested = {'inputPlan': {'attempts': [{'counter': 210, 'sent': True}, {'counter': 660, 'sent': True}]}}
         self.assertFalse(summarize(plan, requested)['conditions_met'])
         self.assertFalse(summarize(plan, {**requested, 'observed135Activations': [{'counter': 211}]})['conditions_met'])
-        actual = {**requested, 'observed135Activations': [{'counter': 211}, {'counter': 661}],
+        actual = {**requested, 'observedWeaponActivations': [{'counter': 211, 'active': 112}, {'counter': 661, 'active': 112}],
                   'recordEndObjects': {'meka': 0, 'tama': 0, 'script': 0}, 'sceneExitObjects': {'meka': 0, 'tama': 0, 'script': 0}}
         report = summarize(plan, actual)
         self.assertTrue(report['conditions_met'])
-        self.assertEqual(report['observed_135_activations'], actual['observed135Activations'])
+        self.assertEqual(report['observed_weapon_activations'], actual['observedWeaponActivations'])
         self.assertEqual(report['scene_exit_objects'], actual['sceneExitObjects'])
         self.assertIsNone(summarize(self.plan(), {}), 'default554 reporting remains unchanged')
         self.assertFalse(summarize(self.scenario_plan('snow-group'), actual)['conditions_met'],
@@ -458,8 +458,8 @@ for(const busy of [false,true]) {
             'exe_source': str(runtime / 'original.exe'), 'pac_sources': [str(runtime / 'Update3.pac')],
             'original_save': str(self.save)}), encoding='utf-8')
         for scenario, equipment in [('hell554', None), ('snow-pair', None), ('snow-group', None),
-                                    ('snow-pair', [-1] * 9 + [134, 63, 1, -1, -1])]:
-            name = 'frida-background-' + scenario + ('-134' if equipment else '')
+                                    ('snow-pair', [-1] * 9 + [124, 54, 1, -1, -1])]:
+            name = 'frida-background-' + scenario + ('-124' if equipment else '')
             case = runtime / name
             case.mkdir()
             arguments = ['run.py', 'prepare-hell', '--case', name, '--from-case', 'source', '--scenario', scenario]
@@ -501,12 +501,12 @@ available=true;unlock=157;context.bgHellUiDecision({},3);a.deepEqual(pulses,[]);
 
     def test_snow_record_adapter_reports_two_actual_transitions_and_actor_samples(self):
         self.node(DEATH_RECORDING_HARNESS + r'''
-for(const weapon of [135,134]) {
+for(const weapon of [112,124]) {
 const {context,state,env,original}=scene(181);
 Object.assign(context.backgroundPlan,{scenario:'snow-pair',stage_row:2,stage_rank:8,map:57,
- equipment_ids:weapon===135?[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]:
- [-1,-1,-1,-1,-1,-1,-1,-1,-1,134,63,1,-1,-1]});
-if(weapon===134) context.backgroundPlan.attack_weapon=134;
+ equipment_ids:weapon===112?[-1,-1,-1,-1,-1,-1,-1,-1,-1,112,113,110,-1,-1]:
+ [-1,-1,-1,-1,-1,-1,-1,-1,-1,124,54,1,-1,-1]});
+if(weapon===124) context.backgroundPlan.attack_weapon=124;
 Object.assign(env,{stageRow:2,stageRank:8,map:57,hp:2000,equipment:[...context.backgroundPlan.equipment_ids],active:-1});
 const read=context.bgU32;context.bgU32=address=>address===0x86CE70?3:read(address);
 context.bgHellActor=address=>({actor:address.toString(),slot:0,team:1,meka:113,hp:env.hp,
@@ -516,7 +516,7 @@ context.bgHellReadActors=()=>[context.bgHellActor(original),
  {actor:'0x300',slot:2,team:2,meka:3,hp:2000,xRaw:50,yRaw:0,zRaw:0}];
 state.schedule=vm.runInContext('new HellInputSchedule(181,"snow-pair",'+weapon+')',context);
 state.previousActive=-1;state.lastCounter=180;
-const sentAt=weapon===134?[185,635]:[211,661];
+const sentAt=weapon===124?[185,635]:[211,661];
 for(env.counter=181;env.counter<850;env.counter++) {
  env.active=sentAt.some(c=>env.counter>=c+1&&env.counter<c+89)?weapon:-1;
  context.bgHellRecordingInput();
@@ -526,12 +526,12 @@ a.deepEqual(env.failures,[]);
 a.deepEqual(env.events.filter(x=>x.type==='background_hell_input_attempt').map(x=>[x.counter,x.sent]),sentAt.map(c=>[c,true]));
 a.deepEqual(env.events.filter(x=>x.type==='background_hell_weapon_activation').map(x=>[x.counter,x.active]),sentAt.map(c=>[c+1,weapon]));
 a.deepEqual(env.events.filter(x=>x.type==='background_hell_input_attempt').map(x=>x.requestedWeapon),[weapon,weapon]);
-a.deepEqual(env.events.filter(x=>x.type==='background_hell_135_activation').map(x=>x.counter),weapon===135?[212,662]:[]);
+a.equal(env.events.filter(x=>x.type==='background_hell_135_activation').length,0);
 const samples=env.events.filter(x=>x.type==='background_hell_record_sample');
 a.ok(samples.length>20);a.ok(samples.every(x=>x.actors.length===3&&x.objects.meka===3));
 env.record=0;context.bgHellPoll({},20);
 a.equal(state.recordEndObjects.meka,3,'report actual objects without claiming they disappeared');
-if(weapon===134) {env.equipment[9]=135;a.throws(()=>context.bgHellRequireLoadout(),/equipment/);}
+if(weapon===124) {env.equipment[9]=112;a.throws(()=>context.bgHellRequireLoadout(),/equipment/);}
 }
 ''')
 

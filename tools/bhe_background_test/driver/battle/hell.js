@@ -83,7 +83,7 @@ function hellEnemySituation(actors,player,targetCount=2,preferTarget=()=>false) 
   return {ready:false,held,targets,outsideCount,reason:held?'approaching':'targets_separated'};
 }
 class HellInputSchedule {
-  constructor(startCounter=0,scenario='hell554',attackWeapon=135,pairMeka=null) {
+  constructor(startCounter=0,scenario='hell554',attackWeapon=112,pairMeka=null) {
     if(!Number.isInteger(startCounter)||startCounter<0) throw new Error('Invalid input start counter');
     if(!['hell554','snow-pair','snow-group'].includes(scenario)) throw new Error('Unknown Hell input scenario');
     this.startCounter=startCounter;this.counter=startCounter-1;this.previousHeld=0;this.cached={edge:0,held:0};
@@ -123,13 +123,13 @@ class HellInputSchedule {
     return witness;
   }
   snowHeld(counter,actors,player) {
-    if(this.attackWeapon===134&&this.attempts.length===0) {
-      // The carrier follows Sou through the 36-frame windup. Throw before the two enemies close.
+    if(this.attackWeapon===124&&this.attempts.length===0) {
+      // Sou's FEI sight needs room to acquire a target before the two enemies close.
       if(counter<this.startCounter+4) return 0;
       const own=actors.find(a=>a.actor===player),situation=hellEnemySituation(actors,player);
       const sent=Boolean(own&&own.hp>0&&own.active===-1&&own.control===0&&situation.targets.length===2);
-      this.attempts.push({attempt:1,counter,sent,requestedWeapon:134,targets:situation.targets,
-        outsideCount:situation.outsideCount,reason:sent?'opening_throw':'opening_throw_unavailable'});
+      this.attempts.push({attempt:1,counter,sent,requestedWeapon:this.attackWeapon,targets:situation.targets,
+        outsideCount:situation.outsideCount,reason:sent?'opening_lock':'opening_lock_unavailable'});
       this.availableAt=counter+420;
       if(sent) this.holdUntil=counter+4;
       return sent?0x100:0;
@@ -181,7 +181,7 @@ class HellInputSchedule {
   }
   summary() {
     return {scenario:this.scenario,requestedWeapon:this.scenario==='hell554'?null:this.attackWeapon,
-      ...(this.scenario==='snow-group'?{observed135Counters:[...this.observedAttackCounters]}:{}),
+      ...(this.scenario==='snow-group'?{observedAttackCounters:[...this.observedAttackCounters]}:{}),
       attempts:this.attempts.map(x=>({...x,targets:x.targets.map(a=>({...a}))}))};
   }
   forCounter(counter,actors,player) {
@@ -232,10 +232,10 @@ if(typeof backgroundPlan!=='undefined'&&backgroundPlan.mode==='hell_friendlies')
     player:null,initial:null,schedule:new HellInputSchedule(),lastCounter:-1,row:null,
     file:null,fileStable:0,promptAccepted:false,saveAccepted:false,finalCounter:null,
     playerDeathObserved:false,playerDeathCounter:null,playerDepartureObserved:false,
-    previousActive:null,observedWeaponActivations:[],observed135Activations:[],recordEndObjects:null};
+    previousActive:null,observedWeaponActivations:[],recordEndObjects:null};
 }
 function bgHellIsSnow() { return backgroundPlan.scenario==='snow-pair'||backgroundPlan.scenario==='snow-group'; }
-function bgHellAttackWeapon() { return backgroundPlan.attack_weapon??135; }
+function bgHellAttackWeapon() { return backgroundPlan.equipment_ids[9]; }
 function bgHellObjectCounts() { return {meka:bgU32(0x86CE70),tama:bgU32(0x86CE8C),script:bgU32(0x86CEA8)}; }
 function bgHellMenuIs(value) { return bgGlobal(0x876F58).readU64().toString()===String(value); }
 function bgHellStage(stage,now,budget) {
@@ -353,9 +353,6 @@ function bgHellRecordingInput() {
       if(own&&own.active===weapon&&bgHellState.previousActive!==weapon) {
         const observed={counter,actor:player,active:weapon,group:own.group,skill:own.skill};
         bgHellState.observedWeaponActivations.push(observed);bgEmit('background_hell_weapon_activation',observed);
-        if(weapon===135) {
-          bgHellState.observed135Activations.push(observed);bgEmit('background_hell_135_activation',observed);
-        }
       }
       if(own) bgHellState.previousActive=own.active;
     }
@@ -543,7 +540,7 @@ function bgHellPoll(sys,now) {
       path:backgroundPlan.output_path,observedFile:bgHellState.file,readbackRequired:true};
     if(bgHellIsSnow()) Object.assign(bgStats.result,{scenario:backgroundPlan.scenario,inputPlan:bgHellState.schedule.summary(),
       observedWeaponActivations:bgHellState.observedWeaponActivations,
-      observed135Activations:bgHellState.observed135Activations,recordEndObjects:bgHellState.recordEndObjects,
+      recordEndObjects:bgHellState.recordEndObjects,
       sceneExitObjects:bgHellObjectCounts()});
     bgEmit('background_complete',{...bgStats});bgQuit(0);
   }

@@ -13,7 +13,7 @@ sys.path.insert(0, str(TOOLS / "bfe_delivery"))
 import bhe_runtime_session as session
 from bhe_background_test.controller import script_for_case
 from bhe_background_test.initializer import GAME, ensure_idle, overlays
-from bhe_background_test.plans.preview import LINGERING, make_preview_plan
+from bhe_background_test.plans.preview import LINGERING, make_preview_plan, observation_ticks
 from bhe_background_test.plans.preview_series import SeriesEvidence, make_series_plan
 from bhe_background_test.host.responsiveness import PreviewBudget, Progress, limited_io
 from runtime_report import expected
@@ -83,7 +83,7 @@ def validate_rows(rows, plan):
         require(row["status"] == "lingering" and key in LINGERING and "ready" not in chain
                 and release.get("actor") == start["actor"] == objects.get("actor")
                 and release.get("active") == key[1] and start["tick"] <= release["tick"] <= objects["since"]
-                and objects["since"] + 15 <= objects["tick"] and list(LINGERING[key]) in objects["objects"],
+                and objects["since"] + observation_ticks(*key) <= objects["tick"] and list(LINGERING[key]) in objects["objects"],
                 f"Unverified preview for {key}: {row['status']}")
         if i + 1 < len(rows):
             following = rows[i + 1]["chain"]

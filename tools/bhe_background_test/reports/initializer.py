@@ -10,7 +10,7 @@ from bhe_replay_input_fixture import compile_inputs
 from bhe_runtime_session import check_no_links, file_record, write_json
 
 RADIAL = [0, 0, 0, 100, 0, 700, 5, 156, 1, 255, 255, 255]
-GROUPS = {a: a + 7 for a in range(103, 113)}
+GROUPS = {a: a + 7 for a in range(103, 114)}
 GROUPS.update({a: 121 + n for n, a in enumerate(range(114, 127))})
 
 
@@ -24,10 +24,12 @@ def journal(case):
 
 def effect(start, release, events):
     actor, meka = start['actor'], start['meka']
+    # Sou keeps the original BHE activation pose. Its burst runs six frames later.
+    first = 20 if meka == 113 else 14
     matches = [e for e in events if e['type'] == 'initializer_radial_work'
                and e['actor'] == actor == e['owner'] and e['meka'] == meka
                and e['group'] == GROUPS[meka] and e['arm'] == INITIALIZER_ARMS[meka]
-               and e['skill'] == release['skill'] and 14 <= e['frame'] <= 16
+               and e['skill'] == release['skill'] and first <= e['frame'] <= first + 2
                and e['tick'] - start['tick'] == e['frame'] and e['tick'] < release['tick']]
     for work in matches:
         params = work.get('parameters', [])
@@ -48,7 +50,12 @@ def effect(start, release, events):
 
 def voice(start, release, events):
     actor, meka = start['actor'], start['meka']
-    arm, group, number = INITIALIZER_VOICES[meka]
+    if meka == 113:
+        # Either of Sou's original, equally weighted lines may play at frame 3.
+        arm, group, numbers = INITIALIZER_ARMS[meka], 40, (98, 134)
+    else:
+        arm, group, number = INITIALIZER_VOICES[meka]
+        numbers = (number,)
     scoped = []
     for e in events:
         if not e['type'].startswith('background_voice_'):
@@ -59,9 +66,10 @@ def voice(start, release, events):
                 and identity.get('skill') == release['skill'] and start['tick'] <= e['tick'] < release['tick']):
             scoped.append(e)
     requests = [e for e in scoped if e['type'] == 'background_voice_request' and e['phase'] == 'enter'
-                and e['source'] == 'direct' and e['argsSigned'][2:4] == [group, number]
+                and e['source'] == 'direct' and e['argsSigned'][2] == group and e['argsSigned'][3] in numbers
                 and e['tick'] == start['tick'] + 3]
     for request in requests:
+        number = request['argsSigned'][3]
         clips = {}
         for e in scoped:
             if (e['line'] <= request['line'] or e.get('association') != 'actor'
@@ -107,7 +115,7 @@ def activation(start, events):
     return dict(meka=meka, weapon=arm, group=start['group'], skill=release['skill'],
                 startTick=start['tick'], releaseTick=release['tick'], effect=effect(start, release, events),
                 poses=poses(start, release, events),
-                voice=voice(start, release, events) if meka in INITIALIZER_VOICES else None)
+                voice=voice(start, release, events) if meka in INITIALIZER_VOICES or meka == 113 else None)
 
 
 def valid(entry):
