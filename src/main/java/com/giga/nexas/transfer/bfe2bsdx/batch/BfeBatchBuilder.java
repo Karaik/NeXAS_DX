@@ -31,7 +31,7 @@ import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TrioVoice;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
-import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouFeiLockOn;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouFeiActions;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
@@ -293,7 +293,7 @@ public final class BfeBatchBuilder {
                     SouWeaponRoster.install(mek);
                     Path actions = Files.isRegularFile(source.resolve("Sou.waz")) ? source : tooru;
                     var sou = read(actions, "Sou.waz", Waz.class);
-                    SouFeiLockOn.install(mek, sou);
+                    SouFeiActions.install(mek, sou);
                     write("Sou.waz", sou);
                 }
                 write(name, mek);

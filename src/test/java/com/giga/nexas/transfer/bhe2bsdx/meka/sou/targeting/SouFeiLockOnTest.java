@@ -7,6 +7,7 @@ import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventEffect;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventWazaSelect;
 import com.giga.nexas.service.BsdxBinService;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouFeiActions;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 
 import org.junit.jupiter.api.Test;
@@ -59,7 +60,20 @@ class SouFeiLockOnTest {
         var lock = skills.get(entries.get(124).getWazSequence());
         var poses = List.copyOf(SouLockSampling.unit(lock.getPhasesInfo().get(1), 0).getSkillInfoObjectList());
         int count = skills.size();
-        SouFeiLockOn.install(mek, waz);
+        SouFeiActions.install(mek, waz);
+        var shoulder = skills.get(entries.get(115).getWazSequence());
+        var route = SouLockSampling.unit(shoulder.getPhasesInfo().get(0), 71).getSkillInfoObjectList();
+        assertEquals(1, route.size());
+        var immediate = (CEventChange) route.get(0);
+        assertEquals(6, immediate.getStartFrame());
+        assertEquals(List.of(0), immediate.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(2), immediate.getBsdxInfoCollectionList2().get(0).getParamList());
+        assertEquals(23, SouLockSampling.unit(shoulder.getPhasesInfo().get(2), 47)
+                .getSkillInfoObjectList().get(0).getStartFrame());
+        var gyro = skills.get(entries.get(123).getWazSequence());
+        var spin = SouLockSampling.unit(gyro.getPhasesInfo().get(0), 71).getSkillInfoObjectList();
+        assertEquals(2, spin.size());
+        assertEquals(List.of(2, 7, 16), ((CEventChange) spin.get(0)).getBsdxInfoCollectionList1().get(0).getTypeList());
         assertEquals(count, skills.size());
         var merged = materials.get(124);
         for (var part : List.of(base, added)) {
@@ -85,7 +99,7 @@ class SouFeiLockOnTest {
         io.generate(file.toString(), waz, ENCODING);
         var before = Files.readAllBytes(file);
         var loaded = read(file, Waz.class);
-        SouFeiLockOn.install(mek, loaded);
+        SouFeiActions.install(mek, loaded);
         io.generate(file.toString(), loaded, ENCODING);
         assertArrayEquals(before, Files.readAllBytes(file));
         assertTrue(Arrays.deepEquals(merged.getSpriteGroups().toArray(), materials.get(124).getSpriteGroups().toArray()));

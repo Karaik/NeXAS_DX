@@ -3,13 +3,13 @@ package com.giga.nexas.transfer.bhe2bsdx.meka.sou;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.customize.FollowupMekaContext;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouBoostProcterDashContinuationFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouCoolGainReturnProtocolFixer;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouFeiActions;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouHumanCannonCounterFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouNightmarePartyMotionFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.flare.SouFlareSeekerSingleTargetFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.snowmoon.SouSnowMoonSingleTargetFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouCursedBladeSecondTargetFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouCursedBladeSingleTargetFixer;
-import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouFeiLockOn;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouHomingLaserLockFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouLockOnMissileFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouSkillGlitchFixer;
@@ -34,8 +34,8 @@ enum SouRepair {
     // 雪月的首次安装与后续锁定分两步。先保留激光的动作编号，再追加捕获和导弹采样。
     SNOW_MOON_CAPTURE(SouSnowMoonSingleTargetFixer::installTargetCapture),
     LOCK_ON_MISSILE(SouLockOnMissileFixer::fix),
-    FEI_LOCK(context -> {
-        if (context != null) SouFeiLockOn.install(context.getReboundMek(), context.getReboundWaz());
+    FEI_ACTIONS(context -> {
+        if (context != null) SouFeiActions.install(context.getReboundMek(), context.getReboundWaz());
     });
 
     private final Consumer<FollowupMekaContext> installer;
