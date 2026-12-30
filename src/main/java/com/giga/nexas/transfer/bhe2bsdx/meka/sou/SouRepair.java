@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /**
  * 蒼的动作安装顺序。私有动作追加在宿主尾部，调换顺序会改变动作号和封包内容。
- * 先完成 133 个普通武装与 20 个 FC 的筛选和重排，再让每项修复读取最终编号。
+ * 先按普通武装、FEI、FC、初始器分组，再让每项修复读取最终编号。
  */
 enum SouRepair {
     WEAPON_BINDINGS(SouSkillGlitchFixer.INSTANCE::fix),

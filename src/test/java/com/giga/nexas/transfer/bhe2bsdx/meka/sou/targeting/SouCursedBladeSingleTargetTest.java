@@ -745,8 +745,8 @@ class SouCursedBladeSingleTargetTest {
         }
         assertEquals(211, context.getReboundMek().getMekWeaponInfoMap().size());
         assertEquals(211, context.getReboundMek().getMekMaterialBlock().getTrailingEntries().size());
-        assertEquals("JUSOUTOU", context.getReboundMek().getMekWeaponInfoMap().get(63).getWeaponSequence());
-        assertEquals(231, context.getReboundMek().getMekWeaponInfoMap().get(63).getWazSequence());
+        assertEquals("JUSOUTOU", context.getReboundMek().getMekWeaponInfoMap().get(54).getWeaponSequence());
+        assertEquals(231, context.getReboundMek().getMekWeaponInfoMap().get(54).getWazSequence());
         assertSourceFilesUnchanged(f);
         return f;
     }

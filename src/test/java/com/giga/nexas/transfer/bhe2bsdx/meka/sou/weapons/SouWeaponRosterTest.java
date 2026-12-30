@@ -55,7 +55,7 @@ class SouWeaponRosterTest {
     }
 
     @Test
-    void nationalCountsUseSparseSourceIdsAndKeepEveryUnchangedSlot() throws Exception {
+    void rankWithinEachGroupThenRestoreTheOriginalBheOrder() throws Exception {
         var mek = source();
         var rows = mek.getMekWeaponInfoMap();
         var candidates = rows.entrySet().stream().filter(e -> !SouSkillGlitchFixer.isDummyOrScriptWeapon(
@@ -70,28 +70,45 @@ class SouWeaponRosterTest {
             assertEquals(entry.getValue().getWeaponSequence(), row[2]);
             assertEquals(entry.getValue().getWeaponCategory().toString(), row[3]);
         }
-        var sorted = candidates.stream().filter(e -> e.getValue().getWeaponCategory() < 2)
-                .sorted(Comparator.<Map.Entry<Integer, Mek.MekWeaponInfo>>comparingLong(
-                        e -> -Long.parseLong(snapshot.get(e.getKey())[1])).thenComparingInt(Map.Entry::getKey)).toList();
-        assertEquals(174, sorted.size());
-        assertEquals("グラルパトン", sorted.get(152).getValue().getWeaponName());
-        assertEquals("朱血染のエッジレギオン", sorted.get(153).getValue().getWeaponName());
-        var chosen = sorted.stream().limit(153).map(e -> e.getValue().getWeaponSequence()).collect(Collectors.toSet());
+        var expectedCodes = new ArrayList<String>();
+        // Independently rank the original sparse source IDs within each category.
+        for (int[] group : List.of(new int[]{0, 114}, new int[]{3, 18}, new int[]{1, 20}, new int[]{2, 1})) {
+            candidates.stream().filter(e -> e.getValue().getWeaponCategory() == group[0])
+                    .sorted(Comparator.<Map.Entry<Integer, Mek.MekWeaponInfo>>comparingLong(
+                            e -> -Long.parseLong(snapshot.get(e.getKey())[1])).thenComparingInt(Map.Entry::getKey))
+                    .limit(group[1]).sorted(Map.Entry.comparingByKey())
+                    .forEach(entry -> expectedCodes.add(entry.getValue().getWeaponSequence()));
+        }
+        var previous = candidates.stream().map(e -> e.getValue().getWeaponSequence())
+                .collect(Collectors.toCollection(ArrayList::new));
+        SWAPS.forEach((low, high) -> java.util.Collections.swap(previous, low, high));
         convert(mek);
         var visible = mek.getMekWeaponInfoMap().values().stream().filter(w -> (w.getWeaponIdentifier() & 2) == 0).toList();
-        assertEquals(chosen, visible.stream().map(Mek.MekWeaponInfo::getWeaponSequence).collect(Collectors.toSet()));
-        assertEquals(133, visible.stream().filter(w -> w.getWeaponCategory() == 0).count());
-        assertEquals(20, visible.stream().filter(w -> w.getWeaponCategory() == 1).count());
+        assertEquals(153, visible.size());
+        assertEquals(expectedCodes, visible.stream().map(Mek.MekWeaponInfo::getWeaponSequence).toList());
+        assertEquals("SP_BACKSTEP", expectedCodes.get(114));
+        assertEquals("SP_SHIELD_P", expectedCodes.get(131));
+        assertEquals("INITIALIZER", expectedCodes.get(152));
         assertEquals(211, mek.getMekWeaponInfoMap().size());
         for (int i = 0; i < 211; i++) {
             var after = mek.getMekWeaponInfoMap().get(i);
             assertEquals(i >= 153, (after.getWeaponIdentifier() & 2) != 0);
-            if (!SWAPS.containsKey(i) && !SWAPS.containsValue(i)) assertSame(candidates.get(i).getValue(), after);
+            if (i < 153) {
+                assertEquals(i < 132 ? 0 : i < 152 ? 1 : 2, after.getWeaponCategory());
+                assertEquals(expectedCodes.indexOf(previous.get(i)), SouWeaponRoster.migrateSlot(i));
+            }
+            if (i >= 114 && i < 132) {
+                assertEquals(0, after.getForceCrashAmount());
+                assertEquals(0, after.getUpgradeExp());
+                assertTrue(after.getWeaponType() >= 0 && after.getWeaponType() <= 2);
+            }
         }
-        SWAPS.forEach((low, high) -> {
-            assertSame(candidates.get(high).getValue(), mek.getMekWeaponInfoMap().get(low));
-            assertSame(candidates.get(low).getValue(), mek.getMekWeaponInfoMap().get(high));
-        });
+        var retained = java.util.stream.IntStream.range(0, 153)
+                .filter(i -> SouWeaponRoster.migrateSlot(i) >= 0).count();
+        assertEquals(134, retained);
+        assertEquals(-1, SouWeaponRoster.migrateSlot(-1));
+        assertThrows(IllegalArgumentException.class, () -> SouWeaponRoster.migrateSlot(153));
+        assertThrows(IllegalArgumentException.class, () -> SouWeaponRoster.migrateSlot(-2));
     }
 
     @Test
@@ -130,10 +147,10 @@ class SouWeaponRosterTest {
         var updated = new MekParser().parse(active, "Sou.mek", ENCODING);
         var revised = attacks(updated);
         for (String profile : List.of("DEFAULT", "HELL_EX")) {
-            for (String code : List.of("TACKLE", "EX_HAMMER", "EX_CANNON")) {
+            for (String code : List.of("TACKLE", "EX_HAMMER", "EX_CANNON", "H_MISSILE", "C_MISSILE")) {
                 assertTrue(revised.contains(profile + "/" + code), code);
             }
-            for (String code : List.of("LANCER_CHARGE", "EX_E_FIELD", "EX_EGGE")) {
+            for (String code : List.of("LANCER_CHARGE", "EX_E_FIELD", "EX_EGGE", "L_MISSILE", "E_MUSI")) {
                 assertFalse(revised.contains(profile + "/" + code), code);
             }
         }

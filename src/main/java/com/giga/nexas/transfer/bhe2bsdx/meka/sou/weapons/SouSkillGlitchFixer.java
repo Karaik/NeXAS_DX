@@ -60,7 +60,7 @@ public final class SouSkillGlitchFixer {
         for (var entry : mek.getMekWeaponInfoMap().entrySet()) {
             if (entry.getKey() < SouWeaponRoster.BANK_SIZE || entry.getValue() == null) continue;
             // 4BEFF0先检查identifier bit2，再以原武装号索引153格玩家统计表。
-            // 先建立旧版菜单边界，随后 SouWeaponRoster 只互换需要进出菜单的武装。
+            // 先保证输入安全，再由 SouWeaponRoster 按新编号统一分配显示位。
             Mek.MekWeaponInfo weapon = entry.getValue();
             int identifier = weapon.getWeaponIdentifier() == null ? 0 : weapon.getWeaponIdentifier();
             weapon.setWeaponIdentifier(identifier | 2);

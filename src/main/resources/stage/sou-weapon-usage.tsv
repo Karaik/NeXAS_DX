@@ -1,7 +1,7 @@
 # BALDR HEART EXE / national weapon usage, retrieved 2026-12-27 12:28 UTC.
 # Source: FavoriteWeapon.php (type=3, version=101), as registered in BHE appendsetting.dat.
 # The first two columns are the complete server snapshot. Code and category come from BHE sou.mek.
-# - denotes an unassigned, dummy or script-only slot. Categories 2 and 3 never enter the DX player menu.
+# - denotes an unassigned, dummy or script-only slot. Original categories: 0 regular, 1 FC, 2 initializer, 3 FEI.
 # BHE ID	Uses	Weapon code	Category
 0	53700	STRAIGHT	0
 1	103372	UPPER	0
