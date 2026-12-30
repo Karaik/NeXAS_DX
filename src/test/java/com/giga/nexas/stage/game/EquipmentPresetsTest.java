@@ -76,6 +76,46 @@ class EquipmentPresetsTest {
         assertArrayEquals(after, Files.readAllBytes(file));
     }
 
+    @Test void migrateSouChangesOnlyEquippedIdsInAllTwentySetsAndTheActiveRow() throws Exception {
+        byte[] source = raw();
+        var input = temp.resolve("Config.dat");
+        var data = ByteBuffer.wrap(source).order(ByteOrder.LITTLE_ENDIAN);
+        for (int set = 0; set <= 20; set++) {
+            int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
+            if (set > 0) data.put(base - 64, (byte) 'Q');
+            for (int k = 0; k < 14; k++) data.putInt(base + 4 * k, -1);
+            data.putInt(base, 33).putInt(base + 36, 38).putInt(base + 48, 139).putInt(base + 4, 83);
+        }
+        byte[] old = config(source);
+        Files.write(input, old);
+        var folder = temp.resolve("migrated");
+        var result = EquipmentPresets.read(input).migrateSou(folder);
+        assertEquals(63, result.moved());
+        assertEquals(21, result.cleared());
+        for (int set = 0; set <= 20; set++) {
+            int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
+            data.putInt(base, 30).putInt(base + 36, 34).putInt(base + 48, 132).putInt(base + 4, -1);
+        }
+        byte[] output = Files.readAllBytes(result.config());
+        try (var z = new InflaterInputStream(new java.io.ByteArrayInputStream(output, 104, output.length - 104))) {
+            assertArrayEquals(source, z.readAllBytes());
+        }
+        assertArrayEquals(old, Files.readAllBytes(input));
+        assertThrows(IOException.class, () -> EquipmentPresets.read(input).migrateSou(folder));
+        assertArrayEquals(output, Files.readAllBytes(result.config()));
+    }
+
+    @Test void invalidLastSouSlotAndUnspecifiedSourceVersionProduceNoCopy() throws Exception {
+        var data = raw();
+        ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).putInt(offset(113, 20) + 52, 153);
+        var input = Files.write(temp.resolve("Config.dat"), config(data));
+        var folder = temp.resolve("migrated");
+        assertThrows(IOException.class, () -> EquipmentPresets.read(input).migrateSou(folder));
+        assertThrows(IllegalArgumentException.class,
+                () -> SouEquipmentMigration.main(new String[]{input.toString(), folder.toString()}));
+        assertFalse(Files.exists(folder));
+    }
+
     @Test void noCustomNamedPresetNoSouNoPartialCopy() throws Exception {
         var data = raw();
         data[offset(105, 2)] = 9;

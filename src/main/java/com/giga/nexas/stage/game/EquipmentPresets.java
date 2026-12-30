@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,7 +20,7 @@ import java.util.zip.DataFormatException;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 
-/** 1.08 Config.dat, 452F30 / 454982. Only edit a factory preset in an independent copy. */
+/** 1.08 Config.dat, 452F30 / 454982. All edits are saved in an independent copy. */
 public final class EquipmentPresets {
     private static final int LIMIT = 8 * 1024 * 1024;
     private static final int COUNT = 127, STRIDE = 0x1080 + 4 + 2 * 512, STATS = 0x4438;
@@ -131,7 +132,7 @@ public final class EquipmentPresets {
         return List.copyOf(ids);
     }
 
-    // The active loadout is at +4, NOT the first saved set. Never write its fields.
+    // The active loadout is at +4. Recommended presets must never overwrite that row.
     private int address(int actor, int set) {
         return begin + actor * STRIDE + 0x7c + (set - 1) * 0xd0;
     }
@@ -161,6 +162,33 @@ public final class EquipmentPresets {
             data.position(address(id, set));
             entry.getValue().forEach(data::putInt);
         }
+        return saveCopy(folder, data);
+    }
+
+    record SouCopy(Path config, int moved, int cleared) {}
+
+    /** 仅限从旧版蒼的十处换位菜单迁移。保留 SET 名称、时间、其它机体和所有非配装字段。 */
+    SouCopy migrateSou(Path folder) throws IOException {
+        var data = little(settings.array().clone());
+        int moved = 0, cleared = 0;
+        for (int set = 0; set <= 20; set++) {
+            // 第一行是实装栏。后面 20 行的前缀是各自的名称和元数据。
+            int start = set == 0 ? begin + 113 * STRIDE + 4 : address(113, set);
+            for (int i = 0; i < WIDTH; i++) {
+                int offset = start + i * 4;
+                int originalId = settings.getInt(offset);
+                require(originalId >= -1 && originalId < 153, "Invalid Sou weapon in set " + set + ", slot " + (i + 1));
+                int updated = SouWeaponRoster.migrateSlot(originalId);
+                if (updated == originalId) continue;
+                if (updated < 0) cleared++;
+                else moved++;
+                data.putInt(offset, updated);
+            }
+        }
+        return new SouCopy(saveCopy(folder, data), moved, cleared);
+    }
+
+    private Path saveCopy(Path folder, ByteBuffer data) throws IOException {
         var packed = new ByteArrayOutputStream();
         try (var z = new DeflaterOutputStream(packed)) { z.write(data.array()); }
         byte[] output = little(new byte[prefix + 8 + packed.size()]).put(original, 0, prefix)
