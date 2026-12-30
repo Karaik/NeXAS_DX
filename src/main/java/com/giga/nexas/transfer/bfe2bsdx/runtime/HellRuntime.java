@@ -21,7 +21,7 @@ final class HellRuntime {
     private static final int HEADER = 0x2c8;
     private static final int ENTRY = 0x440;
     private static final int ADDRESS = 0xce1000 + ENTRY;
-    private static final int ENTRIES = 20;
+    private static final int ENTRIES = 24;
     private static final HexFormat HEX = HexFormat.of();
 
     private HellRuntime() {}
@@ -91,6 +91,11 @@ final class HellRuntime {
         install(exe, 0x446638, "8d86d4feffff", true, 12);
         install(exe, 0x446652, "8d86d4feffff", true, 12);
         WeaponBank.install(exe);
+        // 新武装的破甲标记只在原生命中结算阶段消费。所有受击者分别处理。
+        install(exe, 0x622fe1, "c744242001000000", false, 20);
+        install(exe, 0x62387b, "8b4c24208b9424f0010000", false, 21);
+        install(exe, 0x64c682, "e879e9ffff", true, 22);
+        install(exe, 0x614c8c, "83bfe815000000", false, 23);
         return image;
     }
 

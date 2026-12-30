@@ -60,7 +60,7 @@ class WeaponGuideTest {
                     scripts++;
                     assertFalse(row.getWeaponName().contains("SCRIPT"));
                     assertTrue(row.getWeaponName().contains("派生"));
-                } else if (id == 113 && entry.getKey() >= 137 && entry.getKey() < 153) {
+                } else if (id == 113 && entry.getKey() >= 175 && entry.getKey() < 211) {
                     assertEquals("FEI " + old.getWeaponName(), row.getWeaponName());
                     assertEquals(0, row.getWeaponCategory());
                 } else assertEquals(old.getWeaponName(), row.getWeaponName());
@@ -74,7 +74,7 @@ class WeaponGuideTest {
                 assertEquals(old, row);
             }
         }
-        assertEquals(303, filled);
+        assertEquals(361, filled);
         assertEquals(7, scripts);
         assertEquals(11, fixed);
     }
@@ -100,7 +100,7 @@ class WeaponGuideTest {
                 var weapon = entry.getValue();
                 if ((weapon.getWeaponIdentifier() & 2) != 0) continue;
                 String key = name + "/" + entry.getKey();
-                assertTrue(entry.getKey() < 153, key);
+                assertTrue(entry.getKey() < com.giga.nexas.transfer.bfe2bsdx.runtime.WeaponBank.CAPACITY, key);
                 assertFalse(weapon.getWeaponName().startsWith("SCRIPT:"), key);
                 assertFalse(weapon.getWeaponDescription().isBlank(), key);
                 if (weapon.getUpgradeExp() == 0) assertFalse(weapon.getWeaponDescription().contains("レベル"), key);
@@ -108,14 +108,14 @@ class WeaponGuideTest {
                 heat.add(weapon.getHeatMaxConsumption());
                 count++;
             }
-            if (id == 113) assertEquals(153, count);
+            if (id == 113) assertEquals(213, count);
             if (id >= 123) {
                 assertEquals(86, count);
                 assertTrue(heats.add(heat), "Identical bonus heat profile · " + name);
             }
             total += count;
         }
-        assertEquals(1028, total);
+        assertEquals(1088, total);
     }
 
     @Test void unexpectedWeaponIdentityRefusesBeforeAnyMutation() throws Exception {

@@ -232,7 +232,7 @@ function menuRequest(context) {
   }
   requireReadable(descriptor, 8);
   const weapon = descriptor.readS32(), variant = descriptor.add(4).readS32();
-  if (weapon < 0 || weapon > 152) {
+  if (weapon < 0 || weapon > 255) {
     const invalidated = request === null ? null : request.sequence;
     request = null;
     emit(menuEventPrefix + 'menu_range_alert', {meka, weapon: weapon, invalidatedRequestSeq: invalidated}); return;
@@ -295,7 +295,7 @@ function menuReady(context) {
 function weaponRelease(context) {
   if (!context.ecx.equals(globalPointer(0x46cf88))) return;
   const current = actor(context.ecx);
-  if (current.active < 0 || current.active > 152) return;
+  if (current.active < 0 || current.active > 255) return;
   emit('gameplay_release_or_cancel', Object.assign({previewMode: mode(),
     requestSeq: request === null ? null : request.sequence}, current, counts()));
 }

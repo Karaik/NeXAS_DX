@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.game;
 
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
+import com.giga.nexas.transfer.bfe2bsdx.runtime.WeaponBank;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 
 import java.io.ByteArrayOutputStream;
@@ -118,7 +119,7 @@ public final class EquipmentPresets {
                 int index = row.get(slot);
                 var weapon = weapons.get(index);
                 int category = slot < 12 ? 0 : slot - 11;
-                require(index >= 0 && index < 153 && weapon != null && weapon.getWeaponCategory() == category
+                require(index >= 0 && index < library.compatibility().weaponSlots() && weapon != null && weapon.getWeaponCategory() == category
                         && (weapon.getWeaponIdentifier() & 2) == 0, "Invalid equipment for unit " + id + ", slot " + (slot + 1));
             }
             result.put(id, row);
@@ -157,7 +158,7 @@ public final class EquipmentPresets {
         for (var entry : selected.entrySet()) {
             int id = entry.getKey();
             require(available(id, set), "Unit " + id + " has a custom preset or is not supported.");
-            require(entry.getValue().size() == WIDTH && entry.getValue().stream().allMatch(n -> n >= 0 && n < 153),
+            require(entry.getValue().size() == WIDTH && entry.getValue().stream().allMatch(n -> n >= 0 && n < WeaponBank.CAPACITY),
                     "Expected fourteen usable equipment IDs.");
             data.position(address(id, set));
             entry.getValue().forEach(data::putInt);
@@ -177,7 +178,7 @@ public final class EquipmentPresets {
             for (int i = 0; i < WIDTH; i++) {
                 int offset = start + i * 4;
                 int originalId = settings.getInt(offset);
-                require(originalId >= -1 && originalId < 153, "Invalid Sou weapon in set " + set + ", slot " + (i + 1));
+                require(originalId >= -1 && originalId < WeaponBank.LEGACY, "Invalid Sou weapon in set " + set + ", slot " + (i + 1));
                 int updated = SouWeaponRoster.migrateSlot(originalId);
                 if (updated == originalId) continue;
                 if (updated < 0) cleared++;
@@ -189,11 +190,17 @@ public final class EquipmentPresets {
     }
 
     private Path saveCopy(Path folder, ByteBuffer data) throws IOException {
+        // 不需要重编号时直接保留原始压缩流，便于与玩家副本做逐字节核验。
+        if (Arrays.equals(settings.array(), data.array())) return writeVerified(folder, original);
         var packed = new ByteArrayOutputStream();
         try (var z = new DeflaterOutputStream(packed)) { z.write(data.array()); }
         byte[] output = little(new byte[prefix + 8 + packed.size()]).put(original, 0, prefix)
                 .putInt(data.limit()).putInt(packed.size()).put(packed.toByteArray()).array();
         require(Arrays.equals(data.array(), new EquipmentPresets(source, output).settings.array()), "Copy verification failed.");
+        return writeVerified(folder, output);
+    }
+
+    private Path writeVerified(Path folder, byte[] output) throws IOException {
         require(Arrays.equals(original, readBounded(source)), "Config.dat changed. Close the game and reopen the file.");
         Files.createDirectory(folder);
         var target = folder.resolve("Config.dat");

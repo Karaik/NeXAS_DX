@@ -9,16 +9,16 @@ from bhe_background_test import preview_batch
 
 
 class BatchTest(unittest.TestCase):
-    def test_all_actors_or_recheck_the_eight_persistent_objects(self):
+    def test_all_actors_or_recheck_the_persistent_objects(self):
         full = preview_batch.plans(list(range(103, 127)), False, 75)
         self.assertEqual(len(full), 24)
-        self.assertEqual(sum(len(p["weapon_ids"]) for p in full), 1028)
+        self.assertEqual(sum(len(p["weapon_ids"]) for p in full), 1088)
         self.assertTrue(all(p["mute"] and p["no_activate"] for p in full))
-        self.assertEqual(8, sum(len(p.get("object_checks", {})) for p in full))
+        self.assertEqual(11, sum(len(p.get("object_checks", {})) for p in full))
         quick = preview_batch.plans(list(range(103, 127)), True, 75)
         self.assertEqual([p["player_meka"] for p in quick], [105, 107, 108, 111, 112, 113])
-        self.assertEqual(8, sum(len(p["object_checks"]) for p in quick))
-        self.assertEqual(15, sum(len(p["weapon_ids"]) for p in quick))
+        self.assertEqual(11, sum(len(p["object_checks"]) for p in quick))
+        self.assertEqual(21, sum(len(p["weapon_ids"]) for p in quick))
         for p in quick:
             self.assertNotIn(str(p["weapon_ids"][-1]), p["object_checks"])
         with self.assertRaises(ValueError):

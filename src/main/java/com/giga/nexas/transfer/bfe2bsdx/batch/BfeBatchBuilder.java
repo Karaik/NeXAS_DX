@@ -24,6 +24,8 @@ import com.giga.nexas.transfer.bfe2bsdx.menu.MenuOutlines;
 import com.giga.nexas.transfer.bfe2bsdx.menu.plugins.BattlePlugins;
 import com.giga.nexas.transfer.bfe2bsdx.menu.WeaponGuide;
 import com.giga.nexas.transfer.bfe2bsdx.runtime.RosterExpansion;
+import com.giga.nexas.transfer.bfe2bsdx.runtime.WeaponBank;
+import com.giga.nexas.transfer.bfe2bsdx.weapons.TrueStrikes;
 import com.giga.nexas.transfer.bfe2bsdx.voice.LeviathanVoice;
 import com.giga.nexas.transfer.bfe2bsdx.voice.NekoVoice;
 import com.giga.nexas.transfer.bfe2bsdx.voice.SecondVoice;
@@ -31,7 +33,8 @@ import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TrioVoice;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
-import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouFeiActions;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouFeiProjectiles;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions.SouPlayerActions;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
@@ -109,6 +112,8 @@ public final class BfeBatchBuilder {
             }
         }
         if (batch == BfeBatch.NEKO) {
+            // 私有动作随各自的 WAZ 一起扩长。所有角色写完后再登记最终数量。
+            stage.write("WazaGroup.grp", stage.groups.getWazaGroupGrp());
             CampaignAssets.install(root.resolveSibling("nightmare-input"), assets);
             BlackSoraSprite.install(assets);
             BattlePlugins.install(assets);
@@ -288,13 +293,12 @@ public final class BfeBatchBuilder {
                 String name = file.getFileName().toString();
                 Mek mek = read(source, name, Mek.class);
                 pad.padMaterialBlock(mek, groups);
-                // 旧 Eight 保存了蒼的 MEK，动作可能仍在 Tooru 全包。续建和全量构建使用同一份适配。
-                if (batch == BfeBatch.NEKO && name.equalsIgnoreCase("Sou.mek")) {
-                    SouWeaponRoster.install(mek);
-                    Path actions = Files.isRegularFile(source.resolve("Sou.waz")) ? source : tooru;
-                    var sou = read(actions, "Sou.waz", Waz.class);
-                    SouFeiActions.install(sou);
-                    write("Sou.waz", sou);
+                if (batch == BfeBatch.NEKO) {
+                    installPlayerWeapons(name, mek, source, tooru);
+                    // DX 的菜单按真实 ID 读取，部分统计还会按 MEK 长度遍历。隐藏也不能越过 255。
+                    require(mek.getMekWeaponInfoMap().keySet().stream()
+                                    .allMatch(id -> id >= 0 && id < WeaponBank.CAPACITY),
+                            "Weapon ID outside 256-slot player bank in " + name);
                 }
                 write(name, mek);
             }
@@ -337,6 +341,36 @@ public final class BfeBatchBuilder {
             }
         }
         write("MapGroup.grp", maps);
+    }
+
+    /** 高编号只进入带有 256 格运行时的最终包。不能反向污染未扩容的中间包。 */
+    private void installPlayerWeapons(String name, Mek mek, Path source, Path tooru) throws IOException {
+        if (name.equalsIgnoreCase("Sou.mek")) {
+            // 旧 Eight 保存了蒼的 MEK，动作可能仍在 Tooru 全包。
+            SouWeaponRoster.install(mek);
+            Path actions = Files.isRegularFile(source.resolve("Sou.waz")) ? source : tooru;
+            var sou = read(actions, "Sou.waz", Waz.class);
+            SouPlayerActions.install(mek, sou);
+            var laser = read(assets, "Laser.waz", Waz.class);
+            SouFeiProjectiles.install(sou, laser);
+            TrueStrikes.append(TrueStrikes.Pilot.SOU, mek, sou);
+            writeActionGroup(6, "Laser", laser);
+            writeActionGroup(mek.getMekBasicInfo().getWazFileSequence(), "Sou", sou);
+        } else if (name.equalsIgnoreCase("Kou.mek")) {
+            // 甲的动作原本取自 Update.pac。已有上游覆盖时优先继承那一份。
+            Path actions = Files.isRegularFile(source.resolve("Kou.waz")) ? source
+                    : Files.isRegularFile(tooru.resolve("Kou.waz")) ? tooru : Path.of("src/main/resources/game/bsdx/waz");
+            var kou = read(actions, "Kou.waz", Waz.class);
+            TrueStrikes.append(TrueStrikes.Pilot.KOU, mek, kou);
+            writeActionGroup(mek.getMekBasicInfo().getWazFileSequence(), "Kou", kou);
+        }
+    }
+
+    private void writeActionGroup(int index, String name, Waz waz) throws IOException {
+        var entry = groups.getWazaGroupGrp().getWazaList().get(index);
+        require(name.equalsIgnoreCase(entry.getWazaDisplayName()), "Unexpected action group " + index);
+        entry.setParam(waz.getSkillList().size());
+        write(name + ".waz", waz);
     }
 
     private <T> T read(Path folder, String name, Class<T> type) throws IOException {

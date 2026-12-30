@@ -95,7 +95,7 @@ The 127-ID build keeps the 103 original units and adds **1 JINKI**, **10 BALDR H
 
 **Combat camera** · Under **機能拡張 → 戦闘関連**, turn on **戦闘カメラ距離** and choose **ワイド** or **超ワイド**. Use **空中の自機追従** independently to keep your unit in view during aerial combos. Turn both controls off to restore normal tracking. The four paid upgrades now appear under **耐久力ブロック** and **ブースター**. [Menu guide](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗镜头与空中追踪)
 
-**Back up your Save folder before upgrading.** Map history now has 514 entries. Going back to an older executable requires its matching backup. [Sou's 153 weapons and the ten changed slots](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
+**Back up your Save folder before upgrading.** Map history now has 514 entries. Keep the six MOD files together. The new executable supports 256 weapon slots per pilot. Restore the matching save before reverting to an older version. [Sou's 213 weapons, including all 36 FEI actions](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="The 24 new units in selection order, from Akao through Fou, with their permanent IDs" width="100%"></a>

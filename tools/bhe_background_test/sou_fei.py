@@ -12,7 +12,7 @@ from bhe_background_test.controller import make_templates_plan
 from bhe_background_test.host.responsiveness import limited_io
 from bhe_background_test.host.training import check_session, play
 from bhe_background_test.initializer import GAME, ensure_idle, overlays, require
-from bhe_background_test.plans.sou_fei import prepare_rounds, requests, sword_trials, trials
+from bhe_background_test.plans.sou_fei import full_trials, prepare_rounds, requests, sword_trials, trials
 from bhe_background_test.reports.sou_fei import report
 
 
@@ -24,13 +24,16 @@ def main():
     parser.add_argument("--pac", type=Path, default=GAME / "05ModBfe.pac")
     parser.add_argument("--templates-label", help="Reuse complete native recordings from the same package")
     parser.add_argument("--sword-from", help="Add only the charge and distance comparison to an existing full run")
+    parser.add_argument("--compare-charges", action="store_true", help="Include distance and charge controls")
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
     require(not (args.sword_from and args.templates_label), "Choose a single template source")
-    specs = sword_trials() if args.sword_from else trials()
+    require(not (args.compare_charges and args.sword_from), "Choose a single charge test mode")
+    specs = full_trials() if args.compare_charges else sword_trials() if args.sword_from else trials()
+    forms = requests(args.compare_charges)
     if args.plan:
-        print(json.dumps(dict(templates=requests(), rounds=specs)))
+        print(json.dumps(dict(templates=forms, rounds=specs)))
         return 0
     base = session.PROJECT_ROOT / "target"
     template_label = args.templates_label or args.sword_from or args.label
@@ -52,13 +55,13 @@ def main():
             require(not templates.exists(), "Templates already exist")
         with session.artifact_use_leases([GAME, exe, seed, *pacs]), session.PrivateGameBatch() as batch:
             if not (args.templates_label or args.sword_from):
-                play(templates, exe, pacs, seed, make_templates_plan(seed, requests()), batch)
+                play(templates, exe, pacs, seed, make_templates_plan(seed, forms), batch)
             fixture = session.check_no_links(templates / ("inputs-" + battle.name))
             play(battle, exe, pacs, fixture, prepare_rounds(fixture, templates, specs), batch)
-    summary = report(templates, primary, battle if args.sword_from else None)
+    summary = report(templates, primary, battle if args.sword_from else None, args.compare_charges)
     if not args.report:
         session.write_json(battle / "sou-fei.json", summary)
-    print(json.dumps({k: v for k, v in summary.items() if k not in ("rounds", "swordRounds")}))
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("rounds", "swordRounds", "chargeRounds")}))
     return 0 if summary["passed"] else 2
 
 

@@ -1,6 +1,6 @@
 # Initializer 共性审计与实现策略
 
-九名 BHE 角色会在通用模板之后绑定各自动作和语音。蒼保留原始隐藏武装。赤緒、BHE、BFE 初始器的集中线单独由 `InitializerRadialLines` 补齐，任一阶段已有则不叠加。实测与启用范围见[玩家指南](../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
+九名 BHE 角色会在通用模板之后绑定各自动作和语音。蒼的初始器使用原版第 664 号动作，位于所有 FC 之后、FEI 之前。赤緒、BHE、BFE 初始器的集中线单独由 `InitializerRadialLines` 补齐，任一阶段已有则不叠加。实测与启用范围见[玩家指南](../../../../../../../../../../docs/project-deep-dive/bhe-playable-rework/玩家指南.md)。
 
 本文档记录 BHE 单机体缺少 `イニシャライザ / INITIALIZER` 武装时，如何在 BSDX 目标侧补齐。
 对应实现入口：`EnsureInitializerWeaponStep`，调用位置：`TsukuyomiGraftPipeline` 的 MEK/WAZ 重绑之后、静态资源写出之前。
@@ -106,7 +106,7 @@ MEK 尾部 `MekMaterialBlock.trailingEntries` 与武装表按同位顺序消费�
 
 ## 集中线
 
-DX 的 `63` 是定向效果线，`64` 才是集中线。两者分别处理。赤緒、十台 BHE、九台 BFE 的初始器如果已有任一阶段的 `64` 演出，直接保留。缺少时使用甲 `Kou.waz` 第 366 号动作的白色集中线参数，中心跟随机体。常规窗口为 14～16 帧，蒼按原动作使用 20～22 帧并继续隐藏。普通 FC 不在处理范围内。
+DX 的 `63` 是定向效果线，`64` 才是集中线。两者分别处理。赤緒、十台 BHE、十三台 BFE 的初始器如果已有任一阶段的 `64` 演出，直接保留。缺少时使用甲 `Kou.waz` 第 366 号动作的白色集中线参数，中心跟随机体。常规窗口为 14～16 帧，蒼按原动作使用 20～22 帧。普通 FC 不在处理范围内。
 
 ## 当前实现约束
 

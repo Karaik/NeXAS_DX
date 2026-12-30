@@ -70,7 +70,7 @@ GameLibrary 读取游戏资源 ───────────────┤
 
 **选择行动表要看关卡。** 普通生存使用 `DEFAULT`，强化关使用 `HELL_EX`，PS2 复刻按槽号、地图、首发和后备登记顺序匹配 `BFE_HELL`。修改原盘招式的对应关系时，改 [weapons.tsv](../src/main/resources/stage/bfe/weapons.tsv)，并用原盘 [CPU 对照](../src/test/java/com/giga/nexas/stage/ai/bfe/Ps2OpponentsTest.java)核查。普通关卡不应因此改变行为。
 
-**蒼的武装分开维护。** [weapons](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/weapons) 管理 153 项可见武装和素材绑定。[actions](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions) 负责动作协议，[targeting](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/targeting) 处理锁定和目标登记。雪月和 Flare 各有独立实现。追加动作会改变后续动作号，安装顺序只在 `SouRepair` 登记一次。[协议测试](../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouProtocolFixture.java)复用相同顺序，并把被测武装留给正式入口首次安装。
+**蒼的武装分开维护。** [weapons](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/weapons) 管理原盘 211 项可见武装和素材绑定。[SouWeaponCatalog](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/weapons/SouWeaponCatalog.java)确定分组和原号顺序，[旧配装迁移](../tools/bfe_delivery/README.md#蒼的旧配装迁移)按武装代码换位。[actions](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/actions) 负责动作协议，[targeting](../src/main/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/targeting) 处理锁定和目标登记。雪月和 Flare 各有独立实现。追加动作会改变后续动作号，BHE 阶段的安装顺序只在 `SouRepair` 登记一次。最终 Neko 阶段才开放高编号，并在甲和蒼的动作末尾各追加两招。[协议测试](../src/test/java/com/giga/nexas/transfer/bhe2bsdx/meka/sou/SouProtocolFixture.java)复用相同顺序，并把被测武装留给正式入口首次安装。
 
 ## 日常修改与验收
 

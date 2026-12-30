@@ -9,7 +9,7 @@ INITIALIZER_VOICES = {
     107: (17, 34, 29), 108: (20, 35, 4), 109: (19, 36, 37),
     110: (19, 37, 46), 111: (16, 38, 29), 112: (16, 39, 37),
 }
-MENU_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + tuple(range(103, 114))
+MENU_ACTORS = (0,) + tuple(sorted(BFE_VOICE_GROUPS)) + tuple(range(103, 114))
 HELL_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + (113,)
 
 # Tooru.mek has two hidden levels (63/64) before the selectable missile (65).
@@ -17,8 +17,10 @@ HELL_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + (113,)
 EQUIPMENT_SLOTS = {
     114: (frozenset(range(63)) | {65}, frozenset(range(66, 87)), 87),
     103: (frozenset(range(17)), frozenset(range(17, 21)), 21),
-    # Sou: 116 ordinary, 20 FC, initializer, then 16 FEI on ordinary A/B/C slots.
-    113: (frozenset(range(116)) | frozenset(range(137, 153)), frozenset(range(116, 136)), 136),
+    # The original Kou slot 152 is a hidden script action, never a menu entry.
+    0: (frozenset(range(113)) | {153, 154}, frozenset(range(113, 151)), 151),
+    # Sou: 138 ordinary, 36 FC, initializer, 36 FEI and two MOD actions.
+    113: (frozenset(range(138)) | frozenset(range(175, 213)), frozenset(range(138, 174)), 174),
 }
 
 # These actors have FC entries interleaved with normal attacks, followed by

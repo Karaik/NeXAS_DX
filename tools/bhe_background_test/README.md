@@ -39,10 +39,49 @@ python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --p
 | --- | --- |
 | 选过全部 24 台后用最后一台进入普通生存 | `python -B tools/bhe_background_test/survival.py @game --label "surv-$tag" --all-players --frames 300` |
 | 独立配置中购买、重启、各开一个、全关 | `python -B tools/bhe_background_test/upgrade.py @game --label "shop-$tag" --spec $spec --cycle` |
-| 蒼 153 件菜单预览 | `python -B tools/bhe_background_test/preview_batch.py @game --label "sou-$tag" --one-process --actors 113` |
+| 蒼 213 件菜单预览 | `python -B tools/bhe_background_test/preview_batch.py @game --label "sou-$tag" --one-process --actors 113` |
 | 两台利维坦的五条 FC 路线 | `python -B tools/bhe_background_test/leviathan_trial.py @game --label "fc-$tag"` |
 
 生存测试需已经达到第 6 层的副本，原生跳层扣费只发生在该副本。它会记录已经生成的轮换表，实战只进入第 6 层。购买测试需要副本里有至少 3,000 コイン且四项尚未解锁。训练回放需要敌方 CPU 关闭，敌人保持静止。各项测试按需单独启动，不同时开启多个游戏。
+
+### 蒼的分组菜单和 FEI
+
+蒼使用编号 0～137 的普通武装、138～173 的 FC、174「イニシャライザ」、175～210 的 FEI 和 211、212 两件追加武装。甲原有的脚本槽 152 保持隐藏，两件新武装从 153 开始。旧档先按[配装迁移说明](../bfe_delivery/README.md#蒼的旧配装迁移)生成副本。装备预览使用迁移副本。训练场另外选择已确认敌方 CPU 为 0 的测试副本，模板必须由游戏实际录制并读回。运行上一项的进程退出并完成回收后，再运行下一项。
+
+```powershell
+$seed = 'target/NeXAS-Sou-256'
+$game = @('--exe', $receipt.exe, '--pac', $patch, '--seed', $seed)
+python -B tools/bhe_background_test/preview_batch.py @game --actors 113 --one-process --label "sou-menu-$tag"
+$stopped = 'target/nightmare/sou-bank-256-training'
+python -B tools/bhe_background_test/sou_fei.py --exe $receipt.exe --pac $patch --seed $stopped --label "sou-fei-$tag" --compare-charges
+```
+
+- 菜单用例发出真实的选择请求，核对装备栏、请求、焦点、发动和收招。部署物件按最终编号 121、122 核对。196、198、208 号只接受对应的已登记物件连续留场至少 360 帧、双方均已收招且下一次预览确实发动或正常退出菜单的记录，单列为持续物件。
+- [训练方案](plans/sou_fei.py)通过游戏菜单按三键分组建立静止靶录像。它覆盖全部 36 个 FEI、普通锁定导弹、大剑、首尾两个 FC、初始器及同键重置。另测连段中的电场与部署类动作。加 `--compare-charges` 会在不同距离和蓄力时间比较真实生命值变化。只换私有副本的按键时间线，保留游戏生成的配置块和关卡块。
+- [判定](reports/sou_fei.py)区分装备、实际发动、武装消耗、收招与命中。移动和防御动作的效果另看位置、高度或场上物件。用 `--plan` 仅打印计划，`--report` 仅读现有记录。新一轮要使用新标签。`--templates-label` 可复用相同程序和封包下完成的模板。
+
+### 甲、蒼与武装表边界
+
+```powershell
+python -B tools/bhe_background_test/true_strikes.py --exe $receipt.exe --pac $patch --seed $stopped --label "strike-$tag"
+$sets = "target/bhe-playable-runtime/frida-background-strike-$tag-templates/docs/GIGA/BALDRSKY_DIVEX/Save"
+python -B tools/bhe_background_test/preview_batch.py --exe $receipt.exe --pac $patch --seed $sets --label "columns-$tag" --actors 113 0 --one-process --check-columns --check-sets
+```
+
+[动作对照](plans/true_strikes.py)将「真・鉄山靠」「真・カイザーキック」与对应机体的普通版凯撒踢放进同一套配装。甲使用站立高度较高的ノインツェーン，蒼使用トランキライザー。静止靶的装甲来自原机体。需要验证受击强化的场合才切到会攻击的对手。动作、命中、装甲、坐标和伤害均从进程读取。测试不会向游戏注入命中或修改敌人的坐标。
+
+**空连和多目标**　下列测试只把手柄信号送到测试进程。第一条命令为两名角色录制原版近战与射击对手的模板，改变跳跃和反击时机。第二条从独立配置启动地狱 180，观察甲每次命中的所有目标。测试场次和常规难度评估分开。
+
+```powershell
+python -B tools/bhe_background_test/true_strikes.py --air --exe $receipt.exe --pac $patch --seed $stopped --label "air-strike-$tag"
+python -B tools/bhe_background_test/stage.py --exe $receipt.exe --pac $patch --seed $sets --spec $spec --row-offset 100 --slots 80 --players 0 --frames 900 --strike-trial ground --label "group-strike-$tag"
+```
+
+[空连判定](reports/strike_hell.py)要求被击中的同一台敌人与自机都处于空中。排除命中停顿后至少有五个高度保持一致的动作帧，下一招要在没有待机空档的情况下打中同一台敌人并再次扣血。只有招式名称或输入记录不会通过。
+
+[列数检查](driver/preview/columns.js)按游戏的 435、436、437 按钮切换布局，在每个末页逐格核对可见武装、清空项与空白格。加 `--check-sets` 时，使用前一进程通过菜单写出的私有配置，遍历 20 个装备 SET 并返回原 SET。高编号只能用于验证过的 256 格运行时。
+
+[上限夹具](weapon_limit.py)把普通武装的引用及对应预载复制到临时目录，填至 255。该测试包不能用于发布或作真实存档的迁移源。完整试验用 [limit_trial.py](limit_trial.py) 的 `--pac` 指向夹具，`--exe` 指向配套的 MOD 程序，另传 `--seed` 和新 `--label`，一次覆盖两台机的三种布局、录像和实战。要验证时使用独立标签，传入 `--source $patch --label <字母数字>`，把输出路径作为预览的 `--pac`，再加 `--one-process --actors 113 0 --check-columns --weapons 255 254 253`。
 
 ### 距离和空中追踪
 
@@ -144,7 +183,7 @@ python -B tools/bhe_background_test/preview_batch.py --label "menu-$tag" --seed 
 python -B tools/bhe_background_test/preview_batch.py --label "objects-$tag" --seed $seed --one-process --persistent-only
 ```
 
-第一条批次命令覆盖 24 台机体的 1,028 个可见武装槽。第二条只复查八个有留场物件的槽及其后续动作。单项 `run.py` 仍按原始 READY 条件验收。批量入口也要求请求、机体、动作和菜单焦点一一对应。已知留场类还须收招后双方空闲、脚本结束、指定弹体组和动作号连续存在至少 15 帧，再等下一项原生启动或菜单正常退出。报告将其列为 `lingering`，不会计入 `ready`。出现未知超时、异常或未复核的交接会中止。
+第一条批次命令覆盖 24 台机体的 1,088 个可见武装槽。第二条只复查有留场物件的槽及其后续动作。单项 `run.py` 仍按原始 READY 条件验收。批量入口也要求请求、机体、动作和菜单焦点一一对应。已知留场类还须收招后双方空闲、脚本结束、指定弹体组和动作号连续存在至少 15 帧，再等下一项原生启动或菜单正常退出。报告将其列为 `lingering`，不会计入 `ready`。出现未知超时、异常或未复核的交接会中止。
 
 建议用 `--one-process`。游戏只启动一次。每台完成后用普通 B 键输入离开装备界面，核实已回到训练菜单，再换下一台。机体、菜单序号和预览请求必须对应，前一台的记录不能用于下一台。期间仅使用本次的独立存档。省略此选项时每台单独启动，并重新建立 Documents、存档、驱动缓存和日志。前一例的游戏副本只在进程已退出、保护脚本已释放、原输入与副本逐项核对一致后移交。移交和删除分开计数。异常中断后不会自动接管遗留目录。
 
@@ -212,7 +251,7 @@ python -B tools/bhe_background_test/run.py prepare --case frida-background-check
 python -B tools/bhe_background_test/run.py run --case frida-background-check-01
 ```
 
-武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 103 至 126。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、variant 0、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
+武装预览可在一次启动中按指定 ID 遍历一名角色。`--actor` 接受 0（甲）或 103 至 126。此模式进入正常装备菜单，逐项保留焦点，宿主从原生请求、START、匹配 START、READY 候选及 READY 核对实际机体、等级（甲为 2，其余为 0）、对象身份与自然收尾，随后才切到下一项。蒼113沿用 `sou_`，其他角色的菜单记录使用 `actor_` 前缀，真实 START 均记为 `gameplay_start`。本例验蒼的0与2，其他角色可给出自己的武装编号。
 
 ```powershell
 python -B tools/bhe_background_test/run.py prepare-preview --case frida-background-sou-preview-01 --from-case frida-background-20261125-63 --actor 113 --weapons 0 2
@@ -311,7 +350,7 @@ python -B tools/bhe_background_test/run.py prepare-template --case frida-backgro
 
 专项通过正常敌机选择153和敌行动156及其175～178选项完成配设。列表项缺失或私有存档锁定会在报告中记录。生成的主动敌模板可通过单录像 `prepare` 播放，`prepare-templates` 和 `prepare-batch` 继续使用停止靶。
 
-`prepare-template`每次生成一个正常UI模板。完整验收还包括九角色54件新增、Sou153项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
+`prepare-template`每次生成一个正常UI模板。完整验收还包括九角色54件新增、蒼213项，以及`docs/project-deep-dive/bhe-playable-rework/imported-original-weapon-coverage-20261110.md`所列164个原有入口（137普通、18FC、9初始化器）；100个Replay槽不等于验收项目数。FC、初始化器、SCRIPT和形态入口仍按其真实类别独立验收，不因模板限制删除或标为N/A。模板成功只证明该份UI选择和文件回读，不自动证明技能、连段或完整范围通过。
 
 case39已完整通过：游戏正常写出937B的Replay023，实际回读31中性帧、109/敌0/map68/CPU0及目标14槽，随后167退出、三Replay标志归零、game与guard正常退出。61次Play静音预检/成功、558个前台采样own0；21条未分类system异常、无访问违例。28份5805718259B运行副本已回收，原Save/base/源文件未变；此case不可重启。小证据`src/test/resources/bhe-background-evidence-20261114/normal-ui-template.json`约4.5KB；失败case32..38另有清楚记录，不计通过。8项离线通过。模板通过不代表战斗或完整目标验收通过。
 
@@ -371,7 +410,7 @@ python -B tools/bhe_background_test/run.py prepare-hell --case <新frida-backgro
 python -B tools/bhe_background_test/run.py run --case <同一新case>
 ```
 
-`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,137,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
+`prepare-hell --scenario snow-pair`选择原版第2行「レイン達の挑戦」（地狱度8／地图57，敌机2与3）；`--scenario snow-group`选择第1行「種まき禁止区域」（地狱度6／地图27，八台敌机63）。省略选项或指定`hell554`时保留原554场景。两种雪月花场景默认要求私有Save在正常Hell菜单中已选择蒼113，14槽为`[-1,-1,-1,-1,-1,-1,-1,-1,-1,135,136,132,-1,-1]`；进入关卡前实读核对，菜单身份、装备或解锁条件不符时留存失败，不改存档字段或绕过原生菜单。
 
 BFE 的双敌实战使用 `prepare-hell --scenario snow-pair --actor 114 --equipment <完整14槽>`，机体编号可换成 115～126。先以正常菜单保存配装，再从该场次的私有存档重启。入口核对请求机体、普通冲刺 A 槽及其余 13 槽，关卡内核对敌机 2 和 3。保存后的录像再次核对实际机体、关卡及所有装备。其他场景仍使用蒼。
 
@@ -396,4 +435,4 @@ python -B tools/bhe_background_test/run.py run --case frida-background-snow-pair
 
 只在确实观察玩家HP0后允许globalPlayer变NULL。此后停止攻击，继续追踪原生录制counter及结算保存，不解引用离场玩家，也不绑定其它机体。正常死亡、保存与退出是生命周期验证，不表示关卡胜利；只有原生record标志归零后才封存最终counter。非死亡NULL、换玩家或场景身份变化仍报告失败。
 
-case53有真实语音访问冲突；case54因工具的死亡处理失败，均保留失败记录，不可重开或追认为通过。语音补丁须经新构建和新case复验，旧41fb包不因源码修改自动变安全。被动`voice.js`仅记录原请求、门禁返回、表查询及NULL结果，不篡改返回或吞掉原生错误。完整范围仍包括54件新增、蒼153件及164个原有入口，单场共斗不能替代其验收。
+case53有真实语音访问冲突；case54因工具的死亡处理失败，均保留失败记录，不可重开或追认为通过。语音补丁须经新构建和新case复验，旧41fb包不因源码修改自动变安全。被动`voice.js`仅记录原请求、门禁返回、表查询及NULL结果，不篡改返回或吞掉原生错误。完整范围仍包括54件新增、蒼213件及164个原有入口，单场共斗不能替代其验收。

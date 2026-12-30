@@ -1,7 +1,14 @@
 'use strict';
-// Single-template training settings. All changes go through existing menu buttons.
+// Per-template training settings. All changes go through existing menu buttons.
 let bgEnemyScrollFrom=-1,bgOpponentCpuBefore=-1,bgOpponentConfirmed=null;
 const bgOpponentTriedActions=new Set();
+
+function bgClearOpponentTrial() {
+  bgEnemyScrollFrom=-1;
+  bgOpponentCpuBefore=-1;
+  bgOpponentConfirmed=null;
+  bgOpponentTriedActions.clear();
+}
 
 function bgOpponentLive() {
   const manager=bgPointer(0x86CE14);

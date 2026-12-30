@@ -20,6 +20,10 @@
 .long weapon_load_counters
 .long weapon_kou_statistics
 .long weapon_resume_player
+.long true_break
+.long true_gather
+.long true_sphere
+.long true_air
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.

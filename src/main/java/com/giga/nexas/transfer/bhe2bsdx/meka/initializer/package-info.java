@@ -13,7 +13,7 @@
  * 复用 BSDX 武装行，保留 screen/change/blur 和两条 SE，移除模板机体的姿势和语音。</p>
  *
  * <p>{@link InitializerPresentation} 将临时站姿换成本人的动作，在第 3 帧请求本人语音，
- * 并重建这一条武装的素材预载。蒼保留原有隐藏武装、动作与语音。
+ * 并重建这一条武装的素材预载。蒼保留 BHE 动作与语音，由 SouWeaponRoster 将初始器放在 FC 后、FEI 前。
  * {@link com.giga.nexas.transfer.util.InitializerRadialLines} 独立检查各阶段，只补缺少的集中线。</p>
  */
 package com.giga.nexas.transfer.bhe2bsdx.meka.initializer;

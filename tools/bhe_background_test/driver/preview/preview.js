@@ -164,6 +164,8 @@ function bgPreviewTick(sys, now) {
     if (bgU32(0x877454) !== bgTemplateScrollFrom) bgStats.stage = 'preview_locate';
     return;
   }
+  if (plan.check_columns && !bgCheckWeaponColumns(sys, item)) return;
+  if (plan.check_sets && !bgCheckWeaponSets(sys, item, plan)) return;
   if (bgStats.stage === 'preview_park') {
     if (bgTemplateSelected(sys, item.park)) bgStats.stage = 'preview_locate';
     return;
@@ -181,8 +183,8 @@ function bgPreviewTick(sys, now) {
       return;
     }
     const descriptor = bgTemplateButton(command).add(0x3BC).readPointer();
-    if (descriptor.readS32() !== weapon || descriptor.add(4).readS32() !== 0) {
-      bgPreviewMiss('Weapon row does not expose the planned variant 0');
+    if (descriptor.readS32() !== weapon || descriptor.add(4).readS32() !== plan.variant) {
+      bgPreviewMiss('Unexpected variant ' + descriptor.add(4).readS32() + ' for ' + weapon);
       return;
     }
     // A scroll can replace the row behind the same selected command. Move off
@@ -197,7 +199,7 @@ function bgPreviewTick(sys, now) {
     }
     const preview = bgPointer(0x86CE14);
     if (preview.isNull()) throw new Error('Preview object disappeared from the equipment menu');
-    item.focus = {...item.identity, command, descriptor: descriptor.toString(), preview: preview.toString(), variant: 0};
+    item.focus = {...item.identity, command, descriptor: descriptor.toString(), preview: preview.toString(), variant: plan.variant};
     bgEmit('background_preview_focus', item.focus);
     bgTemplateFocus(sys, command, 'preview_focus');
     return;

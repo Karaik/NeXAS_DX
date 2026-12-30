@@ -28,7 +28,7 @@ def main():
     template.add_argument('--actor', type=int, choices=MENU_ACTORS, default=109, help='Actor ID (default: Naoto 109)')
     template.add_argument('--replay', type=int, default=23, help='Empty Replay001..100 slot (default: 23)')
     template.add_argument('--equipment', type=int, nargs=14, metavar='ID',
-                          help='All 14 equipment IDs (-1..152); required for actors other than 109')
+                          help='All 14 equipment IDs (-1..255, validated per actor); required for actors other than 109')
     template.add_argument('--enemy', type=int, help='Select this enemy Meka ID using the normal training menu')
     template.add_argument('--enemy-cpu', type=int, choices=range(4), help='Select training action 0..3 (3 enables enemy AI)')
     templates = modes.add_parser('prepare-templates', help='Create several normal UI templates in one game launch')

@@ -73,18 +73,21 @@ def script_for_case(exe_path, replay_path, plan):
         if not replay_paths or check_no_links(replay_path) != replay_paths[0]:
             raise ValueError('Replay batch paths must belong to the executable case private Save directory')
         compact = [i for i, item in enumerate(plan['rounds'], 1) if item.get('compact_observation') is True]
-        actual = make_batch_plan(replay_paths, collect_all=plan.get('collect_all', False), compact_rounds=compact)
+        actual = make_batch_plan(replay_paths, collect_all=plan.get('collect_all', False), compact_rounds=compact,
+                                 strike_trials=plan.get('strike_trials', False))
     elif templates:
         save = check_no_links(Path(exe_path).parent.parent / 'docs/GIGA/BALDRSKY_DIVEX/Save')
-        requests = [{'actor': item['player_meka'], 'equipment': item['equipment_ids'], 'replay': item['replay_slot']}
-                    for item in plan['templates']]
+        requests = [{'actor': item['player_meka'], 'equipment': item['equipment_ids'], 'replay': item['replay_slot'],
+                     'training_opponent': item.get('training_opponent', {}),
+                     'capacity_probe': item.get('capacity_probe', False)} for item in plan['templates']]
         actual = make_templates_plan(save, requests)
         if replay_path is not None or json.dumps(actual, sort_keys=True) != json.dumps(plan, sort_keys=True):
             raise ValueError('Unexpected normal UI template batch plan')
     elif template:
         requested = _checked_template_plan(plan)
         actual = make_template_plan(replay_path, player_meka=requested['player_meka'],
-                                    equipment_ids=requested['equipment_ids'], **requested.get('training_opponent', {}))
+                                    equipment_ids=requested['equipment_ids'], capacity_probe=requested.get('capacity_probe', False),
+                                    **requested.get('training_opponent', {}))
     else:
         actual = make_plan(replay_path)
     if template:
@@ -96,8 +99,8 @@ def script_for_case(exe_path, replay_path, plan):
         raise ValueError('Background plan/replay identity changed')
     profile = profile_for_exe(exe_path, observe_combat=not (preview or stages))
     if stages and 'quickExit' in plan:
-        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
-        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
+        from bhe_runtime_observer import LEGACY_EXIT_EXE_SHA256, PAGED_NEKO_EXE_SHA256, CAMERA_EXES, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, *CAMERA_EXES, NX1_EXE_SHA256, LEGACY_EXIT_EXE_SHA256):
             raise ValueError('Quick exit needs the matching 127-ID game')
     data = Path(exe_path).read_bytes()
     pe = struct.unpack_from('<I', data, 0x3C)[0]
@@ -107,6 +110,12 @@ def script_for_case(exe_path, replay_path, plan):
     participants = plan['rounds'] if batch else plan['templates'] if templates else [plan]
     if preview and 'menus' in plan:
         participants = plan['menus']
+    if (preview or template or templates or batch) and any(
+            t.get('check_columns') or any(w >= 153 for w in t.get('equipment_ids', t.get('weapon_ids', [])))
+            for t in participants):
+        from bhe_runtime_observer import WEAPON_BANK_EXES
+        if profile['exeSha256'] not in WEAPON_BANK_EXES:
+            raise ValueError('High weapon IDs require a verified 256-row runtime')
     actors = {item.get(field) for item in participants for field in ('player_meka', 'enemy_meka')}
     bfe_groups = {actor: group for actor, group in BFE_VOICE_GROUPS.items() if actor in actors}
     initializer_arms = {}
@@ -123,6 +132,11 @@ def script_for_case(exe_path, replay_path, plan):
         # Sou keeps the two native BHE variants in voice bank 40.
         initializer_groups[113] = 40
     addresses = dict(ADDRESSES)
+    if batch and plan.get('strike_trials') or stages and plan.get('strikeTrial'):
+        from bhe_runtime_observer import WEAPON_BANK_EXES
+        if profile['exeSha256'] not in WEAPON_BANK_EXES:
+            raise ValueError('Strike trials require the expanded weapon runtime')
+        addresses.update(strike_contact=0x622b20)
     if survival:
         addresses.update(survival_wave=0x6033A0, stage_cpu=0x6604C0, stage_start=0x620A72)
     elif stages:
@@ -132,8 +146,8 @@ def script_for_case(exe_path, replay_path, plan):
                          stage_death=0x6225D8, stage_exit=0x621EF0, stage_spawn=0x5EF0D0,
                          stage_queue_tick=0x5EF3E0)
     if stages and 'camera' in plan:
-        from bhe_runtime_observer import CAMERA_EXE_SHA256
-        if profile['exeSha256'] != CAMERA_EXE_SHA256:
+        from bhe_runtime_observer import CAMERA_EXES
+        if profile['exeSha256'] not in CAMERA_EXES:
             raise ValueError('Camera verification requires the matching camera runtime')
         addresses.update(camera_follow=0x45CB54)
     if upgrades:
@@ -159,8 +173,8 @@ def script_for_case(exe_path, replay_path, plan):
         hooks[name] = {'rva': rva, 'expected': data[matches[0]:matches[0] + 16].hex()}
     config = {**plan, 'hooks': hooks}
     if stages and 'replay_slot' in plan:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
-        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256):
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXES, NX1_EXE_SHA256
+        if profile['exeSha256'] not in (PAGED_NEKO_EXE_SHA256, *CAMERA_EXES, NX1_EXE_SHA256):
             raise ValueError('This replay check requires NX v1')
         case = check_no_links(Path(exe_path).parent.parent)
         from bhe_runtime_session import RUNTIME_ROOT, SAVE_SUFFIX, case_path

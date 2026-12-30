@@ -3,6 +3,8 @@ package com.giga.nexas.stage.game;
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.BatVoiceGrpParser;
+import com.giga.nexas.dto.bsdx.grp.groupmap.WazaGroupGrp;
+import com.giga.nexas.dto.bsdx.grp.parser.impl.WazaGroupGrpParser;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
@@ -25,7 +27,7 @@ import java.util.List;
 /** Diagnose the selected installation without launching it. Never infer EXE capabilities from a PAC count. */
 public record GameCompatibility(int capacity, int units, int players, int stageLimit, boolean paged,
                                 boolean quickExit, boolean replayOption, int voiceGroups, int foundClips, int registeredClips,
-                                int radars, int radarMaps, int mapRecords, boolean paidUpgrades, boolean combatCamera,
+                                int radars, int radarMaps, int mapRecords, boolean paidUpgrades, boolean combatCamera, int weaponSlots,
                                 List<String> errors, List<String> warnings) {
     private static final int GRID = 0x492600, SECTION = 0x2c8, TEXT_DELTA = 0x400c00;
     private static final int LEGACY = BfeRoster.SHINDOU;
@@ -45,7 +47,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     public String summary() {
         if (!errors.isEmpty()) return String.join(" · ", errors);
         return (warnings.isEmpty() ? "Compatible" : "Check installation") + " · " + units + " units · "
-                + players + " selection slots · " + stageLimit + " stages";
+                + players + " selection slots · " + stageLimit + " stages · " + weaponSlots + " weapon slots";
     }
 
     void requireExport(int lastStage) throws IOException {
@@ -126,7 +128,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         if (image.stageLimit < 256 && image.capacity != 0) warnings.add("Legacy score history stops at stage 139");
         return new GameCompatibility(image.capacity, count, players, image.stageLimit, image.paged, plugin && image.quickExit,
                 plugin && image.replay, voices.groups, voices.found, voices.registered, radars, maps,
-                image.mapRecords(), plugin && image.upgrades(), plugin && image.camera(), errors, warnings);
+                image.mapRecords(), plugin && image.upgrades(), plugin && image.camera(), image.weaponSlots(), errors, warnings);
     }
 
     static boolean isHellGate(int id) { return id == 506 || id == 507; }
@@ -151,13 +153,28 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
         String file = unit + ".mek";
         if (slots == 0 || !mod.contains(file)) return;
         try {
-            var weapons = new MekParser().parse(mod.read(file), file, "windows-31j").getMekWeaponInfoMap();
+            var mek = new MekParser().parse(mod.read(file), file, "windows-31j");
+            var weapons = mek.getMekWeaponInfoMap();
             for (var entry : weapons.entrySet()) {
-                if (entry.getKey() >= slots && (entry.getValue().getWeaponIdentifier() & 2) == 0) {
+                if (entry.getKey() >= WeaponBank.CAPACITY || entry.getKey() >= slots
+                        && (entry.getValue().getWeaponIdentifier() & 2) == 0) {
                     errors.add(unit + " weapon " + entry.getKey() + " exceeds the " + slots
                             + "-slot player table. Use BaldrSky.exe from the same MOD.");
                     return;
                 }
+            }
+            // The six new Kou actions are absent from the stock archive. Require
+            // the paired action group, including the final level of each move.
+            var extra = weapons.values().stream().filter(w -> w.getWeaponSequence().startsWith("DX_TRUE_")).toList();
+            if (!extra.isEmpty()) {
+                var groups = (WazaGroupGrp) new WazaGroupGrpParser().parse(
+                        new BinaryReader(mod.read("WazaGroup.grp"), "windows-31j"));
+                var group = groups.getWazaList().get(mek.getMekBasicInfo().getWazFileSequence());
+                int levels = unit.equals("Kou") ? 3 : 1;
+                if (!mod.contains(unit + ".waz") || !unit.equalsIgnoreCase(group.getWazaDisplayName())
+                        || extra.size() != 2 || extra.stream().anyMatch(w -> w.getWazSequence() < 0
+                        || w.getWazSequence() > group.getParam() - levels))
+                    errors.add("Incomplete action bank for " + unit);
             }
         } catch (IOException | RuntimeException error) {
             errors.add("Cannot check " + unit + " weapon slots");
@@ -340,6 +357,9 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             if (zoom != north || zoom != south) errors.add("Incomplete combat camera controls");
             int slots = WeaponBank.capacity(exe.array());
             if (slots == 0) errors.add("Inconsistent player weapon tables");
+            if (slots == WeaponBank.CAPACITY && (!branch(exe, 0x622fe1, 20, false, true)
+                    || !branch(exe, 0x62387b, 21, false, true) || !branch(exe, 0x64c682, 22, true, true)
+                    || !branch(exe, 0x614c8c, 23, false, true))) errors.add("Incomplete MOD strike handling");
             // The dialog reports support only for a complete distance and vertical tracking implementation.
             return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades,
                     zoom && north && south, slots);

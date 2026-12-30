@@ -83,7 +83,7 @@ function hellEnemySituation(actors,player,targetCount=2,preferTarget=()=>false) 
   return {ready:false,held,targets,outsideCount,reason:held?'approaching':'targets_separated'};
 }
 class HellInputSchedule {
-  constructor(startCounter=0,scenario='hell554',attackWeapon=114,pairMeka=null) {
+  constructor(startCounter=0,scenario='hell554',attackWeapon=135,pairMeka=null) {
     if(!Number.isInteger(startCounter)||startCounter<0) throw new Error('Invalid input start counter');
     if(!['hell554','snow-pair','snow-group'].includes(scenario)) throw new Error('Unknown Hell input scenario');
     this.startCounter=startCounter;this.counter=startCounter-1;this.previousHeld=0;this.cached={edge:0,held:0};
@@ -123,7 +123,7 @@ class HellInputSchedule {
     return witness;
   }
   snowHeld(counter,actors,player) {
-    if(this.attackWeapon===70&&this.attempts.length===0) {
+    if(this.attackWeapon===83&&this.attempts.length===0) {
       // Sou's lock-on missile sight needs room to acquire a target before the two enemies close.
       if(counter<this.startCounter+4) return 0;
       const own=actors.find(a=>a.actor===player),situation=hellEnemySituation(actors,player);

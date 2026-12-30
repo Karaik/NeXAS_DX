@@ -44,6 +44,18 @@ class GameCompatibilityTest {
         assertEquals(127, report.capacity());
         assertEquals(94, report.players());
         assertEquals(256, report.stageLimit());
+        boolean expanded = library.mod().contains("Kou.waz");
+        assertEquals(expanded ? 256 : 153, report.weaponSlots());
+        if (expanded) {
+            for (int va : new int[]{0x4578bb, 0x457b51, 0x607bad, 0x4535f5,
+                    0x622fe1, 0x62387b, 0x64c682, 0x614c8c}) {
+                byte[] damaged = Files.readAllBytes(GAME.resolve("BaldrSky.exe"));
+                damaged[va - 0x400c00 + 1] ^= 0x10;
+                Files.write(temp.resolve("BaldrSky.exe"), damaged);
+                assertFalse(GameCompatibility.inspect(temp, library.mod(), library.units()).exportable(),
+                        Integer.toHexString(va));
+            }
+        }
         assertTrue(report.quickExit());
         assertEquals(library.mod().contains("【空中の自機追従】.png"), report.combatCamera());
         assertEquals(1029, report.registeredClips());
@@ -130,6 +142,14 @@ class GameCompatibilityTest {
         var image = Path.of(receipt.required("exe").asText());
         var report = GameCompatibility.inspect(image.getParent(), mod, units);
         assertTrue(report.exportable(), report.summary());
+        assertEquals(256, report.weaponSlots());
+        for (int site : new int[]{0x4578bb, 0x457b51, 0x456624, 0x676e7d, 0x622fe1, 0x62387b, 0x64c682, 0x614c8c}) {
+            byte[] damaged = Files.readAllBytes(image);
+            damaged[site - 0x400c00 + 1] ^= 1;
+            Files.write(temp.resolve("BaldrSky.exe"), damaged);
+            var rejected = GameCompatibility.inspect(temp, mod, units);
+            assertFalse(rejected.exportable(), "Accepted player site " + Integer.toHexString(site));
+        }
         assertEquals(514, report.mapRecords());
         assertEquals(114, report.radars());
         assertTrue(report.paidUpgrades());
@@ -148,6 +168,11 @@ class GameCompatibilityTest {
             }
             if (Files.isRegularFile(GAME.resolve("BaldrSky.exe"))) {
                 var old = GameLibrary.open(GAME);
+                if (old.compatibility().weaponSlots() == 153) {
+                    var unsafe = GameCompatibility.inspect(GAME, mod, units);
+                    assertFalse(unsafe.exportable());
+                    assertTrue(unsafe.errors().stream().anyMatch(reason -> reason.contains("153-slot player table")));
+                }
                 if (old.mod().read("PlugInList.dat").length != menuSize) {
                     assertFalse(GameCompatibility.inspect(GAME, mod, units).exportable());
                     assertFalse(GameCompatibility.inspect(image.getParent(), old.mod(), old.units()).exportable());

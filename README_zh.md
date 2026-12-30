@@ -95,7 +95,7 @@
 
 **战斗镜头**　在「機能拡張 → 戦闘関連」打开「戦闘カメラ距離」，选「ワイド」或「超ワイド」。空连时可独立开启「空中の自機追従」。两项关闭即恢复原生跟随。付费升级分别位于「耐久力ブロック」和「ブースター」分支末尾。[菜单说明](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#战斗镜头与空中追踪)
 
-**升级前请备份存档。** 新版写入 514 项地图统计，回退旧版时需还原对应的存档备份。[蒼的 153 件武装和十个换位](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
+**升级前请备份存档。** 六个 MOD 文件必须配套使用。新版保存 514 项地图统计，每台机体预留 256 格玩家武装。降级前请恢复旧版存档。[蒼的 213 件武装及全部 36 个 FEI](docs/project-deep-dive/bhe-playable-rework/玩家指南.md#瀧沢-蒼--シュベルティーガ)
 
 <p align="center">
   <a href="docimages/readme/roster.webp"><img src="docimages/readme/roster.webp" alt="从赤緒到ファウ，按菜单顺序排列的 24 台机体及其独立 ID" width="100%"></a>

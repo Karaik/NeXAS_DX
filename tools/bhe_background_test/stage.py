@@ -67,7 +67,7 @@ def stage_spec(source):
     return result
 
 
-def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial=False, score_trial=False):
+def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial=False, score_trial=False, strike_trial=None):
     items = [stage_spec(item) for item in stages]
     require(items and len(items) == len({item['slot'] for item in items}), 'Expected distinct Hell slots')
     require(not number(frames, 0, 7200) or len(items) == 1, 'A bounded sample takes one stage only')
@@ -80,6 +80,12 @@ def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial
         require(not frames and len(items) == 1 and quick_exit is not None, "A replay check needs one complete stage and --quick-exit")
         plan["replay_slot"] = number(exit_replay, 1, 100)
         plan["timeout_ms"] += 720000
+    if strike_trial is not None:
+        require(strike_trial in ('ground', 'air') and not wave_trial and not score_trial and quick_exit is None
+                and exit_replay is None and 300 <= frames <= 2400 and len(items) == 1
+                and items[0]['player'] in (0, 113) and len(items[0]['opening']) >= 2,
+                'Use a bounded multi-enemy Hell fight for the shoulder trial')
+        plan['strikeTrial'] = strike_trial
     if wave_trial:
         require(wave_trial is True and not frames and quick_exit is None and exit_replay is None
                 and all(101 <= i['slot'] <= 156 and i['row'] == i['slot'] + 99 and i['player'] == 122
@@ -102,7 +108,8 @@ def make_plan(stages, frames=0, quick_exit=None, exit_replay=None, *, wave_trial
 
 def checked_plan(plan):
     expected = make_plan(plan['stages'], plan['frames'], plan.get('quickExit'), plan.get('replay_slot'),
-                         wave_trial=plan.get('waveTrial', False), score_trial=plan.get('scoreTrial', False))
+                         wave_trial=plan.get('waveTrial', False), score_trial=plan.get('scoreTrial', False),
+                         strike_trial=plan.get('strikeTrial'))
     require(json.dumps(plan, sort_keys=True) == json.dumps(expected, sort_keys=True), 'Unexpected Hell stage plan')
     return expected
 
@@ -129,12 +136,16 @@ def load_plan(path, slots, frames, players=None, row_offset=0, quick_exit=None, 
 def report(case):
     state = read(case / 'state.json')
     plan = checked_plan(read(case / 'background-plan.json'))
-    results, exceptions = [], []
+    results, exceptions, samples, contacts = [], [], [], []
     with session.check_no_links(case / 'events.jsonl').open(encoding='utf-8') as stream:
         for line in stream:
             event = json.loads(line).get('message', {}).get('payload', {})
             if event.get('type') == 'background_stage_result':
                 results.append(event['result'])
+            if event.get('type') == 'strike_hell':
+                samples.append(event)
+            if event.get('type') == 'strike_contact':
+                contacts.append(event)
             if event.get('type') == 'exception':
                 exceptions.append(event.get('exceptionType', event.get('kind')))
     status = state.get('background') or {}
@@ -188,6 +199,12 @@ def report(case):
                     and cross.get("sha256") == sha256(raw).hexdigest() and cross.get("recorded") is wanted
                     and cross.get("active") is (not wanted) and cross.get("saved") is (not wanted)
                     and cross.get("exit") == results[0]["playerExitCounter"] and cross.get("loaded") is True)
+    strikes = None
+    if plan.get('strikeTrial'):
+        from bhe_background_test.reports.strike_hell import check
+        strikes = check(plan['stages'][0]['player'], plan['strikeTrial'], samples, contacts)
+        print(json.dumps(strikes))
+        complete = complete and strikes['passed']
     active = complete and all(item['allOpeningCpuActive'] and item['enemyStarts'] > 0 for item in results)
     out = dict(case=case.name, complete=complete, active=active, requested=slots, finished=finished,
                exceptions=exceptions, results=results, game=state['game_files']['BaldrSky.exe'],
@@ -196,6 +213,8 @@ def report(case):
                 'owned_process_exit_confirmed', 'guard_cleanup_complete', 'original_base_check',
                 'original_save_check', 'input_copy_cleanup', 'source_files_check'):
         out[key] = state.get(key)
+    if strikes is not None:
+        out['strikeTrial'] = strikes
     session.write_json(WORK / (case.name + '.json'), out)
     print(json.dumps({key: out[key] for key in ('case', 'complete', 'active', 'finished', 'background_error')}))
     return 0 if active else 2 if complete else 1
@@ -218,6 +237,7 @@ def main():
                         help='Operate quick exit in the private Plug-In menu, leaving the real save alone')
     parser.add_argument('--exit-replay', type=int, help='Save this one battle to an empty private slot and replay with the opposite preference')
     parser.add_argument('--score-trial', action='store_true', help='Test stage 167 music changes with ordinary Ren inputs')
+    parser.add_argument('--strike-trial', choices=('ground', 'air'), help='Verify real shoulder hits and an ordinary follow-up')
     parser.add_argument('--wave-trial', action='store_true', help='Use Ren inputs to check PS2 Hell 13 or the four-reserve fights')
     parser.add_argument('--report', action='store_true', help='Read an existing case without launching')
     args = parser.parse_args()
@@ -230,6 +250,8 @@ def main():
         return max(report(case) for case in cases)
     require(not any(case.exists() for case in cases), 'A case cannot be reused')
     plan = load_plan(args.spec, args.slots, args.frames, args.players, args.row_offset, args.quick_exit, args.exit_replay)
+    if args.strike_trial:
+        plan = checked_plan(dict(plan, strikeTrial=args.strike_trial))
     if args.wave_trial:
         plan = checked_plan(dict(plan, waveTrial=True))
     if args.score_trial:
@@ -242,8 +264,8 @@ def main():
     if args.exit_replay is None:
         script_for_case(exe, None, plan)
     else:
-        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256
-        require(session.file_record(exe)["sha256"] in (PAGED_NEKO_EXE_SHA256, CAMERA_EXE_SHA256, NX1_EXE_SHA256),
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256, CAMERA_EXES, NX1_EXE_SHA256
+        require(session.file_record(exe)["sha256"] in (PAGED_NEKO_EXE_SHA256, *CAMERA_EXES, NX1_EXE_SHA256),
                 "Expected replay settings support")
     ensure_idle()
     seed = session.check_no_links(args.seed) if args.seed else None

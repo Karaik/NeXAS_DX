@@ -101,6 +101,18 @@ python -B tools/bfe_delivery/verify_bhe_mirrors.py --compiled (Join-Path $receip
 
 在已安装的命名版上运行完整流水线或从 **Tooru** 恢复，确认最新回执含同一条链的 `overdrive` 散件。使用 `named.py inspect` 输出的最终 05 和该批 EXE 做隔离验收。示例命令见下方「迁移已安装的三机版或更新已命名版」。只有同一批文件的成功记录才能发布。
 
+### 蒼的旧配装迁移
+
+12 月 29 日版曾把十个 FC 交换到较低的编号。新菜单恢复 BHE 原盘顺序，保留 138 件普通武装、36 个 FC、初始器和 36 个 FEI。FEI 在 DX 中归入普通分类 0。原有动作号保持不变，MEK、预载切片和所有 CPU 攻击引用同时按武装代码重排。最后另加两招，蒼使用 211、212，甲使用 153、154。详见[运行时容量](../../docs/project-deep-dive/bhe-playable-rework/sou-capacity-review.md)。
+
+游戏配置没有武装表版本标记。下列命令**只适用于 2026-12-29 混排版的原配置**，不能重复套用到已经迁好的文件。新开存档无需迁移。先退出游戏，把需要迁移的 `Config.dat` 备份到仓库下的独立目录。以下示例使用本轮本机路径，输出目录必须尚不存在。
+
+```powershell
+java -cp "target/NeXAS-Nightmare/app/*" com.giga.nexas.stage.game.SouEquipmentMigration --from-20261229 target/NeXAS-before-Sou-20261230/Save/Config.dat target/NeXAS-Sou-256
+```
+
+[迁移入口](../../src/main/java/com/giga/nexas/stage/game/SouEquipmentMigration.java)读取 127 机体的 DX 配置，生成独立副本。它对蒼的实装栏和每个 SET 的 14 格逐个查找旧武装的代码。153 个旧入口都能找到对应项。空槽保留 −1，无需换号时逐字节复制原文件。配置的其他内容不变。换用副本前先保留原件，不能用别人的 `Config.dat` 代替自己的进度。
+
 ### 战斗扩张与镜头
 
 [BattlePlugin](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/plugins/BattlePlugin.java) 统一登记追加的九项。[BattlePlugins](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/menu/plugins/BattlePlugins.java) 在原版 `PlugIn.dat` 的 306 条记录后追加 ID，`PlugInList.dat` 决定显示位置。306「自機の早期退場」在 36 号「オーバーキラー」下方，免费且首次默认开启。
@@ -163,7 +175,7 @@ python -B tools/bfe_delivery/prepare_named.py --standalone --check
 
 ### 核实菜单与训练的覆盖范围
 
-`python -B tools/bfe_delivery/runtime_report.py --roster neko <用例目录名> ...` 统计 PS2 四人共 344 项。`original` 是透、赤緒和 BHE 的 479 项，`eight` 是后来八台 BFE 的 205 项，`through-eight` 对应旧版的 684 项，`all` 统计 24 台共 1028 项。各项包含可见的初始器。程序、配置或任一包的哈希不同会拒绝合并。装备预览、实战起手和收招分开统计，不能从预览次数推断实战命中率。
+`python -B tools/bfe_delivery/runtime_report.py --roster neko <用例目录名> ...` 统计 PS2 四人共 344 项。`original` 是透、赤緒和 BHE 的 539 项，`eight` 是后来八台 BFE 的 205 项，`through-eight` 对应前 20 台的 744 项，`all` 统计 24 台共 1088 项，甲的原版栏和两招另测。各项包含可见的初始器。程序、配置或任一包的哈希不同会拒绝合并。装备预览、实战起手和收招分开统计，不能从预览次数推断实战命中率。
 
 ### 迁移已安装的三机版或更新已命名版
 
@@ -219,7 +231,7 @@ $run = Split-Path $build -Parent
 python -B tools/bfe_delivery/named.py inspect --build $build
 ```
 
-脚本提取 54 个文件到 `target/bhe-init-build/lines-inputs`。Java 将九份 MEK、二十份 WAZ 和 `赤緒.waz` 别名写到同级 `lines-patched`。任一阶段已有集中线的初始器沿用原效果。普通 FC 和蒼的隐藏配置保持原样。输出目录以 `run_b2_` 开头，保留原 `run_b1_` 目录。脚本要求 `Akao.waz` 和 `赤緒.waz` 内容相同，拒绝蒼等额外十一台的 MEK。后续校验和交付步骤相同，12 月 14 日的历史记录见 `src/test/resources/bhe-runtime-evidence-20261214/initializers.json`。
+脚本提取 54 个文件到 `target/bhe-init-build/lines-inputs`。Java 将九份 MEK、二十份 WAZ 和 `赤緒.waz` 别名写到同级 `lines-patched`。任一阶段已有集中线的初始器沿用原效果。普通 FC 保持原样。仅补集中线时，蒼旧版的隐藏标记和新版第 174 号可见入口均按输入保留。输出目录以 `run_b2_` 开头，保留原 `run_b1_` 目录。脚本要求 `Akao.waz` 和 `赤緒.waz` 内容相同，拒绝蒼等额外十一台的 MEK。后续校验和交付步骤相同，12 月 14 日的历史记录见 `src/test/resources/bhe-runtime-evidence-20261214/initializers.json`。
 
 已有六件 ZIP 时，生成候选会核对旧 ZIP 与安装清单。安装后按下列命令更新 ZIP。原 ZIP 和旧包保留在本轮候选旁的 `rollback` 目录，回退前请保留该目录和候选。
 

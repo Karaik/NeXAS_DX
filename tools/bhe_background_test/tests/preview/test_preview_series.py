@@ -156,16 +156,18 @@ class SeriesTests(unittest.TestCase):
 
     def test_all_participants_supply_hooks_and_the_complete_script_parses(self):
         plan = make_series_plan(preview_batch.plans(range(103, 127), False, 75))
-        self.assertEqual(1028, len(SeriesEvidence(plan).results))
+        self.assertEqual(1088, len(SeriesEvidence(plan).results))
+        from bhe_runtime_observer import WEAPON_BANK_EXES
         image = bytearray(0x400400)
         struct.pack_into('<I', image, 0x3C, 0x80)
         struct.pack_into('<H', image, 0x86, 1)
         struct.pack_into('<IIII', image, 0x98 + 8, 0x400000, 0, 0x400000, 0x400)
-        with patch.object(controller, 'profile_for_exe'), patch.object(Path, 'read_bytes', return_value=image):
+        with patch.object(controller, 'profile_for_exe', return_value={'exeSha256': next(iter(WEAPON_BANK_EXES))}), \
+                patch.object(Path, 'read_bytes', return_value=image):
             source = controller.script_for_case(Path('unopened.exe'), None, plan)
         config = json.loads(source.split('const backgroundPlan=', 1)[1].split(';\n', 1)[0])
         self.assertEqual(config['bfe_voice_groups'], {str(k): v for k, v in BFE_VOICE_GROUPS.items()})
-        self.assertEqual(config['initializer_arms'], {str(k): v for k, v in controller.INITIALIZER_ARMS.items()})
+        self.assertEqual(config['initializer_arms'], {str(k): v for k, v in controller.INITIALIZER_ARMS.items() if k != 0})
         self.run_node('new Function(' + json.dumps(source) + ');')
 
     def test_one_ack_per_item_and_completion_only_after_the_last_verified_exit(self):

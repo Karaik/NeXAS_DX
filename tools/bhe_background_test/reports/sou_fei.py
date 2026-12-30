@@ -6,7 +6,9 @@ from bhe_background_test.controller import make_batch_plan
 from bhe_background_test.host.training import check_session
 from bhe_background_test.initializer import SAVE, encode_round, read, require
 from bhe_background_test.plans.preview import FEI_FIELDS
-from bhe_background_test.plans.sou_fei import ACTOR, FEI, INITIALIZER, read_templates, replays, sword_trials, trials
+from bhe_background_test.plans.sou_fei import (
+    ACTOR, FEI, INITIALIZER, charge_trials, full_trials, read_templates, replays, sword_trials, trials,
+)
 from bhe_background_test.reports.initializer import activation, journal
 
 
@@ -15,7 +17,7 @@ def retained_field(spec, samples, row):
     pair = FEI_FIELDS.get((ACTOR, spec["weapon"]))
     if pair is None:
         return None  # The heat shell must detonate and disappear.
-    if spec["weapon"] != 152 and spec["label"] != "fei":
+    if spec["weapon"] != 208 and spec["label"] != "fei":
         return None  # A follow-up consumes the two offensive fields.
     end, exit_state = row["naturalEnd"], row["exitState"]
     if end["tama"] != 1 or end["script"] or exit_state["tama"] or exit_state["script"]:
@@ -53,7 +55,7 @@ def measure(spec, job, row, events):
     ids = sorted({(g, n) for s in samples for g, n, _ in s["objects"]})
     x = [s["player"]["xRaw"] for s in samples]
     timing = {}
-    if spec["weapon"] in (34, 70):
+    if spec["weapon"] in (33, 37, 55, 64, 83, 194):
         begin, stop, _ = spec["inputs"][-1]
         point = next((s for s in samples if s["counter"] == begin and s.get("target")), None)
         if point:
@@ -62,6 +64,7 @@ def measure(spec, job, row, events):
         timing["hold"] = stop - begin
         timing["reactions"] = [e["lastReplayFrame"] for e in events if e["type"] == "combat_reaction_applied"
                                and e.get("role") == "enemy"]
+        timing["modifiers"] = sorted({value for s in samples for _, value in s.get("charge", [])})
     return dict(number=spec["round"], kind=spec["label"], weapon=spec["weapon"], moves=moves, **timing,
                 firstFrames=[e["lastReplayFrame"] for e in starts], used=spent, released=finished,
                 equipped=all(k in job["equipment_ids"] for k in moves), ready=ready,
@@ -73,11 +76,11 @@ def measure(spec, job, row, events):
 
 def assess(rows, sword=()):
     by_kind = {r["kind"]: r for r in rows}
-    require([r["weapon"] for r in rows if r["kind"] == "follow"] == [147, 148, 151, 152],
+    require([r["weapon"] for r in rows if r["kind"] == "follow"] == [196, 198, 206, 208],
             "Missing field or shield follow-up")
     require([r["weapon"] for r in rows if r["kind"] == "fei"] == list(FEI)
-            and [r["weapon"] for r in rows if r["kind"] == "fc"] == [116, 135]
-            and [r["weapon"] for r in rows if r["kind"] == "restored"] == [34, 70], "Incomplete Sou actions")
+            and [r["weapon"] for r in rows if r["kind"] == "fc"] == [138, 173]
+            and [r["weapon"] for r in rows if r["kind"] == "restored"] == [37, 83], "Incomplete Sou actions")
     missed = []
     for spec, r in zip(trials(), rows, strict=True):
         times = [start for start, _, keys in spec["inputs"] if keys[0] in "ABC"]
@@ -85,6 +88,8 @@ def assess(rows, sword=()):
             # The second A must be present in the input block but rejected as already used.
             times = times[:1]
         wanted = [0, INITIALIZER, 0] if r["kind"] == "reset" else [r["weapon"]]
+        if r["kind"] == "colleder":
+            wanted = [0, 182]
         if r["kind"] == "follow":
             wanted.append(0)
         if (r["number"] != spec["round"] or r["kind"] != spec["label"] or r["weapon"] != spec["weapon"]
@@ -100,19 +105,25 @@ def assess(rows, sword=()):
     reset_ok = reset["moves"] == [0, INITIALIZER, 0] and control["moves"] == [0]
     if sword:
         for spec, strike in zip(sword_trials(), sword, strict=True):
-            require(strike["seed"] == rows[0]["seed"] and strike["kind"] == "sword" and strike["weapon"] == 34
-                    and strike["moves"] == strike["used"] == strike["released"] == [34]
+            require(strike["seed"] == rows[0]["seed"] and strike["kind"] == "sword" and strike["weapon"] == 37
+                    and strike["moves"] == strike["used"] == strike["released"] == [37]
                     and strike["firstFrames"] == [spec["inputs"][-1][0]] and strike["equipped"]
                     and strike["ready"] and strike["nativeClear"] and "initialDelta" in strike,
                     "Unverified sword timing or recovery")
     # The first rollout showed successful STARTs but no shoulder strike or gyro
     # at zero charge. Require the actual attack, lock shot and C4 detonation.
     attacks = {r["weapon"]: r for r in rows if r["kind"] in ("fei", "restored")}
-    checks = dict(sword=any(entry["damage"] > 0 for entry in [attacks[34], *sword]),
-                  shoulder=attacks[137]["damage"] > 0,
-                  gyro=[5, 404] in attacks[145]["objects"] and attacks[145]["damage"] > 0,
-                  lock=[120, 739] in attacks[70]["objects"] and attacks[70]["damage"] > 0,
-                  c4=[5, 304] in attacks[150]["objects"] and attacks[150]["damage"] > 0,
+    checks = dict(sword=any(entry["damage"] > 0 for entry in [attacks[37], *sword]),
+                  shoulder=attacks[177]["damage"] > 0,
+                  edge=attacks[189]["damage"] > 0,
+                  drill=attacks[192]["damage"] > 0,
+                  missile=[2, 237] in attacks[197]["objects"],
+                  pulse=[6, 428] in attacks[201]["objects"] and attacks[201]["damage"] > 0,
+                  colleder=by_kind["colleder"]["damage"] > control["damage"],
+                  gyro=[5, 404] in attacks[188]["objects"] and attacks[188]["damage"] > 0,
+                  lock=[120, 739] in attacks[83]["objects"] and attacks[83]["damage"] > 0,
+                  fixedLock=[120, 739] in attacks[194]["objects"] and attacks[194]["damage"] > 0,
+                  c4=[5, 304] in attacks[203]["objects"] and attacks[203]["damage"] > 0,
                   energy=follow[0]["damage"] > follow[2]["damage"],
                   blast=follow[1]["damage"] > follow[2]["damage"])
     return dict(passed=bool(not missed and reset_ok and all(checks.values()) and burst.get("effect") and burst.get("voice")),
@@ -144,12 +155,35 @@ def read_rounds(templates, battle, specs):
     return source, state, results
 
 
-def report(templates, battle, sword=None):
-    source, state, results = read_rounds(templates, battle, trials())
-    extras = []
-    if sword:
+def compare_charges(ordinary, sword, related):
+    for spec, entry in zip(charge_trials(), related, strict=True):
+        require(entry["moves"] == entry["used"] == entry["released"] == [spec["weapon"]]
+                and entry["ready"] and entry["equipped"] and entry["nativeClear"]
+                and entry["firstFrames"] == [spec["inputs"][-1][0]], "Unverified charge control")
+    samples = [ordinary[0], *sword]
+    require(all(r["weapon"] == 37 for r in samples), "Wrong sword")
+    near = {r["hold"]: r["damage"] for r in samples if r.get("initialDelta") == [48, 0, 0]}
+    return dict(swordStages=0 < near.get(4, 0) == near.get(50, 0) < near.get(65, 0) < near.get(125, 0),
+                chargeDamage=all(any(r["damage"] > 0 for r in related if r["weapon"] == weapon)
+                                 for weapon in (33, 55, 64)))
+
+
+def report(templates, battle, sword=None, extended=False):
+    require(not (extended and sword), "The extended run already includes sword spacing")
+    source, state, results = read_rounds(templates, battle, full_trials() if extended else trials())
+    extras, related = [], []
+    if extended:
+        cutoff = len(trials())
+        extras = results[cutoff:cutoff + len(sword_trials())]
+        related = results[cutoff + len(extras):]
+        results = results[:cutoff]
+    elif sword:
         _, _, extras = read_rounds(templates, sword, sword_trials())
-    return dict(**assess(results, extras), templates=templates.name, battle=battle.name,
+    verdict = assess(results, extras)
+    if extended:
+        verdict["checks"].update(compare_charges(results, extras, related))
+        verdict["passed"] &= all(verdict["checks"].values())
+    return dict(**verdict, templates=templates.name, battle=battle.name, chargeRounds=related,
                 swordCase=sword.name if sword else None, swordRounds=extras,
                 manifest=state["manifest_sha256"], templateManifest=source["manifest_sha256"],
                 exe=state["game_files"]["BaldrSky.exe"]["sha256"], patch=state["game_files"]["05ModBfe.pac"]["sha256"])

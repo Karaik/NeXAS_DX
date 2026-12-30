@@ -29,7 +29,9 @@ def make_plan(replay_path):
     return {'schema': SCHEMA, **item, 'mute': True, 'no_activate': True}
 
 
-def make_batch_plan(replay_paths, *, collect_all=False, compact_rounds=()):
+def make_batch_plan(replay_paths, *, collect_all=False, compact_rounds=(), strike_trials=False):
+    if type(strike_trials) is not bool or (strike_trials and not collect_all):
+        raise ValueError('Strike trials require explicit complete observation')
     if type(collect_all) is not bool:
         raise ValueError('Replay collect_all must be a boolean')
     paths = [check_no_links(path) for path in replay_paths]
@@ -49,7 +51,22 @@ def make_batch_plan(replay_paths, *, collect_all=False, compact_rounds=()):
                     # 1x controls simulation speed, not the host's wall-clock FPS.
                     # Allow 10 native frames/s plus 30s slack; the deadline stays finite.
                     play_timeout_ms=item['frames'] * 100 + 30000)
-        if item['enemy_cpu'] != 0:
+        if strike_trials:
+            # Only these two actors' recorded shoulder trials can opt into a live opponent.
+            # Ordinary regressions always reject a moving enemy.
+            from bhe_background_test.plans.true_strikes import AIR_GEAR, GEAR, MINE_GEAR
+            pair = item['enemy_meka'], item['enemy_cpu']
+            actor = item['player_meka']
+            valid = []
+            if actor in GEAR and pair in ((18, 0), (19, 0), (104, 3)):
+                valid.append(GEAR[actor])
+            if actor in AIR_GEAR and pair in ((76, 3), (86, 3)):
+                valid.append(AIR_GEAR[actor])
+                if actor == 0:
+                    valid.append(MINE_GEAR)
+            if not any(item['equipment_ids'] == [-1]*9 + list(gear) + [-1, -1] for gear in valid):
+                raise ValueError('Wrong strike trial equipment or opponent')
+        elif item['enemy_cpu'] != 0:
             raise ValueError('Replay batch requires a stopped enemy CPU; the replay is not modified')
         if index in compact_rounds:
             item['compact_observation'] = True
@@ -57,6 +74,8 @@ def make_batch_plan(replay_paths, *, collect_all=False, compact_rounds=()):
     plan = {'schema': SCHEMA, 'mode': 'replay_batch', 'rounds': rounds,
             'timeout_ms': 120000 + sum(item['play_timeout_ms'] + 65000 for item in rounds),
             'mute': True, 'no_activate': True}
+    if strike_trials:
+        plan['strike_trials'] = True
     if collect_all:
         plan['collect_all'] = True
     return plan

@@ -52,13 +52,13 @@ public final class SouSkillGlitchFixer {
             entries.addAll(materials);
             block.setEntries(entries);
         }
-        SouWeaponRoster.install(mek);
+        // 真扩容交给 Neko。中间产物仍配原来的 EXE，不能提前公开 153 以上的编号。
     }
 
     private void hideWeaponsOutsidePlayerBank(Mek mek) {
         if (mek.getMekWeaponInfoMap() == null) return;
         for (var entry : mek.getMekWeaponInfoMap().entrySet()) {
-            if (entry.getKey() < SouWeaponRoster.BANK_SIZE || entry.getValue() == null) continue;
+            if (entry.getKey() < SouWeaponRoster.LEGACY_SIZE || entry.getValue() == null) continue;
             // 4BEFF0先检查identifier bit2，再以原武装号索引153格玩家统计表。
             // 先保证输入安全，再由 SouWeaponRoster 按新编号统一分配显示位。
             Mek.MekWeaponInfo weapon = entry.getValue();

@@ -49,7 +49,7 @@ class DeliveryTest(unittest.TestCase):
         for actor, last in ((115, 24), (116, 32), (117, 29), (118, 14), (119, 24), (120, 40), (121, 16), (122, 18)):
             self.assertEqual(set(range(last + 1)), {w for a, w in roster if a == actor})
         original = runtime_report.expected()
-        self.assertEqual(479, len(original))
+        self.assertEqual(539, len(original))
         self.assertTrue(original.isdisjoint(roster))
         self.assertEqual(original | roster, runtime_report.expected("through-eight"))
 
@@ -75,7 +75,7 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual({(m, w) for m in range(123, 127) for w in range(86)}, bonus)
         base = runtime_report.expected("through-eight")
         self.assertTrue(bonus.isdisjoint(base))
-        self.assertEqual(1028, len(base | bonus))
+        self.assertEqual(1088, len(base | bonus))
         self.assertEqual(base | bonus, runtime_report.expected("all"))
         with self.assertRaises(ValueError):
             runtime_report.expected("unregistered")

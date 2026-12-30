@@ -85,18 +85,17 @@ class EquipmentPresetsTest {
             if (set > 0) data.put(base - 64, (byte) 'Q');
             for (int k = 0; k < 14; k++) data.putInt(base + 4 * k, -1);
             data.putInt(base, 33).putInt(base + 36, 38).putInt(base + 48, 139).putInt(base + 4, 134);
-            data.putInt(base + 8, 37).putInt(base + 12, 83);
+            data.putInt(base + 8, 37).putInt(base + 12, 83).putInt(base + 16, 43).putInt(base + 20, 138);
         }
         byte[] old = config(source);
         Files.write(input, old);
         var folder = temp.resolve("migrated");
         var result = EquipmentPresets.read(input).migrateSou(folder);
-        assertEquals(105, result.moved());
-        assertEquals(21, result.cleared());
+        assertEquals(42, result.moved());
+        assertEquals(0, result.cleared());
         for (int set = 0; set <= 20; set++) {
             int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
-            data.putInt(base, 30).putInt(base + 36, 35).putInt(base + 48, 116).putInt(base + 4, -1);
-            data.putInt(base + 8, 34).putInt(base + 12, 70);
+            data.putInt(base + 16, 163).putInt(base + 20, 153);
         }
         byte[] output = Files.readAllBytes(result.config());
         try (var z = new InflaterInputStream(new java.io.ByteArrayInputStream(output, 104, output.length - 104))) {
@@ -105,6 +104,21 @@ class EquipmentPresetsTest {
         assertArrayEquals(old, Files.readAllBytes(input));
         assertThrows(IOException.class, () -> EquipmentPresets.read(input).migrateSou(folder));
         assertArrayEquals(output, Files.readAllBytes(result.config()));
+    }
+
+    @Test void unchangedEquipmentIsCopiedWithItsOriginalCompression() throws Exception {
+        var input = temp.resolve("Config.dat");
+        byte[] source = raw();
+        var data = ByteBuffer.wrap(source).order(ByteOrder.LITTLE_ENDIAN);
+        for (int set = 0; set <= 20; set++) {
+            int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
+            for (int k = 0; k < 14; k++) data.putInt(base + 4 * k, -1);
+            data.putInt(base, 33).putInt(base + 36, 38).putInt(base + 48, 139);
+        }
+        Files.write(input, config(source));
+        var result = EquipmentPresets.read(input).migrateSou(temp.resolve("same"));
+        assertEquals(0, result.cleared() + result.moved());
+        assertEquals(-1L, Files.mismatch(input, result.config()));
     }
 
     @Test void invalidLastSouSlotAndUnspecifiedSourceVersionProduceNoCopy() throws Exception {

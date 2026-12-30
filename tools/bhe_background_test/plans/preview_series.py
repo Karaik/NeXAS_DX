@@ -10,7 +10,8 @@ def checked_menu(menu):
     if type(duration) is not int or duration % 1000:
         raise ValueError('Unexpected preview plan timeout')
     expected = make_preview_plan(menu.get('player_meka'), menu.get('weapon_ids'), duration // 1000,
-                                 track_lingering='object_checks' in menu)
+                                 track_lingering='object_checks' in menu, check_columns=menu.get('check_columns', False),
+                                 check_sets=menu.get('check_sets', False))
     if json.dumps(menu, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError('Unexpected preview plan')
     return expected

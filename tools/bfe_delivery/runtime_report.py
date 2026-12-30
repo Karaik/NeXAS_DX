@@ -13,7 +13,7 @@ ROSTERS = ("original", "eight", "neko", "through-eight", "all")
 def expected(roster="original"):
     require(roster in ROSTERS, "Unknown roster")
     rows = {114: [*range(63), *range(65, 88)]}
-    for actor, count in enumerate([22, 25, 21, 23, 24, 27, 26, 26, 23, 23, 153], 103):
+    for actor, count in enumerate([22, 25, 21, 23, 24, 27, 26, 26, 23, 23, 213], 103):
         rows[actor] = list(range(count))
     if roster in ("eight", "neko"):
         rows.clear()

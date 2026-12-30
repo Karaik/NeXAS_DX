@@ -1,0 +1,381 @@
+{
+  "schema": "nexas.sou-weapons/1",
+  "sourceBuild": "run_20261230_171055_254_9b10ec06",
+  "sourceBase": "6910ea03aef986380ff95b3cf2f12cf65dda86a5",
+  "workingSourceDeltaSha256": "b3b24f4ceb1e47b59585a82050c40e4cb24ef91568184f5bad8cef0e47d07b61",
+  "scope": "Partial playtest. Five training templates completed. Air trials stopped on request.",
+  "files": {
+    "BaldrSky.exe": "32b58fa71dba5b17dc5f7018c189f59d22f51d1af673f7526f254962c4250546",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "90cf17237be55d51d04e8722ef698a69f6b1620d003e1a0d386e6317fe2ee327"
+  },
+  "archiveMembers": 2349,
+  "changedMembers": [
+    "kou.mek",
+    "kou.waz",
+    "laser.waz",
+    "sou.mek",
+    "sou.waz",
+    "wazagroup.grp"
+  ],
+  "runtimeRows": 256,
+  "meka": {
+    "0": {
+      "records": 155,
+      "hidden": [
+        152
+      ],
+      "added": [
+        153,
+        154
+      ]
+    },
+    "113": {
+      "records": 213,
+      "ordinary": [
+        0,
+        137
+      ],
+      "fc": [
+        138,
+        173
+      ],
+      "initializer": 174,
+      "fei": [
+        175,
+        210
+      ],
+      "added": [
+        211,
+        212
+      ]
+    }
+  },
+  "migration": {
+    "currentAndSets": 21,
+    "slots": 294,
+    "renumbered": 0,
+    "cleared": 0,
+    "originalUnchanged": true,
+    "copyByteIdentical": true
+  },
+  "sessions": [
+    {
+      "case": "frida-background-sou-bank-air-02-templates",
+      "manifest": "dee8066dc9bcfae57266c24c97cfe38628f8dcd2ea47ab9c85b02a75c6c26542",
+      "state": "e5ee5dce8c41c04349a2785ddbeb9134c1d3aa21625b84505efa1a4d4ef2994c",
+      "events": "6887d2a90365dd60987436be415271f69e369c1c302dabb54a42d5d607d52103",
+      "exit": 0,
+      "foregroundSamples": 3069,
+      "foreground": 0,
+      "muted": 1186,
+      "cpuCeiling": 4.0,
+      "outsideWrites": 0,
+      "seconds": 60.169,
+      "observedExceptions": 1,
+      "loadouts": [
+        {
+          "replay_slot": 87,
+          "player_meka": 0,
+          "enemy_meka": 76,
+          "enemy_cpu": 3,
+          "equipment_ids": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            153,
+            1,
+            107,
+            -1,
+            -1
+          ]
+        },
+        {
+          "replay_slot": 88,
+          "player_meka": 113,
+          "enemy_meka": 76,
+          "enemy_cpu": 3,
+          "equipment_ids": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            211,
+            0,
+            178,
+            -1,
+            -1
+          ]
+        },
+        {
+          "replay_slot": 89,
+          "player_meka": 0,
+          "enemy_meka": 86,
+          "enemy_cpu": 3,
+          "equipment_ids": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            153,
+            1,
+            107,
+            -1,
+            -1
+          ]
+        },
+        {
+          "replay_slot": 90,
+          "player_meka": 113,
+          "enemy_meka": 86,
+          "enemy_cpu": 3,
+          "equipment_ids": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            211,
+            0,
+            178,
+            -1,
+            -1
+          ]
+        },
+        {
+          "replay_slot": 91,
+          "player_meka": 0,
+          "enemy_meka": 76,
+          "enemy_cpu": 3,
+          "equipment_ids": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            153,
+            1,
+            47,
+            -1,
+            -1
+          ]
+        }
+      ]
+    }
+  ],
+  "interruptedPlayback": {
+    "case": "frida-background-sou-bank-air-02-battle",
+    "manifest": "3f1072c2892006769d8b0c1a01d91d11683fb16f4234472e76c52fc619939a58",
+    "state": "6fe5fcebc5112ad1c6935318f7bc7b0a518795b0832a130791dc2b3aac46c49f",
+    "events": "0067db6ecb9ec5e9d4a71c4a1b4bf31194372681c00102551529330f0d8672eb",
+    "exit": 3758096385,
+    "foregroundSamples": 12492,
+    "foreground": 0,
+    "muted": 1738,
+    "cpuCeiling": 4.0,
+    "outsideWrites": 0,
+    "seconds": 257.685,
+    "observedExceptions": 1,
+    "status": "stopped",
+    "stop": "STOP_file",
+    "acceptedBatch": false,
+    "completed": 30,
+    "planned": 90,
+    "sameTargetImmediateAirChains": [
+      {
+        "round": 26,
+        "actor": 113,
+        "target": 76,
+        "receivedOnFrame": 21,
+        "hitCounters": [
+          85,
+          127
+        ],
+        "straightStart": 119,
+        "damage": [
+          240,
+          147
+        ],
+        "correction": [
+          -30,
+          -30
+        ],
+        "actorAndTargetZ": [
+          [
+            86,
+            86
+          ],
+          [
+            77,
+            86
+          ]
+        ],
+        "heldOnContact": 60,
+        "stunBeforeStraight": 60,
+        "forward": 48,
+        "uninterrupted": true,
+        "advancingHoldFrames": 0
+      },
+      {
+        "round": 28,
+        "actor": 113,
+        "target": 76,
+        "receivedOnFrame": 15,
+        "hitCounters": [
+          85,
+          127
+        ],
+        "straightStart": 119,
+        "damage": [
+          240,
+          147
+        ],
+        "correction": [
+          -30,
+          -30
+        ],
+        "actorAndTargetZ": [
+          [
+            78,
+            78
+          ],
+          [
+            69,
+            78
+          ]
+        ],
+        "heldOnContact": 60,
+        "stunBeforeStraight": 60,
+        "forward": 48,
+        "uninterrupted": true,
+        "advancingHoldFrames": 0
+      },
+      {
+        "round": 30,
+        "actor": 113,
+        "target": 76,
+        "receivedOnFrame": 9,
+        "hitCounters": [
+          110,
+          152
+        ],
+        "straightStart": 144,
+        "damage": [
+          240,
+          147
+        ],
+        "correction": [
+          -30,
+          -30
+        ],
+        "actorAndTargetZ": [
+          [
+            61,
+            61
+          ],
+          [
+            52,
+            61
+          ]
+        ],
+        "heldOnContact": 60,
+        "stunBeforeStraight": 60,
+        "forward": 48,
+        "uninterrupted": true,
+        "advancingHoldFrames": 0
+      }
+    ],
+    "note": "User ended the run after round 30. Stopped the private process during round 31. No extra hold frames after hitstop verified.",
+    "gameCopiesReclaimed": true,
+    "originalSaveUnchanged": true,
+    "baseUnchanged": true
+  },
+  "earlierBuilds": [
+    {
+      "case": "frida-background-sou-bank-columns-01-series",
+      "exe": "df9ee8dc9b19ae9fd280d746fa3badbe3058d25ca6a7f9ab2b03bd26b11e751a",
+      "mod05": "06558e4d2730830ffcf9b7906ae9c583e011ca576836ce26e7f447ec6c72e827",
+      "events": "c921ab0692ec49cc7743c31d4e81ed55528e8c916d1321faf786187277c0396e",
+      "previews": [
+        210,
+        209,
+        207,
+        0,
+        152,
+        153,
+        154,
+        174,
+        175,
+        194
+      ],
+      "weaponColumnAndFirstRow": [
+        [
+          210,
+          1,
+          192
+        ],
+        [
+          209,
+          2,
+          86
+        ],
+        [
+          207,
+          3,
+          51
+        ]
+      ]
+    },
+    {
+      "case": "frida-background-sou-bank-strikes-01-battle",
+      "exe": "6a60012b4f22d69db49649d5e96aa83ba0645155a43b133409852daae7f9e40d",
+      "mod05": "ba6d1c1bb675d677822c990351bde805f447349be2998c6f63d00bdd77d08e8e",
+      "events": "5828849457f3c7f2486760cda39be8cb5182cb9bc4e1411e4130f942721f6af6",
+      "replays": 56
+    },
+    {
+      "case": "frida-background-stage-sou-bank-fight-01-ground-0",
+      "exe": "6a60012b4f22d69db49649d5e96aa83ba0645155a43b133409852daae7f9e40d",
+      "mod05": "ba6d1c1bb675d677822c990351bde805f447349be2998c6f63d00bdd77d08e8e",
+      "events": "d24d879a5e4cb4ca9e08067cc022db96269f6723326ad07ad52477e1b1cb0152",
+      "scope": "contact and position only, predates restored hitstun"
+    }
+  ],
+  "notVerifiedOnThisBuild": [
+    "Kou airborne chain",
+    "delayed follow-up after hitstop",
+    "group follow-up",
+    "Kou kick control",
+    "complete previews and FEI/charge coverage",
+    "1/2/3-column menus and in-game SET cycling",
+    "256-entry stress fixture through ID 255",
+    "Survival resume"
+  ]
+}

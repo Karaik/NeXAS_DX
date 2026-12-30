@@ -27,7 +27,7 @@ class InitializerFixtureTest(unittest.TestCase):
         templates = requests(ACTORS)
         self.assertEqual(len(templates), 24)
         self.assertEqual([x['replay'] for x in templates], list(range(41, 65)))
-        self.assertEqual(requests([113])[0]['equipment'], [-1] * 9 + [0, 1, 2, -1, 136])
+        self.assertEqual(requests([113])[0]['equipment'], [-1] * 9 + [0, 1, 2, -1, 174])
         self.assertEqual(len(scenarios(ACTORS)), 78)
         self.assertEqual(len(scenarios(INITIALIZER_VOICES, solo=True)), 9)
         for actor, (arm, _, _) in INITIALIZER_VOICES.items():

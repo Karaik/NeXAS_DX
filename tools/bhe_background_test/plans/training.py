@@ -11,7 +11,11 @@ from bhe_runtime_observer import require_menu_actor
 from bhe_runtime_session import PROJECT_ROOT, check_no_links
 
 
-def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, enemy_meka=None, enemy_cpu=None):
+LIMIT_GEAR = (-1,) * 9 + (255, 254, 253, -1, -1)
+
+
+def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, enemy_meka=None, enemy_cpu=None,
+                       capacity_probe=False):
     if type(replay_slot) is not int or not 1 <= replay_slot <= 100:
         raise ValueError('Template replay slot must be an integer in 1..100')
     require_menu_actor(player_meka)
@@ -21,11 +25,17 @@ def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, e
         equipment_ids = [0, -1, -1, -1, -1, -1, -1, -1, -1, -1, 20, 1, -1, -1]
     if not isinstance(equipment_ids, (list, tuple)) or len(equipment_ids) != 14:
         raise ValueError('Template equipment must contain fourteen slots')
-    if any(type(weapon) is not int or not -1 <= weapon <= 152 for weapon in equipment_ids):
-        raise ValueError('Template equipment IDs must be integers in -1..152')
+    if any(type(weapon) is not int or not -1 <= weapon <= (255 if player_meka in (0, 113) else 152) for weapon in equipment_ids):
+        raise ValueError('Template equipment IDs must be integers inside the player weapon table')
     if not any(weapon >= 0 for weapon in equipment_ids[:12]):
         raise ValueError('Template requires at least one ordinary weapon in the first twelve slots')
-    if player_meka in EQUIPMENT_SLOTS:
+    if type(capacity_probe) is not bool:
+        raise ValueError('Expected boolean capacity probe')
+    if capacity_probe:
+        if (player_meka not in (0, 113) or tuple(equipment_ids) != LIMIT_GEAR
+                or enemy_cpu is not None or enemy_meka is not None):
+            raise ValueError('Capacity probes require the precise private test layout')
+    elif player_meka in EQUIPMENT_SLOTS:
         normal, fc, initializer = EQUIPMENT_SLOTS[player_meka]
         if any(weapon != -1 and weapon not in normal for weapon in equipment_ids[:12]):
             raise ValueError(f'Invalid ordinary slot for actor {player_meka}')
@@ -36,6 +46,8 @@ def _template_contract(replay_slot=23, player_meka=109, equipment_ids=None, *, e
     plan = {'schema': SCHEMA, 'mode': 'create_template', 'replay_slot': replay_slot,
             'player_meka': player_meka, 'equipment_ids': list(equipment_ids),
             'neutral_frames': 30, 'enemy_cpu': 0, 'mute': True, 'no_activate': True}
+    if capacity_probe:
+        plan['capacity_probe'] = True
     if enemy_meka is not None or enemy_cpu is not None:
         if enemy_meka is not None and (type(enemy_meka) is not int or not 0 <= enemy_meka <= 0x7fffffff):
             raise ValueError('Training enemy must be a nonnegative integer Meka ID')
@@ -50,7 +62,8 @@ def _checked_template_plan(plan):
     opponent = plan.get('training_opponent', {})
     if not isinstance(opponent, dict) or set(opponent) - {'enemy_meka', 'enemy_cpu'}:
         raise ValueError('Unexpected template opponent settings')
-    expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'), **opponent)
+    expected = _template_contract(plan.get('replay_slot'), plan.get('player_meka'), plan.get('equipment_ids'),
+                                  capacity_probe=plan.get('capacity_probe', False), **opponent)
     if json.dumps(plan, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError('Unexpected template plan')
     return expected
@@ -64,11 +77,13 @@ def _template_path(replay_path):
     return path
 
 
-def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None, enemy_meka=None, enemy_cpu=None):
+def make_template_plan(replay_path, *, player_meka=109, equipment_ids=None, enemy_meka=None, enemy_cpu=None,
+                       capacity_probe=False):
     path = _template_path(replay_path)
     if path.exists():
         raise ValueError(f'Template {path.name} already exists; preserve it and choose an empty slot')
-    return _template_contract(int(path.stem[6:]), player_meka, equipment_ids, enemy_meka=enemy_meka, enemy_cpu=enemy_cpu)
+    return _template_contract(int(path.stem[6:]), player_meka, equipment_ids, enemy_meka=enemy_meka,
+                              enemy_cpu=enemy_cpu, capacity_probe=capacity_probe)
 
 
 def make_templates_plan(save_root, requests):
@@ -77,7 +92,7 @@ def make_templates_plan(save_root, requests):
     items = []
     slots = set()
     for request in requests:
-        if (not isinstance(request, dict) or set(request) != {'actor', 'equipment', 'replay'}
+        if (not isinstance(request, dict) or set(request) - {'training_opponent', 'capacity_probe'} != {'actor', 'equipment', 'replay'}
                 or type(request['replay']) is not int or not isinstance(request['equipment'], list)):
             raise ValueError('Every template requires actor, equipment and a replay slot')
         slot = request['replay']
@@ -85,7 +100,11 @@ def make_templates_plan(save_root, requests):
             raise ValueError(f'Duplicate template replay slot {slot}')
         slots.add(slot)
         path = save_root / f'Replay{slot:03d}.dat'
-        items.append(make_template_plan(path, player_meka=request['actor'], equipment_ids=request['equipment']))
+        opponent = request.get('training_opponent', {})
+        if not isinstance(opponent, dict) or set(opponent) - {'enemy_meka', 'enemy_cpu'}:
+            raise ValueError('Unexpected template opponent fields')
+        items.append(make_template_plan(path, player_meka=request['actor'], equipment_ids=request['equipment'],
+                                        capacity_probe=request.get('capacity_probe', False), **opponent))
     return {'schema': SCHEMA, 'mode': 'create_templates', 'templates': items, 'timeout_ms': 120000 * len(items),
             'mute': True, 'no_activate': True}
 
@@ -138,4 +157,5 @@ def accept_template_output(save_root, plan, readbacks, payload):
     if index + 1 < len(plan['templates']):
         following = plan['templates'][index + 1]
         make_template_plan(save_root / ('Replay%03d.dat' % following['replay_slot']),
-                           player_meka=following['player_meka'], equipment_ids=following['equipment_ids'])
+                           player_meka=following['player_meka'], equipment_ids=following['equipment_ids'],
+                           capacity_probe=following.get('capacity_probe', False), **following.get('training_opponent', {}))

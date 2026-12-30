@@ -26,6 +26,8 @@ def require(value, message):
 
 def plans(actors, persistent_only, timeout, *, skip_first=0, limit=None, weapons=None):
     slots = expected("all")
+    if 0 in actors:
+        slots.update((0, w) for w in (*range(152), 153, 154))
     require(len(actors) == len(set(actors)) and set(actors) <= {a for a, _ in slots}, "Duplicate or unknown actor")
     require(type(skip_first) is int and skip_first >= 0, "Negative skip count")
     require(limit is None or (type(limit) is int and limit > 0), "Non-positive limit")
@@ -116,6 +118,7 @@ def validate_case(case, state, plan):
     # prove that all B inputs landed or each menu returned to training.
     tracker = SeriesEvidence(plan)
     lifecycle = []
+    restarts, sets = {}, {}
     with session.check_no_links(case / "events.jsonl").open(encoding="utf-8") as log:
         for line in log:
             event = json.loads(line)
@@ -137,7 +140,24 @@ def validate_case(case, state, plan):
                 payload = message["payload"]
                 if payload.get("type") == "background_complete":
                     require(payload == state["background"], "Changed final background evidence")
+                if payload.get("type") == "weapon_set_restart":
+                    actor = payload["actor"]
+                    require(actor not in restarts, "Repeated SET restart")
+                    restarts[actor], sets[actor] = payload, []
+                if payload.get("type") == "weapon_set_readback":
+                    require(payload["actor"] in sets, "Unexpected SET readback")
+                    sets[payload["actor"]].append(payload)
                 tracker.consume(payload)
+    for menu in plan["menus"]:
+        if not menu.get("check_sets"):
+            continue
+        actor = menu["player_meka"]
+        require(actor in restarts and len(sets[actor]) == 20, "Missing SET readbacks")
+        first = restarts[actor]
+        require(any(153 <= w < 256 for w in first["original"]) and len(first["original"]) == 14
+                and all(r["selected"] == (first["selected"] + i) % 20 and len(r["equipped"]) == 14
+                        for i, r in enumerate(sets[actor], 1))
+                and sets[actor][-1]["equipped"] == first["original"], "Incomplete high-ID SET cycle")
     require(lifecycle == ["created_suspended", "preview_limits_verified", "resumed", "preview_limits_final"]
             and tracker.menu_exited and tracker.results == state["menu_previews"],
             "Incomplete or inconsistent preview series evidence")
@@ -225,6 +245,8 @@ def main():
     parser.add_argument("--skip-first", type=int, default=0, metavar="N", help="Skip the first N items of each menu")
     parser.add_argument("--skip-tested", metavar="LABEL", help="Exclude verified pairs from a prior --one-process case")
     parser.add_argument("--limit", type=int, metavar="N", help="Check at most N remaining items per actor")
+    parser.add_argument("--check-sets", action="store_true", help="Reopen high-ID loadouts and read all 20 native SETs")
+    parser.add_argument("--check-columns", action="store_true", help="Switch 1/2/3 columns and inspect the last page before the first three previews")
     parser.add_argument("--weapons", type=int, nargs="+", help="Explicit ordered weapon IDs for every selected actor")
     parser.add_argument("--resume-at", nargs=2, type=int, metavar=("ACTOR", "WEAPON"),
                         help="Start at this visible slot (inclusive), keeping all later actors intact")
@@ -235,8 +257,25 @@ def main():
     parser.add_argument("--pac", type=Path, default=GAME / "05ModBfe.pac")
     parser.add_argument("--report", action="store_true", help="Verify existing sessions without launching a game")
     args = parser.parse_args()
-    jobs = plans(args.actors, args.persistent_only, args.item_timeout, skip_first=args.skip_first,
-                 limit=args.limit, weapons=args.weapons)
+    if args.check_columns and args.weapons == [255, 254, 253]:
+        require(not args.persistent_only and args.one_process and args.actors == [113, 0],
+                "Use the dedicated 256-row stress fixture")
+        jobs = [make_preview_plan(actor, args.weapons, args.item_timeout, check_columns=True) for actor in args.actors]
+    else:
+        jobs = plans(args.actors, args.persistent_only, args.item_timeout, skip_first=args.skip_first,
+                     limit=args.limit, weapons=args.weapons)
+    if args.check_sets:
+        require(args.check_columns and args.one_process, "SET checks require the one-process column route")
+    if args.check_columns:
+        require(not (args.resume_at or args.skip_tested or args.skip_first or args.limit or args.persistent_only),
+                "Provide tail IDs for the column check")
+        if not args.weapons:
+            samples = {0: [154, 153, 112, 25, 53], 113: [212, 211, 210, 0, 152, 153, 154, 174]}
+            require(set(args.actors) <= samples.keys(), "Column checks need Kou or Sou")
+            for j in jobs:
+                j["weapon_ids"] = samples[j["player_meka"]]
+        jobs = [make_preview_plan(j["player_meka"], j["weapon_ids"], args.item_timeout,
+                                  track_lingering=True, check_columns=True, check_sets=args.check_sets) for j in jobs]
     if args.resume_at is not None:
         require(args.one_process and not (args.persistent_only or args.skip_first or args.limit or
                                           args.weapons or args.skip_tested),
@@ -256,6 +295,9 @@ def main():
         require(exe.is_relative_to(target) and exe.name == "BaldrSky.exe" and seed.is_relative_to(target)
                 and (seed / "Config.dat").is_file(), "Choose a managed EXE and independent save seed")
         pacs = overlays(args.pac)
+        if args.weapons == [255, 254, 253]:
+            from bhe_background_test.weapon_limit import verify_fixture
+            verify_fixture(pacs[-1])
         require(not any(c.exists() for c in cases), "Choose a fresh case label")
         for plan in jobs:
             script_for_case(exe, None, plan)

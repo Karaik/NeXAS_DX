@@ -12,7 +12,7 @@ function backgroundAttachOnce(registry,listeners,key,install) {
 // The template keeps one ordinary weapon installed throughout the normal UI route.
 function backgroundTemplateEquipmentAction(current,target,cleared) {
   if(current.length!==14||target.length!==14) throw new Error('Expected fourteen equipment slots');
-  if(target.some(weapon=>!Number.isInteger(weapon)||weapon< -1||weapon>152)) throw new Error('Invalid template equipment ID');
+  if(target.some(weapon=>!Number.isInteger(weapon)||weapon< -1||weapon>255)) throw new Error('Invalid template equipment ID');
   const anchor=target.findIndex((weapon,index)=>index<12&&weapon>=0);
   if(anchor<0) throw new Error('Template requires an ordinary weapon');
   if(current[anchor]!==target[anchor]) return {kind:'equip',slot:anchor,weapon:target[anchor]};

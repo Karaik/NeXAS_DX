@@ -155,8 +155,12 @@ class TestBheInitializerOverlay {
                 assertEquals(1, items.size(), name);
                 var item = items.get(0);
                 if (name.equals("Sou")) {
+                    // The initializer stays at the original ordinal for both the historical
+                    // hidden bank and the expanded menu. FEI category distinguishes them.
+                    var backstep = mek.getMekWeaponInfoMap().get(175);
+                    assertEquals("SP_BACKSTEP", backstep.getWeaponSequence());
                     assertEquals(174, item.getKey());
-                    assertEquals(2, item.getValue().getWeaponIdentifier());
+                    assertEquals(backstep.getWeaponCategory() == 0 ? 0 : 2, item.getValue().getWeaponIdentifier() & 2);
                 }
                 var skill = waz.getSkillList().get(item.getValue().getWazSequence());
                 assertEquals(name.equals("Akao") ? "INITILIZER" : "INITIALIZER", skill.getSkillNameEnglish());

@@ -605,6 +605,7 @@ function bgStageInput() {
     if(typeof bgNightmareFrame==='function') bgNightmareFrame(p,r,counter);
     if(backgroundPlan.waveTrial||backgroundPlan.scoreTrial) bgWaveTrial(r,counter);
     if(typeof bgAirTrial==='function') bgAirTrial(r,counter);
+    if(typeof bgStrikeTrial==='function') bgStrikeTrial(r,counter);
     if(!r.radar&&counter-r.firstCounter>=60) {
       if(p.bgm!==undefined) {
         r.music=bgStageMusic();

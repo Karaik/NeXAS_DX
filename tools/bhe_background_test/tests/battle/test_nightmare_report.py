@@ -37,10 +37,20 @@ class NightmareReportTest(unittest.TestCase):
                                                  length=125, file='STAGE', stream=True, loop=123))
 
     def test_icon_coverage_rejects_any_non_icon_byte_or_unexpected_preimage(self):
-        path = report.ROOT / 'target/bfe-neko-builds/latest.json'
-        if not path.is_file():
-            self.skipTest("Requires a paired local NIGHTMARE release")
-        game = Path(report.read(path)['exe']).read_bytes()
+        # This is a historical icon-only equivalence contract. A runtime with new
+        # camera or weapon instructions must never count as that old build.
+        import hashlib
+        from bhe_runtime_observer import PAGED_NEKO_EXE_SHA256
+        root = report.ROOT / 'target'
+        choices = [root / 'bhe-user-playable/game/BaldrSky.exe']
+        choices.extend((root / 'bfe-second-tmp/named-delivery').glob('*/rollback/game/BaldrSky.exe'))
+        receipt = root / 'bfe-neko-builds/latest.json'
+        if receipt.is_file():
+            choices.append(Path(report.read(receipt)['exe']))
+        game = next((p.read_bytes() for p in choices if p.is_file()
+                     and hashlib.sha256(p.read_bytes()).hexdigest() == PAGED_NEKO_EXE_SHA256), None)
+        if game is None:
+            self.skipTest("Requires the historical icon-only NIGHTMARE build")
         original = (report.ROOT / "src/main/resources/bsdx_game/BaldrSky.exe").read_bytes()
         pair = report.icon_builds(game, original)
         self.assertEqual(len(pair), 2)

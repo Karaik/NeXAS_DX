@@ -20,7 +20,8 @@ CODE = bytes.fromhex(RESOURCE.read_text("ascii"))
 def assemble():
     import keystone
     asm = keystone.Ks(keystone.KS_ARCH_X86, keystone.KS_MODE_32)
-    sources = (SOURCE, SOURCE.with_name("battle_camera.asm"), SOURCE.with_name("weapon_bank.asm"))
+    sources = (SOURCE, SOURCE.with_name("battle_camera.asm"), SOURCE.with_name("weapon_bank.asm"),
+               SOURCE.with_name("true_strikes.asm"))
     source = "\n".join(line.partition(";")[0].strip() for src in sources for line in src.read_text("utf-8").splitlines())
     return bytes(asm.asm(source, addr=BASE)[0])
 

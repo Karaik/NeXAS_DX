@@ -302,7 +302,7 @@ function bgBatchInitialized(pending) {
   bgBindBatchVictim(round);
   const equipment=Array.from({length:14},(_,i)=>bgGlobal(0x8757C4+i*4).readS32());
   if(bgBatchInitial.player.meka!==round.player_meka||bgBatchInitial.target.meka!==round.enemy_meka||
-     bgU32(0x874EF4)!==round.map||bgU32(0x874EEC)!==0||equipment.some((value,i)=>value!==round.equipment_ids[i]))
+     bgU32(0x874EF4)!==round.map||bgU32(0x874EEC)!==round.enemy_cpu||equipment.some((value,i)=>value!==round.equipment_ids[i]))
     throw new Error('Batch native replay actor, map, CPU or equipment mismatch');
   bgBatchObserver().arm({roundId:round.round_id,consumer:bgGlobal(0x86F700).toString(),
     replaySha256:pending.replaySha256,inputSha256:inputHash,seedSha256:seedHash});
@@ -369,7 +369,9 @@ function bgBatchTick(sys,now) {
     } else if(action.kind==='terminal') {
       bgEmit('background_round_natural_end',action.result);
     } else if(action.kind==='round_complete') {
-      observer.exited();bgStats.rounds=bgBatch.results;
+      // Send each round once here and a complete list at background_complete.
+      // Re-sending all prior receipts on every heartbeat made long logs quadratic.
+      observer.exited();bgStats.completedRounds=bgBatch.results.length;
       bgBatchVictim=null;delete globalThis.bheSingleReplayEnemyHp;
       bgEmit('background_round_complete',action.result);
       if(action.failure) { bgFail(action.failure);bgQuit(1);return; }
@@ -385,6 +387,7 @@ function bgBatchTick(sys,now) {
     // Ren's suction phase lasts only 42 ticks. Sample both real actors during
     // this FC test so a closing player cannot be mistaken for a pulled victim.
     const watchPull=round.player_meka===122&&round.equipment_ids[12]===12&&counter<=200;
+    if(typeof bgStrikeSample==='function'&&counter!==bgLastCombatSample) bgStrikeSample(round,counter);
     if(typeof bgSouFeiSample==='function'&&counter!==bgLastCombatSample) bgSouFeiSample(round,counter);
     if(counter!==bgLastCombatSample&&(watchPull||counter%60===0)) {
       bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot(true)});
@@ -624,6 +627,7 @@ function bgTemplateBatchAfterExit(now) {
   if(index===backgroundPlan.templates.length) return true;
   bgTemplateIndex=index;
   bgCurrentTemplate=backgroundPlan.templates[index];
+  if(typeof bgClearOpponentTrial==='function') bgClearOpponentTrial();
   bgTemplateReadback=null;
   bgTemplateCleared=false;
   bgTemplateAction=null;

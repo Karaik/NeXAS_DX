@@ -34,7 +34,7 @@ class MenuPreviewTests(unittest.TestCase):
             with self.subTest(actor=actor):
                 self.assertEqual(make(actor, [0])['player_meka'], actor)
         for actor, weapons in [(102, [0]), (127, [0]), (True, [0]), (113, []), (113, [0, 0]),
-                               (113, [False]), (113, [2.0]), (113, [-1]), (113, [153])]:
+                               (113, [False]), (113, [2.0]), (113, [-1]), (113, [213]), (113, [256]), (0, [152]), (0, [155])]:
             with self.subTest(actor=actor, weapons=weapons), self.assertRaises(ValueError):
                 make(actor, weapons)
         with self.assertRaises(ValueError):
@@ -334,7 +334,7 @@ const commands=[],events=[];let selected=-1,reply,weapon=0,now=100,pageNeeded=tr
 const desc={isNull:()=>false,toString:()=>'0x1010',readS32:()=>weapon,add:()=>({readS32:()=>0})};
 const button={add:n=>n===0x3C0?{readS32:()=>weapon}:{readPointer:()=>desc}};
 const menu={isNull:()=>!menuOpen,toString:()=>'0x3030',add:()=>({readS32:()=>-1})};
-const ctx={backgroundPlan:{player_meka:113,weapon_ids:[0,2],item_timeout_ms:10000},
+const ctx={backgroundPlan:{player_meka:113,weapon_ids:[0,2],variant:0,item_timeout_ms:10000},
   bgStats:{stage:'template_equipment_menu'},bgU32:a=>a===0x86CD54?113:a===0x879A10?64:1,bgU8:()=>1,
   bgGlobal:()=>({readU64:()=>32n}),
   bgPointer:a=>({isNull:()=>a!==0x86CE14,toString:()=>'0x2020'}),bgTemplateCommandId:-1,
