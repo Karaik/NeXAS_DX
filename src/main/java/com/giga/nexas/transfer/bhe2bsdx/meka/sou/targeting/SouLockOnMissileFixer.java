@@ -282,6 +282,26 @@ public final class SouLockOnMissileFixer {
         return skill;
     }
 
+    /** 复用已重绑的三级照准入口，不能把 BHE 的源弹体组号带进 DX。 */
+    static CEventEffect copySight(Waz main, int group, int frame) {
+        var sight = named(main, PREFIX + "SIGHT3");
+        var launch = effect(named(main, "L_MISSILE03"), 0);
+        requireBinding(launch, group, main.getSkillList().indexOf(sight));
+        var result = copy(launch, CEventEffect.class);
+        result.setStartFrame(frame);
+        result.setEndFrame(frame);
+        return result;
+    }
+
+    static boolean sameSight(SkillInfoObject actual, CEventEffect expected) {
+        if (!(actual instanceof CEventEffect effect)) return false;
+        var a = reference(effect);
+        var b = reference(expected);
+        return effect.getStartFrame().equals(expected.getStartFrame())
+                && effect.getEndFrame().equals(expected.getEndFrame())
+                && a.getWazFileNo().equals(b.getWazFileNo()) && a.getWazSequenceNo().equals(b.getWazSequenceNo());
+    }
+
     private static Waz.Skill assignedMissile(Waz.Skill original) {
         var result = copy(original, Waz.Skill.class);
         result.setSkillNameEnglish(SHOT);

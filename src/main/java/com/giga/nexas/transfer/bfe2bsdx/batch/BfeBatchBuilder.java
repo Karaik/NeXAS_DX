@@ -31,6 +31,7 @@ import com.giga.nexas.transfer.bfe2bsdx.voice.TooruVoiceInstaller;
 import com.giga.nexas.transfer.bfe2bsdx.voice.TrioVoice;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.graft.PadBaselineMekMaterialStep;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacOverlay;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouFeiLockOn;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouWeaponRoster;
 import com.giga.nexas.transfer.bhe2bsdx.model.tsukuyomi.TsukuyomiBsdxBaselineBundle;
 import com.giga.nexas.transfer.jinki2bsdx.v2.AkaoEnhancement;
@@ -287,8 +288,14 @@ public final class BfeBatchBuilder {
                 String name = file.getFileName().toString();
                 Mek mek = read(source, name, Mek.class);
                 pad.padMaterialBlock(mek, groups);
-                // 从旧 Eight 续建时补齐蒼的全国榜菜单。完整构建已经重排，重复调用不改变结果。
-                if (batch == BfeBatch.NEKO && name.equalsIgnoreCase("Sou.mek")) SouWeaponRoster.install(mek);
+                // 旧 Eight 保存了蒼的 MEK，动作可能仍在 Tooru 全包。续建和全量构建使用同一份适配。
+                if (batch == BfeBatch.NEKO && name.equalsIgnoreCase("Sou.mek")) {
+                    SouWeaponRoster.install(mek);
+                    Path actions = Files.isRegularFile(source.resolve("Sou.waz")) ? source : tooru;
+                    var sou = read(actions, "Sou.waz", Waz.class);
+                    SouFeiLockOn.install(mek, sou);
+                    write("Sou.waz", sou);
+                }
                 write(name, mek);
             }
         }

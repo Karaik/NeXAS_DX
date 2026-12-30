@@ -9,6 +9,7 @@ import com.giga.nexas.transfer.bhe2bsdx.meka.sou.flare.SouFlareSeekerSingleTarge
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.snowmoon.SouSnowMoonSingleTargetFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouCursedBladeSecondTargetFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouCursedBladeSingleTargetFixer;
+import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouFeiLockOn;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouHomingLaserLockFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouLockOnMissileFixer;
 import com.giga.nexas.transfer.bhe2bsdx.meka.sou.weapons.SouSkillGlitchFixer;
@@ -32,7 +33,10 @@ enum SouRepair {
     HOMING_LASER(SouHomingLaserLockFixer::fix),
     // 雪月的首次安装与后续锁定分两步。先保留激光的动作编号，再追加捕获和导弹采样。
     SNOW_MOON_CAPTURE(SouSnowMoonSingleTargetFixer::installTargetCapture),
-    LOCK_ON_MISSILE(SouLockOnMissileFixer::fix);
+    LOCK_ON_MISSILE(SouLockOnMissileFixer::fix),
+    FEI_LOCK(context -> {
+        if (context != null) SouFeiLockOn.install(context.getReboundMek(), context.getReboundWaz());
+    });
 
     private final Consumer<FollowupMekaContext> installer;
 
