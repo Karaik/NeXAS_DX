@@ -13,6 +13,13 @@
 .long account_cost
 .long camera_distance
 .long camera_airborne
+.long weapon_template
+.long weapon_bytes_eax
+.long weapon_bytes_edi
+.long weapon_load_rows
+.long weapon_load_counters
+.long weapon_kou_statistics
+.long weapon_resume_player
 
 ; CCpu::choose(kind, chance), thiscall. 6604C0 requests motion separately
 ; at 6606A6. Delay attack and reactive choices only, without freezing movement.

@@ -3,11 +3,13 @@ package com.giga.nexas.stage.game;
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.dto.bsdx.grp.groupmap.BatVoiceGrp;
 import com.giga.nexas.dto.bsdx.grp.parser.impl.BatVoiceGrpParser;
+import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.io.BinaryReader;
 import com.giga.nexas.stage.ai.HellPilotAi;
 import com.giga.nexas.stage.campaign.NightmareStages;
 import com.giga.nexas.stage.model.StageMaps;
 import com.giga.nexas.transfer.bfe2bsdx.BfeRoster;
+import com.giga.nexas.transfer.bfe2bsdx.runtime.WeaponBank;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.ExePatchProfile;
 import com.giga.nexas.transfer.bhe2bsdx.meka.followup.exe.PatchBytesVerifier;
 import com.giga.nexas.transfer.bhe2bsdx.meka.shared.PacIndex;
@@ -95,6 +97,8 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             var missing = needed.stream().filter(file -> layers.stream().noneMatch(p -> p.contains(file))).toList();
             if (!missing.isEmpty()) errors.add("Required game files missing · " + String.join(", ", missing));
         }
+        checkWeaponBank(mod, "Sou", image.weaponSlots(), errors);
+        checkWeaponBank(mod, "Kou", image.weaponSlots(), errors);
         checkMenu(mod, players, errors);
         checkCampaign(mod, image, errors, warnings);
         var voices = voices(mod, units, layers, warnings);
@@ -139,6 +143,25 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     static boolean completeHellGate(PacIndex mod, String name) {
         return mod.contains(name + ".map") && mod.contains("R_" + name + ".spm")
                 && mod.contains("R_" + name + ".png") && mod.contains("S_" + name + ".png");
+    }
+
+    // The old MEK also contains 211 entries. Only *visible* indexes need a
+    // player row. Counting records would incorrectly reject that release.
+    private static void checkWeaponBank(PacIndex mod, String unit, int slots, List<String> errors) {
+        String file = unit + ".mek";
+        if (slots == 0 || !mod.contains(file)) return;
+        try {
+            var weapons = new MekParser().parse(mod.read(file), file, "windows-31j").getMekWeaponInfoMap();
+            for (var entry : weapons.entrySet()) {
+                if (entry.getKey() >= slots && (entry.getValue().getWeaponIdentifier() & 2) == 0) {
+                    errors.add(unit + " weapon " + entry.getKey() + " exceeds the " + slots
+                            + "-slot player table. Use BaldrSky.exe from the same MOD.");
+                    return;
+                }
+            }
+        } catch (IOException | RuntimeException error) {
+            errors.add("Cannot check " + unit + " weapon slots");
+        }
     }
 
     private static void checkMenu(PacIndex mod, int players, List<String> errors) {
@@ -262,7 +285,7 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
     }
 
     private record Image(int capacity, int players, int stageLimit, boolean paged, boolean quickExit, boolean replay,
-                         int mapRecords, boolean upgrades, boolean camera) {}
+                         int mapRecords, boolean upgrades, boolean camera, int weaponSlots) {}
 
     private static Image executable(Path file, List<String> errors) {
         try {
@@ -315,12 +338,14 @@ public record GameCompatibility(int capacity, int units, int players, int stageL
             boolean north = upgrades && branch(exe, 0x446638, 12, true, true);
             boolean south = upgrades && branch(exe, 0x446652, 12, true, true);
             if (zoom != north || zoom != south) errors.add("Incomplete combat camera controls");
+            int slots = WeaponBank.capacity(exe.array());
+            if (slots == 0) errors.add("Inconsistent player weapon tables");
             // The dialog reports support only for a complete distance and vertical tracking implementation.
             return new Image(count, players, history ? 256 : 139, paged, quick, replay, records, upgrades,
-                    zoom && north && south);
+                    zoom && north && south, slots);
         } catch (IOException | RuntimeException ex) {
             errors.add("Missing or unrecognized BaldrSky.exe");
-            return new Image(0, 0, 0, false, false, false, 0, false, false);
+            return new Image(0, 0, 0, false, false, false, 0, false, false, 0);
         }
     }
 

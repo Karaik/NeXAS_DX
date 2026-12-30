@@ -21,7 +21,7 @@ final class HellRuntime {
     private static final int HEADER = 0x2c8;
     private static final int ENTRY = 0x440;
     private static final int ADDRESS = 0xce1000 + ENTRY;
-    private static final int ENTRIES = 13;
+    private static final int ENTRIES = 20;
     private static final HexFormat HEX = HexFormat.of();
 
     private HellRuntime() {}
@@ -90,10 +90,11 @@ final class HellRuntime {
         install(exe, 0x45cb4e, "385c24107555", false, 11);
         install(exe, 0x446638, "8d86d4feffff", true, 12);
         install(exe, 0x446652, "8d86d4feffff", true, 12);
+        WeaponBank.install(exe);
         return image;
     }
 
-    private static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
+    static void install(ByteBuffer exe, int va, String original, boolean call, int index) {
         int offset = va - 0x400c00;
         int target = exe.getInt(SECTION + ENTRY + index * 4);
         byte[] expected = HEX.parseHex(original);
@@ -102,7 +103,15 @@ final class HellRuntime {
             throw new IllegalStateException("Unexpected Hell runtime site at " + Integer.toHexString(va));
         }
         exe.position(offset).put((byte) (call ? 0xe8 : 0xe9)).putInt(target - va - 5);
-        if (expected.length == 6) exe.put((byte) 0x90);
+        for (int i = 5; i < expected.length; i++) exe.put((byte) 0x90);
+    }
+
+    /** The desktop only accepts the tested weapon routines at the canonical directory. */
+    static boolean hasProgram(ByteBuffer exe) {
+        byte[] code = program();
+        int at = SECTION + ENTRY;
+        return at + code.length <= exe.limit() && exe.getInt(HEADER + 8) == ENTRY + code.length
+                && Arrays.equals(exe.array(), at, at + code.length, code, 0, code.length);
     }
 
     private static byte[] program() {

@@ -88,6 +88,40 @@ class AppendedRosterTest {
     }
 
     @Test
+    void weaponStateCountersAndAllSaveBoundariesAreOneCapability() throws IOException {
+        var eight = Files.readAllBytes(file("eight", "exe"));
+        assertEquals(153, WeaponBank.capacity(eight));
+        byte[] source = eight.clone();
+        var mod = RosterExpansion.expand(source, 123, 127);
+        assertArrayEquals(eight, source);
+        assertEquals(256, WeaponBank.capacity(mod));
+
+        // All players share 256 live rows. Weapon.dat and the five permanent
+        // development tables still have their original length.
+        var view = ByteBuffer.wrap(mod).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(153, view.getInt(0x457bd2 - 0x400c00));
+        assertEquals(612, view.getInt(0x456be5 - 0x400c00));
+        for (int site : new int[]{0x4567ff, 0x5e1429, 0x6779b4})
+            assertEquals(256 * 96, view.getInt(site + 2 - 0x400c00));
+        for (int site : new int[]{0x45683f, 0x5e1467, 0x6779f4})
+            assertEquals(256 * 96, view.getInt(site + 2 - 0x400c00));
+        for (int va : new int[]{0x4578bb, 0x455e41, 0x456624, 0x457b51, 0x457bd1, 0x4566c8,
+                0x4567ff, 0x5e1429, 0x6779b4, 0x45683f, 0x5e1467, 0x6779f4,
+                0x45352b, 0x4535f5, 0x45364a, 0x453567, 0x456bde, 0x607bad, 0x607c89, 0x608476, 0x676e7d}) {
+            int offset = va + 1 - 0x400c00;
+            mod[offset] ^= 1;
+            assertEquals(0, WeaponBank.capacity(mod), Integer.toHexString(va));
+            mod[offset] ^= 1;
+            source[offset] ^= 1;
+            assertThrows(IllegalStateException.class, () -> RosterExpansion.expand(source, 123, 127));
+            source[offset] ^= 1;
+        }
+        mod[0x492a40 + 13 * 4] ^= 1;
+        assertEquals(0, WeaponBank.capacity(mod));
+        assertEquals(0, WeaponBank.capacity(new byte[8]));
+    }
+
+    @Test
     void unexpectedExecutableCannotBeUsedAsAnAppendBase() throws IOException {
         byte[] source = Files.readAllBytes(file("playable", "souExe"));
         for (int address : new int[]{0x648a6, 0x5498b, 0x1521ca, 0x3a811d, 0x3d9352, 0x14e35c, 0x79add7 - 0x400c00, 0x2c8}) {
