@@ -72,8 +72,9 @@ class SouWeaponRosterTest {
         }
         var expectedCodes = new ArrayList<String>();
         // Independently rank the original sparse source IDs within each category.
-        for (int[] group : List.of(new int[]{0, 114}, new int[]{3, 18}, new int[]{1, 20}, new int[]{2, 1})) {
+        for (int[] group : List.of(new int[]{0, 116}, new int[]{1, 20}, new int[]{2, 1}, new int[]{3, 16})) {
             candidates.stream().filter(e -> e.getValue().getWeaponCategory() == group[0])
+                    .filter(e -> e.getKey() != 241 && e.getKey() != 260)
                     .sorted(Comparator.<Map.Entry<Integer, Mek.MekWeaponInfo>>comparingLong(
                             e -> -Long.parseLong(snapshot.get(e.getKey())[1])).thenComparingInt(Map.Entry::getKey))
                     .limit(group[1]).sorted(Map.Entry.comparingByKey())
@@ -86,18 +87,24 @@ class SouWeaponRosterTest {
         var visible = mek.getMekWeaponInfoMap().values().stream().filter(w -> (w.getWeaponIdentifier() & 2) == 0).toList();
         assertEquals(153, visible.size());
         assertEquals(expectedCodes, visible.stream().map(Mek.MekWeaponInfo::getWeaponSequence).toList());
-        assertEquals("SP_BACKSTEP", expectedCodes.get(114));
-        assertEquals("SP_SHIELD_P", expectedCodes.get(131));
-        assertEquals("INITIALIZER", expectedCodes.get(152));
+        assertEquals("T_HANDER", expectedCodes.get(34));
+        assertEquals("L_MISSILE", expectedCodes.get(70));
+        assertFalse(expectedCodes.contains("SP_BACKSTEP"));
+        assertFalse(expectedCodes.contains("SP_LOCK"));
+        assertEquals("EX_KICK", expectedCodes.get(116));
+        assertEquals("EX_G_BIT", expectedCodes.get(135));
+        assertEquals("INITIALIZER", expectedCodes.get(136));
+        assertEquals("SP_TETUZANKOU", expectedCodes.get(137));
+        assertEquals("SP_SHIELD_P", expectedCodes.get(152));
         assertEquals(211, mek.getMekWeaponInfoMap().size());
         for (int i = 0; i < 211; i++) {
             var after = mek.getMekWeaponInfoMap().get(i);
             assertEquals(i >= 153, (after.getWeaponIdentifier() & 2) != 0);
             if (i < 153) {
-                assertEquals(i < 132 ? 0 : i < 152 ? 1 : 2, after.getWeaponCategory());
+                assertEquals(i < 116 || i >= 137 ? 0 : i < 136 ? 1 : 2, after.getWeaponCategory());
                 assertEquals(expectedCodes.indexOf(previous.get(i)), SouWeaponRoster.migrateSlot(i));
             }
-            if (i >= 114 && i < 132) {
+            if (i >= 137 && i < 153) {
                 assertEquals(0, after.getForceCrashAmount());
                 assertEquals(0, after.getUpgradeExp());
                 assertTrue(after.getWeaponType() >= 0 && after.getWeaponType() <= 2);
@@ -105,7 +112,7 @@ class SouWeaponRosterTest {
         }
         var retained = java.util.stream.IntStream.range(0, 153)
                 .filter(i -> SouWeaponRoster.migrateSlot(i) >= 0).count();
-        assertEquals(134, retained);
+        assertEquals(136, retained);
         assertEquals(-1, SouWeaponRoster.migrateSlot(-1));
         assertThrows(IllegalArgumentException.class, () -> SouWeaponRoster.migrateSlot(153));
         assertThrows(IllegalArgumentException.class, () -> SouWeaponRoster.migrateSlot(-2));
@@ -147,10 +154,10 @@ class SouWeaponRosterTest {
         var updated = new MekParser().parse(active, "Sou.mek", ENCODING);
         var revised = attacks(updated);
         for (String profile : List.of("DEFAULT", "HELL_EX")) {
-            for (String code : List.of("TACKLE", "EX_HAMMER", "EX_CANNON", "H_MISSILE", "C_MISSILE")) {
+            for (String code : List.of("TACKLE", "EX_HAMMER", "EX_CANNON", "L_MISSILE", "C_MISSILE")) {
                 assertTrue(revised.contains(profile + "/" + code), code);
             }
-            for (String code : List.of("LANCER_CHARGE", "EX_E_FIELD", "EX_EGGE", "L_MISSILE", "E_MUSI")) {
+            for (String code : List.of("LANCER_CHARGE", "EX_E_FIELD", "EX_EGGE", "E_MUSI")) {
                 assertFalse(revised.contains(profile + "/" + code), code);
             }
         }

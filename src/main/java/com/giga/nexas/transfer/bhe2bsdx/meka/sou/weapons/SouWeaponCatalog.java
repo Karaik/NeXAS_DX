@@ -10,11 +10,14 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** 以 BHE 稀疏原号匹配使用次数。榜单决定是否入选，原号决定组内顺序。 */
 final class SouWeaponCatalog {
     private static final String RESOURCE = "/stage/sou-weapon-usage.tsv";
     private static final int NORMAL = 0, FC = 1, INITIALIZER = 2, FEI = 3;
+    // 不装入 FEI 的后跳和固定锁定。两格交还给普通武装，保留原本的锁定导弹。
+    private static final Set<String> OMITTED_FEI = Set.of("SP_BACKSTEP", "SP_LOCK");
     private static final Comparator<Usage> POPULARITY = Comparator.comparingLong(Usage::count).reversed()
             .thenComparingInt(Usage::source);
 
@@ -67,11 +70,11 @@ final class SouWeaponCatalog {
 
     private static List<Usage> select() {
         var result = new ArrayList<Usage>();
-        result.addAll(group(NORMAL, 138, 114));
-        result.addAll(group(FEI, 36, 18));
+        result.addAll(group(NORMAL, 138, 116));
         result.addAll(group(FC, 36, 20));
         result.addAll(group(INITIALIZER, 1, 1));
-        if (result.size() != SouWeaponRoster.BANK_SIZE || !result.get(result.size() - 1).code().equals("INITIALIZER"))
+        result.addAll(group(FEI, 36, 16));
+        if (result.size() != SouWeaponRoster.BANK_SIZE || !result.get(136).code().equals("INITIALIZER"))
             throw new IllegalStateException("Invalid Sou equipment menu");
         var visible = new HashSet<>(result);
         // 未入选的 58 项留给动作引用和专用 CPU，不得占用玩家的 153 项统计表。
@@ -82,7 +85,8 @@ final class SouWeaponCatalog {
     private static List<Usage> group(int category, int expected, int limit) {
         var all = ORIGINAL.stream().filter(row -> row.category() == category).toList();
         if (all.size() != expected) throw new IllegalStateException("Unexpected Sou category " + category);
-        return all.stream().sorted(POPULARITY).limit(limit)
+        return all.stream().filter(row -> !row.isFei() || !OMITTED_FEI.contains(row.code()))
+                .sorted(POPULARITY).limit(limit)
                 .sorted(Comparator.comparingInt(Usage::source)).toList();
     }
 }

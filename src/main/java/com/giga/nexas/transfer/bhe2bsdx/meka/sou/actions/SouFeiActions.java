@@ -1,12 +1,10 @@
 package com.giga.nexas.transfer.bhe2bsdx.meka.sou.actions;
 
-import com.giga.nexas.dto.bsdx.mek.Mek;
 import com.giga.nexas.dto.bsdx.waz.Waz;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.SkillUnit;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventChange;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.CEventVal;
 import com.giga.nexas.dto.bsdx.waz.wazfactory.wazinfoclass.obj.SkillInfoObject;
-import com.giga.nexas.transfer.bhe2bsdx.meka.sou.targeting.SouFeiLockOn;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,11 +14,10 @@ import java.util.List;
 public final class SouFeiActions {
     private SouFeiActions() {}
 
-    public static void install(Mek mek, Waz waz) {
-        if (mek == null || waz == null) return;
+    public static void install(Waz waz) {
+        if (waz == null) return;
         shoulder(find(waz, "SP_TETUZANKOU", 3));
         gyro(find(waz, "SP_JAIROW", 4));
-        SouFeiLockOn.install(mek, waz);
     }
 
     private static Waz.Skill find(Waz waz, String name, int phases) {

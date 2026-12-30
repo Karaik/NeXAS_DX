@@ -84,17 +84,19 @@ class EquipmentPresetsTest {
             int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
             if (set > 0) data.put(base - 64, (byte) 'Q');
             for (int k = 0; k < 14; k++) data.putInt(base + 4 * k, -1);
-            data.putInt(base, 33).putInt(base + 36, 38).putInt(base + 48, 139).putInt(base + 4, 83);
+            data.putInt(base, 33).putInt(base + 36, 38).putInt(base + 48, 139).putInt(base + 4, 134);
+            data.putInt(base + 8, 37).putInt(base + 12, 83);
         }
         byte[] old = config(source);
         Files.write(input, old);
         var folder = temp.resolve("migrated");
         var result = EquipmentPresets.read(input).migrateSou(folder);
-        assertEquals(63, result.moved());
+        assertEquals(105, result.moved());
         assertEquals(21, result.cleared());
         for (int set = 0; set <= 20; set++) {
             int base = set == 0 ? BEGIN + 113 * STRIDE + 4 : offset(113, set);
-            data.putInt(base, 30).putInt(base + 36, 34).putInt(base + 48, 132).putInt(base + 4, -1);
+            data.putInt(base, 30).putInt(base + 36, 35).putInt(base + 48, 116).putInt(base + 4, -1);
+            data.putInt(base + 8, 34).putInt(base + 12, 70);
         }
         byte[] output = Files.readAllBytes(result.config());
         try (var z = new InflaterInputStream(new java.io.ByteArrayInputStream(output, 104, output.length - 104))) {

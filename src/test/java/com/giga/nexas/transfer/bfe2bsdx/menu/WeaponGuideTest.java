@@ -60,7 +60,7 @@ class WeaponGuideTest {
                     scripts++;
                     assertFalse(row.getWeaponName().contains("SCRIPT"));
                     assertTrue(row.getWeaponName().contains("派生"));
-                } else if (id == 113 && entry.getKey() >= 114 && entry.getKey() < 132) {
+                } else if (id == 113 && entry.getKey() >= 137 && entry.getKey() < 153) {
                     assertEquals("FEI " + old.getWeaponName(), row.getWeaponName());
                     assertEquals(0, row.getWeaponCategory());
                 } else assertEquals(old.getWeaponName(), row.getWeaponName());

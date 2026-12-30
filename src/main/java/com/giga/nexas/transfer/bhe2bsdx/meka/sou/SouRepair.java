@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * 蒼的动作安装顺序。私有动作追加在宿主尾部，调换顺序会改变动作号和封包内容。
- * 先按普通武装、FEI、FC、初始器分组，再让每项修复读取最终编号。
+ * 先按普通武装、FC、初始器、FEI 分组，再让每项修复读取最终编号。
  */
 enum SouRepair {
     WEAPON_BINDINGS(SouSkillGlitchFixer.INSTANCE::fix),
@@ -35,7 +35,7 @@ enum SouRepair {
     SNOW_MOON_CAPTURE(SouSnowMoonSingleTargetFixer::installTargetCapture),
     LOCK_ON_MISSILE(SouLockOnMissileFixer::fix),
     FEI_ACTIONS(context -> {
-        if (context != null) SouFeiActions.install(context.getReboundMek(), context.getReboundWaz());
+        if (context != null) SouFeiActions.install(context.getReboundWaz());
     });
 
     private final Consumer<FollowupMekaContext> installer;

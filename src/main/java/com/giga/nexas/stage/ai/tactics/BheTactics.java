@@ -146,18 +146,19 @@ final class BheTactics {
     static void sou(HellCpuEvents cpu) {
         // 工坊还可连接旧 127 机体包。无榜单时保留旧战术，按动作名定位，不能沿用换位前的编号。
         boolean ranked = cpu.hasVisibleWeapon("EX_HAMMER");
-        // FEI 菜单的普通武装限额为 114，锁定导弹和火虫退出玩家菜单。
-        boolean fei = cpu.hasVisibleWeapon("SP_BACKSTEP");
+        // FEI 分组版保留锁定导弹。仅在旧版仍有火虫时使用它。
+        boolean flare = cpu.hasVisibleWeapon("E_MUSI");
         cpu.spacing(90, 235);
         cpu.melee(115, "アームストレート", "ビームソード", "アサシンリッパー");
         cpu.advance(85, 320, "スライディングキック", ranked ? "タックル" : "ランサーチャージ");
         cpu.shoot(155, 650, "拡散ショット", "ラインレーザー");
-        cpu.track(280, 1000, fei ? "ホーミングミサイル" : "ロックオンミサイル", "多弾頭ミサイル", "ホーミングレーザー");
+        String guided = cpu.hasVisibleWeapon("L_MISSILE") ? "ロックオンミサイル" : "ホーミングミサイル";
+        cpu.track(280, 1000, guided, "多弾頭ミサイル", "ホーミングレーザー");
         cpu.antiAir(395, "対空スプレッドキャノン");
         cpu.follow(170, "サマーソルトキック", "ショックハンマー");
         cpu.counter(185, "スウェーバックナイフ");
         cpu.intercept(110, 330, "煙玉");
-        cpu.desperation(210, 845, fei ? "カタパルトミサイル" : "フレアシーカー");
+        cpu.desperation(210, 845, flare ? "フレアシーカー" : "カタパルトミサイル");
         cpu.finisher(0, 145, ranked ? "ゴライアスハンマー" : "雷神電光烈閃掌");
         cpu.finisher(190, 700, ranked ? "トライバレル４６" : "朱血染のエッジレギオン");
     }

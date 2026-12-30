@@ -293,7 +293,7 @@ public final class BfeBatchBuilder {
                     SouWeaponRoster.install(mek);
                     Path actions = Files.isRegularFile(source.resolve("Sou.waz")) ? source : tooru;
                     var sou = read(actions, "Sou.waz", Waz.class);
-                    SouFeiActions.install(mek, sou);
+                    SouFeiActions.install(sou);
                     write("Sou.waz", sou);
                 }
                 write(name, mek);
