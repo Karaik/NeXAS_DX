@@ -119,6 +119,9 @@ def script_for_case(exe_path, replay_path, plan):
                     len(equipment) == 14 and equipment[13] == initializer):
                 initializer_arms[actor] = initializer
     initializer_groups = {a: INITIALIZER_VOICES[a][1] for a in initializer_arms if a in INITIALIZER_VOICES}
+    if batch and 113 in initializer_arms:
+        # Sou keeps the two native BHE variants in voice bank 40.
+        initializer_groups[113] = 40
     addresses = dict(ADDRESSES)
     if survival:
         addresses.update(survival_wave=0x6033A0, stage_cpu=0x6604C0, stage_start=0x620A72)

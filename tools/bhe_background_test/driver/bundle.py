@@ -17,6 +17,10 @@ def components(config):
     yield 'core/native.js'
     if config.get('initializer_arms'):
         yield 'preview/initializer.js'
+    if mode == 'replay_batch' and any(
+            r['player_meka'] == 113 and (r['equipment_ids'][13] == 136 or r['equipment_ids'][9:12] == [34, 137, 138])
+            for r in config['rounds']):
+        yield 'observers/sou_fei.js'
     if hell or stages:
         yield 'battle/hell.js'
     if stages:

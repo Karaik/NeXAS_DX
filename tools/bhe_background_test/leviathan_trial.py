@@ -17,7 +17,7 @@ from bhe_background_test.controller import make_batch_plan, make_templates_plan,
 from bhe_background_test.initializer import GAME, SAVE, encode_round, ensure_idle, overlays, read, require
 from bhe_background_test.reports.initializer import journal
 from bhe_background_test.host.responsiveness import limited_io
-from bhe_background_test.specialties import play
+from bhe_background_test.host.training import check_session, play
 
 
 # A+B selects the first FC. No attack, dash, or enemy input precedes it.
@@ -195,20 +195,6 @@ def assess(rows):
     unconfirmed = [r["round"] for r in rows if not r["activated"]]
     return dict(passed=not missing and not unconfirmed and all(checks.values()), missingHits=missing,
                 unconfirmedStarts=unconfirmed, **checks, rounds=rows)
-
-
-def check_session(case):
-    state = read(case / "state.json")
-    bg, budget = state["background"], state.get("resource_budget", {})
-    require(state["status"] == "exited" and state["exit_code"] == 0 and state["background_complete"]
-            and state["manifest_sha256"] == session.file_record(case / "manifest.json")["sha256"]
-            and session.game_copies_reclaimed(case, state) and not state["external_write_count"]
-            and not state["guard_violations"] and state["original_save_check"]["unchanged"]
-            and state["original_base_check"]["unchanged"] and all(state["source_files_check"].values())
-            and bg["foregroundSamples"] > 0 and not bg["ownForegroundSamples"]
-            and bg["plays"] == bg["mutedPlays"] > 0 and budget.get("jobVerified") and not budget["desktopAlarm"],
-            "Unverified training session: " + case.name)
-    return state
 
 
 def report(templates, battle, extended=False):

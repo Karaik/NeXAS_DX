@@ -26,7 +26,7 @@ def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None, *, playe
         raise ValueError('BFE actors require the pair scene and explicit saved equipment')
     plan = {'schema': SCHEMA, 'mode': 'hell_friendlies', 'replay_slot': replay_slot,
             'stage_row': 6, 'stage_rank': 16, 'stage_unlock_id': 157, 'map': 39,
-            'player_meka': player_meka, 'equipment_ids': [-1] * 9 + [111, 0, 2, -1, -1],
+            'player_meka': player_meka, 'equipment_ids': [-1] * 9 + [113, 0, 2, -1, -1],
             'expected_actors': [{'slot': slot, 'team': 1 if slot < 6 else 2, 'meka': meka}
                                 for slot, meka in enumerate((113, 27, 29, 4, 29, 27, 0))],
             'timeout_ms': 900000, 'max_record_frames': 7200,
@@ -36,7 +36,7 @@ def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None, *, playe
         row, rank, map_id, enemies = ((2, 8, 57, (2, 3)) if scenario == 'snow-pair'
                                       else (1, 6, 27, (63,) * 8))
         plan.update(scenario=scenario, stage_row=row, stage_rank=rank, stage_unlock_id=-1, map=map_id,
-                    equipment_ids=[-1] * 9 + [112, 113, 110, -1, -1],
+                    equipment_ids=[-1] * 9 + [114, 115, 112, -1, -1],
                     expected_actors=[{'slot': 0, 'team': 1, 'meka': player_meka}] +
                                     [{'slot': i, 'team': 2, 'meka': meka} for i, meka in enumerate(enemies, 1)])
     if equipment_ids is not None:
@@ -46,7 +46,7 @@ def _hell_contract(replay_slot, scenario='hell554', equipment_ids=None, *, playe
         if equipment[9] < 0:
             raise ValueError('Hell pair input requires an equipped ordinary Dash A weapon')
         plan.update(equipment_ids=equipment, attack_weapon=equipment[9])
-    # Also validate the built-in Sou fixtures. IDs >= 132 now belong to FC or the initializer.
+    # Also validate the built-in Sou fixtures. FC and the initializer now occupy IDs 116..136.
     _template_contract(replay_slot, player_meka, plan['equipment_ids'])
     return plan
 

@@ -17,8 +17,8 @@ HELL_ACTORS = tuple(sorted(BFE_VOICE_GROUPS)) + (113,)
 EQUIPMENT_SLOTS = {
     114: (frozenset(range(63)) | {65}, frozenset(range(66, 87)), 87),
     103: (frozenset(range(17)), frozenset(range(17, 21)), 21),
-    # Sou: 114 regular + 18 FEI use the same twelve A/B/C equipment slots.
-    113: (frozenset(range(132)), frozenset(range(132, 152)), 152),
+    # Sou: 116 ordinary, 20 FC, initializer, then 16 FEI on ordinary A/B/C slots.
+    113: (frozenset(range(116)) | frozenset(range(137, 153)), frozenset(range(116, 136)), 136),
 }
 
 # These actors have FC entries interleaved with normal attacks, followed by

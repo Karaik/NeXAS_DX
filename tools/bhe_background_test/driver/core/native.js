@@ -385,6 +385,7 @@ function bgBatchTick(sys,now) {
     // Ren's suction phase lasts only 42 ticks. Sample both real actors during
     // this FC test so a closing player cannot be mistaken for a pulled victim.
     const watchPull=round.player_meka===122&&round.equipment_ids[12]===12&&counter<=200;
+    if(typeof bgSouFeiSample==='function'&&counter!==bgLastCombatSample) bgSouFeiSample(round,counter);
     if(counter!==bgLastCombatSample&&(watchPull||counter%60===0)) {
       bgLastCombatSample=counter;bgEmit('background_combat_sample',{roundId:round.round_id,...bgCombatSnapshot(true)});
     }

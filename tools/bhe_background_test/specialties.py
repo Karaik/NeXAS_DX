@@ -12,7 +12,8 @@ sys.path.insert(0, str(TOOLS / "bfe_delivery"))
 
 import bhe_runtime_session as session
 from bhe_background_test.controller import make_templates_plan, make_batch_plan, validate_template
-from bhe_background_test.initializer import GAME, SAVE, ensure_idle, overlays, encode_round, require, read
+from bhe_background_test.initializer import GAME, SAVE, overlays, encode_round, require, read
+from bhe_background_test.host.training import play
 from runtime_report import combat
 
 
@@ -50,19 +51,6 @@ def training_inputs(directory, source, plan):
             file.write(encode_round(origins[job["template"]], job["inputs"]))
         paths.append(output)
     return make_batch_plan(paths, collect_all=True, compact_rounds=list(range(1, len(paths) + 1)))
-
-
-def play(case, exe, pacs, seed, plan, batch):
-    ensure_idle()
-    session.prepare_case(base_dir=GAME, exe_path=exe, pac_paths=pacs, case_name=case.name,
-                         save_dir=Path.home() / "Documents" / session.SAVE_SUFFIX,
-                         save_seed_dir=seed, game_batch=batch)
-    session.write_json(case / "background-plan.json", plan)
-    ensure_idle()
-    result = session.launch_case(case, timeout=plan["timeout_ms"] / 1000 + 30, observe_gameplay=True,
-                                 observe_combat=True, background_plan=plan, game_batch=batch)
-    ensure_idle()
-    require(result == 0, "Managed session failed: " + case.name)
 
 
 def main():

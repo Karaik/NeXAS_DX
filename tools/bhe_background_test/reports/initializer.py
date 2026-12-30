@@ -26,11 +26,22 @@ def effect(start, release, events):
     actor, meka = start['actor'], start['meka']
     # Sou keeps the original BHE activation pose. Its burst runs six frames later.
     first = 20 if meka == 113 else 14
+    # Sou slows the game during the burst. At tick +28, the fighter and renderer
+    # can both be on WAZ frame 20. Require an independent same-tick sprite record.
+    def same_frame(work):
+        if meka != 113:
+            return work['tick'] - start['tick'] == work['frame']
+        return work['skill'] == 664 and work['tick'] >= start['tick'] + work['frame'] and any(
+            pose['type'] == 'initializer_sprite' and pose.get('tick') == work['tick']
+            and pose['frame'] == work['frame'] and pose['actor'] == actor and pose['meka'] == meka
+            and pose['arm'] == work['arm'] and pose['group'] == work['group'] and pose['skill'] == work['skill']
+            for pose in events)
+
     matches = [e for e in events if e['type'] == 'initializer_radial_work'
                and e['actor'] == actor == e['owner'] and e['meka'] == meka
                and e['group'] == GROUPS[meka] and e['arm'] == INITIALIZER_ARMS[meka]
                and e['skill'] == release['skill'] and first <= e['frame'] <= first + 2
-               and e['tick'] - start['tick'] == e['frame'] and e['tick'] < release['tick']]
+               and same_frame(e) and e['tick'] < release['tick']]
     for work in matches:
         params = work.get('parameters', [])
         if (work['fields'] != RADIAL or work['counter'] != 2 or len(params) != 11

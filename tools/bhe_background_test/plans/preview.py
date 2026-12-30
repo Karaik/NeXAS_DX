@@ -7,15 +7,14 @@ from bhe_runtime_observer import require_menu_actor
 
 # Pin FEI fields to the actual rebased effects in Sou.waz. They react to further attacks,
 # heat loss or incoming projectiles. An ordinary menu preview supplies none of those inputs.
-FEI_FIELDS = {(113, 126): (5, 405), (113, 127): (5, 406),
-              (113, 130): (5, 419), (113, 131): (4, 281)}
+FEI_FIELDS = {(113, 147): (5, 405), (113, 148): (5, 406), (113, 152): (4, 281)}
 
 # Stable WazaGroup IDs and action indices in the 127-unit pack.
 # Never infer a successful release from an arbitrary projectile count.
 LINGERING = {
     **FEI_FIELDS,
     (105, 16): (5, 330), (107, 4): (3, 135), (108, 12): (5, 485), (108, 17): (5, 496),
-    (111, 5): (3, 133), (112, 5): (2, 273), (113, 100): (3, 107), (113, 101): (3, 143),
+    (111, 5): (3, 133), (112, 5): (2, 273), (113, 102): (3, 107), (113, 103): (3, 143),
 }
 
 

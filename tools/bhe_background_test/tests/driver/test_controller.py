@@ -93,7 +93,7 @@ class PlanTests(unittest.TestCase):
         equipment = [-1] * 9 + [22, -1, -1, 5, 6]
         for slot, actor in ((1, 104), (24, 107), (100, 113)):
             if actor == 113:
-                equipment = [-1] * 9 + [22, -1, -1, 132, 152]
+                equipment = [-1] * 9 + [22, -1, -1, 116, 136]
             with self.subTest(slot=slot, actor=actor):
                 output = self.path.with_name('Replay%03d.dat' % slot)
                 plan = self.requested_template_plan(output, actor, equipment)
@@ -102,13 +102,13 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual((plan['neutral_frames'], plan['enemy_cpu'], plan['mute'], plan['no_activate']),
                                  (30, 0, True, True))
                 self.assertFalse(output.exists())
-        equipment[9] = 152
+        equipment[9] = 136
         self.assertEqual(plan['equipment_ids'][9], 22, 'Plan must not alias the caller equipment list')
         with self.assertRaises(ValueError):
             self.requested_template_plan(self.path.with_name('Replay024.dat'), 113, equipment)
-        equipment[9] = 131
+        equipment[9] = 152
         boundary = self.requested_template_plan(self.path.with_name('Replay024.dat'), 113, equipment)
-        self.assertEqual(boundary['equipment_ids'][9:], [131, -1, -1, 132, 152])
+        self.assertEqual(boundary['equipment_ids'][9:], [152, -1, -1, 116, 136])
         for actor in (104, 113):
             with self.subTest(missing_equipment_actor=actor), self.assertRaises(ValueError):
                 self.requested_template_plan(self.path.with_name('Replay024.dat'), actor, None)
