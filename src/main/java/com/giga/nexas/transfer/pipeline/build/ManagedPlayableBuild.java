@@ -506,10 +506,52 @@ public final class ManagedPlayableBuild implements AutoCloseable {
                 for (String key : List.of("exe_source", "pac_sources", "source_files", "base_dir",
                         "original_save", "save_dir", "seed_source", "app_manifest_source")) collectPaths(manifest.get(key), references);
                 if (references.isEmpty()) throw new IOException("Unknown active/prepared consumer schema: " + consumer);
-                if (references.stream().anyMatch(p -> p.startsWith(directory)))
+                if (references.stream().anyMatch(p -> p.startsWith(directory))
+                        && !cancelledAndReclaimed(consumer, state, manifest))
                     throw new IOException("Prepared/active/cleanup consumer retains build: " + consumer);
             }
         }
+    }
+
+    // PrivateGameBatch._abort_prelaunch closes a stopped, never-started case without
+    // publishing cleanup_pending. The status alone is not proof that its inputs are free.
+    private static boolean cancelledAndReclaimed(Path consumer, ObjectNode state, ObjectNode manifest) throws IOException {
+        if (!"cancelled_before_launch".equals(state.path("status").asText())
+                || state.has("process") || state.has("launcher_pid") || state.has("cleanup_pending")
+                || state.path("finished_at").asText("").isBlank()
+                || !state.path("source_files_deleted").isBoolean() || state.path("source_files_deleted").booleanValue()
+                || !consumer.toString().equals(state.path("case").asText())
+                || !consumer.toString().equals(state.path("owned_directory").asText())
+                || !consumer.toString().equals(manifest.path("case").asText())
+                || manifest.path("schema").asInt() != 1
+                || !sha256(consumer.resolve("manifest.json")).equals(state.path("manifest_sha256").asText())) return false;
+        var cleanup = state.path("input_copy_cleanup");
+        var files = manifest.path("game_files");
+        var removed = cleanup.path("removed");
+        if (!files.isObject() || files.isEmpty() || !removed.isArray() || removed.size() != files.size()
+                || !cleanup.path("errors").isArray() || !cleanup.path("errors").isEmpty()
+                || !cleanup.path("retained_changed_or_unique").isArray()
+                || !cleanup.path("retained_changed_or_unique").isEmpty()) return false;
+        long bytes = 0;
+        var seen = new LinkedHashSet<String>();
+        for (var item : removed) {
+            if (!item.isTextual() || !seen.add(item.textValue())) return false;
+            var size = files.path(item.textValue()).path("size");
+            if (!size.isIntegralNumber() || !size.canConvertToLong() || size.longValue() < 0
+                    || size.longValue() > Long.MAX_VALUE - bytes) return false;
+            bytes += size.longValue();
+        }
+        var total = cleanup.path("removed_bytes");
+        if (!total.isIntegralNumber() || !total.canConvertToLong() || total.longValue() != bytes) return false;
+        var game = consumer.resolve("game");
+        noAliases(game);
+        if (!Files.isDirectory(game, LinkOption.NOFOLLOW_LINKS)) return false;
+        try (var entries = Files.newDirectoryStream(game)) {
+            if (entries.iterator().hasNext()) return false;
+        }
+        var launcher = object(consumer.resolve("launch.lock")).path("launcher_pid");
+        return launcher.isIntegralNumber() && launcher.canConvertToLong() && launcher.longValue() > 0
+                && ProcessHandle.of(launcher.longValue()).filter(ProcessHandle::isAlive).isEmpty();
     }
 
     private static boolean interruptedCopyHasNoPayload(Path consumer) throws IOException {

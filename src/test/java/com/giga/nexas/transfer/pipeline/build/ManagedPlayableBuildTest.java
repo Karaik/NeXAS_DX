@@ -585,6 +585,70 @@ class ManagedPlayableBuildTest {
         assertTrue(Files.exists(old.resolve("sou/game.exe")));
     }
 
+    @Test
+    void fullyReclaimedCancelledCaseNoLongerBlocksTheNextRun() throws Exception {
+        Path old = completed(null, "old");
+        Path cancelled = cancelledConsumer(old);
+        completed(null, "new");
+        assertFalse(Files.exists(old));
+        assertTrue(Files.isRegularFile(cancelled.resolve("manifest.json")));
+        assertTrue(Files.isDirectory(cancelled.resolve("game")));
+    }
+
+    @Test
+    void cancellationWithPayloadStillKeepsTheOldRun() throws Exception {
+        Path old = completed(null, "old");
+        Path cancelled = cancelledConsumer(old);
+        text(cancelled.resolve("game/pending"), "retain");
+        try (var fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/game.exe")));
+        assertEquals("retain", Files.readString(cancelled.resolve("game/pending")));
+    }
+
+    @Test
+    void cancellationWithoutFullRemovalReceiptStillKeepsTheOldRun() throws Exception {
+        Path old = completed(null, "old");
+        var statePath = cancelledConsumer(old).resolve("state.json");
+        var state = (ObjectNode) JSON.readTree(statePath.toFile());
+        ((ObjectNode) state.get("input_copy_cleanup")).put("removed_bytes", 0);
+        Files.writeString(statePath, JSON.writeValueAsString(state));
+        try (var fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/game.exe")));
+    }
+
+    @Test
+    void evenACompletePrelaunchReceiptCannotReleaseAnActiveLauncher() throws Exception {
+        Path old = completed(null, "old");
+        var folder = cancelledConsumer(old);
+        Files.writeString(folder.resolve("launch.lock"), JSON.writeValueAsString(
+                Map.of("launcher_pid", ProcessHandle.current().pid())));
+        try (var fresh = open(null)) {
+            assertThrows(IOException.class, () -> fresh.complete(receipt(fresh.runRoot(), "new")));
+        }
+        assertTrue(Files.exists(old.resolve("sou/game.exe")));
+    }
+
+    private Path cancelledConsumer(Path source) throws Exception {
+        var folder = Files.createDirectories(project.resolve("target/bhe-playable-runtime/prelaunch"));
+        Files.createDirectory(folder.resolve("game"));
+        text(folder.resolve("launch.lock"), "{\"launcher_pid\":2147483647}");
+        var manifest = folder.resolve("manifest.json");
+        text(manifest, JSON.writeValueAsString(Map.of("schema", 1, "case", folder.toString(),
+                "exe_source", source.resolve("sou/game.exe").toString(),
+                "game_files", Map.of("game.exe", Map.of("size", 3)))));
+        text(folder.resolve("state.json"), JSON.writeValueAsString(Map.of(
+                "status", "cancelled_before_launch", "case", folder.toString(),
+                "owned_directory", folder.toString(), "source_files_deleted", false,
+                "finished_at", "2026-12-30T03:57:10Z", "manifest_sha256", ManagedPlayableBuild.sha256(manifest),
+                "input_copy_cleanup", Map.of("removed", List.of("game.exe"), "removed_bytes", 3,
+                        "errors", List.of(), "retained_changed_or_unique", List.of()))));
+        return folder;
+    }
+
     private Path interruptedConsumer(Path source) throws Exception {
         Path folder = Files.createDirectories(project.resolve("target/bhe-playable-runtime/interrupted"));
         Files.createDirectory(folder.resolve("game"));
