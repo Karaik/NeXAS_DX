@@ -51,6 +51,8 @@ python -B tools/bfe_delivery/named.py inspect --build $build
 
 已安装关卡的本地数值更新明确不进行实机测试时，使用 `named.py generate --build $build --guide $guide --evidence $project --no-runtime`。此时项目必须与关卡编译回执的源工程一致，安装回执将写入 `runtime: not-run`，清空本次运行用例，不继承旧包的通过记录。
 
+同一套 Neko 机体和关卡仅调整甲、蒼的动作表，交给玩家自行实测时，可用相同的 `--no-runtime` 参数，传入[本地武装核对清单](../../src/test/resources/bhe-runtime-evidence-nightmare/true-strikes-timed.json)作为 `--evidence`。每次以 `publish.jsonbytes` 写出对应构建号、前一版构建号、程序与合成 05 的 SHA-256 及实际变动的动作表散列。成员集合、关卡和 AI 必须相同，动作表只允许 `kou.waz`、`sou.waz`。清单与文件不符会拒绝安装。实机交付仍用 `--case`。
+
 ### BHE 地图读取
 
 [BheArenaAssets](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/campaign/BheArenaAssets.java) 处理 137 条导入地图记录。按当前 SeGroup 实际宽度给原有 55 段补空槽至 82，保留原始精灵、音效和声组数据。选择器提供 114 张 BHE 地图，包含 506 和 507 两张地狱之门。506 的四处安防装置使用 DX 内已有的对应物件。地图文件中的外部路径需重绑到实际挂载的资源名。

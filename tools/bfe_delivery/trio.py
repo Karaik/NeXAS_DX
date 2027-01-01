@@ -219,7 +219,7 @@ def arguments(description, *, allow_local_hell=False):
     if allow_local_hell:
         choice = child.add_mutually_exclusive_group(required=True)
         choice.add_argument("--case", action="append", dest="cases")
-        choice.add_argument("--no-runtime", action="store_true", help="Local Hell delivery only. Supply the stage project as --evidence.")
+        choice.add_argument("--no-runtime", action="store_true", help="Local stage or Kou/Sou weapon refresh. Supply the exact project or weapon review as --evidence.")
     else:
         child.add_argument("--case", required=True, action="append", dest="cases")
     verify = commands.add_parser("verify").add_mutually_exclusive_group(required=True)

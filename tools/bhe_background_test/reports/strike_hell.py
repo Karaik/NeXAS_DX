@@ -1,19 +1,20 @@
 """Verify multiple real targets or one uninterrupted airborne chain in a bounded Hell trial."""
 from bhe_background_test.plans.true_strikes import AIR_GEAR
-from bhe_background_test.reports.true_strikes import in_front
+from bhe_background_test.reports.true_strikes import COUNTERS, in_front
 
 
 def check(actor, mode, samples, contacts):
     shoulder, straight, _ = AIR_GEAR[actor]
     impacts = [e for e in contacts if e["role"] == "attack" and e["player"]["meka"] == actor]
-    powered = [e for e in impacts if e["player"]["weapon"] == shoulder and e["mark"] == -0x4e59]
-    correction = -40 if actor == 0 else -30
+    powered = [e for e in impacts if e["player"]["weapon"] == shoulder and e["player"]["phase"] in COUNTERS
+               and e["mark"] == COUNTERS[e["player"]["phase"]][0]]
+    base = -20 if actor == 0 else -15
     # Later victims can enter the same shoulder after a long hitstop.
     # Split by actual move transitions, not elapsed wall time.
     groups = []
     for hit in powered:
         previous = groups[-1][-1] if groups else None
-        if not previous or any((e["player"]["weapon"], e["player"]["phase"]) != (shoulder, 2)
+        if not previous or any((e["player"]["weapon"], e["player"]["phase"]) != (shoulder, hit["player"]["phase"])
                                for e in samples if previous["counter"] < e["counter"] < hit["counter"]):
             groups.append([])
         groups[-1].append(hit)
@@ -21,9 +22,10 @@ def check(actor, mode, samples, contacts):
     def geometry(hit):
         source, victim = hit["player"], hit["before"]
         distance = sum((source[k]-victim[k])**2 for k in ("x", "y", "z"))
-        return (distance <= 240**2 and in_front(hit) and not sum(hit["after"]["armor"])
+        _, multiplier, radius = COUNTERS[source["phase"]]
+        return (distance <= radius**2 and in_front(hit) and not sum(hit["after"]["armor"])
                 and hit["after"]["control"] > 0
-                and hit["mid"] == hit["start"] == correction and victim["hp"] > hit["after"]["hp"])
+                and hit["mid"] == hit["start"] == base * multiplier and victim["hp"] > hit["after"]["hp"])
 
     def pause(hit):
         start = hit["counter"]
@@ -40,7 +42,8 @@ def check(actor, mode, samples, contacts):
                 continue
             p = e["player"]
             pair = next((v for v in e["victims"] if v["actor"] == victim), None)
-            if (not pair or p["weapon"] != shoulder or p["phase"] != 2 or abs(p["z"]-height) > 1
+            if (not pair or p["weapon"] != shoulder or p["phase"] != hit["player"]["phase"]
+                    or abs(p["z"]-height) > 1
                     or pair["control"] <= 0 or abs(pair["z"]-p["z"]) > 1 or e["counter"] != start+count+1):
                 break
             count += 1

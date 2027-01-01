@@ -212,6 +212,22 @@ def inspect(build):
     return previous, src, dict(sorted(members.items()))
 
 
+def local_weapon_review(build, evidence, previous, files, members):
+    """Only allow a local action retune on an existing matched roster. No inherited playtest."""
+    old = previous["eightUpdate"]["members"]
+    require(build.parent.parent == BUILDS and load(build)["packageKind"] == "neko"
+            and members.keys() == old.keys(), "Local weapon review requires the same Neko roster")
+    changed = {key: value for key, value in members.items() if old[key] != value}
+    require(changed and changed.keys() <= {"kou.waz", "sou.waz"},
+            "Local weapon review accepts only Kou and Sou action changes")
+    expected = dict(runtime="not-run", sourceBuild=build.parent.name, previousBuild=previous["sourceBuild"],
+                    files={name: files[name]["sha256"] for name in (EXE, PATCH)}, actions=changed)
+    require(load(evidence) == expected and record(evidence) == info(jsonbytes(expected)),
+            "Review must identify the exact program, package and action tables")
+    return dict(runtime="not-run", scope="local-weapons", evidence=rel(evidence),
+                sha256=record(evidence)["sha256"], cases={}, review=expected)
+
+
 def prepare(build, guide, evidence, cases, *, no_runtime=False):
     build, guide, evidence = bounded(build), bounded(guide), bounded(evidence)
     require(guide.suffix.lower() == ".md" and evidence.suffix.lower() == ".json"
@@ -221,13 +237,18 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
     files = {RENAMES.get(k, k): v for k, v in previous["gameFiles"].items() if k != trio.PATCH}
     files[EXE], files[CONFIG], files[PATCH] = record(src["exe"]), record(src["config"]), record(src["pac"])
     if no_runtime:
-        require(not cases and build.parent.parent == HELL and "hellUpdate" in src and "hellUpdate" in previous,
-                "No-runtime delivery is limited to local Hell stage refreshes")
-        require(record(evidence)["sha256"] == src["hellUpdate"]["projectSha256"],
-                "Provide the exact source project as --evidence when skipping runtime")
+        require(not cases and "hellUpdate" in src and "hellUpdate" in previous, "Expected a local refresh")
+        if build.parent.parent == HELL:
+            require(record(evidence)["sha256"] == src["hellUpdate"]["projectSha256"],
+                    "Provide the exact source project as --evidence when skipping runtime")
+            acceptance = dict(runtime="not-run", project=rel(evidence), sha256=record(evidence)["sha256"], cases={})
+        else:
+            require(src["hellUpdate"] == previous["hellUpdate"], "Local weapon review cannot replace stages or AI")
+            acceptance = local_weapon_review(build, evidence, previous, files, members)
         primary, facts = None, {}
     else:
         primary, facts = base.cases_for(cases, files)
+        acceptance = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
     manual = base.render_guide(guide, evidence)
     target = Path(os.path.relpath(evidence, base.RELEASE)).as_posix()
     link = textbytes(f"[相馬透验收记录](<{target}>)\n")
@@ -235,6 +256,8 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
         title = "新增机体验收记录" if load(build).get("packageKind") == "neko" else "八机验收记录"
         if build.parent.parent == HELL:
             title = "关卡工程（本版未实测）" if no_runtime else "地狱关卡验收记录"
+        elif no_runtime:
+            title = "武装文件核对（本版未实测）"
         elif build.parent.parent == INIT / "runs":
             title = "局部更新验收记录" if build.parent.name.startswith("run_local_") else "初始器验收记录"
         manual = manual[:-len(link)] + textbytes(f"[{title}](<{target}>)\n")
@@ -249,11 +272,7 @@ def prepare(build, guide, evidence, cases, *, no_runtime=False):
     release["eightUpdate"] = dict(file=PATCH, members=members,
                                   receipt=rel(build), receiptSha256=record(build)["sha256"],
                                   previousInstallationBuild=previous["sourceBuild"])
-    if no_runtime:
-        release["eightAcceptance"] = dict(runtime="not-run", project=rel(evidence),
-                                           sha256=record(evidence)["sha256"], cases={})
-    else:
-        release["eightAcceptance"] = dict(evidence=rel(evidence), sha256=record(evidence)["sha256"], cases=facts)
+    release["eightAcceptance"] = acceptance
     if "hellUpdate" in src:
         release["hellUpdate"] = src["hellUpdate"]
     legacy = refresh and "alternate" in previous["eightUpdate"]
@@ -334,16 +353,33 @@ def check_legacy(data, files):
     check_system(root / LIVE, root / PATCH)
 
 
+def local_receipt(data):
+    acceptance = data["eightAcceptance"]
+    if (acceptance.get("runtime") != "not-run" or "hellUpdate" not in data or acceptance["cases"]
+            or data["testedCase"] is not None or data["gameplayTestedCase"] is not None or data["gameplayTestedCases"]):
+        return False
+    if data["sourceBuild"].startswith("run_hell_"):
+        return acceptance["sha256"] == data["hellUpdate"]["projectSha256"]
+    if acceptance.get("scope") != "local-weapons":
+        return False
+    review = acceptance["review"]
+    update = data["eightUpdate"]
+    actions = review["actions"]
+    return (review["runtime"] == "not-run" and review["sourceBuild"] == data["sourceBuild"]
+            and review["previousBuild"] == update["previousInstallationBuild"]
+            and review["files"] == {name: data["gameFiles"][name]["sha256"] for name in (EXE, PATCH)}
+            and bool(actions) and actions.keys() <= {"kou.waz", "sou.waz"}
+            and actions.items() <= update["members"].items()
+            and info(jsonbytes(review))["sha256"] == acceptance["sha256"])
+
+
 def check_installed(expected=None, *, allow_legacy=False):
     root = base.RELEASE
     data = load(root / BUILD)
     if expected is not None:
         require(data == expected, "Unexpected installation receipt")
     acceptance = data["eightAcceptance"]
-    local = (acceptance.get("runtime") == "not-run" and "hellUpdate" in data
-             and data["sourceBuild"].startswith("run_hell_") and not acceptance["cases"]
-             and data["testedCase"] is None and data["gameplayTestedCase"] is None
-             and not data["gameplayTestedCases"] and acceptance["sha256"] == data["hellUpdate"]["projectSha256"])
+    local = local_receipt(data)
     require(data["entry"] == "game/" + EXE and data["playerManual"] == MANUAL
             and "eightUpdate" in data and (local or acceptance["cases"]), "Expected an eight-player installation receipt")
     files, update = data["gameFiles"].copy(), data["eightUpdate"]

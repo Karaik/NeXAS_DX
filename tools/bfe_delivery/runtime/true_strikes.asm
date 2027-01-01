@@ -1,4 +1,4 @@
-; CEventHit::Read (63F630) puts the armor multiplier at +28h. Two
+; CEventHit::Read (63F630) puts the armor multiplier at +28h. Three
 ; reserved values are emitted only by TrueStrikes. Do not turn a normal
 ; hit into a throw: that also forces the victim's grab state, animation
 ; and ownership, and prohibits a second target.
@@ -12,6 +12,8 @@ true_break:
     cmp dword ptr [edx + 0x28], -0x4e58
     je break_armor
     cmp dword ptr [edx + 0x28], -0x4e59
+    je break_armor
+    cmp dword ptr [edx + 0x28], -0x4e5a
     je break_armor
     jmp 0x622fe9
 break_armor:
@@ -31,7 +33,10 @@ break_armor:
 true_gather:
     mov edx, [esp + 0x18]
     cmp dword ptr [edx + 0x28], -0x4e59
+    je gather_victim
+    cmp dword ptr [edx + 0x28], -0x4e5a
     jne gather_done
+gather_victim:
     mov edx, [esp + 0x1ec]
     mov edx, [edx]
     cmp edx, esi
@@ -51,7 +56,7 @@ gather_done:
     jmp 0x623886
 
 ; EBX = attacking pilot, EDX:ECX = point 48 world units ahead.
-; Used on contact and during the short follow-up opportunity.
+; Both radii pull to the same point so the same straight punch can connect.
 strike_anchor:
     mov eax, [ebx + 0x16b4]
     shl eax, 6
@@ -74,13 +79,22 @@ strike_anchor:
 true_sphere:
     mov eax, [ecx + 4]
     cmp dword ptr [eax + 0x28], -0x4e59
-    je test_radius
+    je windup_radius
+    cmp dword ptr [eax + 0x28], -0x4e5a
+    jne native_geometry
+    push ebx
+    mov ebx, 720
+    jmp test_radius
+native_geometry:
     jmp 0x64b000
+windup_radius:
+    push ebx
+    mov ebx, 240
 test_radius:
     push esi
     push edi
-    mov esi, [esp + 12]
-    mov edi, [esp + 16]
+    mov esi, [esp + 16]
+    mov edi, [esp + 20]
     mov esi, [esi]
     mov edi, [edi]
     cmp esi, edi
@@ -91,18 +105,21 @@ test_radius:
 sphere_axis:
     mov eax, [esi + edx]
     sub eax, [edi + edx]
-    cmp eax, -240
-    jl sphere_miss
-    cmp eax, 240
-    jg sphere_miss
+    test eax, eax
+    jns axis_magnitude
+    neg eax
+axis_magnitude:
+    cmp eax, ebx
+    ja sphere_miss
     imul eax, eax
     add ecx, eax
     add edx, 4
     cmp edx, 0xac
     jb sphere_axis
-    cmp ecx, 57600
+    imul ebx, ebx
+    cmp ecx, ebx
     ja sphere_miss
-    mov edx, [esp + 20]
+    mov edx, [esp + 24]
     test edx, edx
     jz sphere_hit
     mov eax, [edi + 0xa0]
@@ -123,13 +140,14 @@ sphere_miss:
 sphere_return:
     pop edi
     pop esi
+    pop ebx
     ret 12
 
 ; 614B80 applies a single tick of displacement. G remains native. Clear
 ; the vertical speed without stopping the clock, inputs or cancel flags.
 ; Only a living target still in hitstun can be kept in front. Stop on
 ; cancel or a new move. No new lifetime state or persistent actor pointer.
-; Phase 1 is reached only by a real counter. Keep the airborne attacker
+; Both counter pairs use the same timing. Keep the airborne attacker
 ; up through the counter animation. A whiff cannot suspend a bystander.
 true_air:
     cmp dword ptr [edi + 0x158c], 0
@@ -138,8 +156,14 @@ true_air:
     mov esi, [0x86cf88]
     test esi, esi
     jz air_done
-    mov eax, [esi + 0x15c4]
-    dec eax
+    ; Normalize timed phases 4/5 to windup phases 1/2. Phase 3 is the
+    ; unpowered auto-strike and must never hold the player or any target.
+    mov edx, [esi + 0x15c4]
+    cmp edx, 4
+    jb air_phase
+    sub edx, 3
+air_phase:
+    lea eax, [edx - 1]
     cmp eax, 1
     ja air_done
     cmp dword ptr [esi + 0x1480], 43
@@ -162,7 +186,7 @@ air_confirm:
     mov eax, [esi + 0xa8]
     cmp eax, [esi + 0x1768]
     jle air_done
-    cmp dword ptr [esi + 0x15c4], 1
+    cmp edx, 1
     je air_hold
     cmp dword ptr [esi + 0x1480], 23
     jb air_hold
@@ -173,7 +197,7 @@ air_confirm:
     jle air_done
     jmp air_hold
 air_target:
-    cmp dword ptr [esi + 0x15c4], 2
+    cmp edx, 2
     jne air_done
     cmp dword ptr [edi + 0x161c], 0
     jle air_done

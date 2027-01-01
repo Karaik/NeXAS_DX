@@ -55,6 +55,12 @@ class TrueStrikesPlanTest(unittest.TestCase):
         event = dict(counter=51, player=attacker, role='attack', before=dict(victim, z=140, hp=1100),
                      after=victim, mark=-0x4e59, start=-30, mid=-30)
         self.assertTrue(in_front(event))
+        at_limit = dict(event, before=dict(victim, x=1020, hp=1100))
+        timed = dict(at_limit, player=dict(attacker, phase=5), mark=-0x4e5a, start=-45, mid=-45)
+        for hit, expected in ((at_limit, 0), (timed, 1),
+                              (dict(timed, before=dict(timed["before"], z=81)), 0),
+                              (dict(timed, mid=-30), 0), (dict(timed, mark=-0x4e59), 0)):
+            self.assertEqual(check(113, 'air', [], [hit])['verified'], expected)
         self.assertFalse(in_front(dict(event, after=dict(victim, x=252))))
         samples = [dict(counter=i, player=dict(attacker, frame=i-37), victims=[victim]) for i in range(52, 62)]
         self.assertFalse(check(113, 'ground', samples, [event, event])['passed'])

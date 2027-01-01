@@ -54,6 +54,31 @@ class NamedDeliveryTest(unittest.TestCase):
         trio.rollback(self.layout.trio_candidate)
         self.assertEqual(self.layout.tooru, self.layout.inventory())
 
+    def test_local_weapon_review_is_bound_to_the_delta_and_cannot_reuse_old_playtests(self):
+        run = self.layout.run
+        build = self.layout.build
+        proof = self.layout.proof
+        build.write_bytes(base.jsonbytes(dict(packageKind="neko")))
+        old = {"kou.waz": "A", "sou.waz": "B", "other.waz": "C"}
+        previous = dict(sourceBuild="old", eightUpdate=dict(members=old))
+        files = {base.EXE: dict(sha256="exe"), named.PATCH: dict(sha256="pac")}
+        members = {**old, "kou.waz": "D", "sou.waz": "E"}
+        summary = dict(runtime="not-run", sourceBuild=run.name, previousBuild="old",
+                       files={base.EXE: "exe", named.PATCH: "pac"}, actions={"kou.waz": "D", "sou.waz": "E"})
+        proof.write_bytes(base.jsonbytes(summary))
+        review = named.local_weapon_review(build, proof, previous, files, members)
+        record = dict(sourceBuild=run.name, gameFiles=files, hellUpdate={}, testedCase=None,
+                      gameplayTestedCase=None, gameplayTestedCases=[], eightAcceptance=review,
+                      eightUpdate=dict(previousInstallationBuild="old", members=members))
+        self.assertTrue(named.local_receipt(record))
+        self.assertFalse(named.local_receipt(dict(record, gameplayTestedCases=["previous"])))
+        self.assertFalse(named.local_receipt(dict(record, sourceBuild="another")))
+        self.assertFalse(named.local_receipt(dict(record, gameFiles={**files, base.EXE: dict(sha256="old")})))
+        for invalid in [old, {**members, "other.waz": "X"}, {**members, "additional": "unexpected"},
+                        {"kou.waz": "D", "sou.waz": "E"}, {**members, "kou.waz": "mismatch"}]:
+            with self.assertRaises(ValueError):
+                named.local_weapon_review(build, proof, previous, files, invalid)
+
     def test_refuse_merged_voice_group_and_missing_reserve_sound(self):
         for name, value in (("BatVoice.grp", voice_table(reserve=False)), ("Tooru0111.ogg", None)):
             members = dict(self.layout.members)

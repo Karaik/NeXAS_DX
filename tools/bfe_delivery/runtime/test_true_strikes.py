@@ -13,9 +13,9 @@ BREAK, PULL, SPHERE, AIR = struct.unpack_from("<4I", CODE, 20 * 4)
 @unittest.skipUnless(uc, "Unicorn 2.x required")
 class TrueStrikesTest(PlayerTables):
     def test_only_tagged_damage_removes_all_three_layers(self):
-        for tag in (0, 100, 300, 1000, -999, -0x4e57, -0x4e58, -0x4e59, -0x4e5a):
+        for tag in (0, 100, 300, 1000, -999, -0x4e57, -0x4e58, -0x4e59, -0x4e5a, -0x4e5b):
             for hp in (0, 1, 150, 275):
-                tagged = tag in (-0x4e58, -0x4e59)
+                tagged = tag in (-0x4e58, -0x4e59, -0x4e5a)
                 self.write(SP + 0x10, hp)
                 self.write(SP + 0x18, GEAR)
                 self.write(GEAR + 40, tag)
@@ -39,21 +39,25 @@ class TrueStrikesTest(PlayerTables):
         self.write(GEAR+40, -0x4e58)
         self.call(SPHERE, 0x64b000, ECX=SCENE)
         self.assertEqual(self.reg("ESP"), SP)
-        self.write(GEAR+40, -0x4e59)
-        offsets = (-241, -240, -192, -144, 0, 144, 192, 240, 241)
-        for dx in offsets:
-            for dy in offsets:
-                for dz in offsets:
-                    pos = (1000+dx, 800+dy, 350+dz)
-                    self.write(MEK+0xa0, *pos)
-                    self.write(SCENE+40, 0, 0, 0)
-                    self.call(SPHERE, ECX=SCENE, ESI=7, EDI=8)
-                    hit = dx*dx + dy*dy + dz*dz <= 240**2
-                    self.assertEqual(self.reg("EAX"), hit, (dx, dy, dz))
-                    self.assertEqual((self.reg("ESI"), self.reg("EDI"), self.reg("ESP")), (7, 8, SP+16))
-                    effect = (pos[0]*1024, pos[1]*1024, (pos[2]+16)*1024)
-                    self.assertEqual(struct.unpack("<3I", self.m.mem_read(SCENE+40, 12)),
-                                     effect if hit else (0, 0, 0))
+        for tag, radius in ((-0x4e59, 240), (-0x4e5a, 720)):
+            self.write(GEAR+40, tag)
+            # Include the 3/4/5 diagonal exactly on the sphere and both sides of each cap.
+            offsets = [0, *(sign*d for d in (radius*3//5, radius*4//5, radius, radius+1)
+                            for sign in (-1, 1))]
+            for dx in offsets:
+                for dy in offsets:
+                    for dz in offsets:
+                        pos = (1000+dx, 800+dy, 350+dz)
+                        self.write(MEK+0xa0, *pos)
+                        self.write(SCENE+40, 0, 0, 0)
+                        self.call(SPHERE, ECX=SCENE, ESI=7, EDI=8, EBX=9)
+                        hit = dx*dx + dy*dy + dz*dz <= radius**2
+                        self.assertEqual(self.reg("EAX"), hit, (tag, dx, dy, dz))
+                        self.assertEqual((self.reg("ESI"), self.reg("EDI"), self.reg("EBX"), self.reg("ESP")),
+                                         (7, 8, 9, SP+16))
+                        effect = tuple(v & 0xffffffff for v in (pos[0]*1024, pos[1]*1024, (pos[2]+16)*1024))
+                        self.assertEqual(struct.unpack("<3I", self.m.mem_read(SCENE+40, 12)),
+                                         effect if hit else (0, 0, 0))
 
     @unittest.skipUnless(STOCK.is_file(), "Local DiveX 1.08 required")
     def test_air_window_uses_native_victim_history_and_releases_without_persisting_gravity(self):
@@ -97,12 +101,17 @@ class TrueStrikesTest(PlayerTables):
             for actor in (PLAYER, MEK):
                 self.assertTrue(held(actor, group, weapon))
                 self.assertTrue(held(actor, group, weapon, clock=42))
+                self.assertTrue(held(actor, group, weapon, phase=5, clock=42))
+                self.assertFalse(held(actor, group, weapon, phase=5, clock=43))
+                self.assertFalse(held(actor, group, weapon, phase=6))
                 for change in (dict(clock=43), dict(hits=0), dict(height=0), dict(phase=3), dict(phase=0)):
                     self.assertFalse(held(actor, group, weapon, **change))
                 self.assertFalse(held(actor, group, weapon+1))
             # Keep the countering pilot aloft during its actual windup.
             # An unstruck bystander still drops, as does a whiff after frame 22.
             self.assertTrue(held(PLAYER, group, weapon, phase=1, clock=5, hits=0))
+            self.assertTrue(held(PLAYER, group, weapon, phase=4, clock=5, hits=0))
+            self.assertFalse(held(MEK, group, weapon, phase=4, clock=5))
             self.assertTrue(held(PLAYER, group, weapon, phase=2, clock=22, hits=0))
             self.assertFalse(held(MEK, group, weapon, phase=1, clock=5))
             self.assertFalse(held(MEK, group, weapon, phase=2, clock=22, hits=0))
@@ -139,7 +148,7 @@ class TrueStrikesTest(PlayerTables):
             self.write(0x8b9a68 + 4*angle, dx)
             self.write(0x879a68 + 4*angle, dy)
             self.write(PLAYER + 0x16b4, degrees * 1024)
-            for tag in (-0x4e58, 300, -0x4e59):
+            for tag in (-0x4e58, 300, -0x4e59, -0x4e5a):
                 self.write(GEAR+40, tag)
                 for n in range(4):
                     victim = MEK + n*8192
@@ -152,8 +161,8 @@ class TrueStrikesTest(PlayerTables):
                     self.assertEqual((self.reg("ECX"), self.reg("EDX"), self.reg("EBP")), (1, 4444, 777))
                     target = (600 + (dx*48 >> 10), 500 + (dy*48 >> 10), max(60, 30*n))
                     actual = struct.unpack("<3I", self.m.mem_read(victim + 0xa0, 12))
-                    self.assertEqual(actual, target if tag == -0x4e59 else previous)
-                    if tag == -0x4e59:
+                    self.assertEqual(actual, target if tag in (-0x4e59, -0x4e5a) else previous)
+                    if tag in (-0x4e59, -0x4e5a):
                         self.assertEqual(struct.unpack("<3I", self.m.mem_read(victim + 0x166c, 12)),
                                          tuple(k*1024 for k in target))
                 self.assertEqual(self.read(PLAYER + 0xa0), 600)

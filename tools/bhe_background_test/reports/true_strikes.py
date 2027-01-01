@@ -9,6 +9,11 @@ from bhe_background_test.plans.true_strikes import GEAR, air_trials, paths, read
 from bhe_background_test.reports.initializer import journal
 
 
+# Phase -> (native hit marker, combo multiplier, world-space hit/pull radius).
+# Both counters finish at the same point ahead of the player.
+COUNTERS = {2: (-0x4e59, 2, 240), 5: (-0x4e5a, 3, 720)}
+
+
 def in_front(contact):
     actor, victim = contact["player"], contact["after"]
     angle = math.radians(actor["direction"] / 1024.0)
@@ -54,7 +59,7 @@ def check_actor(actor, rows):
     base = -20 if actor == 0 else -15
     stationary = [r for r in rows if r["cpu"] == 0]
     checks["ordinary"] = all(r["moves"] == [r["weapon"]] and r["recovered"] and r["tail"] == 0 for r in stationary)
-    checks["normalBranch"] = all(3 in r["phases"] and 2 not in r["phases"] for r in stationary
+    checks["normalBranch"] = all(3 in r["phases"] and not COUNTERS.keys() & set(r["phases"]) for r in stationary
                                  if r["kind"] == "ordinary")
     checks["shoulderArmor"] = all(r["armor"] == [1600] for r in stationary if r["kind"] == "ordinary")
     checks["extra200"] = all(r["armor"] == [200] for r in stationary if r["kind"] == "kick")
@@ -65,13 +70,18 @@ def check_actor(actor, rows):
                                      and all(h["left"] == 0 and h["mark"] == -0x4e58 for h in hits))
         if kind == "ordinary":
             checks["baseCorrection"] = bool(hits and all(h["start"] == h["mid"] == base for h in hits))
-    powered = [r for r in rows if r["kind"] == "counter" and 2 in r["phases"] and r["received"]]
-    checks["windup"] = any(r["hits"] and min(r["received"]) < 11 for r in powered)
-    checks["counterWindow"] = any(r["hits"] and 11 <= min(r["received"]) <= 28 for r in powered)
-    hits = [h for r in powered for h in r["hits"]]
-    checks["groupContact"] = bool(hits and all(h["front"] and h["hitstun"] > 0 and h["left"] == 0 and h["range"] == -1 and
-                                               h["mark"] == -0x4e59 and h["mid"] == h["start"] == 2*base
-                                               for h in hits))
+    # Training recordings use Kou level 3 and Sou's single level, both with guard frames 11..28.
+    counters = [r for r in rows if r["kind"] == "counter" and r["received"] and r["hits"]]
+    for name, first, last, phase in (("windup", 0, 10, 2), ("counterWindow", 11, 28, 5)):
+        tag, multiplier, _ = COUNTERS[phase]
+        cases = [r for r in counters if first <= min(r["received"]) <= last]
+        checks[name] = bool(cases) and all(phase in r["phases"] and all(
+            h["phase"] == phase and h["mark"] == tag and h["mid"] == h["start"] == multiplier * base
+            for h in r["hits"]) for r in cases)
+    hits = [h for r in counters for h in r["hits"]]
+    checks["groupContact"] = bool(hits) and all(
+        h["front"] and h["hitstun"] > 0 and h["left"] == 0 and h["range"] == -1
+        and h["phase"] in COUNTERS for h in hits)
     return checks
 
 

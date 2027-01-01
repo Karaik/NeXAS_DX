@@ -1,0 +1,13 @@
+{
+  "runtime": "not-run",
+  "sourceBuild": "run_20261230_202234_437_beff29b3",
+  "previousBuild": "run_20261230_171055_254_9b10ec06",
+  "files": {
+    "BaldrSky.exe": "7161b220205d430a681a4a26a86a4e8a5cb787a22969516d538660dffc142e65",
+    "05ModBfe.pac": "c80956d551652a7a3cf09ca939aa1803dac66eeea1e4684d182e841464546b7f"
+  },
+  "actions": {
+    "kou.waz": "7634dce771906d1836be3054d7ad2da544fe34486d6c4fbd0bb16252ce05aa20",
+    "sou.waz": "cdae87cbb79deedb415114b7bb4e3b2c2de6a530f58538c3ae0cbc4f9e13fa4e"
+  }
+}

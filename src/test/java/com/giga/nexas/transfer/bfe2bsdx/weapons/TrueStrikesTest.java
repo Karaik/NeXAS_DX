@@ -114,7 +114,7 @@ class TrueStrikesTest {
                 assertTrue(Arrays.deepEquals(before.getVoiceGroups().toArray(), after.getVoiceGroups().toArray()));
                 assertTrue(Arrays.deepEquals(before.getSeGroups().toArray(), after.getSeGroups().toArray()));
                 var action = skills.get(next.getWazSequence() + level);
-                for (int phase = 0; phase < 4; phase++) {
+                for (int phase = 0; phase < (i == 0 ? 6 : 4); phase++) {
                     var armor = events(action, phase, 36);
                     assertEquals(1, armor.size());
                     assertEquals(0, armor.get(0).getStartFrame());
@@ -136,23 +136,47 @@ class TrueStrikesTest {
 
     private static void verifyShoulder(Waz.Skill skill, boolean kou, int level) {
         int last = kou ? List.of(34, 30, 28).get(level) : 28;
+        int first = kou ? List.of(17, 13, 11).get(level) : 11;
         var routes = events(skill, 0, 71);
-        var guard = (CEventChange) routes.get(0);
-        var fallback = (CEventChange) routes.get(1);
-        assertEquals(0, guard.getStartFrame());
-        assertEquals(last, guard.getEndFrame());
-        assertEquals(List.of(2, 6, 6), guard.getBsdxInfoCollectionList1().get(0).getTypeList());
-        assertEquals(List.of(1), guard.getBsdxInfoCollectionList2().get(0).getParamList());
-        assertEquals(last + 1, fallback.getStartFrame());
-        assertEquals(List.of(0), fallback.getBsdxInfoCollectionList1().get(0).getTypeList());
-        assertEquals(List.of(3), fallback.getBsdxInfoCollectionList2().get(0).getParamList());
-        var strong = (CEventHit) events(skill, 2, 41).get(0);
+        assertEquals(3, routes.size());
+        assertEquals(6, skill.getPhaseQuantity());
+        assertEquals(List.of(0, 1, 2, 3, 4, 5), skill.getSkillSuffixList().stream()
+                .map(Waz.Skill.SkillSuffix::getInt1).toList());
+        // The last windup frame and first stock guard frame must never share a branch.
+        verifyRoute(routes.get(0), 0, first - 1, 1);
+        verifyRoute(routes.get(1), first, last, 4);
+        verifyRoute(routes.get(2), last + 1, last + 1, 3);
+        for (int pause : List.of(1, 4)) {
+            var next = (CEventChange) events(skill, pause, 71).get(0);
+            assertEquals(14, next.getStartFrame());
+            assertEquals(List.of(0, 0), next.getBsdxInfoCollectionList2().get(0).getTypeList());
+        }
         var plain = (CEventHit) events(skill, 3, 41).get(0);
-        assertEquals(StrikeActions.GATHER, strong.getInt11());
         assertEquals(StrikeActions.BREAK, plain.getInt11());
         assertEquals(kou ? -20 : -15, plain.getStartComboCorrection());
-        assertEquals(plain.getStartComboCorrection() * 2, strong.getStartComboCorrection());
-        assertEquals(plain.getMidComboCorrection() * 2, strong.getMidComboCorrection());
+        assertEquals(plain.getStartComboCorrection(), plain.getMidComboCorrection());
+        assertTrue(events(skill, 3, 43).isEmpty());
+        verifyCounter(skill, plain, 2, StrikeActions.GATHER, 2);
+        verifyCounter(skill, plain, 5, StrikeActions.TIMED_GATHER, 3);
+    }
+
+    private static void verifyRoute(SkillInfoObject event, int start, int end, int target) {
+        var route = (CEventChange) event;
+        assertEquals(start, route.getStartFrame());
+        assertEquals(end, route.getEndFrame());
+        assertEquals(target == 3 ? List.of(0) : List.of(2, 6, 6),
+                route.getBsdxInfoCollectionList1().get(0).getTypeList());
+        assertEquals(List.of(target), route.getBsdxInfoCollectionList2().get(0).getParamList());
+    }
+
+    private static void verifyCounter(Waz.Skill skill, CEventHit plain, int phase, int tag, int multiplier) {
+        var strong = (CEventHit) events(skill, phase, 41).get(0);
+        assertEquals(tag, strong.getInt11());
+        assertEquals(plain.getStartFrame(), strong.getStartFrame());
+        assertEquals(plain.getEndFrame(), strong.getEndFrame());
+        assertEquals(plain.getMinDamage(), strong.getMinDamage());
+        assertEquals(plain.getStartComboCorrection() * multiplier, strong.getStartComboCorrection());
+        assertEquals(plain.getMidComboCorrection() * multiplier, strong.getMidComboCorrection());
         var reactions = strong.getCeventHitUnitList().stream().map(entry -> entry.getData())
                 .filter(CEventNokezori.class::isInstance).map(CEventNokezori.class::cast).toList();
         assertEquals(4, reactions.size());
@@ -162,8 +186,7 @@ class TrueStrikesTest {
             assertEquals(0, reaction.getInt8());
             assertEquals(0, reaction.getInt10());
         }
-        assertTrue(events(skill, 2, 43).isEmpty());
-        assertTrue(events(skill, 3, 43).isEmpty());
+        assertTrue(events(skill, phase, 43).isEmpty());
     }
 
     private static void verifyKick(Waz.Skill skill, Waz.Skill base) {

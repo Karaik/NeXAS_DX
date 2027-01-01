@@ -4,7 +4,7 @@
 function strikeButtons(state, elapsed, actor, gear, airborne) {
   const [shoulder, straight, lift] = gear;
   if (actor.hp <= 0) return 0;
-  if (actor.weapon === shoulder && actor.phase === 2 && actor.frame >= 30 && actor.frame < 58)
+  if (actor.weapon === shoulder && (actor.phase === 2 || actor.phase === 5) && actor.frame >= 30 && actor.frame < 58)
     return actor.frame % 6 < 3 ? 0x200 : 0;
   if (actor.weapon === straight) return 0;
   if (actor.weapon === lift) {

@@ -16,9 +16,10 @@ import java.util.List;
 
 /** 工作对象是独立的 WAZ 副本，使用 DX 原生护甲、命中、判定缩放和阶段切换事件。 */
 final class StrikeActions {
-    // 与 true_strikes.asm 配对。仅这两个装甲攻击力标记走专用的受击分支。
+    // 与 true_strikes.asm 配对。仅这三个装甲攻击力标记走专用的受击分支。
     static final int BREAK = -0x4e58;
     static final int GATHER = -0x4e59;
+    static final int TIMED_GATHER = -0x4e5a;
 
     private StrikeActions() {}
 
@@ -41,38 +42,52 @@ final class StrikeActions {
         var armor = events(preparation, 36);
         require(armor.size() == 2 && ((CEventVal) armor.get(0)).getInt4() == 16
                 && ((CEventVal) armor.get(1)).getInt4() == 0, "Unexpected shoulder guard");
-        // 原版关闭护甲的帧紧接判定窗。甲各等级为 35/31/29，蒼为 29。
+        // 在改成全程护甲之前取原作开启、关闭帧。甲三级依次为 17～34、13～30、11～28，
+        // 蒼为 11～28。蒼的 FEI 已重写切段条件，但两条原始护甲事件仍在。
+        int first = armor.get(0).getStartFrame();
         int release = armor.get(1).getStartFrame();
-        require(List.of(29, 31, 35).contains(release), "Unexpected counter window");
+        require(List.of(11, 13, 17).contains(first) && release == first + 18, "Unexpected counter window");
         for (var phase : phases) {
             var protection = events(phase, 36);
             protection.clear();
             protection.add(value(36, 0, 16));
         }
 
-        // 全前摇接招，成功走原来的反击停顿 P1 -> P2。无人攻击则直接进 P3。
-        // 蒼的普通 FEI 已改成主动技，这里独立重建原版的装甲受击条件。
+        // P1→P2 沿用前摇受击的两倍效果。P3 无受击自动出招。P4→P5 只在原判定窗受击时进入。
+        // 三路都从原动作复制后再写补正，避免三倍叠乘已有的两倍。两段反击共用原来的停顿时长。
+        var windupHit = phases.get(2);
+        var normal = TrueStrikes.copy(windupHit, SkillPhase.class);
+        hit(normal).setInt11(BREAK);
+        appendPhase(skill, normal);
+        appendPhase(skill, TrueStrikes.copy(phases.get(1), SkillPhase.class));
+        var timedHit = TrueStrikes.copy(windupHit, SkillPhase.class);
+        appendPhase(skill, timedHit);
+        counter(windupHit, GATHER, 2);
+        counter(timedHit, TIMED_GATHER, 3);
+
         var routes = events(preparation, 71);
         routes.clear();
-        routes.add(route(0, release - 1, 1, true));
+        routes.add(route(0, first - 1, 1, true));
+        routes.add(route(first, release - 1, 4, true));
         routes.add(route(release, release, 3, false));
+    }
 
-        var powered = phases.get(2);
-        var normal = TrueStrikes.copy(powered, SkillPhase.class);
-        hit(normal).setInt11(BREAK);
-        phases.add(normal);
+    private static void appendPhase(Skill skill, SkillPhase phase) {
         var suffix = new Skill.SkillSuffix();
-        suffix.setInt1(3);
+        suffix.setInt1(skill.getPhasesInfo().size());
         suffix.setInt2(0);
         skill.getSkillSuffixList().add(suffix);
-        skill.setPhaseQuantity(phases.size());
+        skill.getPhasesInfo().add(phase);
+        skill.setPhaseQuantity(skill.getPhasesInfo().size());
+    }
 
+    private static void counter(SkillPhase powered, int tag, int multiplier) {
         var strike = hit(powered);
         require(strike.getInt11() == 300 && strike.getStartComboCorrection() < 0
                 && strike.getMidComboCorrection() < 0, "Unexpected shoulder correction");
-        strike.setInt11(GATHER);
-        strike.setStartComboCorrection(strike.getStartComboCorrection() * 2);
-        strike.setMidComboCorrection(strike.getMidComboCorrection() * 2);
+        strike.setInt11(tag);
+        strike.setStartComboCorrection(strike.getStartComboCorrection() * multiplier);
+        strike.setMidComboCorrection(strike.getMidComboCorrection() * multiplier);
         // 体积由 true_sphere 在原有命中窗内按 XYZ 判断，绝不改变本体大小或受击框。
         require(events(powered, 43).isEmpty(), "Unexpected shoulder attack scale");
         // 61CD20 将 int3/4 写入受击硬直（+18EC），不是击退位移。
