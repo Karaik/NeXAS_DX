@@ -40,7 +40,7 @@ python -B tools/bhe_background_test/nightmare_report.py --labels "hell-$tag" --p
 | 选过全部 24 台后用最后一台进入普通生存 | `python -B tools/bhe_background_test/survival.py @game --label "surv-$tag" --all-players --frames 300` |
 | 独立配置中购买、重启、各开一个、全关 | `python -B tools/bhe_background_test/upgrade.py @game --label "shop-$tag" --spec $spec --cycle` |
 | 蒼 213 件菜单预览 | `python -B tools/bhe_background_test/preview_batch.py @game --label "sou-$tag" --one-process --actors 113` |
-| 两台利维坦的五条 FC 路线 | `python -B tools/bhe_background_test/leviathan_trial.py @game --label "fc-$tag"` |
+| 两台利维坦的五条 FC 路线（旧 Eight 强化版） | `python -B tools/bhe_background_test/leviathan_trial.py @game --label "fc-$tag"` |
 
 生存测试需已经达到第 6 层的副本，原生跳层扣费只发生在该副本。它会记录已经生成的轮换表，实战只进入第 6 层。购买测试需要副本里有至少 3,000 コイン且四项尚未解锁。训练回放需要敌方 CPU 关闭，敌人保持静止。各项测试按需单独启动，不同时开启多个游戏。
 
@@ -83,6 +83,24 @@ python -B tools/bhe_background_test/stage.py --exe $receipt.exe --pac $patch --s
 
 [上限夹具](weapon_limit.py)把普通武装的引用及对应预载复制到临时目录，填至 255。该测试包不能用于发布或作真实存档的迁移源。完整试验用 [limit_trial.py](limit_trial.py) 的 `--pac` 指向夹具，`--exe` 指向配套的 MOD 程序，另传 `--seed` 和新 `--label`，一次覆盖两台机的三种布局、录像和实战。要验证时使用独立标签，传入 `--source $patch --label <字母数字>`，把输出路径作为预览的 `--pac`，再加 `--one-process --actors 113 0 --check-columns --weapons 255 254 253`。
 
+### BsdxMechMods v3
+
+五台现有机体的菜单检查可用下面的命令。透的 63、64 是隐藏记录，其余 169 个可选项逐项核对原生启动与结束。表格字段比对另用[成品检查器](../bfe_source/verify_mech_mods.py)。
+
+```powershell
+python -B tools/bhe_background_test/preview_batch.py @game --actors 103 121 122 115 114 --one-process --item-timeout 90 --label "v3-menu-$tag"
+python -B tools/bhe_background_test/stage.py @game --spec src/main/resources/stage/nightmare.json --slots 135 130 --players 115 103 --row-offset 100 --label "v3-hell-$tag"
+```
+
+第 235 关需读取憐、透、日和的 0／0／3 号 AI。第 230 关是两台利维坦同场的旧编排，两台仍用 3 号表。设置 `$env:NEXAS_TEST_GPU_IDLE='1'` 后，启动前会等待三次连续的 CPU、显存、GPU 和编码器采样都符合限制。若驱动无法结束查询，测试终止，不会把无效读数当作空闲。
+
+[训练场抽测](mech_mods_trial.py)从关闭敌方 CPU 的独立存档录制八套配装，再用普通按键回放 34 轮。记录每轮实际发动、收招、命中次数、伤害及结束时的残留物。通过条件是预定武装均发动并恢复操作，且五台机体各有命中记录。远距离空挥单独保留。第二条命令只复核已有记录，不启动游戏。
+
+```powershell
+python -B tools/bhe_background_test/mech_mods_trial.py @game --label "v3-battle-$tag"
+python -B tools/bhe_background_test/mech_mods_trial.py --label "v3-battle-$tag" --report
+```
+
 ### 距离和空中追踪
 
 使用同一份旧版配置副本进行多次正常启动。一次只运行一个游戏进程。相邻用例复用已校验的私有游戏文件，后一个进程读取前一个进程实际写出的存档。每个标签仅使用一次。选择少量地狱关卡和普通生存第 6 层，分别检查地面、挑空和模式范围。
@@ -109,7 +127,7 @@ python -B tools/bhe_background_test/camera.py @game --label "camera-$tag" --mode
 
 ### 利维坦回放
 
-`leviathan_trial.py` 先录五份训练场原生模板，再只改普通输入块。默认 13 轮，每轮 600 帧。要单独跟踪两台机的「安らぎの歌」到 1,800 帧，可在同一版 EXE、05 和同一份种子下复用前一批的五份模板。
+`leviathan_trial.py` 用于旧版外圈吸引、近身即死和强化光束的定向复核。v3 的 FC 使用另一套弹体与阶段，不能用旧版距离和击杀条件判断。旧脚本先录五份训练场原生模板，再只改普通输入块。默认 13 轮，每轮 600 帧。要单独跟踪两台机的「安らぎの歌」到 1,800 帧，可在同一版 EXE、05 和同一份种子下复用前一批的五份模板。
 
 ```powershell
 python -B tools/bhe_background_test/leviathan_trial.py @game --label "tail-$tag" --templates-label "fc-$tag" --beam-end

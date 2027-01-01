@@ -8,11 +8,12 @@
 | 三人组、公共转换函数与编解码器桥接 | [pilots/trio](pilots/trio) |
 | 第二组三人 | [pilots/second](pilots/second) |
 | 两台利维坦、吸引判定与终结技 | [pilots/leviathan](pilots/leviathan)、[八机整合入口](leviathan_boss.py) |
+| v3 现有机体动作与核对 | [离线装配](mech_mods.py) · [源码与素材](johalon) · [成品对表](verify_mech_mods.py) |
 | 特典四人、动作与模型 | [pilots/neko](pilots/neko)、[缓存与整合入口](neko_bundle.py) |
 | 台词与语音资料 | [dialogue](dialogue) |
 | 地狱场地、编队与行动参数 | [ps2_hell](ps2_hell) |
 
-需要 Python 3.10 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
+需要 Python 3.11 以上、Pillow 和带 libvorbis 的 FFmpeg。开发时使用 Python 3.13 和 FFmpeg 9.0.1。Java 读写和 GUI 不依赖这些解码工具。
 
 ```powershell
 python -B tools/bfe_source/test_prepare.py
@@ -99,6 +100,8 @@ python -B tools/bfe_source/upscale_meka.py --publish
 
 ### 两台利维坦
 
+以下数值说明中间层 Eight。最终 Neko 包另按 [v3](#bsdxmechmods-v3) 更新两台利维坦的动作、尺寸、装甲与 FC，不会叠乘下面的十倍调整。
+
 Eight 调用 [leviathan_boss.py](leviathan_boss.py)，从原盘裁片生成 216 × 222 的战斗图，主体为 144 × 144。全图、碰撞框和射击原点统一按 3/4 缩放。旧 3/8 图集不用于二次放大。超过 1024 像素宽的纹理沿实际列边界拆分。基础耐久 820 / 850，常驻装甲参数为 18。普通近战、FC 直接攻击、普通弹和线状攻击分别按旧版的 1.65、1.50、1.80、1.65 倍调整。地狱模式会另设开场耐久。
 
 在此基础上，[pilots/leviathan/finishers.py](pilots/leviathan/finishers.py) 独立检查两台机的 FC 资源引用。「安らぎの歌」「輪廻」只放大专用弹体的伤害与下限，各为上一版的 10 倍。「永遠の世界」的吸引区独立于中心判定，外圈不扣血。终击使用 DX 的当前耐久比例伤害，保留无敌、脚本保护和原生受击流程。
@@ -115,6 +118,35 @@ Neko 调用 [neko_bundle.py](neko_bundle.py)，从 SLPM-65904 原盘取得四份
 
 [四人专长表](pilots/neko/roles.py)按装备编号指定耗热比例、独立命中伤害与起收招。进藤强化突进，清香偏向卫星射击，ひよりん偏向连击与支援机，ファウ偏向控制后追击。调整时保留发弹、命中、循环及落地事件的时序，不把同一发公用弹的伤害按机体改写。四人的固定等级说明由转换器在生成目录中修正。累计 05 阶段再按[武装对照表](../../src/main/resources/stage/weapon-guide.tsv)补齐 BHE 与蒼的菜单说明、标明派生招并修正透的固定等级提示。
 
+### BsdxMechMods v3
+
+最终 Neko 步骤采用 [johalon 的 v3.0.0 调校表](https://github.com/johalon/BsdxMechMods/tree/ad1bd62b05b134097e212d9aed50e363bb2ada45)和 [BsdxModKit 的对应源码](https://github.com/johalon/BsdxModKit/tree/59694f9f98646dc39971deebf40f515b3f8543e5)。从本机 SLPM-65904 原盘转换动作、CPU 和战斗图。本项目保留自己的菜单、档案、语音和运行时，沿用 127 台、94 格，不安装 `dinput8.dll` 或 `BsdxPatch.ini`。v3 的 BFE 关卡中只把同源的第 111 关应用到本项目第 235 关。原 101～111 和其他关卡均保留。
+
+首次准备时，可以用下面的命令取得固定版本的 43 个工具源文件、字段定义与许可。它只写入仓库内的 `target/bfe-mechmods-kit`，不会改动已有的独立 BsdxModKit。已在本机准备此版本的开发者也可以把环境变量 `BSDX_V3_KIT` 指向该目录。Neko 仍使用原有的编解码器、八机素材和 PS2 原盘。请先准备下节所述的 v2 输入。外部仓库 `BsdxMechMods` 的 v3 表格用于成品核对，默认在项目的同级目录，可用 `BSDX_MECH_MODS` 指定。
+
+```powershell
+# 已有指定版本的源码时可跳过这条联网命令
+python -B tools/bfe_source/mech_mods.py --fetch-kit
+# 已完成 Eight 时从这里继续。首次整链构建时省略 -From Neko
+./tools/Invoke-ModPipeline.ps1 -From Neko -Offline
+python -B tools/bfe_source/mech_mods.py --check
+# 交付后核对现装六件包。交付前可用 --pac 指向已合成的候选 05
+python -B tools/bfe_source/verify_mech_mods.py --combat
+```
+
+[转换入口](johalon/convert.py)执行固定版本的两轮动作转换和敌方调校，不执行其注册、选人、封包或安装步骤。[原盘适配](johalon/disc.py)读取 PS2 的 SPR、MZX、WAZ、语音索引和 CPU；特效索引取自本地 v2 的 `Tama02.waz`。中间目录随转换结束回收。缓存为 `target/bfe-mechmods-input` 下的 159 个文件，每次运行校验文件名与内容。需要重建时使用 `-RebuildAssets`。校验不符会保留旧文件并报告差异。
+
+| 机体 | 本项目处理 |
+| --- | --- |
+| 透 114 | 保持 88 条登记和 63、64 两个隐藏等级。重新按动作帧接入第 41 组 PS2 语音，保留第 50 组备用录音。 |
+| ゲンハ 115 | 还原 22 号ワイヤーマイン和旧 FC 编号，武装、动作、预载及 CPU 同步换位。 |
+| 玲佳 121、憐 122 | 憐使用全部 v3 招式，玲佳只取原盘已有的 16 招和初始器。两台独立语音，基础耐久 600，常驻装甲 1。两者沿用相同的战斗图集，殻的破裂分别引用 159 和 160 号本体。 |
+| 赤緒 103 | 保留本项目强化版。同步说明、最低热耗字段和新档配装。武装表列出的空中长枪追加爆风使用 DX 原生 BOM01 的 150 基础威力、10 下限，在专用弹体里引用，其他机体保留原来的调用。 |
+
+[Java 装配](../../src/main/java/com/giga/nexas/transfer/bfe2bsdx/mechmods)保留公共动作表的既有编号，v3 弹体、线和命中特效整体追加并重绑。落地烟尘沿用 v3 的 Effect 104 条件分支，只有带 257 标记的机体走放大效果。核对时使用作者的 `weapon_table.py` 读取实际挂载后的动作，按日文武装名对齐位置，再比较威力、补正、属性、早期排热、等级、装甲和 EX 取消各列。
+
+`--combat` 额外调用[机体与 AI 对照](johalon/combat_check.py)。它校验本机 159 份输入的摘要，重新解析三份原始 MEK，以日文名和同名出现顺序独立建立四台成品的武装对应关系。检查武装数据和机体基础参数时允许本项目的编号、名称，以及透已有的固定等级说明。再按原顺序逐条比较 `DEFAULT` 和 `TAKKLE_ONLY` 的条件、概率、目标与招式。玲佳只允许去掉憐专有的两招及对应出招规则。地狱专用的后两张表由关卡测试检查。只需要公开武装表对照时可以省略此参数。
+
 ### ゲンハ的 v2.0.0 供体
 
 八机版在最后一次封包前接入 [BsdxMechMods v2.0.0](https://github.com/johalon/BsdxMechMods/releases/tag/v2.0.0) 的ゲンハ。准备脚本从 `D:\Code\BsdxMechMods\release\v2.0.0\Update3.pac` 读取 63 个文件，核对整包 SHA-256 `6197c78df546dd55a2fc39b186438c98125546afaeb420a88ae672dcbcd689ef`。透仍使用原来经过验证的 v1.1.0 输入和本项目的语音配置。
@@ -124,7 +156,7 @@ python -B tools/bfe_source/prepare_genha.py
 python -B tools/bfe_source/prepare_genha.py --check
 ```
 
-首批的旧版ゲンハ仍用来确定存档装备编号和既有资源表尾。最终 `GenhaV2` 把供体第 17 件「ワイヤーマイン」放回本项目已有的 22 号，第 18～22 件 FC 回到 17～21 号，AI、武装挂接和预载一起重排。第 24 件继续是初始化器。移动、伤害、热耗、取消时机、战斗图与音频来自供体，选人立绘、头像、白边和位置沿用本项目。
+首批的旧版ゲンハ仍用来确定存档装备编号和既有资源表尾。Eight 阶段的 `GenhaV2` 把供体第 17 件「ワイヤーマイン」放回本项目已有的 22 号，第 18～22 件 FC 回到 17～21 号，AI、武装挂接和预载一起重排。第 24 件继续是初始化器。移动、伤害、热耗、取消时机、战斗图与音频来自供体，选人立绘、头像、白边和位置沿用本项目。
 
 | 项目 | 供体 | 八机成品 |
 | --- | --- | --- |
@@ -134,7 +166,7 @@ python -B tools/bfe_source/prepare_genha.py --check
 | 语音 | SORA 组 6 末尾 109～129 | 独立 42 组的 0～20，保留连段结束静音项 |
 | 两条新增音效 | 第 37 组 168、169 | 接在第 37 组已有音效之后 |
 
-打包后运行 `python -B tools/bfe_source/test_genha_v2.py`。测试从最终文件反查全部 37 个本体动作和 24 个递归关联动作，将编号还原到供体后逐字段比较，并比对原有公共动作前缀和真实音视频文件。
+打包后运行 `python -B tools/bfe_source/test_genha_v2.py`。测试从 Eight 阶段反查全部 37 个本体动作和 24 个递归关联动作，将编号还原到供体后逐字段比较，并比对原有公共动作前缀和真实音视频文件。
 
 ### 准备原盘素材
 

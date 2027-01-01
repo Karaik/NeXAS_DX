@@ -51,7 +51,9 @@ Stage Studio opens in **light mode**. Click **Dark** or press **F7** to change t
 
 **NIGHTMARE · source build** keeps the original 100 Hell stages and adds 156. Open **Project → Load NIGHTMARE · 101–256** in the matching editor. Try BHE’s six-enemy formation at 168 or the DX Nightmare remixes at 180, 194 and 200. The opening camera frames the starting enemies, using several shots for widely spaced groups.
 
-All 56 stages from 201 to 256 have the **∞** rating. In 51 of them four enemies start and four reserves join one by one. **213, 217, 229, 230 and 235** adapt PS2 Hell 13, 17, 29, 30 and 35 with their original maps and music. Their AI follows the PS2 action tables, with substitutes for missing units. Stage 213 holds the fifth enemy in reserve.
+All 56 stages from 201 to 256 have the **∞** rating. In 51 of them four enemies start and four reserves join one by one. **213, 217, 229, 230 and 235** adapt PS2 Hell 13, 17, 29, 30 and 35 with their original maps and music. Stage 213 holds the fifth enemy in reserve.
+
+**[BsdxMechMods v3](https://github.com/johalon/BsdxMechMods/releases/tag/v3.0.0)** brings new combat tuning to the existing Tooru, Genha and both Leviathans, with updated Moribito equipment. Stage 235 follows the formation and AI from v3 stage 111. Hiyori stands in for Yuki. The roster stays at 127 units and 94 selection slots. Use the six matching files from this project, without the external DLL. [Build notes](tools/bfe_source/README.md#bsdxmechmods-v3)
 
 [NIGHTMARE project](src/main/resources/stage/nightmare.json) · [Stage list](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE maps and music](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE sample](src/main/resources/stage/overdrive.json)
 

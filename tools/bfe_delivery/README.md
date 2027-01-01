@@ -34,7 +34,7 @@
 
 [Stage Studio](../../docs/stage-studio.md) 从已连接的组合版导出一份完整 05。先确认配套的 EXE 与五份 PAC 都在。新版必须用同一批次的 514 项地图统计、四个付费扩张、NIGHTMARE 专用 CPU 和曲目表。只把新版 05 放到旧 EXE 旁会让地图统计越界。启动前备份整个 `GIGA/BALDRSKY_DIVEX/Save`，旧版程序不能直接读取新版写回的 514 项配置，读取失败时还可能重写配置。回退须先关游戏、保存新版进度，恢复旧文件和完整的旧 Save 目录，再启动旧程序。
 
-**NIGHTMARE 构建**使用 [nightmare.json](../../src/main/resources/stage/nightmare.json)。受管目录名沿用 `neko/overdrive`，检查内容时请看清单。156 个 `HellEXnnn.bin`、`Hell.bin`、`HellConfig.dat` 和 52 个含关卡 AI 的 MEK 共 210 份。52 台包含 20 台原有强化机、4 台 PS2 特典和 28 台 DX 原生机。普通生存使用各自的 `DEFAULT`。PS2 五个复刻关只在对应的十台机体上追加单独的 `BFE_HELL` 行动表。原版 100 行、剧情变体预览编号、脚本入口、音频循环与五张 BFE 地图会在交付前分别校验。
+**NIGHTMARE 构建**使用 [nightmare.json](../../src/main/resources/stage/nightmare.json)。受管目录名沿用 `neko/overdrive`，检查内容时请看清单。156 个 `HellEXnnn.bin`、`Hell.bin`、`HellConfig.dat` 和 52 个含关卡 AI 的 MEK 共 210 份。52 台包含 20 台原有强化机、4 台 PS2 特典和 28 台 DX 原生机。普通生存使用各自的 `DEFAULT`。PS2 复刻关只在对应的十台机体上追加 `BFE_HELL`。第 235 关的 v3 编排让憐和透使用导入的 `DEFAULT`，日和仍用 `BFE_HELL`。其余四个复刻关沿用原盘 AI。原版 100 行、剧情变体预览编号、脚本入口、音频循环与五张 BFE 地图会在交付前分别校验。
 
 [旧示例 OVERDRIVE](../../src/main/resources/stage/overdrive.json) 有 52 份关卡文件和 20 个带 `HELL_EX` 的 MEK。以下 `hell.py prepare` 适用于已安装匹配资源后的关卡层更新。首次装入地图、曲目、普通生存和 EXE 扩张时要走整个组合构建。用 `$assets` 指向平铺的关卡编译输出，`$pac` 指向同批次的完整 `05ModBfe.pac`。首次引入 BHE 地图物件时提供 `--bhe-resources`，后续只改关卡可以省略。
 

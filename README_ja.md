@@ -51,7 +51,9 @@ Stage Studio はライトテーマで開きます。**Dark** または **F7** �
 
 **NIGHTMARE（ソース版）** では、原作の 100 ステージに 156 ステージを追加しました。対応する工房の **Project → Load NIGHTMARE · 101–256** から開けます。168 は BHE の「永 遠 の 悪 夢」、180・194・200 は DX の「悪夢」三部作のアレンジです。開幕時は敵の初期配置に合わせてカメラが動き、離れた部隊は順に映します。
 
-201～256 の地獄度はすべて **∞** です。うち 51 ステージでは先発 4 機に加え、撃破のたびに控えの 4 機が 1 機ずつ登場します。**213・217・229・230・235** は PS2 版の地獄 13・17・29・30・35 に対応します。マップと楽曲は原作のものを使い、AI は原作の行動表をもとに調整しました。未収録の敵は別の機体で代用し、213 の 5 機目は増援として登場します。
+201～256 の地獄度はすべて **∞** です。うち 51 ステージでは先発 4 機に加え、撃破のたびに控えの 4 機が 1 機ずつ登場します。**213・217・229・230・235** は PS2 版の地獄 13・17・29・30・35 に対応し、原作のマップと楽曲を使います。213 の 5 機目は増援として登場します。
+
+**[BsdxMechMods v3](https://github.com/johalon/BsdxMechMods/releases/tag/v3.0.0)** の調整を透、ゲンハ、リバイアサン 2 機に反映し、赤緒の初期装備も更新しました。地獄 235 は v3 の 111 に合わせた配置と AI です。雪希の代役は引き続きひよりんです。機体数は 127、選択枠は 94 のままです。本プロジェクトの 6 ファイルをセットで使ってください。外部 DLL は不要です。[ビルド手順](tools/bfe_source/README.md#bsdxmechmods-v3)
 
 [NIGHTMARE プロジェクト](src/main/resources/stage/nightmare.json) · [ステージ一覧](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE のマップと楽曲](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE サンプル](src/main/resources/stage/overdrive.json)
 

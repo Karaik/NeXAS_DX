@@ -1,0 +1,175 @@
+{
+  "schema": "nexas.mech-mods.v3.delivery/1",
+  "sourceCommit": "43ba7d23bb4a0a4cdf82b680c487a2bac0e6c73c",
+  "sourceBuild": "run_20270101_103416_670_7bd29836",
+  "evidenceSha256": "16f8531a8b871ad4a7c0d41cdc56345b0b980fb6ae51d4c6132673d42866aa6a",
+  "mountedMembers": 6278,
+  "localExport": {
+    "sha256": "cbd994034fcf0551d424dfb17fed2aa7cf31b629ab32065ad72430efe93aacc2",
+    "bytes": 1863614129,
+    "exactSixFiles": true
+  },
+  "desktop": {
+    "source": "43ba7d23bb4a0a4cdf82b680c487a2bac0e6c73c",
+    "jar": "8f5a32bf80d91dea6ca965fde4c968c18a1b0494896e501bb54c98e8dfc7cbe9",
+    "privateDesktop": true,
+    "prism": "sw",
+    "launchers": [
+      "NeXASConverter-SFW.exe",
+      "NeXASConverter.exe",
+      "NeXASStageStudio-SFW.exe",
+      "NeXASStageStudio.exe"
+    ],
+    "embeddedIconsEach": 10,
+    "offlineManual": {
+      "documents": 2,
+      "internalAnchors": 52,
+      "local": 111,
+      "embedded": 13,
+      "external": 3
+    },
+    "scripts": {
+      "studioAssertions": 293,
+      "converterAssertions": 37,
+      "compactLayout": true
+    },
+    "testRun": "mech-mods-ui-02",
+    "studioLog": "c833eb02c1ad869d4a2a5ad4aa20fa1e82b04372b18b0f9ef48601df7269ea7d",
+    "converterLog": "30386c2c039e3c5882c00a059f0e022026afbf43bc4f51248df8da36d84799cf",
+    "firstRun": "mech-mods-ui-01 timed out after selecting stage 180. Repeated with the same build and timeouts.",
+    "checkedStageViews": [
+      168,
+      180,
+      194,
+      200,
+      213,
+      217,
+      229,
+      230,
+      235,
+      250,
+      256
+    ],
+    "allProjectRowsRoundtripped": 156,
+    "localScreens": {
+      "nightmare-235.png": {
+        "sha256": "4f57f57e25a8daa83023ab5c957ba28d57e24797b47074f4359a137e1dc67675",
+        "size": [
+          1480,
+          920
+        ]
+      },
+      "nightmare-sfw.png": {
+        "sha256": "5c598881a7b7e4ad0c14f89d9e950015af893a39a4c398d572f0e2f00fcf00c4",
+        "size": [
+          1480,
+          920
+        ]
+      },
+      "nightmare-export.png": {
+        "sha256": "4302d50680d305e21b8d93ff91d693baf061ec80ca5b0cca2973919ffc88a551",
+        "size": [
+          475,
+          389
+        ]
+      }
+    }
+  },
+  "installedJarExport": {
+    "archiveSha256": "64482ded3f30060b4ce2af4ac4c0d6594b735101805ddc1c11f63de79dc02ae4",
+    "bytes": 377229779,
+    "members": 2458,
+    "missing": 0,
+    "unexpected": 0,
+    "differentAfterDecompression": 0,
+    "identicalHellEX": 156,
+    "script235": "159464eca1178aa84847d570022d8b3423d83f0d6a1792621fff7b8ef8ae84e0"
+  },
+  "combatCheck": {
+    "Tooru": {
+      "baseFields": 21,
+      "equipment": 88,
+      "localDescriptions": [
+        4,
+        17,
+        19,
+        23,
+        25,
+        27,
+        31,
+        33,
+        39,
+        52,
+        56
+      ],
+      "profiles": {
+        "DEFAULT": {
+          "events": 95,
+          "removedAttacks": []
+        },
+        "TAKKLE_ONLY": {
+          "events": 28,
+          "removedAttacks": []
+        }
+      }
+    },
+    "Genha": {
+      "baseFields": 21,
+      "equipment": 25,
+      "localDescriptions": [],
+      "profiles": {
+        "DEFAULT": {
+          "events": 50,
+          "removedAttacks": []
+        },
+        "TAKKLE_ONLY": {
+          "events": 28,
+          "removedAttacks": []
+        }
+      }
+    },
+    "Leviathan": {
+      "baseFields": 21,
+      "equipment": 17,
+      "localDescriptions": [],
+      "profiles": {
+        "DEFAULT": {
+          "events": 57,
+          "removedAttacks": [
+            "永遠の世界",
+            "糸",
+            "糸"
+          ]
+        },
+        "TAKKLE_ONLY": {
+          "events": 28,
+          "removedAttacks": []
+        }
+      }
+    },
+    "Leviathan2": {
+      "baseFields": 21,
+      "equipment": 19,
+      "localDescriptions": [],
+      "profiles": {
+        "DEFAULT": {
+          "events": 60,
+          "removedAttacks": []
+        },
+        "TAKKLE_ONLY": {
+          "events": 28,
+          "removedAttacks": []
+        }
+      }
+    }
+  },
+  "additionalUnitTests": {
+    "tools/bfe_source/test_mech_mods.py": 3
+  },
+  "totalTests": {
+    "java": 174,
+    "python": 412
+  },
+  "menuOnlyOnFinalBuild": true,
+  "trainingReplayRoundsRun": 0
+}

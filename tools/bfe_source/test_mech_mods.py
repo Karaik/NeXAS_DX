@@ -1,10 +1,12 @@
 """Local-only tests for the pinned kit, the combat cache and v3 table comparison."""
+from copy import deepcopy
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from johalon import pinned
+from johalon.combat_check import compare_actor
 import mech_mods as bundle
 from verify_mech_mods import compare
 
@@ -59,6 +61,63 @@ class MechModInputsTest(unittest.TestCase):
         self.assertEqual({"tooru.mek", "genha.mek", "leviathan.mek"},
                          {name for name in files if name.endswith(".mek")})
         self.assertFalse(any(name.startswith(("select", "yuki")) for name in files))
+
+
+class CombatComparisonTest(unittest.TestCase):
+    @staticmethod
+    def actor(names, attacks):
+        gear = {str(i): dict(weaponName=title, weaponDescription=title, wazSequence=12 + i, heatMaxConsumption=5)
+                for i, title in enumerate(names)}
+        events = [dict(type=1)] + [dict(mekWeaponInfoMapNo=i, activationProbability=300, conditions=[0, 1])
+                                    for i in attacks]
+        return dict(mekBasicInfo=dict(baseHealth=600, permanentArmor=1), mekWeaponInfoMap=gear,
+                    mekAiInfoList=[dict(aiTypeEnglish="DEFAULT", cpuEventList=events),
+                                   dict(aiTypeEnglish="TAKKLE_ONLY", cpuEventList=[])])
+
+    def test_reika_skips_only_two_exclusive_attacks_and_reindexes_every_other_rule(self):
+        original = self.actor(["星", "糸", "月", "永遠の世界"], [1, 0, 2, 1, 3])
+        reika = self.actor(["月", "星"], [1, 0])
+        reika["mekAiInfoList"].append(dict(aiTypeEnglish="HELL_EX"))
+        before = deepcopy(original)
+        checked = compare_actor("Leviathan", original, reika)
+        self.assertEqual(["糸", "糸", "永遠の世界"], checked["profiles"]["DEFAULT"]["removedAttacks"])
+        self.assertEqual(3, checked["profiles"]["DEFAULT"]["events"])
+        self.assertEqual(before, original)
+        with self.assertRaises(ValueError):
+            compare_actor("Leviathan2", original, reika)
+        with self.assertRaises(ValueError):
+            compare_actor("Leviathan", original, self.actor(["星", "月", "糸"], [0, 1]))
+
+    def test_stat_weapon_and_cpu_changes_cannot_hide_behind_an_unchanged_table_length(self):
+        original = self.actor(["星", "月"], [1, 0])
+        for item, key in [("basic", "permanentArmor"), ("gear", "heatMaxConsumption"),
+                          ("gear", "wazSequence"), ("rule", "mekWeaponInfoMapNo"),
+                          ("rule", "conditions"), ("rule", "activationProbability")]:
+            with self.subTest(field=key):
+                altered = deepcopy(original)
+                target = dict(basic=altered["mekBasicInfo"], gear=altered["mekWeaponInfoMap"]["0"],
+                              rule=altered["mekAiInfoList"][0]["cpuEventList"][1])
+                target[item][key] = 0
+                with self.assertRaises(ValueError):
+                    compare_actor("Leviathan2", original, altered)
+        missing = deepcopy(original)
+        missing["mekAiInfoList"].pop()
+        with self.assertRaises(ValueError):
+            compare_actor("Leviathan2", original, missing)
+        invalid = self.actor(["星", "月"], [1, 8])
+        with self.assertRaises(ValueError):
+            compare_actor("Genha", invalid, original)
+
+    def test_same_title_levels_keep_their_order_and_only_curated_descriptions_may_change(self):
+        base = self.actor(["ローキック", "追尾弾", "追尾弾"], [1, 2])
+        game = deepcopy(base)
+        game["mekWeaponInfoMap"]["0"]["weaponDescription"] = "足元を払う下段蹴り。倒れた相手にも届くので、起き上がる前に追撃できる。"
+        self.assertEqual([0], compare_actor("Tooru", base, game)["localDescriptions"])
+        with self.assertRaises(ValueError):
+            compare_actor("Genha", base, game)
+        game["mekAiInfoList"][0]["cpuEventList"].reverse()
+        with self.assertRaises(ValueError):
+            compare_actor("Tooru", base, game)
 
 
 if __name__ == "__main__":

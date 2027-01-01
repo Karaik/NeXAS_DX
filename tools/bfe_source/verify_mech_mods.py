@@ -10,6 +10,7 @@ import tempfile
 
 from johalon import pinned
 from johalon.bridge import Bridge, stock
+from johalon.combat_check import compare_actor, reference_actors
 from prepare import ROOT, require
 
 sys.path.insert(0, str(ROOT / "tools/bfe_delivery"))
@@ -79,7 +80,7 @@ def decode(bridge, game, patch):
     return folder
 
 
-def verify(kit, game, patch):
+def verify(kit, game, patch, *, combat=False):
     pinned.tables()
     with tempfile.TemporaryDirectory(dir=TARGET, prefix="v3-check-") as work:
         private = Path(work)
@@ -87,6 +88,7 @@ def verify(kit, game, patch):
         bridge = Bridge(private)
         bridge.compile()
         folder = decode(bridge, game, patch)
+        references = reference_actors(bridge) if combat else {}
         sys.path.insert(0, str(private / "tools"))
         try:
             import weapon_table as author
@@ -111,6 +113,10 @@ def verify(kit, game, patch):
                 require(ai["aiTypeEnglish"] == "DEFAULT" and ai["cpuEventList"], f"Missing default CPU {name}")
                 results[name] = dict(actor=actor, rows=count, defaultEvents=len(ai["cpuEventList"]),
                                      tableHash=sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest())
+                if combat and name != "Akao":
+                    donor = references["Leviathan" if name == "Leviathan2" else name]
+                    current = bridge.load(folder / (name + ".mek.json"))
+                    results[name]["combat"] = compare_actor(name, donor, current)
             return results
         finally:
             sys.path.pop(0)
@@ -121,5 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("--kit", type=Path, default=pinned.SNAPSHOT)
     parser.add_argument("--game", type=Path, default=TARGET / "bhe-user-playable/game")
     parser.add_argument("--pac", type=Path, help="Override the installed cumulative 05 for a candidate check")
+    parser.add_argument("--combat", action="store_true", help="Also compare cached BFE stats, weapon data and CPU events")
     args = parser.parse_args()
-    print(json.dumps(verify(args.kit, args.game, args.pac or args.game / "05ModBfe.pac"), ensure_ascii=False))
+    report = verify(args.kit, args.game, args.pac or args.game / "05ModBfe.pac", combat=args.combat)
+    print(json.dumps(report, ensure_ascii=False))

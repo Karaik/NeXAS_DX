@@ -1,0 +1,472 @@
+{
+  "schema": "nexas.mech-mods.v3/1",
+  "sourceBuild": "run_20270101_103416_670_7bd29836",
+  "reference": "johalon/BsdxMechMods v3.0.0",
+  "referenceCommit": "ad1bd62b05b134097e212d9aed50e363bb2ada45",
+  "converter": "59694f9f98646dc39971deebf40f515b3f8543e5",
+  "inputs": "Local SLPM-65904 and pinned public tuning sources. No donor DLL or PAC installed.",
+  "files": {
+    "BaldrSky.exe": "7161b220205d430a681a4a26a86a4e8a5cb787a22969516d538660dffc142e65",
+    "Config.pac": "b4aba473fca5360b63f72dd72388507ce58d111dfc225bf52ed1d2cb11b5d4c9",
+    "01ModBhe.pac": "dbd846ece465ddc2b5689f76c745456ef4c5c94433a137f061c068ca95d98045",
+    "02ModBhe.pac": "8a3e9f6459b7e303703f9f856268aa1eaba5a76b4eeec0be48c3474e778228e5",
+    "03ModBfe.pac": "5cbc4cc50d1a242d47d5a5e99c8a4cfe2cf2bd86e086699618ced36a06ce35d9",
+    "05ModBfe.pac": "48fcf5e5759c725df14180e0c01c7fbb8ce09e87511e472a8794326d9cf233a8"
+  },
+  "publishedWeaponComparisons": {
+    "Akao": {
+      "actor": 103,
+      "rows": 22,
+      "defaultEvents": 26,
+      "tableHash": "e49e1aa71495a3136ed38fbe5fbc79243f996f08aa0535dad018ac0861d15d66"
+    },
+    "Tooru": {
+      "actor": 114,
+      "rows": 88,
+      "defaultEvents": 95,
+      "tableHash": "e5f453bb7e37150db905d0504459d217e82e6f13f4baadfa75799af86fca8313"
+    },
+    "Genha": {
+      "actor": 115,
+      "rows": 25,
+      "defaultEvents": 50,
+      "tableHash": "b5c65a2b1305743c7b7444f7070071e2ccfb71f209956374d0909516761fdcae"
+    },
+    "Leviathan": {
+      "actor": 121,
+      "rows": 17,
+      "defaultEvents": 57,
+      "tableHash": "936c54df10bdc668a872209f27cc296dfdbe28a1e0b1385ad32c18dc774883a8"
+    },
+    "Leviathan2": {
+      "actor": 122,
+      "rows": 19,
+      "defaultEvents": 60,
+      "tableHash": "a1176010bc440fe19d60c7a61898ae52f1370d87f197b099210d42cad6f21950"
+    }
+  },
+  "matchingRows": 171,
+  "assembly": {
+    "totalMembers": 2458,
+    "stageFiles": [
+      "hellex135.bin"
+    ],
+    "scriptSha256": "159464eca1178aa84847d570022d8b3423d83f0d6a1792621fff7b8ef8ae84e0",
+    "other155": "e114c075a0ca6f46ced050ee7ff81939e88631fed41fd5eee3b233ff78b33509",
+    "dispatchUnchanged": true,
+    "roster": 127,
+    "selection": 94,
+    "weaponSlots": 256,
+    "changedFactoryLoadouts": [103, 115, 121, 122],
+    "voiceGroups": 55,
+    "actorIds": [
+      122,
+      114,
+      125
+    ],
+    "map": 509,
+    "bgm": 115,
+    "profiles": [
+      0,
+      0,
+      3
+    ],
+    "hp": [
+      7200,
+      6500,
+      5200
+    ],
+    "baseAttackPercent": 120,
+    "modifiers": [
+      [
+        1,
+        7,
+        20
+      ],
+      [
+        1,
+        8,
+        20
+      ],
+      [
+        1,
+        9,
+        20
+      ],
+      [
+        1,
+        10,
+        20
+      ],
+      [
+        1,
+        11,
+        10
+      ],
+      [
+        1,
+        12,
+        40
+      ],
+      [
+        1,
+        3,
+        20
+      ],
+      [
+        1,
+        4,
+        20
+      ]
+    ],
+    "zoom": [
+      200,
+      186
+    ]
+  },
+  "sessions": [
+    {
+      "case": "frida-background-mod-v3-gear-01-series",
+      "manifest": "631cbc3bd5bfd949d0f85e20ab981ff2dcc6f9cbf0c384557b095a113b87f65c",
+      "state": "c26294078abfb1da15a93338254cf6240ed5490f7aaa1264b9cc64d94b5ec1f7",
+      "events": "0b72f5a56da2f1e12a285d2fc7bec61307d568b084c201391b0e4e1dd1f0ae19",
+      "exit": 0,
+      "foregroundSamples": 45312,
+      "foreground": 0,
+      "muted": 6673,
+      "cpuCeiling": 4.0,
+      "outsideWrites": 0,
+      "originalSaveUnchanged": true,
+      "privateCopiesReclaimed": true,
+      "seconds": 787.062,
+      "exceptions": {
+        "system": 1
+      },
+      "exe": "7161b220205d430a681a4a26a86a4e8a5cb787a22969516d538660dffc142e65",
+      "mod05": "48fcf5e5759c725df14180e0c01c7fbb8ce09e87511e472a8794326d9cf233a8",
+      "previews": {
+        "total": 169,
+        "ready": 169,
+        "fields": [
+          "equipment",
+          "action",
+          "releaseTicks",
+          "readyTicks"
+        ],
+        "actors": {
+          "103": [
+            [0, 11, 49, 58],
+            [1, 12, 58, 96],
+            [2, 13, 162, 281],
+            [3, 14, 96, 201],
+            [4, 15, 138, 189],
+            [5, 16, 66, 67],
+            [6, 17, 105, 202],
+            [7, 18, 149, 173],
+            [8, 19, 134, 135],
+            [9, 20, 105, 106],
+            [10, 21, 109, 203],
+            [11, 22, 76, 77],
+            [12, 23, 108, 109],
+            [13, 24, 218, 235],
+            [14, 25, 79, 169],
+            [15, 26, 89, 90],
+            [16, 27, 39, 153],
+            [17, 28, 105, 106],
+            [18, 29, 216, 330],
+            [19, 30, 191, 208],
+            [20, 31, 178, 338],
+            [21, 32, 50, 51]
+          ],
+          "121": [
+            [0, 12, 207, 237],
+            [1, 13, 210, 248],
+            [2, 14, 48, 171],
+            [3, 15, 180, 181],
+            [4, 16, 22, 130],
+            [5, 17, 94, 141],
+            [6, 18, 100, 833],
+            [7, 19, 133, 199],
+            [8, 20, 126, 195],
+            [9, 21, 141, 362],
+            [10, 22, 22, 33],
+            [11, 23, 22, 130],
+            [12, 24, 354, 421],
+            [13, 25, 434, 533],
+            [14, 26, 26, 335],
+            [15, 27, 22, 45],
+            [16, 28, 50, 51]
+          ],
+          "122": [
+            [0, 12, 207, 237],
+            [1, 13, 210, 246],
+            [2, 14, 48, 144],
+            [3, 15, 180, 181],
+            [4, 16, 22, 130],
+            [5, 17, 94, 141],
+            [6, 18, 100, 833],
+            [7, 19, 133, 199],
+            [8, 20, 126, 195],
+            [9, 21, 141, 362],
+            [10, 22, 22, 33],
+            [11, 23, 22, 130],
+            [12, 24, 720, 721],
+            [13, 25, 354, 421],
+            [14, 26, 416, 515],
+            [15, 27, 140, 141],
+            [16, 28, 26, 335],
+            [17, 29, 22, 45],
+            [18, 30, 50, 51]
+          ],
+          "115": [
+            [0, 12, 36, 43],
+            [1, 13, 48, 51],
+            [2, 14, 66, 163],
+            [3, 15, 97, 204],
+            [4, 16, 49, 50],
+            [5, 17, 60, 96],
+            [6, 18, 79, 145],
+            [7, 19, 59, 156],
+            [8, 20, 116, 146],
+            [9, 21, 90, 120],
+            [10, 22, 54, 133],
+            [11, 23, 61, 62],
+            [12, 24, 50, 213],
+            [13, 25, 76, 623],
+            [14, 26, 58, 157],
+            [15, 27, 60, 244],
+            [16, 28, 52, 812],
+            [17, 29, 436, 477],
+            [18, 30, 405, 585],
+            [19, 31, 104, 514],
+            [20, 32, 268, 454],
+            [21, 33, 194, 785],
+            [22, 34, 58, 621],
+            [23, 35, 175, 759],
+            [24, 36, 50, 51]
+          ],
+          "114": [
+            [0, 12, 48, 49],
+            [1, 13, 62, 63],
+            [2, 14, 49, 133],
+            [3, 15, 92, 170],
+            [4, 16, 42, 50],
+            [5, 17, 111, 222],
+            [6, 18, 53, 143],
+            [7, 19, 76, 172],
+            [8, 20, 62, 81],
+            [9, 21, 59, 133],
+            [10, 22, 93, 171],
+            [11, 23, 86, 87],
+            [12, 24, 67, 68],
+            [13, 25, 101, 118],
+            [14, 26, 261, 304],
+            [15, 27, 121, 287],
+            [16, 28, 59, 60],
+            [17, 29, 45, 185],
+            [18, 30, 108, 109],
+            [19, 31, 53, 54],
+            [20, 32, 94, 194],
+            [21, 33, 81, 164],
+            [22, 34, 89, 244],
+            [23, 35, 131, 141],
+            [24, 36, 152, 233],
+            [25, 37, 212, 329],
+            [26, 38, 55, 82],
+            [27, 39, 78, 123],
+            [28, 40, 155, 205],
+            [29, 41, 56, 122],
+            [30, 42, 47, 48],
+            [31, 43, 129, 255],
+            [32, 44, 28, 29],
+            [33, 45, 40, 117],
+            [34, 46, 142, 161],
+            [35, 47, 179, 180],
+            [36, 48, 46, 54],
+            [37, 49, 44, 145],
+            [38, 50, 70, 177],
+            [39, 51, 40, 142],
+            [40, 52, 40, 154],
+            [41, 53, 83, 172],
+            [42, 54, 73, 168],
+            [43, 55, 88, 420],
+            [44, 56, 178, 203],
+            [45, 57, 36, 168],
+            [46, 58, 42, 823],
+            [47, 59, 74, 147],
+            [48, 60, 60, 331],
+            [49, 61, 68, 229],
+            [50, 62, 84, 166],
+            [51, 63, 56, 233],
+            [52, 64, 160, 161],
+            [53, 65, 100, 101],
+            [54, 66, 80, 394],
+            [55, 67, 55, 159],
+            [56, 68, 22, 87],
+            [57, 69, 41, 81],
+            [58, 70, 78, 260],
+            [59, 71, 70, 325],
+            [60, 72, 32, 234],
+            [61, 73, 46, 256],
+            [62, 74, 141, 207],
+            [65, 77, 49, 270],
+            [66, 78, 241, 305],
+            [67, 79, 644, 818],
+            [68, 80, 315, 481],
+            [69, 81, 200, 264],
+            [70, 82, 233, 432],
+            [71, 83, 170, 171],
+            [72, 84, 317, 432],
+            [73, 85, 228, 307],
+            [74, 86, 352, 474],
+            [75, 87, 543, 645],
+            [76, 88, 303, 450],
+            [77, 89, 170, 215],
+            [78, 90, 287, 289],
+            [79, 91, 140, 1102],
+            [80, 92, 202, 370],
+            [81, 93, 230, 245],
+            [82, 94, 134, 1433],
+            [83, 95, 168, 296],
+            [84, 96, 152, 1512],
+            [85, 97, 183, 254],
+            [86, 98, 151, 515],
+            [87, 99, 50, 51]
+          ]
+        }
+      }
+    }
+  ],
+  "earlierStageTrial": {
+    "case": "frida-background-stage-mod-v3-235-01",
+    "manifest": "f99213cf7063d843d5b86cc0c89ae8bc0c886550a88853981a67db47119e2fda",
+    "state": "12d76293e2a9c02102532d023b564e83a7a201339c23d366c025008d13d389f0",
+    "events": "b7aa0997af484a39d12bbe28bcbe11cbedfdeb3ac63507c91f8f62e39343d209",
+    "exit": 0,
+    "foregroundSamples": 1483,
+    "foreground": 0,
+    "muted": 622,
+    "cpuCeiling": 4.0,
+    "outsideWrites": 0,
+    "originalSaveUnchanged": true,
+    "privateCopiesReclaimed": true,
+    "seconds": 28.621,
+    "exceptions": {
+      "system": 1
+    },
+    "exe": "7161b220205d430a681a4a26a86a4e8a5cb787a22969516d538660dffc142e65",
+    "mod05": "bcf365641f272be57fc5f9174affe81b75361843bb9aacebd145780926c2d565",
+    "changedSinceTrial": [
+      "akao.mek",
+      "akao.waz",
+      "tama05.waz",
+      "wazagroup.grp",
+      "weaponequip.dat",
+      "赤緒.waz"
+    ],
+    "stage": {
+      "number": 235,
+      "sampleFrames": 720,
+      "reason": "sample",
+      "player": 115,
+      "starts": 28,
+      "firstDamage": 95,
+      "actors": [
+        {
+          "id": 122,
+          "profile": 0,
+          "starts": 7,
+          "firstStartAfterControl": 64,
+          "weapons": [
+            6,
+            5,
+            10
+          ]
+        },
+        {
+          "id": 114,
+          "profile": 0,
+          "starts": 10,
+          "firstStartAfterControl": 67,
+          "weapons": [
+            46,
+            39,
+            42,
+            57,
+            55,
+            40,
+            50,
+            43,
+            16,
+            29
+          ]
+        },
+        {
+          "id": 125,
+          "profile": 3,
+          "starts": 11,
+          "firstStartAfterControl": 63,
+          "weapons": [
+            45,
+            10,
+            43,
+            53,
+            46
+          ]
+        }
+      ]
+    }
+  },
+  "notRun": [
+    {
+      "case": "frida-background-stage-mod-v3-hell-02",
+      "reason": "GPU telemetry did not return. Operator stopped launcher before game creation.",
+      "gameCreated": false,
+      "credited": false,
+      "bytesReclaimed": 6203861118,
+      "manualCleanup": true
+    },
+    {
+      "case": "frida-background-stage-mod-v3-hell-03",
+      "reason": "RuntimeError('GPU probe 554676 did not exit. Game launch cancelled.')",
+      "gameCreated": false,
+      "credited": false,
+      "bytesReclaimed": 6203861118,
+      "lastPublishedSample": {
+        "gpu": 5,
+        "encoder": 0,
+        "freeMiB": 2259,
+        "systemCpu": 100.0,
+        "count": 126,
+        "consecutive": 0,
+        "elapsedSeconds": 831.21
+      }
+    }
+  ],
+  "sourceCommit": "43ba7d23bb4a0a4cdf82b680c487a2bac0e6c73c",
+  "fixedInputs": {
+    "files": 159,
+    "sha256": "20ff8c3a724046f2c9c71eef22cfcdc857dfde53f57e0a98e49beea0ce728e8f"
+  },
+  "variants": {
+    "reika": "16 common actions, no thread or world FC; Reika voice, independent shell",
+    "renn": "18 source actions; original equipment IDs and voice bank 49",
+    "akao": "The final air-spear binding is a local adaptation of the table: DX BOM01 (150, minimum 10).",
+    "substitute": "Hiyori occupies the missing Yuki position. No new actor slots."
+  },
+  "tests": {
+    "java": 174,
+    "background": 245,
+    "delivery": 102,
+    "campaign": 15,
+    "native": 34,
+    "ps2": 7,
+    "inputs": 4,
+    "trial": 2
+  },
+  "archive": {
+    "files": 6,
+    "noAdditionalDll": true,
+    "sharedAudioUnchanged": true
+  }
+}

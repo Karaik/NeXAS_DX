@@ -4,6 +4,8 @@
 
 ## 现在用哪一版
 
+当前 Neko 采用 [BsdxMechMods v3 转换流程](../../../tools/bfe_source/README.md#bsdxmechmods-v3)。透、ゲンハ和两台利维坦使用新版动作，赤緒同步配装与武装调整。机体维持 127 台，第二页仍为 24 个位置。第 235 关对应 v3 第 111 关，日和继续代演雪希。
+
 [NIGHTMARE 实机验收](nightmare-runtime.md) · [工坊图文使用说明](../../stage-studio.md#主界面) · [新增机体编号位置图](玩家指南.md#选机位置图) · [101～256 关图鉴](nightmare-stages.md) · [BFE 地狱地图与音乐](nightmare-bfe-media.md)
 
 - 想直接玩，先看[启动与旧存档](玩家指南.md#启动与旧存档)和[选人表](玩家指南.md#选人)。分享包只含六件文件。透的选人和战斗均使用第 41 组。[独立预留声组](相馬透移植.md#语音)只供后续开发使用。
@@ -16,7 +18,8 @@
 
 | 范围 | 记录 |
 | --- | --- |
-| 当前本地交付 | [整链、六件包与回归](../../../src/test/resources/bhe-runtime-evidence-nightmare/assembly.json) · [独立桌面](../../../src/test/resources/bhe-runtime-evidence-nightmare/studio.json) |
+| BsdxMechMods v3 | [五台机体和第 235 关](nightmare-runtime.md#bsdxmechmods-v3) · [武装逐项记录与封包校验](../../../src/test/resources/bhe-runtime-evidence-nightmare/mech-mods-v3.json) · [AI、工坊和六件包](../../../src/test/resources/bhe-runtime-evidence-nightmare/mech-mods-v3-delivery.json) |
+| 早期本地交付 | [整链、六件包与回归](../../../src/test/resources/bhe-runtime-evidence-nightmare/assembly.json) · [独立桌面](../../../src/test/resources/bhe-runtime-evidence-nightmare/studio.json) |
 | 开场镜头与 DX 恶梦 | [焦点、分镜和起手时机](../../../src/test/resources/bhe-runtime-evidence-nightmare/opening-camera.json) |
 | 213、217、229、230、235 | [五关实测和两次 213 通关](../../../src/test/resources/bhe-runtime-evidence-nightmare/bfe-encounters.json) |
 | 黒空预览和实战闪退 | [菜单与第 163 关现场](../../../src/test/resources/bhe-runtime-evidence-nightmare/sora-shadow.json) · [52 台机体的 693 招贴图引用](../../../src/test/resources/bhe-runtime-evidence-nightmare/sprite-audit.json) |

@@ -51,7 +51,9 @@
 
 **NIGHTMARE · 源码版** 保留原版 100 关，追加 156 关。用配套工坊的 **Project → Load NIGHTMARE · 101–256** 打开。168 是 BHE 的六机恶梦，180、194、200 改编自 DX 的三场恶梦。开场镜头按首发敌机的位置取景，阵型跨度大时分镜展示。
 
-201～256 的地狱度均为 **∞**。其中 51 关四台首发，四台后援逐台补位。**213、217、229、230、235** 分别复刻 PS2 地狱 13、17、29、30、35，采用原地图、原曲和按原盘行动表适配的 AI。缺席机体由现有角色代演，213 的第五台改为击破后增援。
+201～256 的地狱度均为 **∞**。其中 51 关四台首发，四台后援逐台补位。**213、217、229、230、235** 分别复刻 PS2 地狱 13、17、29、30、35，采用原地图与原曲。213 的第五台改为击破后增援。
+
+**[BsdxMechMods v3](https://github.com/johalon/BsdxMechMods/releases/tag/v3.0.0)** 的调校已接入透、ゲンハ和两台利维坦，赤緒的初始配装也已更新。第 235 关采用 v3 第 111 关的阵形与 AI，日和继续代演雪希。保留 127 个机体编号、94 个选机位置。用本项目配套的六个文件即可，无需额外 DLL。[构建与核对](tools/bfe_source/README.md#bsdxmechmods-v3)
 
 [NIGHTMARE 工程](src/main/resources/stage/nightmare.json) · [逐关图鉴](docs/project-deep-dive/bhe-playable-rework/nightmare-stages.md) · [BFE 地图与配乐](docs/project-deep-dive/bhe-playable-rework/nightmare-bfe-media.md) · [OVERDRIVE 示例](src/main/resources/stage/overdrive.json)
 
