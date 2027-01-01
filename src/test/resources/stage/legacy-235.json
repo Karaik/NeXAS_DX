@@ -1,0 +1,18 @@
+{
+  "slot": 135,
+  "title": "地獄の最深部",
+  "description": "透、憐、ひよりが円環の奥で待ち受ける。@n三方向からの攻撃をくぐり抜けろ。",
+  "level": 101,
+  "mapId": 509,
+  "centerX": 1537,
+  "centerY": 816,
+  "bgm": 115,
+  "playerEnergy": 0,
+  "opening": [
+    { "mekaId": 114, "x": -337, "y": 112, "health": 500, "energy": 0 },
+    { "mekaId": 122, "x": 367, "y": 112, "health": 400, "energy": 0 },
+    { "mekaId": 125, "x": -337, "y": 720, "health": 500, "energy": 0 }
+  ],
+  "waves": [],
+  "enemyAttackPercent": 147
+}

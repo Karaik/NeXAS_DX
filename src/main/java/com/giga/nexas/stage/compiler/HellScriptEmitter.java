@@ -54,7 +54,8 @@ final class HellScriptEmitter {
     private int marker;
     private boolean elite;
     private boolean mirror;
-    private boolean ps2;
+    private HellStage ps2;
+    private boolean v3Finale;
     private boolean splitPower;
 
     Bin emit(HellStage stage) {
@@ -69,8 +70,9 @@ final class HellScriptEmitter {
 
     // Only the importer can request the original fixed close-up for a byte-for-byte match.
     Bin emit(HellStage stage, boolean campaign, boolean frameEnemies) {
-        ps2 = campaign && Ps2Encounter.recognises(stage);
-        splitPower = ps2 && Ps2Encounter.splitPower(stage);
+        ps2 = campaign && Ps2Encounter.recognises(stage) ? stage : null;
+        v3Finale = Ps2Encounter.v3Finale(ps2);
+        splitPower = ps2 != null && Ps2Encounter.splitPower(stage);
         elite = campaign && NightmareStages.usesSpecialAi(stage);
         mirror = campaign && BheMirrors.matches(stage);
         Map<Integer, Integer> roster = stage.roster();
@@ -107,7 +109,7 @@ final class HellScriptEmitter {
     }
 
     private int profile(int mekaId) {
-        if (ps2) return CampaignProfiles.bfeIndex(mekaId);
+        if (ps2 != null) return Ps2Encounter.usesDonorDefault(ps2, mekaId) ? 0 : CampaignProfiles.bfeIndex(mekaId);
         if (elite) return NightmareRoster.profile(mekaId);
         return HellPilotAi.allIds().contains(mekaId) ? HellPilotAi.profileIndex(mekaId) : -1;
     }
@@ -152,6 +154,13 @@ final class HellScriptEmitter {
         }
         call(healthCommand, slot, enemy.health());
         call(SetMekEnergy, slot, enemy.energy());
+        if (v3Finale) {
+            // V3 Hell911 boosts four movement modes and two attack speeds.
+            // These are independent of damage, even when attack is edited to 100%.
+            for (int mode = 7; mode <= 10; mode++) call(SetMekBuff, slot, mode, 20);
+            call(SetMekBuff, slot, 11, 10);
+            call(SetMekBuff, slot, 12, 40);
+        }
         if (attackPercent != 100) {
             call(SetMekBuff, slot, MELEE_ATTACK, attackPercent - 100);
             call(SetMekBuff, slot, RANGED_ATTACK, splitPower ? 100 : attackPercent - 100);
@@ -200,7 +209,7 @@ final class HellScriptEmitter {
         call(Wait, 10, 0);
         int left = stage.centerX() - CAMERA_X;
         int top = stage.centerY() - CAMERA_Y;
-        var shots = frameEnemies ? FormationCamera.plan(stage) : List.<FormationCamera.Shot>of();
+        var shots = frameEnemies && !v3Finale ? FormationCamera.plan(stage) : List.<FormationCamera.Shot>of();
         // 地面出生的关卡不用等落地。第一镜直接对准敌军，避免过场从空地划过。
         if (shots.isEmpty()) call(Scroll, 30, left, top - 200, 0, 0);
         else if (height(stage, 1) > 0) {
@@ -248,10 +257,14 @@ final class HellScriptEmitter {
     }
 
     private void legacyIntroduction(int left, int top) {
-        call(Scroll, 10, left, top, 0, 0);
+        // The three-enemy Hell361 intro aims 50 units above the formation.
+        // V3 scales its 300 -> 280 zoom pair to 200 -> floor(200 * 280 / 300).
+        int start = v3Finale ? 200 : 300;
+        int end = start * 280 / 300;
+        call(Scroll, 10, left, v3Finale ? top - 50 : top, 0, 0);
         call(SetScreenEffectB, 0, 1000, 1000, 0);
-        call(Zoom, 0, 300, 300, CAMERA_X, CAMERA_Y, 0);
-        call(Zoom, 100, 280, 280, CAMERA_X, CAMERA_Y, 0);
+        call(Zoom, 0, start, start, CAMERA_X, CAMERA_Y, 0);
+        call(Zoom, 100, end, end, CAMERA_X, CAMERA_Y, 0);
         call(Shake, 50, 1, 24, 1, 0);
         call(BlurZoom, 0, 5, 10, 0);
         call(BlurZoom, 100, 0, 0, 0);

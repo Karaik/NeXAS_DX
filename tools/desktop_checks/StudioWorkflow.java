@@ -591,7 +591,7 @@ public final class StudioWorkflow {
                     verify(units.stream().filter(e -> e.mekaId() == 18).count() == (number == 180 ? 2 : 1),
                             "Wrong Tranquilizer count");
                 }
-                if (List.of(213, 217, 229, 230, 235).contains(number)) {
+                if (List.of(213, 217, 229, 230).contains(number)) {
                     verify(StageInspector.cpuLabel(view.stage(), true, view.stage().opening().get(0).mekaId())
                             .startsWith("BFE_HELL"), "PS2 encounter uses the wrong tactics");
                 }
@@ -600,6 +600,13 @@ public final class StudioWorkflow {
                 }
                 if (number != 235) return;
                 verify(view.stage().mapId() == 509 && view.stage().bgm() == 115, "Incorrect PS2 Hell 35");
+                verify(view.stage().opening().stream().map(unit -> unit.mekaId()).toList()
+                        .equals(List.of(122, 114, 125)), "Wrong V3 finale lineup");
+                for (int id : List.of(122, 114, 125)) {
+                    String expected = id == 125 ? "BFE_HELL  ·  PS2 AI" : "DEFAULT  ·  V3 AI";
+                    verify(expected.equals(StageInspector.cpuLabel(view.stage(), true, id)),
+                            "Wrong V3 finale CPU label for " + id);
+                }
                 prompts.add(new Prompt("Choose Map", 800, pane -> {
                     var filter = (ComboBox<?>) pane.lookup("#map-source");
                     verify("BFE".equals(filter.getValue()), "Missing BFE map filter");

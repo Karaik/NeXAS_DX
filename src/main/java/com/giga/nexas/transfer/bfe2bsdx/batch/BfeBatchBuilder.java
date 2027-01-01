@@ -19,6 +19,7 @@ import com.giga.nexas.transfer.bfe2bsdx.campaign.BlackSoraSprite;
 import com.giga.nexas.transfer.bfe2bsdx.campaign.CampaignAssets;
 import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2;
 import com.giga.nexas.transfer.bfe2bsdx.genha.GenhaV2Media;
+import com.giga.nexas.transfer.bfe2bsdx.mechmods.MechMods;
 import com.giga.nexas.transfer.bfe2bsdx.menu.BatchMenu;
 import com.giga.nexas.transfer.bfe2bsdx.menu.MenuOutlines;
 import com.giga.nexas.transfer.bfe2bsdx.menu.plugins.BattlePlugins;
@@ -101,6 +102,12 @@ public final class BfeBatchBuilder {
         var stage = new BfeBatchBuilder(baseline, resources, assets, batch, prepared);
         stage.assemble(tooru);
         if (batch != BfeBatch.EIGHT) stage.padMaterials(baseline, tooru);
+        if (batch == BfeBatch.NEKO) {
+            // 先固定全部旧武装和公共弹体，再追加 v3 的私有弹体。绝不以供体中的 ID 覆盖其他机体。
+            Path audio = Path.of(System.getProperty("bfe.resourceRoot", "D:/BDY/NeXAS_Resources/bfe_resources"));
+            MechMods.install(target.resolve("bfe-mechmods-input"), assets, tooru, audio.resolve("voice"), stage.groups);
+            stage.write("SpriteGroup.grp", stage.groups.getSpriteGroupGrp());
+        }
         if (batch != BfeBatch.TRIO) {
             // 最后一层是累计补丁，先保留早先各批全部未被本批修改的资源。
             try (var files = Files.list(baseline)) {
@@ -113,6 +120,7 @@ public final class BfeBatchBuilder {
         }
         if (batch == BfeBatch.NEKO) {
             // 私有动作随各自的 WAZ 一起扩长。所有角色写完后再登记最终数量。
+            MechMods.installDefaults(assets, tooru, stage.groups.getWazaGroupGrp());
             stage.write("WazaGroup.grp", stage.groups.getWazaGroupGrp());
             CampaignAssets.install(root.resolveSibling("nightmare-input"), assets);
             BlackSoraSprite.install(assets);

@@ -106,7 +106,9 @@ final class StageInspector extends VBox {
                         number("Center Y", row.centerY(), v -> editor.field(e -> e.setCenterY(v)))),
                 note(editor.sfw() ? "The player starts 400 units below the center. Edit the center to move the formation."
                         : "The player spawns 400 units below the center in their chosen unit. Drag P to move the entire formation."));
-        if (editor.append() && Ps2Encounter.splitPower(row)) {
+        if (editor.append() && Ps2Encounter.v3Finale(row)) {
+            add(note("V3 finale. Movement +20%, melee speed +10%, ranged speed +40%. Enemy attack controls damage."));
+        } else if (editor.append() && Ps2Encounter.splitPower(row)) {
             add(note("PS2 Hell 35 uses 147% melee and 200% ranged power. Change Enemy attack to override both."));
         }
         var choose = button("Choose Map", "Browse maps", editor::chooseMap);
@@ -217,6 +219,7 @@ final class StageInspector extends VBox {
     }
 
     static String cpuLabel(HellStage stage, boolean appended, int id) {
+        if (appended && Ps2Encounter.usesDonorDefault(stage, id)) return "DEFAULT  ·  V3 AI";
         if (appended && Ps2Encounter.recognises(stage)) return "BFE_HELL  ·  PS2 AI";
         if (appended && DxNightmares.matches(stage) && stage.slot() == 100) {
             return id == 8 ? "LIGHT  ·  Original AI" : "Default AI";

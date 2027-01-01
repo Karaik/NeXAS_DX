@@ -26,6 +26,9 @@ class NightmareStageLabelsTest {
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(150), true, 124));
         assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(slot(117), true, 124));
         assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(slot(113), true, 14));
+        assertEquals("DEFAULT  ·  V3 AI", StageInspector.cpuLabel(slot(135), true, 122));
+        assertEquals("DEFAULT  ·  V3 AI", StageInspector.cpuLabel(slot(135), true, 114));
+        assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(slot(135), true, 125));
         assertEquals("Default AI", StageInspector.cpuLabel(slot(117), false, 124));
         assertEquals("Default AI", StageInspector.cpuLabel(slot(150), false, 124));
         assertEquals("HELL_EX  ·  Custom AI", StageInspector.cpuLabel(slot(80), true, 0));
@@ -88,9 +91,22 @@ class NightmareStageLabelsTest {
         assertTrue(NameMode.EN.briefing(slot(94)).contains("Makoto, Shizuka"));
         assertTrue(NameMode.EN.briefing(slot(100)).contains("Yukie"));
         assertEquals("Five at the Taiji Arena", NameMode.EN.title(slot(113)));
-        assertEquals("The Depths of Hell", NameMode.EN.title(slot(135)));
-        assertTrue(NameMode.EN.briefing(slot(135)).contains("Tooru and Ren"));
+        assertEquals("A Nightmare in Cyberspace", NameMode.EN.title(slot(135)));
+        assertEquals("電子の世界で悪夢をみた", NameMode.JP.title(slot(135)));
+        assertEquals("……。", NameMode.JP.briefing(slot(135)));
+        assertTrue(NameMode.EN.briefing(slot(135)).contains("Tooru and Hiyori"));
         assertEquals("Endless Dawn", NameMode.EN.title(slot(156)));
+    }
+
+    @Test
+    void olderDepthsImportsKeepTheirOwnCaptionAndAiLabels() throws IOException {
+        var stage = new ObjectMapper().readValue(java.nio.file.Path.of("src/test/resources/stage/legacy-235.json")
+                .toFile(), HellStage.class);
+        assertEquals("The Depths of Hell", NameMode.EN.title(stage));
+        assertTrue(NameMode.EN.briefing(stage).contains("Tooru and Ren"));
+        for (int id : List.of(114, 122, 125)) {
+            assertEquals("BFE_HELL  ·  PS2 AI", StageInspector.cpuLabel(stage, true, id));
+        }
     }
 
     @Test

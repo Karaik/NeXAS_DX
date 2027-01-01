@@ -34,10 +34,14 @@ public enum Ps2Encounter {
     public int track() { return track; }
 
     private boolean matches(HellStage row) {
-        if (row.slot() != slot() || row.mapId() != map || row.opening().size() != opening.size()
+        return matches(row, opening);
+    }
+
+    private boolean matches(HellStage row, List<Integer> formation) {
+        if (row.slot() != slot() || row.mapId() != map || row.opening().size() != formation.size()
                 || row.waves().size() != reserve.size()) return false;
-        for (int i = 0; i < opening.size(); i++) {
-            if (row.opening().get(i).mekaId() != opening.get(i)) return false;
+        for (int i = 0; i < formation.size(); i++) {
+            if (row.opening().get(i).mekaId() != formation.get(i)) return false;
         }
         for (int i = 0; i < reserve.size(); i++) {
             var wave = row.waves().get(i);
@@ -46,14 +50,24 @@ public enum Ps2Encounter {
         return true;
     }
 
+    /** V3 #111 places Ren first. Older projects put Tooru first and keep their original AI and damage. */
+    public static boolean v3Finale(HellStage stage) {
+        return stage != null && DEPTHS.matches(stage, List.of(122, 114, 125));
+    }
+
+    /** Only Ren and Tooru have a v3 source CPU. Hiyori keeps the NEKO05 translation. */
+    public static boolean usesDonorDefault(HellStage stage, int actor) {
+        return (actor == 122 || actor == 114) && v3Finale(stage);
+    }
+
     public static boolean recognises(HellStage stage) {
         if (stage == null || stage.slot() <= 100) return false;
         for (var entry : values()) if (entry.matches(stage)) return true;
-        return false;
+        return v3Finale(stage);
     }
 
-    /** The PS2 finale scales enemy bodies by 376/256 and shots by 512/256.
-     * DX splits melee and ranged power. An edited attack percentage overrides both. */
+    /** Only the earlier Tooru-first template encoded 147% and 200% as damage.
+     * Its asymmetric values are retained for exact project and PAC round trips. */
     public static boolean splitPower(HellStage stage) {
         return DEPTHS.matches(stage) && stage.enemyAttackPercent() == 147;
     }

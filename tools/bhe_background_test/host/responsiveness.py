@@ -49,10 +49,28 @@ def blocks(source, *, copying=False):
 def _nvidia_load():
     """Read GPU 0 once, only on the opt-in test host. No driver settings are changed."""
     program = Path(os.environ["SystemRoot"]) / "System32/nvidia-smi.exe"
-    sample = subprocess.check_output(
-        [str(program), "--id=0", "--query-gpu=utilization.gpu,utilization.encoder,memory.free",
-         "--format=csv,noheader,nounits"], creationflags=subprocess.CREATE_NO_WINDOW,
-        timeout=10, text=True, encoding="ascii")
+    command = [str(program), "--id=0", "--query-gpu=utilization.gpu,utilization.encoder,memory.free",
+               "--format=csv,noheader,nounits"]
+    # On Windows check_output(timeout=...) can wait forever for a pipe reader after killing
+    # a probe blocked in the driver. This query emits one short line. Wait for exit before
+    # reading it, and do not start a second probe if the first one cannot be reaped.
+    probe = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        try:
+            status = probe.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            probe.kill()
+            try:
+                probe.wait(timeout=2)
+            except subprocess.TimeoutExpired as stuck:
+                raise RuntimeError(f"GPU probe {probe.pid} did not exit. Game launch cancelled.") from stuck
+            raise
+        if status:
+            raise subprocess.CalledProcessError(status, command)
+        sample = probe.stdout.read(256).decode("ascii")
+    finally:
+        probe.stdout.close()
     gpu, encoder, available = map(int, sample.strip().split(","))
     if not (0 <= gpu <= 100 and 0 <= encoder <= 100 and available >= 0):
         raise ValueError("Unexpected GPU sample")

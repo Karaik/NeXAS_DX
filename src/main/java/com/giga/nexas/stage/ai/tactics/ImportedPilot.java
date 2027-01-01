@@ -50,6 +50,10 @@ public enum ImportedPilot {
     public int id() { return id; }
     public int profileIndex() { return profileIndex; }
 
+    public boolean usesImportedDefault() {
+        return this == TOORU || this == GENHA || this == LEVIATHAN || this == LEVIATHAN2;
+    }
+
     public List<CCpuEvent> events(Mek mek, boolean campaign) {
         var cpu = new HellCpuEvents(mek);
         configure.accept(cpu);

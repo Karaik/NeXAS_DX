@@ -35,8 +35,10 @@ PS2_OPENINGS = {
     217: (511, 120, [124], [3], []),
     229: (512, 124, [125, 122], [3, 3], []),
     230: (513, 124, [121, 122], [3, 3], []),
-    235: (509, 115, [114, 122, 125], [3, 3, 3], []),
+    # V3 #111 keeps the donor defaults for Ren and Tooru, plus PS2 Yuki on Hiyori.
+    235: (509, 115, [122, 114, 125], [0, 0, 3], []),
 }
+LEGACY_235 = (509, 115, [114, 122, 125], [3, 3, 3], [])
 
 
 def group(rows):
@@ -96,7 +98,10 @@ def check_fight(spec, plan, result, music, damage):
                 and waves['peakCounted'] <= 4 and (not reserve or waves['queueTicks'] > 0) and waves['frames'] > 0,
                 f'Wave check failed at {number}: {waves}')
         if number in PS2_OPENINGS:
-            require((spec['mapId'], spec['bgm'], opening, profiles, reserve) == PS2_OPENINGS[number],
+            expected = PS2_OPENINGS[number]
+            if number == 235 and [e['mekaId'] for e in spec['opening']] == LEGACY_235[2]:
+                expected = LEGACY_235
+            require((spec['mapId'], spec['bgm'], opening, profiles, reserve) == expected,
                     f'Wrong PS2 map, cue, formation or profile at {number}')
             require(not radar and len(waves['refills']) <= len(reserve), f'Unexpected radar or refill at {number}')
         else:

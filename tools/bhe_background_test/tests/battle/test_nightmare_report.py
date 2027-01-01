@@ -115,6 +115,29 @@ class NightmareReportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PS2'):
             report.check_fight(spec, plan, data, self.music, [])
 
+    def test_v3_finale_uses_two_default_profiles_and_keeps_the_ps2_stand_in(self):
+        spec = report.read(report.PROJECT)['stages'][134]
+        plan = report.load_plan(report.PROJECT, [135], 0, [0], 100)['stages'][0]
+        self.music[115] = ('NXBFHELL', 'test', 123, 100)
+        data = deepcopy(self.result)
+        data.update(slot=135, row=234, map=509, radar=dict(visible=False), reserves=[], queue=[], enemyStarts=3)
+        data['menu'].update(row=234, map=509, title=spec['title'])
+        data['music'].update(cue=115, playerCue=115, file='NXBFHELL')
+        for load in data['loads']:
+            load['script'] = 'HellEX135.bin'
+        data['initial'] = data['initial'][:4]
+        data['activity'] = data['activity'][:3]
+        data['nightmareWaves'].update(peakActive=3, peakCounted=3, queueTicks=0)
+        for i, (actor, hp, cpu) in enumerate(((122, 7200, 0), (114, 6500, 0), (125, 5200, 3))):
+            data['initial'][i + 1].update(meka=actor, hp=hp)
+            data['activity'][i].update(meka=actor, profile=cpu)
+        report.check_fight(spec, plan, data, self.music, [])
+        for i, wrong in enumerate((3, 3, 0)):
+            bad = deepcopy(data)
+            bad['activity'][i]['profile'] = wrong
+            with self.assertRaisesRegex(ValueError, 'PS2'):
+                report.check_fight(spec, plan, bad, self.music, [])
+
     def test_stock_decoy_is_not_a_reserve_and_cannot_bypass_the_last_56_cap(self):
         data, plan = deepcopy(self.result), deepcopy(self.item)
         plan['opening'][0]['mekaId'] = 19

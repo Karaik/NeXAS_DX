@@ -108,6 +108,9 @@ class HitEffectIntegrityTest {
             }
         }
 
+        // V2 projectiles remain as a prefix for older callers, including the other BFE actors.
+        // Count only actions reached by the installed Genha, but still validate every hit graph.
+        var live = reachable(graph, genha);
         var sources = new HashMap<Integer, Integer>();
         var effects = new HashMap<String, Integer>();
         var checked = new HashSet<Key>();
@@ -121,15 +124,28 @@ class HitEffectIntegrityTest {
                     var target = graph.get(link.target);
                     assertEquals(2, link.target.group, from.toString());
                     assertTrue(target.name.contains("ゲンハ移植"), from + " -> " + target.name);
+                    if (!live.contains(from)) continue;
                     sources.merge(from.group, 1, Integer::sum);
                     effects.merge(target.code, 1, Integer::sum);
                 }
             }
         }
-        // v2 供体 87 处 Hit[16]，包含光学弹与线亲，编号随上游追加而移动。
-        assertEquals(Map.of(genha, 42, 4, 43, 6, 2), sources);
-        assertEquals(Map.of("BFE_EFFECT10", 14, "BFE_EFFECT11", 15, "BFE_EFFECT12", 23,
+        // v3 供体 93 处 Hit[16]，包括多段演出和敌方专用阶段的绑定。
+        assertEquals(Map.of(genha, 48, 4, 43, 6, 2), sources);
+        assertEquals(Map.of("BFE_EFFECT10", 15, "BFE_EFFECT11", 15, "BFE_EFFECT12", 28,
                 "BFE_EFFECT13", 8, "BFE_EFFECT14", 3, "BFE_EFFECT20", 24), effects);
+    }
+
+    private static HashSet<Key> reachable(Map<Key, Action> graph, int group) {
+        var seen = new HashSet<Key>();
+        var queue = new ArrayDeque<Key>();
+        graph.keySet().stream().filter(k -> k.group == group).forEach(queue::add);
+        while (!queue.isEmpty()) {
+            var key = queue.removeFirst();
+            if (!seen.add(key) || !graph.containsKey(key)) continue;
+            for (var link : graph.get(key).links) queue.addLast(link.target);
+        }
+        return seen;
     }
 
     private static void checkVisuals(Map<Key, Action> graph, Key source, Key root, HashSet<Key> checked) {

@@ -6,6 +6,8 @@ import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventMove;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.dto.bsdx.waz.parser.WazParser;
+import com.giga.nexas.stage.ai.io.MekProfileWriter;
+import com.giga.nexas.stage.ai.tactics.ImportedPilot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -105,15 +107,22 @@ class HellPilotAiTest {
             var mek = parser.parse(data, name, CHARSET);
             var profile = mek.getMekAiInfoList().get(0);
             assertEquals("DEFAULT", profile.getAiTypeEnglish(), name);
-            checkConditions(profile, name);
-            checkOrdinaryAttackCoverage(mek, profile, name);
+            boolean imported = Set.of(114, 115, 121, 122).contains(id);
+            if (imported) {
+                checkImportedDefault(id, mek, data, name);
+            } else {
+                checkConditions(profile, name);
+                checkOrdinaryAttackCoverage(mek, profile, name);
+            }
             for (var attack : attacks(profile)) {
                 var weapon = mek.getMekWeaponInfoMap().get(attack.getMekWeaponInfoMapNo());
                 assertNotNull(weapon, name);
                 assertEquals(0, weapon.getWeaponIdentifier() & 2, name);
                 assertTrue(weapon.getWazSequence() >= 0 && !weapon.getWeaponName().startsWith("SCRIPT:"), name);
-                assertTrue(attack.getActivationProbability() <= 350, name);
-                assertTrue(attack.getActivationProbabilityWhenCounter() <= 1350, name);
+                if (!imported) {
+                    assertTrue(attack.getActivationProbability() <= 350, name);
+                    assertTrue(attack.getActivationProbabilityWhenCounter() <= 1350, name);
+                }
             }
             if (id >= 123) {
                 assertEquals(0, HellPilotAi.profileIndex(id), name);
@@ -130,7 +139,14 @@ class HellPilotAiTest {
                 var extra = parser.parse(overlay, name, CHARSET).getMekAiInfoList().get(HellPilotAi.profileIndex(id));
                 checkConditions(extra, name);
                 checkOrdinaryAttackCoverage(mek, extra, name);
+                // The four v3 DEFAULT lists have independent order, movement and probabilities.
+                // Compare their HELL_EX against the unscaled local tactics, just like all other pilots.
                 var normal = attacks(profile);
+                if (imported) {
+                    var pilot = ImportedPilot.valueOf(name.substring(0, name.indexOf('.')).toUpperCase(java.util.Locale.ROOT));
+                    normal = pilot.events(mek, false).stream().filter(CCpuEventAttack.class::isInstance)
+                            .map(CCpuEventAttack.class::cast).toList();
+                }
                 var hard = attacks(extra);
                 assertEquals(normal.size(), hard.size(), name);
                 for (int i = 0; i < normal.size(); i++) {
@@ -144,6 +160,38 @@ class HellPilotAiTest {
                 }
             }
         }
+    }
+
+    /** Rebind the published CPU independently by move name, including combo and counter events.
+     * Byte equality proves that no other condition, ordering, movement or probability was lost. */
+    private static void checkImportedDefault(int id, Mek actual, byte[] input, String name) throws Exception {
+        String source = id == 122 ? "Leviathan.mek" : name;
+        var donor = new MekParser().parse(Files.readAllBytes(Path.of("target/bfe-mechmods-input", source)), source, CHARSET);
+        var expected = donor.getMekAiInfoList().get(0);
+        var events = expected.getCpuEventList().iterator();
+        while (events.hasNext()) {
+            if (!(events.next() instanceof CCpuEventAttack attack)) continue;
+            var weapon = donor.getMekWeaponInfoMap().get(attack.getMekWeaponInfoMapNo());
+            var target = actual.getMekWeaponInfoMap().entrySet().stream()
+                    .filter(row -> row.getValue().getWeaponName().equals(weapon.getWeaponName()))
+                    .filter(row -> (row.getValue().getWeaponIdentifier() & 2) == 0).toList();
+            if (target.isEmpty()) {
+                assertTrue(id == 121 && Set.of("糸", "永遠の世界").contains(weapon.getWeaponName()), name);
+                events.remove();
+            } else {
+                assertEquals(1, target.size(), weapon.getWeaponName());
+                attack.setMekWeaponInfoMapNo(target.get(0).getKey());
+            }
+        }
+        int count = switch (id) {
+            case 114 -> 95;
+            case 115 -> 50;
+            case 121 -> 57;
+            case 122 -> 60;
+            default -> throw new AssertionError(id);
+        };
+        assertEquals(count, expected.getCpuEventList().size(), name);
+        assertArrayEquals(input, MekProfileWriter.replaceDefault(input, actual, expected), name);
     }
 
     private static List<CCpuEventAttack> attacks(Mek.MekAiInfo profile) {

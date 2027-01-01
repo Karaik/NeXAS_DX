@@ -15,6 +15,30 @@ from bhe_background_test.host.responsiveness import (DesktopHealth, PreviewBudge
 
 
 class GpuAdmissionTests(unittest.TestCase):
+    def test_unreaped_probe_stops_admission_without_another_query(self):
+        from bhe_background_test.host import responsiveness as monitor
+        with patch.object(subprocess, "Popen") as start:
+            probe = start.return_value
+            probe.wait.side_effect = subprocess.TimeoutExpired("probe", 10)
+            with self.assertRaisesRegex(RuntimeError, "Game launch cancelled"):
+                monitor.wait_for_gpu(Path(__file__).with_name("absent-stop"), self.fail)
+            start.assert_called_once()
+            probe.kill.assert_called_once()
+            self.assertEqual([c.kwargs["timeout"] for c in probe.wait.call_args_list], [10, 2])
+            probe.stdout.read.assert_not_called()
+            probe.stdout.close.assert_called_once()
+
+    def test_completed_probe_reads_the_single_gpu_after_exit(self):
+        from bhe_background_test.host import responsiveness as monitor
+        with patch.object(subprocess, "Popen") as start:
+            probe = start.return_value
+            probe.wait.return_value = 0
+            probe.stdout = io.BytesIO(b"32, 0, 4456\r\n")
+            self.assertEqual((32, 0, 4456), monitor._nvidia_load())
+            probe.wait.assert_called_once_with(timeout=10)
+            self.assertTrue(probe.stdout.closed)
+            probe.kill.assert_not_called()
+
     def test_busy_encoder_or_small_memory_restarts_quiet_window(self):
         from bhe_background_test.host import responsiveness as monitor
         quiet = (40, 3, 4100)

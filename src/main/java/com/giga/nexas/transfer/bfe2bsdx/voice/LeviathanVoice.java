@@ -43,6 +43,24 @@ public final class LeviathanVoice {
                 first ? LeviathanVoice::reika : LeviathanVoice::renn);
     }
 
+    /** 玲佳的独立语音组已经由 Eight 注册。沿用原盘触发点，在 v3 的实际动画帧上发声。 */
+    public static void restoreReika(Mek mek, Waz waz) {
+        int group = mek.getMekVoiceInfo().getVersion();
+        if (group != 48 || mek.getMekWeaponInfoMap().size() != 17) {
+            throw new IllegalArgumentException("Expected Reika's existing PS2 loadout");
+        }
+        var entries = mek.getMekMaterialBlock().getTrailingEntries();
+        for (var row : mek.getMekWeaponInfoMap().entrySet()) {
+            var skill = waz.getSkillList().get(row.getValue().getWazSequence());
+            var used = new java.util.TreeSet<Integer>();
+            int i = row.getKey();
+            if (i == 16) add(skill, 0, 0, group, List.of(4), 100, true, used);
+            else if (i == 12 || i == 13) add(skill, 0, 0, group, List.of(5, 6), 100, true, used);
+            else reikaAttack(i, skill, group, List.of(0, 1, 2), used);
+            entries.get(i).getVoiceGroups().set(group, used.stream().mapToInt(Integer::intValue).toArray());
+        }
+    }
+
     static void addRennStory(Bank bank, Path directory, Path output) throws IOException {
         // 6 是 REN01A.BIN 中自报姓名的水坂憐。只取她本人的四条完整短句，保留原 DAT 顺序。
         var expected = Set.of("108472", "109682", "109196", "108491");
@@ -87,10 +105,14 @@ public final class LeviathanVoice {
             add(skill, 0, 0, group, bank.ids(3), 100, true, used);
             return;
         }
+        reikaAttack(row, skill, group, bank.ids(0), used);
+    }
+
+    private static void reikaAttack(int row, Waz.Skill skill, int group, List<Integer> attack, Set<Integer> used) {
         // 星 and 月 call once at entry to the attack phase. The ranged actions
         // start their call on the second animation, after the charge.
         switch (row) {
-            case 0, 1 -> add(skill, 2, 0, group, bank.ids(0), 20, false, used);
+            case 0, 1 -> add(skill, 2, 0, group, attack, 20, false, used);
             case 4, 10, 11, 14, 15 -> { } // No call on the original movement or trap actions.
             default -> {
                 int animation = switch (row) {
@@ -102,7 +124,7 @@ public final class LeviathanVoice {
                     case 9 -> 142;
                     default -> throw new IllegalArgumentException("Unexpected Reika row " + row);
                 };
-                add(skill, 0, frame(skill, animation), group, bank.ids(0), row == 8 ? 20 : 10, false, used);
+                add(skill, 0, frame(skill, animation), group, attack, row == 8 ? 20 : 10, false, used);
             }
         }
     }

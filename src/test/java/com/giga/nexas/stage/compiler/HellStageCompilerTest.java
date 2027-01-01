@@ -4,10 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.giga.nexas.dto.bsdx.bin.Bin;
 import com.giga.nexas.dto.bsdx.bin.consts.Opcode;
 import com.giga.nexas.dto.bsdx.bin.consts.Operand;
+import com.giga.nexas.dto.bsdx.bin.generator.BinGenerator;
 import com.giga.nexas.dto.bsdx.bin.parser.BinParser;
 import com.giga.nexas.dto.bsdx.dat.Dat;
 import com.giga.nexas.dto.bsdx.dat.parser.DatParser;
 import com.giga.nexas.stage.ai.HellPilotAi;
+import com.giga.nexas.stage.campaign.NightmareStages;
+import com.giga.nexas.stage.campaign.bfe.Ps2Encounter;
 import com.giga.nexas.stage.model.HellStage.Enemy;
 import com.giga.nexas.stage.model.HellStage.Wave;
 import com.giga.nexas.stage.model.HellStage;
@@ -174,7 +177,7 @@ class HellStageCompilerTest {
             assertEquals(expected.size(), selected.size());
             for (int i = 0; i < expected.size(); i++) {
                 int actor = expected.get(i).mekaId();
-                int index = com.giga.nexas.stage.ai.CampaignProfiles.bfeIndex(actor);
+                int index = slot == 135 && i < 2 ? 0 : com.giga.nexas.stage.ai.CampaignProfiles.bfeIndex(actor);
                 assertEquals(List.of(actor, 127, index, -1), loaded.get(i));
                 assertEquals(List.of(i == 4 ? 100 : i + 1, index), selected.get(i));
             }
@@ -182,13 +185,77 @@ class HellStageCompilerTest {
             var waves = calls(script, MidDeployPreparedMek);
             if (slot == 113) assertEquals(List.of(List.of(3, 0, 100, -999, 0, 0)), waves);
             else assertTrue(waves.isEmpty());
-            if (slot == 135) {
-                var buffs = calls(script, SetMekBuff);
-                assertEquals(List.of(List.of(1, 3, 47), List.of(1, 4, 100),
-                        List.of(2, 3, 47), List.of(2, 4, 100),
-                        List.of(3, 3, 47), List.of(3, 4, 100)), buffs);
-            } else assertTrue(calls(script, SetMekBuff).isEmpty());
+            if (slot == 135) verifyV3Finale(row, script);
+            else assertTrue(calls(script, SetMekBuff).isEmpty());
         }
+    }
+
+    private static void verifyV3Finale(HellStage row, Bin script) throws Exception {
+        assertTrue(Ps2Encounter.v3Finale(row));
+        assertFalse(Ps2Encounter.splitPower(row));
+        assertEquals("電子の世界で悪夢をみた", row.title());
+        assertEquals("……。", row.description());
+        assertEquals(101, row.level());
+        assertEquals(List.of(List.of(509, 0, 1)), calls(script, LoadMap));
+        assertEquals(List.of(List.of(115, 100, 0, 100, 0)), calls(script, BGMPlay));
+        assertEquals(List.of(List.of(0, 1, -1, 16, 1552, 1616, 1000, 180),
+                List.of(1, 2, 122, 10, 1552, 1156, 3000, 0),
+                List.of(2, 2, 114, 10, 1402, 1266, 3000, 0),
+                List.of(3, 2, 125, 10, 1702, 1266, 3000, 0)), calls(script, InitDeployMek));
+        assertEquals(List.of(List.of(1, 720), List.of(2, 650), List.of(3, 520)), calls(script, SetMekHealthHellDefault));
+        assertEquals(List.of(List.of(0, 0), List.of(1, 0), List.of(2, 0), List.of(3, 0)), calls(script, SetMekEnergy));
+        assertEquals(List.of(List.of(1, 0), List.of(2, 0), List.of(3, 3)), calls(script, SetMekAi));
+        var buffs = new ArrayList<List<Integer>>();
+        for (int id = 1; id <= 3; id++) {
+            for (int mode = 7; mode <= 10; mode++) buffs.add(List.of(id, mode, 20));
+            buffs.add(List.of(id, 11, 10));
+            buffs.add(List.of(id, 12, 40));
+            buffs.add(List.of(id, 3, 20));
+            buffs.add(List.of(id, 4, 20));
+        }
+        assertEquals(buffs, calls(script, SetMekBuff));
+        assertEquals(List.of(List.of(0, 300, 300, 400, 300, 0), List.of(100, 100, 100, 400, 300, 0),
+                List.of(0, 200, 200, 400, 300, 0), List.of(100, 186, 186, 400, 300, 0),
+                List.of(40, 100, 100, 400, 300, 0)), calls(script, Zoom));
+        assertEquals(row, EncounterScript.parse(row, EncounterScript.format(row)));
+        var text = NativeStageScript.format(row);
+        assertThrows(IOException.class, () -> NativeStageScript.parse(row,
+                text.replace("SetMekBuff(2, 12, 40)", "SetMekBuff(2, 12, 41)")));
+        String changed = text;
+        for (int id = 1; id <= 3; id++) {
+            for (int type : List.of(3, 4)) {
+                String prefix = "SetMekBuff(" + id + ", " + type + ", ";
+                changed = changed.replace(prefix + "20)", prefix + "47)");
+            }
+        }
+        var modified = NativeStageScript.parse(row, changed);
+        assertEquals(147, modified.enemyAttackPercent());
+        assertFalse(Ps2Encounter.splitPower(modified));
+        assertTrue(NativeStageScript.format(modified).contains("SetMekBuff(3, 4, 47)"));
+    }
+
+    @Test
+    void originalTooruFirstFinaleKeepsItsSplitDamageProfilesAndScriptBytes() throws Exception {
+        var old = new ObjectMapper().readValue(Path.of("src/test/resources/stage/legacy-235.json").toFile(), HellStage.class);
+        assertTrue(Ps2Encounter.recognises(old));
+        assertFalse(Ps2Encounter.v3Finale(old));
+        assertTrue(Ps2Encounter.splitPower(old));
+        assertNotEquals(old, NightmareStages.template(135));
+        Path script = temp.resolve("HellEX135.bin");
+        new BinGenerator().generate(script.toString(), new HellScriptEmitter().emit(old, true), CHARSET);
+        var original = bin(script);
+        var expected = List.of(List.of(114, 127, 3, -1), List.of(122, 127, 3, -1), List.of(125, 127, 3, -1));
+        assertEquals(expected, calls(original, LoadMek));
+        assertEquals(expected, calls(original, EraseMek));
+        assertEquals(List.of(List.of(1, 3), List.of(2, 3), List.of(3, 3)), calls(original, SetMekAi));
+        assertEquals(List.of(List.of(1, 3, 47), List.of(1, 4, 100), List.of(2, 3, 47),
+                List.of(2, 4, 100), List.of(3, 3, 47), List.of(3, 4, 100)), calls(original, SetMekBuff));
+        assertEquals(old, HellScriptReader.read(original, old.slot(), old.title(), old.description(), old.level(), true));
+        assertEquals(old, NativeStageScript.parse(old, NativeStageScript.format(old)));
+        // Previous 127-unit release, before the V3 mirror. No binary fixture is distributed.
+        assertEquals("b0ac94ee3cd79ec18f604c723892ee559046de35cd5c82a22558bebbc4d66350",
+                java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(Files.readAllBytes(script))));
     }
 
     @Test

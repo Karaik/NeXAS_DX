@@ -45,7 +45,9 @@ public final class NativeStageScript {
                 // Keep unit IDs consecutive. Edit one call per line using decimal integers.
                 // Comments are regenerated from the stage. Change the first LoadMap argument to select a map.
                 """);
-        if (Ps2Encounter.splitPower(stage)) {
+        if (Ps2Encounter.v3Finale(stage)) {
+            text.append("// V3 finale. Keep speed modifiers 7-12 intact. Edit damage 3 and 4 equally for all enemies.\n");
+        } else if (Ps2Encounter.splitPower(stage)) {
             text.append("// PS2 Hell 35 uses melee +47 and ranged +100. Set both to the same new value to override.\n");
         } else {
             text.append("// SetMekBuff(slot, 3/4, delta) adjusts melee/ranged attack. Use the same delta for every enemy.\n");
@@ -287,6 +289,14 @@ public final class NativeStageScript {
         Enemy enemy(Call spawn, Operand healthMethod, int x, int y) throws IOException {
             int hp = unit(healthMethod, spawn.arg(0)).arg(1);
             int energy = unit(SetMekEnergy, spawn.arg(0)).arg(1);
+            // The six speed modifiers are generated from the exact V3 roster.
+            // verifyReversible checks every value and rejects them on other stages.
+            if (at(SetMekBuff) && peek().arg(1) == 7) {
+                for (int type = 7; type <= 12; type++) {
+                    var speed = unit(SetMekBuff, spawn.arg(0));
+                    if (speed.arg(1) != type) throw error(speed.line, "Expected speed modifier " + type + ".");
+                }
+            }
             if (at(SetMekBuff)) {
                 Call melee = unit(SetMekBuff, spawn.arg(0));
                 Call ranged = unit(SetMekBuff, spawn.arg(0));

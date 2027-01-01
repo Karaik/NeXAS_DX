@@ -2,6 +2,7 @@
 import struct
 
 from campaign.binary import uint
+from campaign.force_finale import verify_finale
 from pac import require
 
 BASE_STAGES = 100
@@ -60,6 +61,8 @@ def menu_offset(assets, project=None):
             row = offset + stage["slot"] - 1
             require(rows[row] == (stage["title"].encode("cp932"), stage["level"], stage["mapId"],
                                   stage["description"].encode("cp932")), f"Project differs at row {row + 1}")
+            if offset == BASE_STAGES and stage["slot"] == 135:
+                verify_finale(stage, assets["hellex135.bin"])
     for slot in slots:
         name = f"HellEX{slot:03}"
         row = offset + slot - 1

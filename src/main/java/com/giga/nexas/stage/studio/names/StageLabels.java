@@ -147,6 +147,11 @@ public final class StageLabels {
     // original strings so this path never needs to deserialize a second full project.
     private static final class Nightmare {
         static final List<NightmareCaption> ROWS = load();
+        // Keep the original bilingual caption when importing a Tooru-first #235.
+        static final NightmareCaption OLD_DEPTHS = new NightmareCaption("地獄の最深部",
+                "透、憐、ひよりが円環の奥で待ち受ける。@n三方向からの攻撃をくぐり抜けろ。", "509,114,122,125",
+                new Caption("The Depths of Hell",
+                        "Tooru and Ren are joined by Hiyori. Break the triangle around the central platform."));
 
         private static List<NightmareCaption> load() {
             var rows = new ArrayList<NightmareCaption>();
@@ -174,6 +179,8 @@ public final class StageLabels {
                 || Overdrive.TITLES.containsKey(stage.title()) && Overdrive.BRIEFINGS.containsKey(stage.description())) {
             return null;
         }
+        if (stage.slot() == 135 && (Nightmare.OLD_DEPTHS.title().equals(stage.title())
+                || Nightmare.OLD_DEPTHS.briefing().equals(stage.description()))) return Nightmare.OLD_DEPTHS;
         var row = Nightmare.ROWS.get(stage.slot() - 1);
         return row.title().equals(stage.title()) || row.briefing().equals(stage.description()) ? row : null;
     }

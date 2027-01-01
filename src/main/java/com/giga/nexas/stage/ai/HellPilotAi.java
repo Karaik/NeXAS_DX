@@ -1,6 +1,7 @@
 package com.giga.nexas.stage.ai;
 
 import com.giga.nexas.dto.bsdx.mek.Mek;
+import com.giga.nexas.dto.bsdx.mek.mekcpu.CCpuEventAttack;
 import com.giga.nexas.dto.bsdx.mek.parser.MekParser;
 import com.giga.nexas.stage.ai.io.MekProfileWriter;
 import com.giga.nexas.stage.ai.tactics.ImportedPilot;
@@ -116,6 +117,18 @@ public final class HellPilotAi {
         var mek = new MekParser().parse(original, fileName(id), CHARSET);
         if (mek.getMekAiInfoList().isEmpty()) throw new IOException("Missing default slot " + fileName(id));
         var first = mek.getMekAiInfoList().get(0);
+        // V3 DEFAULT carries the original movement and combo rules. Only HELL_EX uses the
+        // locally authored tactics for these four pilots. Never replace their imported table.
+        if (pilot(id).usesImportedDefault()) {
+            var attacks = first.getCpuEventList().stream().filter(CCpuEventAttack.class::isInstance)
+                    .map(CCpuEventAttack.class::cast).toList();
+            if (!"DEFAULT".equals(first.getAiTypeEnglish()) || attacks.isEmpty()
+                    || attacks.stream().noneMatch(a -> a.getActivationProbability() > 0)
+                    || attacks.stream().anyMatch(a -> !mek.getMekWeaponInfoMap().containsKey(a.getMekWeaponInfoMapNo()))) {
+                throw new IOException("Invalid imported CPU " + fileName(id));
+            }
+            return original;
+        }
         var replacement = new Mek.MekAiInfo();
         replacement.setAiTypeEnglish("DEFAULT");
         replacement.setAiTypeJapanese(first.getAiTypeJapanese());

@@ -86,7 +86,14 @@ class StageGuideTest(unittest.TestCase):
                 self.assertEqual(key, 200 + int(row[3]))
                 self.assertEqual(stages[key]["mapId"], int(row[1]))
                 cx, cy = map(int, row[5].split(","))
-                self.assertEqual((cx - 15, cy), (stages[key]["centerX"], stages[key]["centerY"] + 400))
+                if key == 235:
+                    # V3 uses Hell361's formation anchor, with the player 400 below.
+                    self.assertEqual((1552, 1216), (cx, cy))
+                    self.assertEqual((cx, cy), (stages[key]["centerX"], stages[key]["centerY"]))
+                    legacy = json.loads((ROOT / "src/test/resources/stage/legacy-235.json").read_bytes())
+                    self.assertEqual((cx - 15, cy), (legacy["centerX"], legacy["centerY"] + 400))
+                else:
+                    self.assertEqual((cx - 15, cy), (stages[key]["centerX"], stages[key]["centerY"] + 400))
             else:
                 cues.add(key)
                 self.assertEqual(tracks[key], row[4].split("、"))

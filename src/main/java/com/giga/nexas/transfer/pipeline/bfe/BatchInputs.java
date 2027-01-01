@@ -32,6 +32,10 @@ final class BatchInputs {
                 "--tooru", assets.toString(), "--eight", previous.assets().toString());
         if (Boolean.getBoolean("mod.rebuildAssets")) command.command().add("--rebuild-assets");
         prepare(root, command);
+        var mods = new ProcessBuilder("python", "-B", "tools/bfe_source/mech_mods.py",
+                "--eight", previous.assets().toString());
+        if (Boolean.getBoolean("mod.rebuildAssets")) mods.command().add("--rebuild-assets");
+        prepare(root, mods);
 
         // 战役资源属于本批次，与可复用的 PS2 转换素材分开。
         Path campaign = output.resolveSibling("nightmare-input");
